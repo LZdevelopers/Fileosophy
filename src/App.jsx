@@ -24,6 +24,14 @@ function useMetadados(rota) {
   }, [rota])
 }
 
+/** Rodapé: some nos editores (tela cheia) — eles ocupam a tela toda, sem rolagem. */
+function RodapeDaPagina() {
+  const { caminho } = useRota()
+  const rota = resolverRota(caminho)
+  if (rota.tipo === 'ferramenta' && rota.ferramenta.telaCheia) return null
+  return <Rodape />
+}
+
 function Conteudo() {
   const { caminho } = useRota()
   const rota = resolverRota(caminho)
@@ -63,7 +71,7 @@ export default function App({ caminho }) {
       <main id="conteudo" className="min-h-[60vh]">
         <Conteudo />
       </main>
-      <Rodape />
+      <RodapeDaPagina />
     </Roteador>
   )
 }

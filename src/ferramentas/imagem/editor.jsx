@@ -14,6 +14,7 @@ import { useSalvo } from '../../nucleo/salvo'
 import { useTarefa } from '../../nucleo/tarefa'
 import { CorDeFundo } from './_comum'
 import { PainelCamadas } from './_editor/Camadas'
+import { FORMAS, PADRAO_FORMA, estiloDa, formaDoArraste } from './_editor/formas'
 import {
   GEOMETRIA,
   alturaCamada,
@@ -31,40 +32,60 @@ import {
   transformarCamada,
   transformarDesenho,
 } from './_editor/documento'
-import { BotaoSegmentar, BotaoSegmentarCamada, Escolhas, Grupo, PainelAjustes, PainelCamada, PainelFiltros, PainelFundo, PainelPincel, ajustesDoFiltro } from './_editor/paineis'
+import { BotaoSegmentar, BotaoSegmentarCamada, Escolhas, Grupo, PainelAjustes, PainelCamada, PainelFiltros, PainelFormas, PainelFundo, PainelPincel, ajustesDoFiltro } from './_editor/paineis'
 import { caixaDosCantos, cantosDaCaixa, cantosPx } from './_editor/perspectiva'
 import { PADRAO_PINCEL, iniciarTraco, tamanhoDoCursor } from './_editor/pinceis'
 import { Tela, ZOOM_MINIMO, zoomMaximo } from './_editor/Tela'
 
 /*
- * Editor de imagem (no jeito do Photopea, uma imagem por vez):
- *   - Filtros e ajustes (o "Personalizado" abre os ajustes);
- *   - Recortar; Tamanho e girar (90°, espelhar, endireitar com linha + grade);
- *   - Remover fundo (automático, varinha, pincéis, chroma key, novo fundo) e
- *     Apagar objeto (seleção inteligente: a IA completa o objeto pintado);
- *   - Pincéis (camada de desenho própria), Texto e camadas de imagem — as
- *     mesmas camadas do editor de vídeo, com distorção/perspectiva.
+ * Editor de imagem (organizado como os editores conhecidos — Photoshop
+ * Express, Canva, Pixlr): à esquerda, a barra de ferramentas em grupos
+ *   Foto      Ajustes · Filtros · Recortar (girar, espelhar, endireitar) · Tamanho
+ *   Retoque   Remover fundo · Apagar objeto
+ *   Criar     Texto · Formas · Desenhar
+ *             Camadas
+ * no meio a imagem e, à direita, as opções da ferramenta (ou da camada).
  *
- * Não há botão "Aplicar": o que se faz já vale (na tela, nas outras
- * ferramentas e no arquivo baixado) e o Ctrl+Z desfaz. Recorte e endireitar
- * mostram a prévia e valem ao sair da ferramenta (ou Enter, ou Baixar).
- * A imagem-base nunca é reamostrada duas vezes: girar, espelhar, recortar e
- * mudar o tamanho se acumulam numa transformação só (`geo`).
- *
- * As camadas ficam sempre à mão (painel embaixo, à direita) e dá para
- * selecionar, arrastar e editar qualquer uma em qualquer ferramenta.
+ * Não há botão "Aplicar": o que se faz já vale e o Ctrl+Z desfaz. Recorte e
+ * endireitar mostram a prévia e valem ao sair da ferramenta (ou Enter, ou
+ * Baixar). A imagem-base nunca é reamostrada duas vezes: girar, espelhar,
+ * recortar e mudar o tamanho se acumulam numa transformação só (`geo`).
+ * Texto, formas, imagens e desenhos são camadas (as mesmas do editor de vídeo).
  */
 
-const FERRAMENTAS = [
-  { id: 'filtros', rotulo: 'Filtros', icone: 'paleta', base: true, dica: 'Filtros e ajustes de cor e luz' },
-  { id: 'recortar', rotulo: 'Recortar', icone: 'recortar', base: true },
-  { id: 'tamanho', rotulo: 'Tamanho e girar', icone: 'regua', base: true, dica: 'Tamanho, girar, espelhar e endireitar' },
-  { id: 'fundo', rotulo: 'Remover fundo', icone: 'borracha', base: true },
-  { id: 'apagar', rotulo: 'Apagar objeto', icone: 'magica', base: true },
-  { id: 'pincel', rotulo: 'Pincel', icone: 'caneta' },
-  { id: 'texto', rotulo: 'Texto', icone: 'tipo' },
+const GRUPOS = [
+  {
+    id: 'foto',
+    rotulo: 'Foto',
+    itens: [
+      { id: 'ajustes', rotulo: 'Ajustes', icone: 'ajustar', base: true, dica: 'Luz, cor e detalhe da foto.' },
+      { id: 'filtros', rotulo: 'Filtros', icone: 'paleta', base: true, dica: 'Filtros prontos, com a prévia na sua foto.' },
+      { id: 'recortar', rotulo: 'Recortar', icone: 'recortar', base: true, dica: 'Recortar, girar, espelhar e endireitar.' },
+      { id: 'tamanho', rotulo: 'Tamanho', icone: 'regua', base: true, dica: 'Redimensionar a imagem.' },
+    ],
+  },
+  {
+    id: 'retoque',
+    rotulo: 'Retoque',
+    itens: [
+      { id: 'fundo', rotulo: 'Remover fundo', icone: 'borracha', base: true, dica: 'Tira o fundo e troca por cor, desfoque ou imagem.' },
+      { id: 'apagar', rotulo: 'Apagar objeto', icone: 'magica', base: true, dica: 'Pinte o que quer tirar: o que estava atrás volta.' },
+    ],
+  },
+  {
+    id: 'criar',
+    rotulo: 'Criar',
+    itens: [
+      { id: 'texto', rotulo: 'Texto', icone: 'tipo', dica: 'Clique na imagem para escrever.' },
+      { id: 'formas', rotulo: 'Formas', icone: 'formas', dica: 'Arraste na imagem para desenhar a forma.' },
+      { id: 'pincel', rotulo: 'Desenhar', icone: 'pincel', dica: 'Pincéis e borracha, numa camada própria.' },
+    ],
+  },
+  { id: 'organizar', rotulo: 'Organizar', itens: [{ id: 'camadas', rotulo: 'Camadas', icone: 'camadas', dica: 'Ordem, visibilidade e opções de cada camada.' }] },
 ]
+const FERRAMENTAS = GRUPOS.flatMap((g) => g.itens)
 const NOME_FERRAMENTA = Object.fromEntries(FERRAMENTAS.map((f) => [f.id, f.rotulo]))
+const TITULO_PAINEL = { recortar: 'Recortar e girar', pincel: 'Desenhar' }
 const PROPORCOES = [
   { id: 'livre', rotulo: 'Livre', valor: null },
   { id: '1:1', rotulo: '1:1', valor: 1 },
@@ -131,19 +152,6 @@ function compor(m2, m1) {
 
 const corBaseDe = (formato) => (formato === 'jpg' ? 'jpg' : formato)
 
-/* Painel de camadas: encaixado, solto (posição) ou fechado — lembrado neste navegador. */
-const CHAVE_PAINEL = 'hipotetic:editor-imagem:camadas'
-function painelSalvo() {
-  if (typeof window === 'undefined') return { modo: 'fixo' } // pré-renderização (Node)
-  try {
-    const v = JSON.parse(localStorage.getItem(CHAVE_PAINEL) ?? 'null')
-    if (v && ['fixo', 'flutuante', 'fechado'].includes(v.modo)) return v
-  } catch {
-    /* sem armazenamento */
-  }
-  return { modo: 'fixo' }
-}
-
 export default function EditorImagem() {
   const [p, setP] = useSalvo('projeto', null) // { nome, base: Blob, geo, w, h, ajustes, filtro, personalizado, camadas, tipo, fundo, baseOculta, baseBloqueada }
   useEmEdicao(Boolean(p))
@@ -152,8 +160,7 @@ export default function EditorImagem() {
   const [previa, setPrevia] = useState(null)
   const [previaAlta, setPreviaAlta] = useState(null) // { canvas, versao }
   const [versaoPrevia, setVersaoPrevia] = useState(0)
-  const [ferramenta, setFerramenta] = useState('filtros')
-  const [verAjustes, setVerAjustes] = useState(false)
+  const [ferramenta, setFerramenta] = useState('ajustes')
   const [rascunho, setRascunho] = useState(null) // recorte / tamanho e endireitar (prévia antes de valer)
   const [selecionada, setSelecionada] = useState(null)
   const [editandoCamada, setEditandoCamada] = useState(null) // id: o painel da direita mostra as opções dela
@@ -174,7 +181,8 @@ export default function EditorImagem() {
   const [estimativa, setEstimativa] = useState(null)
   const [erro, setErro] = useState(null)
   const [aplicando, setAplicando] = useState(false)
-  const [painel, setPainel] = useState(painelSalvo)
+  const [estiloForma, setEstiloForma] = useState(PADRAO_FORMA)
+  const [formaNova, setFormaNova] = useState(null) // forma sendo arrastada (vira camada ao soltar)
   const tarefaIa = useTarefa()
   const tarefaCamada = useTarefa() // tirar o fundo de uma camada de imagem
   const entrada = useRef(null)
@@ -188,14 +196,6 @@ export default function EditorImagem() {
   useEffect(() => {
     if (p && !p.camadas) setP(migrar(p))
   }, [p, setP])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(CHAVE_PAINEL, JSON.stringify(painel))
-    } catch {
-      /* sem armazenamento: só não lembra */
-    }
-  }, [painel])
 
   /* ─── Altura: o editor ocupa o resto da janela (o cabeçalho do site fica) ─ */
   const aberto = Boolean(p)
@@ -529,27 +529,27 @@ export default function EditorImagem() {
       mudarCamada(id, { arquivo: null })
     },
     centroHorizontal: () => {
-      const c = camadas.find((x) => x.id === editandoCamada)
+      const c = camadas.find((x) => x.id === idNoPainel)
       if (!c) return
       const b = caixaDaCamada(c)
       mudarCamada(c.id, deslocarCamada(c, p.w / 2 - (b.x + b.w / 2), 0))
     },
     centroVertical: () => {
-      const c = camadas.find((x) => x.id === editandoCamada)
+      const c = camadas.find((x) => x.id === idNoPainel)
       if (!c) return
       const b = caixaDaCamada(c)
       mudarCamada(c.id, deslocarCamada(c, 0, p.h / 2 - (b.y + b.h / 2)))
     },
     /** Liga a distorção: os cantos começam onde a camada está (com o giro dela). */
     distorcer: () => {
-      const c = camadas.find((x) => x.id === editandoCamada)
+      const c = camadas.find((x) => x.id === idNoPainel)
       if (!c) return
       const q = cantosDaCaixa(c.x * p.w, c.y * p.h, c.w * p.w, alturaCamada(c, p.w, p.h), c.girar ?? 0)
       mudarCamada(c.id, { cantos: q.map(([x, y]) => [x / p.w, y / p.h]), modoCantos: 'livre' })
     },
     /** Desliga: a camada volta reta, centrada onde os cantos estavam. */
     semDistorcao: () => {
-      const c = camadas.find((x) => x.id === editandoCamada)
+      const c = camadas.find((x) => x.id === idNoPainel)
       if (!c?.cantos) return
       const b = caixaDosCantos(cantosPx(c.cantos, p.w, p.h))
       const A = alturaCamada(c, p.w, p.h)
@@ -580,7 +580,7 @@ export default function EditorImagem() {
       ].map(([nome, modo]) => [
         nome,
         async () => {
-          const c = camadas.find((x) => x.id === editandoCamada)
+          const c = camadas.find((x) => x.id === idNoPainel)
           if (!c?.arquivo) return
           const b = await bitmapDe(c.arquivo)
           const r = c.recorte ?? { w: 1, h: 1 }
@@ -607,6 +607,8 @@ export default function EditorImagem() {
     })
   const camadaSel = camadas.find((c) => c.id === selecionada) ?? null
   const camadaEditada = camadas.find((c) => c.id === editandoCamada) ?? null
+  /** A camada cujas opções estão no painel (editada, ou a selecionada na ferramenta Camadas). */
+  const idNoPainel = editandoCamada ?? (ferramenta === 'camadas' ? selecionada : null)
   // Texto apagado até ficar vazio: ao sair dele, a camada sai junto (não fica "fantasma" na lista).
   const selAnterior = useRef(null)
   useEffect(() => {
@@ -635,8 +637,7 @@ export default function EditorImagem() {
       c.getContext('2d').drawImage(fonte, 0, 0)
       const base = await c.convertToBlob({ type: 'image/png' })
       historico.reiniciar()
-      setFerramenta('filtros')
-      setVerAjustes(false)
+      setFerramenta('ajustes')
       setRascunho(null)
       setPintura(null)
       setSelecionada(null)
@@ -758,8 +759,8 @@ export default function EditorImagem() {
   }
   const rascunhoInicial = (id, x = p) => {
     if (!x) return null
-    if (id === 'recortar') return { x: 0, y: 0, w: x.w, h: x.h, proporcao: null, prop: 'livre' }
-    if (id === 'tamanho') return { w: x.w, h: x.h, trava: rascunho?.trava ?? false, angulo: 0, bordas: rascunho?.bordas ?? 'recortar' }
+    if (id === 'recortar') return { x: 0, y: 0, w: x.w, h: x.h, proporcao: null, prop: 'livre', angulo: 0, bordas: rascunho?.bordas ?? 'recortar', linha: false }
+    if (id === 'tamanho') return { w: x.w, h: x.h, trava: rascunho?.trava ?? false }
     return null
   }
 
@@ -768,12 +769,10 @@ export default function EditorImagem() {
     if (!p || !rascunho || aplicando) return null
     if (ferramenta === 'recortar') {
       const r = rascunho
+      if (r.angulo) return 'angulo'
       return Math.round(r.x) || Math.round(r.y) || Math.round(r.w) !== p.w || Math.round(r.h) !== p.h ? 'recorte' : null
     }
-    if (ferramenta === 'tamanho') {
-      if (rascunho.angulo) return 'angulo'
-      if (rascunho.w !== p.w || rascunho.h !== p.h) return 'tamanho'
-    }
+    if (ferramenta === 'tamanho' && (rascunho.w !== p.w || rascunho.h !== p.h)) return 'tamanho'
     return null
   }
   const aplicarRecorte = () => aplicarGeometria(GEOMETRIA.recorte(rascunho))
@@ -814,7 +813,7 @@ export default function EditorImagem() {
     setMao(false)
     setContaGotas(null)
     setEditandoCamada(null)
-    if (id !== 'filtros') setVerAjustes(false)
+    setFormaNova(null)
     if (!p) return
     setRascunho(rascunhoInicial(id))
     setPintura(id === 'apagar' ? novaPintura(p.w, p.h) : null)
@@ -823,7 +822,7 @@ export default function EditorImagem() {
   useEffect(() => {
     if (!p) return
     if (pintura && (pintura.canvas.width !== p.w || pintura.canvas.height !== p.h)) setPintura(novaPintura(p.w, p.h))
-    if (ferramenta === 'recortar' || ferramenta === 'tamanho') setRascunho((r) => ({ ...rascunhoInicial(ferramenta), ...(r && ferramenta === 'tamanho' ? { trava: r.trava, bordas: r.bordas } : {}) }))
+    if (ferramenta === 'recortar' || ferramenta === 'tamanho') setRascunho((r) => ({ ...rascunhoInicial(ferramenta), ...(r ? (ferramenta === 'tamanho' ? { trava: r.trava } : { bordas: r.bordas }) : {}) }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p?.w, p?.h, p?.geo])
   // Projeto recuperado com a ferramenta já aberta: a prévia da ferramenta nasce junto.
@@ -833,8 +832,15 @@ export default function EditorImagem() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Boolean(p), ferramenta])
 
-  const girar90 = (sentido) => aplicarGeometria(GEOMETRIA.girar90(p.w, p.h, sentido))
-  const espelhar = (horizontal) => aplicarGeometria(GEOMETRIA.espelhar(p.w, p.h, horizontal))
+  // Com um recorte pendente, ele vale junto (girar e espelhar partem da imagem recortada), num passo só.
+  const comRecorte = (fazer) => {
+    if (pendente() !== 'recorte') return aplicarGeometria(fazer(p.w, p.h))
+    const r = GEOMETRIA.recorte(rascunho)
+    const g = fazer(r.W2, r.H2)
+    return aplicarGeometria({ m: compor(g.m, r.m), W2: g.W2, H2: g.H2 })
+  }
+  const girar90 = (sentido) => comRecorte((W, H) => GEOMETRIA.girar90(W, H, sentido))
+  const espelhar = (horizontal) => comRecorte((W, H) => GEOMETRIA.espelhar(W, H, horizontal))
 
   /* Remover fundo */
   const executarIa = (tipo) =>
@@ -879,30 +885,70 @@ export default function EditorImagem() {
       vivo = false
     }
   }, [ferramenta, selecaoIa, bitmap])
-  /** Depois de cada traço: a IA acha o objeto pintado e completa a seleção (vira um passo do desfazer). */
+  /**
+   * Seleção inteligente: depois de cada traço, a IA acha o objeto pintado e a
+   * pintura vira exatamente o contorno dele (só um pouquinho maior, para o
+   * preenchimento cobrir a borda) — ninguém precisa pintar milimetricamente.
+   * Ela olha só a região em volta do traço (em alta resolução) e recebe pontos
+   * "de fora" em volta da área pintada, para não vazar para o vizinho.
+   * Um Ctrl+Z desfaz o traço inteiro.
+   */
   const completarComIa = async (traco) => {
     const pt = pintura
     if (!pt || !bitmap || !traco?.pontos.length) return
-    const n = traco.pontos.length
-    const passo = Math.max(1, Math.floor(n / 8))
-    const pontos = traco.pontos.filter((_, i) => i % passo === 0).slice(0, 8)
+    const raio = traco.tamanho / 2
+    const xs = traco.pontos.map((q) => q[0])
+    const ys = traco.pontos.map((q) => q[1])
+    const x0 = Math.max(0, Math.min(...xs) - raio)
+    const y0 = Math.max(0, Math.min(...ys) - raio)
+    const x1 = Math.min(p.w, Math.max(...xs) + raio)
+    const y1 = Math.min(p.h, Math.max(...ys) + raio)
+    const lado = Math.max(x1 - x0, y1 - y0)
+    // Região que a IA analisa: a caixa do traço com folga (ela precisa ver o entorno).
+    const folga = Math.max(48, lado * 0.8)
+    const rx = Math.max(0, Math.floor(x0 - folga))
+    const ry = Math.max(0, Math.floor(y0 - folga))
+    const rw = Math.min(p.w, Math.ceil(x1 + folga)) - rx
+    const rh = Math.min(p.h, Math.ceil(y1 + folga)) - ry
+    if (rw < 8 || rh < 8) return
+    const regiao = canvas(rw, rh)
+    regiao.getContext('2d').drawImage(bitmap, rx, ry, rw, rh, 0, 0, rw, rh)
+    // Pontos do objeto: ao longo do traço. De fora: um anel em volta da área pintada.
+    // Quem pinta por cima de um objeto centraliza nele; as pontas que passam do contorno costumam ser fundo.
+    // Então os pontos "do objeto" são o centro do que foi pintado e os do traço perto dele.
+    const cx = xs.reduce((a, v) => a + v, 0) / xs.length
+    const cy = ys.reduce((a, v) => a + v, 0) / ys.length
+    const dist = traco.pontos.map(([x, y]) => Math.hypot(x - cx, y - cy))
+    const perto = traco.pontos.filter((_, i) => dist[i] <= Math.max(...dist) * 0.5)
+    const passo = Math.max(1, Math.floor(perto.length / 8))
+    const positivos = [[cx, cy], ...perto.filter((_, i) => i % passo === 0).slice(0, 8)].map(([x, y]) => [x - rx, y - ry])
+    // O anel "de fora" fica a meio traço de distância: pintar só uma faixa da logo ainda pega a logo toda.
+    const margem = Math.max(16, lado * 0.5)
+    const [ax0, ay0, ax1, ay1] = [x0 - margem - rx, y0 - margem - ry, x1 + margem - rx, y1 + margem - ry]
+    const negativos = [
+      [ax0, ay0], [(ax0 + ax1) / 2, ay0], [ax1, ay0], [ax1, (ay0 + ay1) / 2],
+      [ax1, ay1], [(ax0 + ax1) / 2, ay1], [ax0, ay1], [ax0, (ay0 + ay1) / 2],
+    ].filter(([x, y]) => x > 1 && y > 1 && x < rw - 1 && y < rh - 1) // na borda da foto, não há "fora"
     setEstadoSelecao('selecionando')
     try {
-      const r = await selecionarObjeto(bitmap, pontos)
+      const r = await selecionarObjeto(regiao, positivos, { negativos })
       if (pintura !== pt || !pt.tracos.includes(traco)) return setEstadoSelecao('pronta')
-      // Pegou quase a imagem toda (o fundo, uma parede): melhor não completar.
-      if (!r || r.fracao > 0.6) return setEstadoSelecao(r ? 'grande' : 'pronta')
-      // Um pouco maior que o objeto (o preenchimento precisa da borda) e na cor da pintura.
-      const raio = Math.max(2, Math.round(Math.max(p.w, p.h) / 200))
+      // Pegou quase a região toda (o fundo, uma parede): melhor deixar o traço como está.
+      if (!r || r.fracao > 0.85) return setEstadoSelecao(r ? 'grande' : 'pronta')
+      const dilatar = Math.max(2, Math.round(Math.max(p.w, p.h) / 500))
       const cv = canvas(p.w, p.h)
       const ctx = cv.getContext('2d')
-      for (let a = 0; a < 16; a += 1) ctx.drawImage(r.mascara, Math.cos((a / 16) * Math.PI * 2) * raio, Math.sin((a / 16) * Math.PI * 2) * raio)
-      ctx.drawImage(r.mascara, 0, 0)
+      // Só o objeto que está na área pintada (com a margem) — nada longe do traço.
+      ctx.beginPath()
+      ctx.rect(x0 - margem, y0 - margem, x1 - x0 + margem * 2, y1 - y0 + margem * 2)
+      ctx.clip()
+      for (let i = 0; i < 12; i += 1) ctx.drawImage(r.mascara, rx + Math.cos((i / 12) * Math.PI * 2) * dilatar, ry + Math.sin((i / 12) * Math.PI * 2) * dilatar)
+      ctx.drawImage(r.mascara, rx, ry)
       ctx.globalCompositeOperation = 'source-in'
       ctx.fillStyle = '#ff2d55'
       ctx.fillRect(0, 0, cv.width, cv.height)
-      const i = pt.tracos.indexOf(traco)
-      pt.tracos.splice(i + 1, 0, { canvas: cv, ia: true })
+      // O traço vira o objeto (no lugar dele: um Ctrl+Z tira os dois).
+      pt.tracos.splice(pt.tracos.indexOf(traco), 1, { canvas: cv, ia: true, traco })
       redesenharPintura(pt)
       setEstadoSelecao('pronta')
     } catch (e) {
@@ -983,8 +1029,39 @@ export default function EditorImagem() {
     mudarCamada(tr.id, { arquivo })
   }
 
+  /* Formas: o arraste mostra a forma; ao soltar, ela vira uma camada já selecionada. */
+  const inicioForma = useRef(null)
+  const formaAtual = useRef(null) // (o soltar roda com o estado do começo do arraste: lê daqui)
+  const arrastarForma = (pt, comeco, ev) => {
+    if (comeco) inicioForma.current = [pt.x, pt.y]
+    const a = inicioForma.current
+    if (!a) return
+    formaAtual.current = formaDoArraste(estiloForma, a, [pt.x, pt.y], p.w, p.h, ev?.shiftKey)
+    setFormaNova(formaAtual.current)
+  }
+  const soltarForma = () => {
+    inicioForma.current = null
+    const c = formaAtual.current
+    formaAtual.current = null
+    setFormaNova(null)
+    if (!c) {
+      // Só um clique: tira a seleção.
+      setSelecionada(null)
+      setEditandoCamada(null)
+      return
+    }
+    adicionarCamada({ ...c, nome: `${c.nome} ${camadas.filter((x) => x.tipo === 'forma').length + 1}` }, false)
+  }
+  /** Estilo da forma: muda a selecionada (se houver) e as próximas. */
+  const formaSel = camadaSel?.tipo === 'forma' ? camadaSel : null
+  const mudarEstiloForma = (d) => {
+    setEstiloForma((x) => ({ ...x, ...d }))
+    if (formaSel) mudarCamada(formaSel.id, d)
+  }
+
   /* Pintura: roteia para a ferramenta */
   const aoPintar = (pt, comeco, ev) => {
+    if (ferramenta === 'formas') return arrastarForma(pt, comeco, ev)
     if (ferramenta === 'fundo') return pintarRetoque(pt, comeco)
     if (ferramenta === 'pincel') return pintarDesenho(pt, comeco, ev)
     // Apagar objeto: máscara vermelha (cada traço fica guardado, para desfazer).
@@ -1000,6 +1077,7 @@ export default function EditorImagem() {
     pintura.ouvir?.()
   }
   const aoSoltarPintura = () => {
+    if (ferramenta === 'formas') return soltarForma()
     if (ferramenta === 'fundo') return soltarRetoque()
     if (ferramenta === 'pincel') return soltarDesenho()
     if (ferramenta === 'apagar') {
@@ -1036,6 +1114,7 @@ export default function EditorImagem() {
     // No Texto (ou já editando outra camada), clicar numa camada abre as opções dela.
     const c = camadas.find((x) => x.id === id)
     if (id && (ferramenta === 'texto' || editandoCamada) && c?.tipo !== 'desenho') setEditandoCamada(id)
+    if (c?.tipo === 'forma') setEstiloForma(estiloDa(c))
   }
   const editarCamada = (id) => {
     setSelecionada(id)
@@ -1141,34 +1220,29 @@ export default function EditorImagem() {
 
   const ocupado = aplicando || tarefaIa.fase === 'processando' || tarefaCamada.fase === 'processando'
   const estimado = estimativa && estimativa.chave === chaveEstimativa ? estimativa.blob : null
-  const pintando = ferramenta === 'apagar' || ferramenta === 'pincel' || (ferramenta === 'fundo' && Boolean(fundoUi.pincel))
-  const camadasInterativas = !mao && !contaGotas && !pintando && ferramenta !== 'recortar'
+  const pintando = ferramenta === 'apagar' || ferramenta === 'pincel' || ferramenta === 'formas' || (ferramenta === 'fundo' && Boolean(fundoUi.pincel))
+  const camadasInterativas = !mao && !contaGotas && (ferramenta === 'formas' || !pintando) && ferramenta !== 'recortar'
   const pincelTela = ferramenta === 'apagar' ? { tamanho: tamanhoApagar } : ferramenta === 'pincel' ? { tamanho: tamanhoDoCursor(pincel) } : ferramenta === 'fundo' && fundoUi.pincel ? { tamanho: fundoUi.pincel === 'varinha' ? 0 : (fundoUi.tamanhoPincel ?? pincelFundoPadrao) } : null
   const zoomPct = Math.round(escalaAtual * 100)
   const baseBloqueada = Boolean(p?.baseBloqueada)
   const ferramentaDaBase = FERRAMENTAS.find((f) => f.id === ferramenta)?.base
 
   /* ─── Painéis ──────────────────────────────────────────────────────── */
-  const painelDaCamada = camadaEditada ? (
+  const painelDaCamada = (cam) => (
     <PainelCamada
-      camada={camadaEditada}
+      camada={cam}
       mudar={mudarCamada}
       acoes={acoesCamada}
-      focarTexto={focarTexto === camadaEditada.id}
+      focarTexto={focarTexto === cam.id}
       aoFocado={() => setFocarTexto(null)}
-      contaGotasAtivo={contaGotas?.alvo === 'camada' && contaGotas.id === camadaEditada.id}
+      contaGotasAtivo={contaGotas?.alvo === 'camada' && contaGotas.id === cam.id}
       segmentar={
-        camadaEditada.tipo === 'imagem' ? (
-          <BotaoSegmentarCamada
-            tarefa={tarefaCamada}
-            aoClicar={() => acoesCamada.segmentar(camadaEditada.id)}
-            aoRestaurar={camadaEditada.arquivoOriginal ? () => acoesCamada.restaurarOriginal(camadaEditada.id) : null}
-            desativado={ocupado}
-          />
+        cam.tipo === 'imagem' ? (
+          <BotaoSegmentarCamada tarefa={tarefaCamada} aoClicar={() => acoesCamada.segmentar(cam.id)} aoRestaurar={cam.arquivoOriginal ? () => acoesCamada.restaurarOriginal(cam.id) : null} desativado={ocupado} />
         ) : null
       }
     />
-  ) : null
+  )
 
   const painelDaFerramenta = () => {
     if (!p) return <p className="text-sm text-suave">Abra uma imagem para ver as opções.</p>
@@ -1182,19 +1256,11 @@ export default function EditorImagem() {
         </Grupo>
       )
     }
+    if (ferramenta === 'ajustes') {
+      // Mexer nos ajustes = o filtro "Personalizado" (fica guardado mesmo trocando de filtro).
+      return <PainelAjustes a={p.ajustes} filtro={p.filtro} mudar={(a) => mudar({ ajustes: a, filtro: ehNeutro(a) ? null : { id: 'personalizado', k: 1 }, personalizado: ehNeutro(a) ? null : a })} />
+    }
     if (ferramenta === 'filtros') {
-      if (verAjustes) {
-        return (
-          <>
-            <button type="button" onClick={() => setVerAjustes(false)} className="-mb-2 flex items-center gap-1.5 self-start text-xs font-semibold text-suave hover:text-tinta" data-voltar-filtros="">
-              <Icone nome="seta" tamanho={14} className="rotate-180" />
-              Filtros
-            </button>
-            {/* Mexer nos ajustes = o filtro "Personalizado" (fica guardado mesmo trocando de filtro). */}
-            <PainelAjustes a={p.ajustes} filtro={p.filtro} mudar={(a) => mudar({ ajustes: a, filtro: ehNeutro(a) ? null : { id: 'personalizado', k: 1 }, personalizado: ehNeutro(a) ? null : a })} />
-          </>
-        )
-      }
       return (
         <PainelFiltros
           reduzida={reduzida.current}
@@ -1205,12 +1271,13 @@ export default function EditorImagem() {
           aoPersonalizar={() => {
             const salvo = p.personalizado ?? (!p.filtro && !ehNeutro(p.ajustes) ? p.ajustes : null)
             mudar({ ajustes: salvo ?? NEUTRO, filtro: salvo ? { id: 'personalizado', k: 1 } : null, personalizado: salvo })
-            setVerAjustes(true)
+            escolher('ajustes')
           }}
         />
       )
     }
     if (ferramenta === 'recortar' && rascunho) {
+      const angulo = rascunho.angulo ?? 0
       return (
         <>
           <Grupo titulo="Proporção">
@@ -1220,22 +1287,56 @@ export default function EditorImagem() {
                   key={pr.id}
                   type="button"
                   aria-pressed={rascunho.prop === pr.id}
+                  disabled={Boolean(angulo)}
                   onClick={() => {
-                    if (!pr.valor) return setRascunho({ x: 0, y: 0, w: p.w, h: p.h, proporcao: null, prop: 'livre' })
+                    if (!pr.valor) return setRascunho((r) => ({ ...r, x: 0, y: 0, w: p.w, h: p.h, proporcao: null, prop: 'livre' }))
                     const w = Math.min(p.w, p.h * pr.valor)
                     const h = w / pr.valor
-                    return setRascunho({ x: (p.w - w) / 2, y: (p.h - h) / 2, w, h, proporcao: pr.valor, prop: pr.id })
+                    return setRascunho((r) => ({ ...r, x: (p.w - w) / 2, y: (p.h - h) / 2, w, h, proporcao: pr.valor, prop: pr.id }))
                   }}
-                  className={`h-8 rounded-lg border text-xs font-semibold tabular-nums transition-colors ${rascunho.prop === pr.id ? 'border-marca bg-marca text-sobre-marca' : 'border-borda text-suave hover:text-tinta'}`}
+                  className={`h-8 rounded-lg border text-xs font-semibold tabular-nums transition-colors disabled:opacity-40 ${rascunho.prop === pr.id ? 'border-marca bg-marca text-sobre-marca' : 'border-borda text-suave hover:text-tinta'}`}
                 >
                   {pr.rotulo}
                 </button>
               ))}
             </div>
+            <p className="text-xs text-fraca tabular-nums">
+              {Math.round(rascunho.w)} × {Math.round(rascunho.h)} px · arraste as alças na imagem.
+            </p>
           </Grupo>
-          <p className="text-xs text-fraca tabular-nums">
-            Arraste as alças ou a área para escolher o que fica ({Math.round(rascunho.w)} × {Math.round(rascunho.h)} px). O recorte vale ao trocar de ferramenta, ao baixar ou com Enter; Esc ou Ctrl+Z voltam como estava.
-          </p>
+          <Grupo titulo="Girar e espelhar">
+            <div className="grid grid-cols-4 gap-1.5">
+              {[
+                ['girarAnti', 'Girar 90° anti-horário', () => girar90(-1), 'anti'],
+                ['girar', 'Girar 90° horário', () => girar90(1), 'horario'],
+                ['espelhar', 'Espelhar na horizontal', () => espelhar(true), 'horizontal'],
+                ['espelharV', 'Espelhar na vertical', () => espelhar(false), 'vertical'],
+              ].map(([icone, rotulo, acao, id]) => (
+                <button key={id} type="button" onClick={acao} disabled={ocupado} title={rotulo} aria-label={rotulo} data-girar={id} className="grid h-10 place-items-center rounded-lg border border-borda text-suave transition-colors hover:border-borda-forte hover:text-tinta disabled:opacity-40">
+                  <Icone nome={icone} tamanho={18} />
+                </button>
+              ))}
+            </div>
+          </Grupo>
+          <Grupo titulo="Endireitar">
+            <Deslizante rotulo="Ângulo" valor={angulo} aoMudar={(v) => setRascunho((r) => ({ ...r, angulo: v, linha: false }))} min={-45} max={45} passo={0.1} formatar={(v) => `${v.toLocaleString('pt-BR')}°`} />
+            <Botao variante={rascunho.linha ? 'primario' : 'secundario'} tamanho="p" icone="regua" className="self-start" aria-pressed={Boolean(rascunho.linha)} onClick={() => setRascunho((r) => ({ ...r, linha: !r.linha }))} data-endireitar-linha="">
+              {rascunho.linha ? 'Desenhe a linha na imagem…' : 'Endireitar por uma linha'}
+            </Botao>
+            {angulo ? (
+              <Escolhas
+                rotulo="Bordas"
+                atributo="data-bordas"
+                valor={rascunho.bordas}
+                aoMudar={(v) => setRascunho((r) => ({ ...r, bordas: v }))}
+                opcoes={[
+                  ['recortar', 'Cortar as bordas'],
+                  ['expandir', 'Expandir a tela'],
+                ]}
+              />
+            ) : null}
+          </Grupo>
+          <p className="text-xs text-fraca">Vale ao trocar de ferramenta, ao baixar ou com Enter. Esc desfaz a prévia.</p>
         </>
       )
     }
@@ -1279,7 +1380,9 @@ export default function EditorImagem() {
                 </button>
               ))}
             </div>
-            <p className="text-xs text-fraca">Também dá para arrastar as alças da imagem (desmarque a proporção para esticar ou achatar).</p>
+            <p className="text-xs text-fraca">Também dá para arrastar as alças da imagem.</p>
+          </Grupo>
+          <Grupo titulo="Rede social">
             <Seletor
               valor=""
               aoMudar={(id) => {
@@ -1288,43 +1391,6 @@ export default function EditorImagem() {
               }}
               opcoes={[{ valor: '', rotulo: 'Tamanho de rede social…' }, ...REDES.map((r) => ({ valor: r.id, rotulo: `${r.nome} · ${r.w}×${r.h}` }))]}
             />
-          </Grupo>
-          <Grupo titulo="Girar 90°">
-            <div className="grid grid-cols-2 gap-2">
-              <Botao variante="secundario" icone="girarAnti" onClick={() => girar90(-1)} disabled={ocupado}>
-                Anti-horário
-              </Botao>
-              <Botao variante="secundario" icone="girar" onClick={() => girar90(1)} disabled={ocupado}>
-                Horário
-              </Botao>
-            </div>
-          </Grupo>
-          <Grupo titulo="Espelhar">
-            <div className="grid grid-cols-2 gap-2">
-              <Botao variante="secundario" icone="espelhar" onClick={() => espelhar(true)} disabled={ocupado} aria-label="Espelhar na horizontal" title="Espelhar na horizontal" data-espelhar="horizontal">
-                Horizontal
-              </Botao>
-              <Botao variante="secundario" icone="espelharV" onClick={() => espelhar(false)} disabled={ocupado} aria-label="Espelhar na vertical" title="Espelhar na vertical" data-espelhar="vertical">
-                Vertical
-              </Botao>
-            </div>
-          </Grupo>
-          <Grupo titulo="Endireitar">
-            <p className="text-sm text-suave">Desenhe uma linha na imagem por cima de algo que deveria estar reto (horizonte, parede, poste), ou ajuste o ângulo.</p>
-            <Deslizante rotulo="Ângulo" valor={rascunho.angulo} aoMudar={(v) => setRascunho((r) => ({ ...r, angulo: v }))} min={-45} max={45} passo={0.1} formatar={(v) => `${v.toLocaleString('pt-BR')}°`} />
-            <Escolhas
-              rotulo="Bordas"
-              atributo="data-bordas"
-              valor={rascunho.bordas}
-              aoMudar={(v) => setRascunho((r) => ({ ...r, bordas: v }))}
-              opcoes={[
-                ['recortar', 'Recortar as bordas'],
-                ['expandir', 'Expandir a tela'],
-              ]}
-            />
-            <p className="text-xs text-fraca">
-              {rascunho.bordas === 'expandir' ? 'Mantém a imagem inteira; os cantos ficam transparentes.' : 'Corta o necessário para a imagem continuar retangular (a área clara).'} Vale ao trocar de ferramenta, ao baixar ou com Enter.
-            </p>
           </Grupo>
         </>
       )
@@ -1353,20 +1419,19 @@ export default function EditorImagem() {
     }
     if (ferramenta === 'apagar') {
       return (
-        <Grupo titulo="Apagar objeto">
-          <p className="text-sm text-suave">Pinte por cima do que quer apagar (pessoa, texto, sujeira…) e clique em Apagar. O que estava atrás é reconstruído.</p>
-          <Caixa rotulo="Seleção inteligente (a IA completa o objeto pintado)" marcado={selecaoIa} aoMudar={setSelecaoIa} />
+        <div className="flex flex-col gap-3">
+          <Caixa rotulo="Seleção inteligente: ajustar ao objeto" marcado={selecaoIa} aoMudar={setSelecaoIa} />
           {selecaoIa ? (
             <p className="text-xs text-fraca" data-estado-selecao={estadoSelecao ?? ''}>
               {estadoSelecao === 'preparando'
                 ? 'Preparando a seleção inteligente (na primeira vez baixa ~14 MB)…'
                 : estadoSelecao === 'selecionando'
-                  ? 'Achando o objeto que você pintou…'
+                  ? 'Encaixando no contorno do objeto…'
                   : estadoSelecao === 'erro'
                     ? 'A seleção inteligente não funcionou neste aparelho: pinte o objeto inteiro à mão.'
                     : estadoSelecao === 'grande'
-                      ? 'A IA achou uma área grande demais (o fundo?) e não completou. Pinte um pouco mais dentro do objeto.'
-                      : 'Basta um risco no objeto: a IA acha o contorno dele e pinta o resto. Ctrl+Z desfaz o que ela completou.'}
+                      ? 'Não deu para separar o objeto do fundo aqui: o traço ficou como você pintou.'
+                      : 'Pinte por cima do objeto (uma logo, uma pessoa) sem capricho: a seleção encaixa no contorno exato dele.'}
             </p>
           ) : null}
           <Deslizante rotulo="Tamanho do pincel" valor={tamanhoApagar} aoMudar={setTamanhoApagar} min={4} max={300} formatar={(v) => `${v} px`} />
@@ -1386,7 +1451,7 @@ export default function EditorImagem() {
               Limpar a pintura
             </Botao>
           </div>
-        </Grupo>
+        </div>
       )
     }
     if (ferramenta === 'pincel') {
@@ -1401,12 +1466,24 @@ export default function EditorImagem() {
     }
     if (ferramenta === 'texto') {
       return (
-        <Grupo titulo="Texto">
-          <Botao tamanho="g" icone="tipo" onClick={() => adicionarTexto()} data-add-texto="">
-            Adicionar texto
-          </Botao>
-          <p className="text-sm text-suave">Ou clique na imagem onde quer escrever. Clique num texto para editar; arraste para mover; as alças mudam o tamanho e giram.</p>
-        </Grupo>
+        <Botao tamanho="g" icone="tipo" onClick={() => adicionarTexto()} data-add-texto="">
+          Adicionar texto
+        </Botao>
+      )
+    }
+    if (ferramenta === 'formas') {
+      return <PainelFormas estilo={formaSel ? estiloDa(formaSel) : estiloForma} mudar={mudarEstiloForma} selecionada={formaSel} formas={FORMAS} aoEditar={() => formaSel && editarCamada(formaSel.id)} aoExcluir={() => formaSel && acoesCamada.excluir(formaSel.id)} />
+    }
+    if (ferramenta === 'camadas') {
+      return (
+        <>
+          {painelCamadas}
+          {camadaSel ? (
+            <div className="flex flex-col gap-5 border-t border-borda pt-4">{painelDaCamada(camadaSel)}</div>
+          ) : (
+            <p className="text-xs text-fraca">Clique numa camada (aqui ou na imagem) para ver as opções dela. Arraste as linhas para mudar a ordem.</p>
+          )}
+        </>
       )
     }
     return null
@@ -1417,7 +1494,7 @@ export default function EditorImagem() {
       camadas={camadas}
       selecionada={selecionada}
       aoSelecionar={setSelecionada}
-      aoEditar={editarCamada}
+      aoEditar={(id) => setSelecionada(id)}
       aoMudar={mudarCamada}
       aoReordenar={reordenar}
       aoAdicionarImagem={() => entradaCamada.current?.click()}
@@ -1431,12 +1508,8 @@ export default function EditorImagem() {
       aoMudarBase={(d) => mudar(d)}
       aoEditarBase={() => {
         setSelecionada(null)
-        if (ferramentaDaBase) setEditandoCamada(null)
-        else escolher('filtros')
+        escolher('ajustes')
       }}
-      modo={painel.modo}
-      aoModo={(modo) => setPainel((x) => ({ ...x, modo }))}
-      aoArrastarPainel={({ x, y, largura }) => setPainel({ modo: 'flutuante', x: limitar(x, 0, innerWidth - 120), y: limitar(y, 0, innerHeight - 60), largura })}
     />
   ) : null
 
@@ -1479,11 +1552,6 @@ export default function EditorImagem() {
         <Botao variante="secundario" tamanho="p" icone="arquivoMais" onClick={() => entrada.current?.click()} disabled={ocupado}>
           {p ? 'Abrir outra' : 'Escolher imagem'}
         </Botao>
-        {p && painel.modo === 'fechado' ? (
-          <Botao variante="secundario" tamanho="p" icone="camadas" onClick={() => setPainel((x) => ({ ...x, modo: 'fixo' }))} data-abrir-camadas="">
-            Camadas
-          </Botao>
-        ) : null}
         <div className="flex items-center gap-0.5">
           <BotaoAcao rotulo="Desfazer (Ctrl+Z)" icone="desfazer" onClick={desfazer} disabled={!podeDesfazer || ocupado} />
           <BotaoAcao rotulo="Refazer (Ctrl+Shift+Z)" icone="refazerAcao" onClick={refazer} disabled={!podeRefazer || ocupado} />
@@ -1535,25 +1603,30 @@ export default function EditorImagem() {
       ) : null}
 
       <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[4.75rem_minmax(0,1fr)_20rem]">
-        {/* Ferramentas (cabem todas: sem rolagem) */}
-        <nav aria-label="Ferramentas" className="cartao flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] lg:flex-col lg:overflow-visible [&::-webkit-scrollbar]:hidden">
-          {FERRAMENTAS.map((f) => {
-            const bloqueada = f.base && baseBloqueada
-            return (
-              <button
-                key={f.id}
-                type="button"
-                aria-pressed={ferramenta === f.id}
-                disabled={!p || ocupado}
-                onClick={() => escolher(f.id)}
-                title={bloqueada ? 'A imagem de fundo está bloqueada' : (f.dica ?? f.rotulo)}
-                className={`flex min-w-16 shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-center text-[0.625rem] leading-tight font-semibold transition-colors disabled:opacity-40 lg:min-w-0 ${ferramenta === f.id ? 'bg-marca text-sobre-marca' : 'text-suave hover:bg-superficie-2 hover:text-tinta'} ${bloqueada ? 'opacity-50' : ''}`}
-              >
-                <Icone nome={bloqueada ? 'bloquear' : f.icone} tamanho={18} />
-                {f.rotulo}
-              </button>
-            )
-          })}
+        {/* Ferramentas, em grupos (Foto · Retoque · Criar · Camadas) */}
+        <nav aria-label="Ferramentas" className="cartao flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] lg:flex-col lg:gap-0 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
+          {GRUPOS.map((g, i) => (
+            <div key={g.id} role="group" aria-label={g.rotulo} className={`flex shrink-0 gap-1 lg:flex-col lg:gap-0.5 ${i ? 'border-l border-borda pl-1 lg:mt-1.5 lg:border-t lg:border-l-0 lg:pt-1.5 lg:pl-0' : ''}`}>
+              {g.itens.map((f) => {
+                const bloqueada = f.base && baseBloqueada
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={ferramenta === f.id}
+                    disabled={!p || ocupado}
+                    onClick={() => escolher(f.id)}
+                    title={bloqueada ? 'A imagem de fundo está bloqueada' : `${f.rotulo}: ${f.dica}`}
+                    data-ferramenta={f.id}
+                    className={`flex min-w-[3.75rem] shrink-0 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-center text-[0.625rem] leading-tight font-semibold transition-colors disabled:opacity-40 lg:min-w-0 ${ferramenta === f.id ? 'bg-marca text-sobre-marca' : 'text-suave hover:bg-superficie-2 hover:text-tinta'} ${bloqueada ? 'opacity-50' : ''}`}
+                  >
+                    <Icone nome={bloqueada ? 'bloquear' : f.icone} tamanho={18} />
+                    {f.rotulo}
+                  </button>
+                )
+              })}
+            </div>
+          ))}
         </nav>
 
         {/* Imagem (soltar uma imagem aqui = nova camada) */}
@@ -1579,7 +1652,7 @@ export default function EditorImagem() {
               ferramenta={baseBloqueada && ferramentaDaBase ? 'filtros' : ferramenta}
               rascunho={baseBloqueada && ferramentaDaBase ? null : rascunho}
               setRascunho={setRascunho}
-              camadas={camadas}
+              camadas={formaNova ? [...camadas, formaNova] : camadas}
               fontes={fontes}
               desenhos={desenhos.current}
               versaoDesenhos={versaoDesenhos}
@@ -1593,7 +1666,7 @@ export default function EditorImagem() {
               aoSoltarPintura={aoSoltarPintura}
               pincel={pincelTela}
               pintando={pintando && !mao && !(baseBloqueada && ferramentaDaBase)}
-              aoEndireitar={(angulo) => setRascunho((r) => ({ ...r, angulo }))}
+              aoEndireitar={(angulo) => setRascunho((r) => ({ ...r, angulo, linha: false }))}
               aoFimTamanho={() => concluirRef.current?.()}
               aoEditarCamada={editarCamada}
               aoExcluirCamada={acoesCamada.excluir}
@@ -1618,35 +1691,38 @@ export default function EditorImagem() {
           )}
         </div>
 
-        {/* Direita: opções (da ferramenta ou da camada) em cima, camadas embaixo */}
-        <div className="cartao flex min-h-0 flex-col overflow-hidden">
-          <aside className="rolagem-fina flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4" aria-label="Opções da ferramenta">
-            {camadaEditada ? (
-              <>
-                <div className="-mb-1 flex items-center gap-2">
-                  <button type="button" onClick={() => setEditandoCamada(null)} className="flex items-center gap-1.5 text-xs font-semibold text-suave hover:text-tinta" data-voltar-ferramenta="">
-                    <Icone nome="seta" tamanho={14} className="rotate-180" />
-                    {NOME_FERRAMENTA[ferramenta]}
-                  </button>
-                  <span className="ml-auto truncate text-xs font-semibold text-fraca">Camada · {camadaEditada.tipo === 'texto' ? 'texto' : camadaEditada.nome}</span>
-                </div>
-                {painelDaCamada}
-              </>
-            ) : (
-              painelDaFerramenta()
-            )}
-            {aplicando ? <p className="text-xs text-fraca">Aplicando…</p> : null}
-          </aside>
-          {p && painel.modo === 'fixo' ? <div className="flex max-h-[42%] min-h-[8.5rem] shrink-0 flex-col border-t border-borda">{painelCamadas}</div> : null}
-        </div>
+        {/* Direita: as opções da ferramenta (ou da camada que se está editando) */}
+        <aside className="cartao rolagem-fina flex min-h-0 flex-col gap-5 overflow-y-auto p-4" aria-label="Opções da ferramenta">
+          {camadaEditada ? (
+            <>
+              <div className="-mb-1 flex items-center gap-2">
+                <button type="button" onClick={() => setEditandoCamada(null)} className="flex items-center gap-1.5 text-xs font-semibold text-suave hover:text-tinta" data-voltar-ferramenta="">
+                  <Icone nome="seta" tamanho={14} className="rotate-180" />
+                  {NOME_FERRAMENTA[ferramenta]}
+                </button>
+                <span className="ml-auto truncate text-xs font-semibold text-fraca">{camadaEditada.tipo === 'texto' ? 'Texto' : camadaEditada.nome}</span>
+              </div>
+              {painelDaCamada(camadaEditada)}
+            </>
+          ) : (
+            <>
+              {p ? (
+                <header className="-mb-1 flex items-start gap-2.5" data-cabecalho-painel="">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-superficie-2 text-tinta">
+                    <Icone nome={FERRAMENTAS.find((x) => x.id === ferramenta)?.icone} tamanho={16} />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-bold text-tinta">{TITULO_PAINEL[ferramenta] ?? NOME_FERRAMENTA[ferramenta]}</h2>
+                    <p className="text-xs text-fraca">{FERRAMENTAS.find((x) => x.id === ferramenta)?.dica}</p>
+                  </div>
+                </header>
+              ) : null}
+              {painelDaFerramenta()}
+            </>
+          )}
+          {aplicando ? <p className="text-xs text-fraca">Aplicando…</p> : null}
+        </aside>
       </div>
-
-      {/* Camadas soltas: uma janelinha que se arrasta pela tela */}
-      {p && painel.modo === 'flutuante' ? (
-        <div className="cartao fixed z-[46] flex max-h-[60vh] flex-col overflow-hidden shadow-[var(--shadow-flutuante)]" style={{ left: painel.x ?? 24, top: painel.y ?? 120, width: Math.max(260, Math.min(painel.largura ?? 300, 360)) }}>
-          {painelCamadas}
-        </div>
-      ) : null}
 
       {/* Baixar: nome, formato, qualidade e o tamanho estimado */}
       <DialogoBaixar

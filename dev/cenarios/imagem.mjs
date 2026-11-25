@@ -132,8 +132,8 @@ export default [
       await t.js("dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
       await t.aguardar("document.querySelector('main section[aria-label=Imagem]').innerText.includes('480 × 480 px')", 10000)
       // Continua editando: gira o recorte.
-      await ferramenta(t, 'Tamanho')
-      await t.clicar('Horário')
+      await ferramenta(t, 'Recortar') // girar e espelhar ficam no Recortar
+      await t.js("document.querySelector('main [data-girar=horario]').click()")
       await t.esperar(400)
       assert.deepEqual(await baixarDimensoes(t), [480, 480])
     },
@@ -143,8 +143,8 @@ export default [
     pagina: '/imagem/editor',
     async executar(t) {
       await abrirNoEditor(t, 640, 480)
-      await ferramenta(t, 'Tamanho')
-      await t.clicar('Horário')
+      await ferramenta(t, 'Recortar') // girar e espelhar ficam no Recortar
+      await t.js("document.querySelector('main [data-girar=horario]').click()")
       await t.aguardar("document.querySelector('main section[aria-label=Imagem]').innerText.includes('480 × 640 px')", 10000)
       assert.deepEqual(await baixarDimensoes(t), [480, 640])
       await t.esperar(500)
@@ -206,10 +206,10 @@ export default [
     pagina: '/imagem/editor',
     async executar(t) {
       await abrirNoEditor(t, 640, 480)
-      await ferramenta(t, 'Tamanho')
-      await t.js("document.querySelector('main [data-espelhar=horizontal]').click()")
+      await ferramenta(t, 'Recortar')
+      await t.js("document.querySelector('main [data-girar=horizontal]').click()")
       await t.esperar(600)
-      await t.js("document.querySelector('main [data-espelhar=vertical]').click()")
+      await t.js("document.querySelector('main [data-girar=vertical]').click()")
       await t.esperar(600)
       await t.clicar('Baixar')
       await t.confirmarBaixar()

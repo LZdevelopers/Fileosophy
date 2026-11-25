@@ -1,18 +1,14 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Icone } from '../../../componentes/Icone'
 
 /*
- * Painel de camadas do editor de imagem: sempre à mão, no canto de baixo da
- * coluna da direita. Dá para soltá-lo (vira uma janelinha que se arrasta pela
- * tela), encaixar de volta ou fechar (o botão "Camadas" do topo abre de novo).
- *
- * Cada camada: mostrar/ocultar, bloquear (não seleciona nem arrasta na
- * imagem), lápis (abre as opções dela, esteja onde estiver) e arrastar a
- * linha para mudar a ordem. A imagem de fundo também é uma linha: nada vem
- * bloqueado — só o que a pessoa bloquear.
+ * Lista de camadas (ferramenta Camadas do editor de imagem). Cada camada:
+ * mostrar/ocultar, bloquear (não seleciona nem arrasta na imagem), lápis (abre
+ * as opções dela) e arrastar a linha para mudar a ordem. A imagem de fundo
+ * também é uma linha.
  */
 
-const ICONE_CAMADA = { texto: 'tipo', imagem: 'imagem', desenho: 'caneta' }
+const ICONE_CAMADA = { texto: 'tipo', imagem: 'imagem', desenho: 'caneta', forma: 'formas' }
 const nomeDa = (c) => (c.tipo === 'texto' ? c.texto?.split('\n')[0] || 'Texto' : c.nome)
 
 function BotaoLinha({ rotulo, icone, ativo, onClick, className = '', ...props }) {
@@ -43,37 +39,9 @@ export function PainelCamadas({
   base,
   aoMudarBase,
   aoEditarBase,
-  modo,
-  aoModo,
-  aoArrastarPainel,
 }) {
   const [arrastando, setArrastando] = useState(null) // id da linha sendo arrastada
   const [alvo, setAlvo] = useState(null) // id da linha onde vai cair
-  const cabeca = useRef(null)
-
-  // Arrastar o cabeçalho: solta o painel (se estiver encaixado) e o leva junto.
-  const aoApertarCabeca = (e) => {
-    if (e.button !== 0 || e.target.closest('button')) return
-    e.preventDefault()
-    const r = cabeca.current.closest('[data-painel-camadas]').getBoundingClientRect()
-    const dx = e.clientX - r.left
-    const dy = e.clientY - r.top
-    const x0 = e.clientX
-    const y0 = e.clientY
-    let soltou = modo === 'flutuante'
-    const mover = (ev) => {
-      if (!soltou && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return
-      soltou = true
-      aoArrastarPainel({ x: ev.clientX - dx, y: ev.clientY - dy, largura: r.width })
-    }
-    const fim = () => {
-      removeEventListener('pointermove', mover)
-      removeEventListener('pointerup', fim)
-    }
-    addEventListener('pointermove', mover)
-    addEventListener('pointerup', fim)
-  }
-
   const linhaArrastavel = (c) => ({
     draggable: true,
     onDragStart: (e) => {
@@ -101,18 +69,14 @@ export function PainelCamadas({
   })
 
   return (
-    <section aria-label="Camadas" className="flex min-h-0 flex-col" data-painel-camadas={modo}>
-      <div ref={cabeca} onPointerDown={aoApertarCabeca} className="flex shrink-0 cursor-grab items-center gap-1 border-b border-borda px-2 py-1.5 select-none active:cursor-grabbing" title="Arraste para mover o painel">
-        <Icone nome="arrastar" tamanho={14} className="text-fraca" />
+    <section aria-label="Camadas" className="flex min-h-0 flex-col gap-2" data-painel-camadas="">
+      <div className="flex items-center gap-1">
         <h3 className="mr-auto text-xs font-semibold tracking-wide text-fraca uppercase">Camadas</h3>
         <BotaoLinha rotulo="Adicionar imagem" icone="imagemMais" onClick={aoAdicionarImagem} data-add-imagem="" />
         <BotaoLinha rotulo="Adicionar texto" icone="tipo" onClick={aoAdicionarTexto} />
         <BotaoLinha rotulo="Adicionar camada de desenho" icone="caneta" onClick={aoAdicionarDesenho} />
-        <span className="mx-0.5 h-4 w-px bg-borda" />
-        {modo === 'flutuante' ? <BotaoLinha rotulo="Encaixar na coluna da direita" icone="encaixarPainel" onClick={() => aoModo('fixo')} /> : <BotaoLinha rotulo="Soltar o painel (arrastar pela tela)" icone="soltarPainel" onClick={() => aoModo('flutuante')} />}
-        <BotaoLinha rotulo="Fechar o painel de camadas" icone="fechar" onClick={() => aoModo('fechado')} />
       </div>
-      <ul className="rolagem-fina flex min-h-0 flex-col gap-1 overflow-y-auto p-1.5" aria-label="Lista de camadas (a de cima fica na frente)">
+      <ul className="flex flex-col gap-1" aria-label="Lista de camadas (a de cima fica na frente)">
         {[...camadas].reverse().map((c) => {
           const oculta = c.visivel === false
           return (

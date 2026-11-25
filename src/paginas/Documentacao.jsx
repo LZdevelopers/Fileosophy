@@ -251,16 +251,19 @@ const SECOES = [
           baixado — e o Ctrl+Z desfaz. Recorte e endireitar mostram a prévia e valem ao trocar de ferramenta, ao baixar ou com Enter (Esc volta). Girar, recortar e mudar
           o tamanho se acumulam sem perder qualidade (a foto é reamostrada uma vez só). Formato, qualidade e o tamanho estimado do arquivo aparecem ao baixar. <LinkFerramenta slug="imagem/editor">Abrir o editor de imagem</LinkFerramenta>.
         </p>
+        <p>
+          As ferramentas ficam à esquerda, em grupos: <em>Foto</em> (Ajustes, Filtros, Recortar, Tamanho), <em>Retoque</em> (Remover fundo, Apagar objeto),
+          <em> Criar</em> (Texto, Formas, Desenhar) e <em>Camadas</em>. À direita, as opções da ferramenta escolhida.
+        </p>
         <ul>
           <li>
-            <strong>Filtros</strong>: cada um com a prévia na sua própria foto e intensidade ajustável. <em>Personalizado</em> abre os ajustes — exposição, brilho, contraste,
-            saturação, temperatura, matiz, P&B, sépia, nitidez, desfoque e vinheta — e fica guardado: dá para testar os outros filtros e voltar nele com um clique.
+            <strong>Ajustes</strong>: exposição, brilho, contraste, saturação, temperatura, matiz, P&B, sépia, nitidez, desfoque e vinheta. <strong>Filtros</strong>: cada um com a prévia na sua própria foto e intensidade ajustável. <em>Personalizado</em> volta aos seus ajustes, que ficam guardados: dá para testar os outros filtros e voltar nele com um clique.
           </li>
           <li>
-            <strong>Recortar</strong> começa com a imagem inteira; arraste as alças ou escolha uma proporção. <strong>Tamanho e girar</strong>: digite a largura ou a altura (vale
-            quando você para de digitar), use as porcentagens ou arraste as alças da imagem; tamanhos de rede social cortam as sobras, sem esticar. Ali também: girar 90°,
-            espelhar e <strong>endireitar</strong> — desenhe uma linha na imagem sobre algo que deveria estar reto e a prévia gira na hora, com a grade e a área que fica
-            (recortar as bordas ou expandir a tela, com cantos transparentes).
+            <strong>Recortar</strong> começa com a imagem inteira; arraste as alças ou escolha uma proporção. Ali também: girar 90°, espelhar e <strong>endireitar</strong> —
+            pelo ângulo ou desenhando uma linha sobre algo que deveria estar reto; a prévia gira na hora, com a grade e a área que fica (cortar as bordas ou expandir a
+            tela). <strong>Tamanho</strong>: digite a largura ou a altura (vale quando você para de digitar), use as porcentagens ou arraste as alças da imagem; tamanhos de
+            rede social cortam as sobras, sem esticar.
           </li>
           <li>
             <strong>Remover fundo</strong>: ao abrir, já aparecem todas as ferramentas de máscara. O botão <em>Remover fundo</em> usa IA (modelo
@@ -270,23 +273,23 @@ const SECOES = [
           </li>
           <li>
             <strong>Apagar objeto</strong>: pinte o que quer tirar e clique em Apagar; o preenchimento sensível ao conteúdo (inpainting) reconstrói o que estaria atrás. Com a
-            <em> seleção inteligente</em> (Segment Anything, no seu aparelho; ~14 MB na primeira vez), basta um risco no objeto: a IA acha o contorno dele e pinta o resto.
-            Ctrl+Z desfaz o que ela completou e depois o traço. O preenchimento baixa 35 MB na primeira vez.
+            <em> seleção inteligente</em> (Segment Anything, no seu aparelho; ~14 MB na primeira vez), pinte por cima do objeto sem capricho (uma logo, uma
+            pessoa): a seleção encaixa no contorno exato dele, sem pegar o fundo em volta. Ctrl+Z desfaz o traço. O preenchimento baixa 35 MB na primeira vez.
           </li>
           <li>
-            <strong>Pincel</strong>, em três grupos: <em>pincéis</em> (pincel com dureza, lápis, marca-texto, aerógrafo, caligrafia), <em>formas</em> (linha, seta, seta dupla,
-            retângulo, arredondado, elipse, triângulo, losango, polígono, estrela, balão de fala e coração — contorno, preenchida ou as duas, com tracejado; Shift trava em
-            45° ou deixa regular) e a <em>borracha</em>. Tudo vai para uma <em>camada de desenho</em>; a <strong>borracha</strong> apaga só o desenho, nunca a foto.
+            <strong>Formas</strong>: retângulo, arredondado, elipse, triângulo, losango, polígono, estrela, coração, balão de fala, linha, seta e seta dupla — arraste na
+            imagem e a forma nasce selecionada (mova, mude o tamanho, gire, troque cor e estilo depois). Preenchida, contorno ou as duas, com tracejado; Shift deixa regular
+            ou trava a linha em 45°. <strong>Desenhar</strong>: pincel (com dureza), lápis, marca-texto, aerógrafo e caligrafia numa <em>camada de desenho</em>; a
+            <strong> borracha</strong> apaga só o desenho, nunca a foto.
           </li>
           <li>
             <strong>Texto</strong>: clique na imagem (ou em “Adicionar texto”). As mesmas opções do editor de vídeo: fonte, tamanho, cor, negrito, itálico, maiúsculas,
             alinhamento, espaçamento, contorno, sombra e caixa de fundo; arraste para mover, as alças mudam o tamanho e giram.
           </li>
           <li>
-            <strong>Camadas</strong>: o painel fica sempre embaixo, à direita (dá para soltar e arrastar pela tela, ou fechar e abrir de novo pelo botão Camadas). Em qualquer
-            ferramenta, clique numa camada na imagem para mover, mudar o tamanho ou girar; o lápis (na lista ou na barrinha em cima dela) abre as opções. Na lista:
+            <strong>Camadas</strong>: a ferramenta Camadas mostra a lista e as opções da camada escolhida. Em qualquer ferramenta, clique numa camada na imagem para mover, mudar o tamanho ou girar; o lápis (na lista ou na barrinha em cima dela) abre as opções. Na lista:
             mostrar/ocultar, bloquear (não seleciona nem arrasta na imagem) e arrastar para mudar a ordem — a imagem de fundo também pode ser ocultada ou bloqueada.
-            Imagem, texto e desenho, com opacidade, modo de mesclagem, rotação, espelhar, duplicar e excluir. <strong>Distorcer / perspectiva</strong>: um ponto em cada
+            Imagem, texto, forma e desenho, com opacidade, modo de mesclagem, rotação, espelhar, duplicar e excluir. <strong>Distorcer / perspectiva</strong>: um ponto em cada
             canto para inclinar a camada e encaixar uma logo numa camiseta, parede ou tela (no modo Perspectiva, o canto vizinho anda junto; Shift alterna). Nas
             imagens: caber/cobrir/tamanho original, recorte, correção de cor, <em>remover fundo</em> (tira o fundo da camada; o original fica guardado), chroma key
             com conta-gotas e cantos arredondados. Cole (Ctrl+V) ou arraste uma imagem para o editor e ela vira uma camada. Clicar ao lado da imagem tira a seleção.

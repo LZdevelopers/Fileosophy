@@ -6,7 +6,8 @@ import { FILTROS, NEUTRO, ehNeutro, misturarFiltro, renderizarAjustes } from '..
 import { MODELOS, modeloNoCache, tempoEstimado } from '../../../motores/imagem/ia'
 import { formatarBytes } from '../../../nucleo/arquivos'
 import { FONTES, MISTURAS, PADRAO_CAMADA_IMAGEM } from './documento'
-import { FORMAS, OPCOES_DO_PINCEL, PINCEIS, grupoDo, infoDo } from './pinceis'
+import { ehLinha, estiloDa } from './formas'
+import { OPCOES_DO_PINCEL, PINCEIS, infoDo } from './pinceis'
 import { PADRAO_TEXTO } from '../../video/_projeto'
 
 /* ─── Peças ────────────────────────────────────────────────────────────── */
@@ -389,68 +390,34 @@ function GradeTipos({ itens, tipo, aoEscolher, rotulo, colunas = 2 }) {
 export function PainelPincel({ pincel, mudar, camada, aoNovaCamada }) {
   const usa = OPCOES_DO_PINCEL[pincel.tipo] ?? []
   const info = infoDo(pincel.tipo)
-  const grupo = grupoDo(pincel.tipo)
-  const escolher = (id) => mudar({ tipo: id, ...(grupoDo(id) === 'pinceis' ? { ultimoPincel: id } : grupoDo(id) === 'formas' ? { ultimaForma: id } : {}) })
-  const forma = grupo === 'formas'
+  const borracha = pincel.tipo === 'borracha'
   return (
     <div className="flex flex-col gap-5">
       <Escolhas
-        rotulo="Tipo de ferramenta"
+        rotulo="Pincel ou borracha"
         atributo="data-grupo-pincel"
-        valor={grupo}
-        colunas={3}
-        empilhado
-        aoMudar={(g) => escolher(g === 'borracha' ? 'borracha' : g === 'formas' ? (pincel.ultimaForma ?? 'retangulo') : (pincel.ultimoPincel ?? 'pincel'))}
+        valor={borracha ? 'borracha' : 'pinceis'}
+        colunas={2}
+        aoMudar={(g) => mudar({ tipo: g === 'borracha' ? 'borracha' : (pincel.ultimoPincel ?? 'pincel') })}
         opcoes={[
           ['pinceis', 'Pincéis', 'pincel'],
-          ['formas', 'Formas', 'formas'],
           ['borracha', 'Borracha', 'borracha'],
         ]}
       />
-      {grupo === 'pinceis' ? (
-        <Grupo titulo="Pincéis">
-          <GradeTipos itens={PINCEIS} tipo={pincel.tipo} aoEscolher={escolher} rotulo="Pincel" />
-        </Grupo>
-      ) : grupo === 'formas' ? (
-        <Grupo titulo="Formas geométricas">
-          <GradeTipos itens={FORMAS} tipo={pincel.tipo} aoEscolher={escolher} rotulo="Forma" />
-        </Grupo>
-      ) : null}
+      {!borracha ? <GradeTipos itens={PINCEIS} tipo={pincel.tipo} aoEscolher={(id) => mudar({ tipo: id, ultimoPincel: id })} rotulo="Pincel" /> : null}
       {info ? <p className="-mt-2 text-xs text-fraca">{info.dica}</p> : null}
       <Grupo titulo="Opções">
-        {usa.includes('estilo') ? (
-          <Escolhas
-            rotulo="Estilo da forma"
-            atributo="data-estilo-forma"
-            valor={pincel.estilo}
-            aoMudar={(v) => mudar({ estilo: v })}
-            colunas={3}
-            opcoes={[
-              ['contorno', 'Contorno'],
-              ['preenchido', 'Preenchida'],
-              ['ambos', 'Os dois'],
-            ]}
-          />
-        ) : null}
-        {usa.includes('cor') || usa.includes('estilo') ? <SeletorCor valor={pincel.cor} aoMudar={(v) => mudar({ cor: v })} rotulo={forma && pincel.estilo === 'ambos' ? 'Cor do contorno' : 'Cor'} /> : null}
-        {usa.includes('estilo') && pincel.estilo === 'ambos' ? <SeletorCor valor={pincel.corPreenchimento} aoMudar={(v) => mudar({ corPreenchimento: v })} rotulo="Cor do preenchimento" /> : null}
-        {usa.includes('lados') ? <Deslizante rotulo="Lados" valor={pincel.lados} aoMudar={(v) => mudar({ lados: v })} min={3} max={12} /> : null}
-        {usa.includes('pontas') ? <Deslizante rotulo="Pontas" valor={pincel.pontas} aoMudar={(v) => mudar({ pontas: v })} min={3} max={12} /> : null}
-        {usa.includes('raio') ? <Deslizante rotulo="Arredondamento" valor={pincel.raio} aoMudar={(v) => mudar({ raio: v })} min={0} max={100} formatar={(v) => `${v}%`} /> : null}
+        {usa.includes('cor') ? <SeletorCor valor={pincel.cor} aoMudar={(v) => mudar({ cor: v })} rotulo="Cor" /> : null}
         {usa.includes('tamanho') ? <Deslizante rotulo="Tamanho" valor={pincel.tamanho} aoMudar={(v) => mudar({ tamanho: v })} min={1} max={400} formatar={(v) => `${v} px`} /> : null}
-        {usa.includes('espessura') && !(usa.includes('estilo') && pincel.estilo === 'preenchido') ? (
-          <Deslizante rotulo="Espessura" valor={pincel.espessura} aoMudar={(v) => mudar({ espessura: v })} min={1} max={120} formatar={(v) => `${v} px`} />
-        ) : null}
         {usa.includes('opacidade') ? <Deslizante rotulo="Opacidade" valor={pincel.opacidade} aoMudar={(v) => mudar({ opacidade: v })} min={1} max={100} formatar={(v) => `${v}%`} /> : null}
         {usa.includes('dureza') ? <Deslizante rotulo="Dureza" valor={pincel.dureza} aoMudar={(v) => mudar({ dureza: v })} min={0} max={100} formatar={(v) => `${v}%`} dica="100% = borda dura; menos = borda macia." /> : null}
         {usa.includes('fluxo') ? <Deslizante rotulo="Fluxo" valor={pincel.fluxo} aoMudar={(v) => mudar({ fluxo: v })} min={5} max={100} formatar={(v) => `${v}%`} /> : null}
-        {usa.includes('tracejado') && !(usa.includes('estilo') && pincel.estilo === 'preenchido') ? <Caixa rotulo="Linha tracejada" marcado={pincel.tracejado} aoMudar={(v) => mudar({ tracejado: v })} /> : null}
       </Grupo>
       <Grupo titulo="Camada">
         <p className="text-xs text-fraca">
           {camada ? (
             <>
-              Desenhando em <strong className="text-tinta">{camada.nome}</strong>. A borracha apaga só o desenho; a foto fica intacta.
+              Desenhando em <strong className="text-tinta">{camada.nome}</strong>. A borracha apaga só o desenho.
             </>
           ) : (
             'O primeiro traço cria uma camada de desenho, separada da foto.'
@@ -460,6 +427,76 @@ export function PainelPincel({ pincel, mudar, camada, aoNovaCamada }) {
           Nova camada de desenho
         </Botao>
       </Grupo>
+    </div>
+  )
+}
+
+/* ─── Formas (cada forma é uma camada) ─────────────────────────────────── */
+
+/** Estilo de uma forma: usado no painel Formas e nas opções da camada. */
+export function ControlesForma({ e, mudar }) {
+  const linha = ehLinha(e.forma)
+  return (
+    <>
+      {!linha ? (
+        <Escolhas
+          rotulo="Estilo da forma"
+          atributo="data-estilo-forma"
+          valor={e.estilo}
+          aoMudar={(v) => mudar({ estilo: v })}
+          colunas={3}
+          opcoes={[
+            ['preenchido', 'Preenchida'],
+            ['contorno', 'Contorno'],
+            ['ambos', 'Os dois'],
+          ]}
+        />
+      ) : null}
+      <SeletorCor valor={e.cor} aoMudar={(v) => mudar({ cor: v })} rotulo={!linha && e.estilo === 'ambos' ? 'Cor do contorno' : 'Cor'} />
+      {!linha && e.estilo === 'ambos' ? <SeletorCor valor={e.corPreenchimento} aoMudar={(v) => mudar({ corPreenchimento: v })} rotulo="Cor do preenchimento" /> : null}
+      {linha || e.estilo !== 'preenchido' ? <Deslizante rotulo="Espessura" valor={Math.round(e.espessura)} aoMudar={(v) => mudar({ espessura: v })} min={1} max={120} formatar={(v) => `${v} px`} /> : null}
+      {e.forma === 'arredondado' ? <Deslizante rotulo="Arredondamento" valor={e.raio} aoMudar={(v) => mudar({ raio: v })} min={0} max={100} formatar={(v) => `${v}%`} /> : null}
+      {e.forma === 'poligono' ? <Deslizante rotulo="Lados" valor={e.lados} aoMudar={(v) => mudar({ lados: v })} min={3} max={12} /> : null}
+      {e.forma === 'estrela' ? <Deslizante rotulo="Pontas" valor={e.pontas} aoMudar={(v) => mudar({ pontas: v })} min={3} max={12} /> : null}
+      {linha || e.estilo !== 'preenchido' ? <Caixa rotulo="Tracejado" marcado={e.tracejado} aoMudar={(v) => mudar({ tracejado: v })} /> : null}
+    </>
+  )
+}
+
+export function PainelFormas({ estilo, mudar, selecionada, formas, aoEditar, aoExcluir }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Forma">
+        {formas.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            role="radio"
+            aria-checked={estilo.forma === x.id}
+            title={x.rotulo}
+            aria-label={x.rotulo}
+            data-forma={x.id}
+            onClick={() => mudar({ forma: x.id })}
+            className={`grid h-11 place-items-center rounded-lg border transition-colors ${estilo.forma === x.id ? 'border-marca bg-marca text-sobre-marca' : 'border-borda text-suave hover:border-borda-forte hover:text-tinta'}`}
+          >
+            <Icone nome={x.icone} tamanho={20} />
+          </button>
+        ))}
+      </div>
+      <p className="-mt-2 text-xs text-fraca">{selecionada ? 'Mudando a forma selecionada (e as próximas).' : 'Arraste na imagem. Shift: forma regular ou linha a 45°.'}</p>
+      <Grupo titulo="Estilo">
+        <ControlesForma e={estilo} mudar={mudar} />
+      </Grupo>
+      {selecionada ? (
+        <div className="grid grid-cols-2 gap-2">
+          <Botao variante="secundario" tamanho="p" icone="ajustar" onClick={aoEditar}>
+            Mais opções
+          </Botao>
+          <Botao variante="perigo" tamanho="p" icone="apagar" onClick={aoExcluir}>
+            Excluir
+          </Botao>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -575,6 +612,12 @@ export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado
             ) : null}
           </Grupo>
         </>
+      ) : null}
+
+      {c.tipo === 'forma' ? (
+        <Grupo titulo="Forma">
+          <ControlesForma e={estiloDa(c)} mudar={m} />
+        </Grupo>
       ) : null}
 
       {c.tipo === 'imagem' ? (
@@ -693,7 +736,7 @@ export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado
         </Grupo>
       ) : null}
 
-      {c.tipo !== 'desenho' ? (
+      {c.tipo !== 'desenho' && c.tipo !== 'forma' ? (
         <Grupo titulo="Perspectiva e distorção">
           {c.cantos ? (
             <>

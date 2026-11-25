@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icone } from '../../componentes/Icone'
 import { rgbDaChave, tirarCor } from '../../motores/imagem/fundo'
 import { PADRAO_BLUR, PADRAO_CAMADA, blocosMosaico, estiloTexto } from './_projeto'
+import { caminhoForma, pinturaDa } from '../imagem/_editor/formas'
 import { cantosPx, matrix3d, moverCanto } from '../imagem/_editor/perspectiva'
 
 const IMA_CENTRO = 7 // px: distância para grudar no centro do vídeo
@@ -78,7 +79,7 @@ function useSemFundo(fonte, modo, tolerancia, corChave, suavidade = 0.08) {
  * `sempreVisivel` (editor de imagem): a camada aparece sem depender do tempo, com
  * opacidade e modo de mesclagem (`mistura`) aplicados aqui mesmo.
  */
-export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVideo, aoSelecionar, aoMudar, aoMenu, aoGuias, sempreVisivel = false }) {
+export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVideo, aoSelecionar, aoMudar, aoMenu, aoGuias, sempreVisivel = false, escalaImagem = 1 }) {
   const c = { ...PADRAO_CAMADA, ...cam }
   const caixa = useRef(null)
   const [alturaTexto, setAlturaTexto] = useState(0)
@@ -223,6 +224,8 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
         <img src={semFundoUrl ?? fonte?.url} alt="" draggable={false} style={midia} />
       </div>
     )
+  } else if (c.tipo === 'forma') {
+    conteudo = <SvgForma c={c} L={largura} A={altura} esp={Math.max(0.5, (c.espessura ?? 8) * escalaImagem)} espelho={espelho} />
   } else if (c.tipo === 'video') {
     conteudo = (
       <div className="relative size-full overflow-hidden" style={{ transform: espelho, filter: filtro }}>
@@ -334,5 +337,29 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
         </div>
       ) : null}
     </>
+  )
+}
+
+/** Forma geométrica (editor de imagem): o mesmo caminho que vai para o arquivo. */
+function SvgForma({ c, L, A, esp, espelho }) {
+  if (!(L > 0) || !(A > 0)) return null
+  const { d, pontas } = caminhoForma(c, L, A, esp)
+  const t = pinturaDa(c)
+  return (
+    <svg width={L} height={A} viewBox={`0 0 ${L} ${A}`} className="pointer-events-none absolute inset-0 overflow-visible" style={{ transform: espelho }} aria-hidden="true">
+      <path
+        d={d}
+        fill={t.preencher ?? 'none'}
+        stroke={t.contornar ?? 'none'}
+        strokeWidth={esp}
+        strokeLinejoin={t.juncao}
+        strokeLinecap={t.ponta}
+        strokeMiterlimit={10}
+        strokeDasharray={c.tracejado && t.contornar ? `${esp * 2.5} ${esp * 2}` : undefined}
+      />
+      {pontas.map((p) => (
+        <path key={p} d={p} fill={t.corPonta} />
+      ))}
+    </svg>
   )
 }

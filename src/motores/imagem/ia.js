@@ -465,18 +465,22 @@ export function prepararSelecao(fonte, { progresso, sinal } = {}) {
 
 /**
  * Objeto sob os `pontos` ([[x, y]…], em px da `fonte`): { mascara, fracao } —
+ * `negativos`: pontos que NÃO são do objeto (em volta dele), para a IA não vazar.
  * canvas do tamanho da fonte cujo alfa é o objeto, e quanto da imagem ele
  * ocupa (0–1) —, ou null se a IA não achou nada razoável.
  */
-export async function selecionarObjeto(fonte, pontos, { sinal } = {}) {
+export async function selecionarObjeto(fonte, pontos, { sinal, negativos = [] } = {}) {
   if (!pontos.length) return null
   const { k, rw, rh, emb, pos } = await prepararSelecao(fonte, { sinal })
-  const coords = new Float32Array(pontos.flatMap(([x, y]) => [x * k, y * k]))
+  const todos = [...pontos, ...negativos]
+  const coords = new Float32Array(todos.flatMap(([x, y]) => [x * k, y * k]))
+  const rotulos = new BigInt64Array(todos.length).fill(1n)
+  rotulos.fill(0n, pontos.length)
   const r = await rodar(
     'selecaoObjeto',
     {
-      input_points: { dados: coords, dims: [1, 1, pontos.length, 2] },
-      input_labels: { dados: new BigInt64Array(pontos.length).fill(1n), dims: [1, 1, pontos.length], tipo: 'int64' },
+      input_points: { dados: coords, dims: [1, 1, todos.length, 2] },
+      input_labels: { dados: rotulos, dims: [1, 1, todos.length], tipo: 'int64' },
       // Cópias: o que vai para o worker é transferido, e a leitura fica guardada para os próximos traços.
       image_embeddings: { dados: emb.dados.slice(), dims: emb.dims },
       image_positional_embeddings: { dados: pos.dados.slice(), dims: pos.dims },

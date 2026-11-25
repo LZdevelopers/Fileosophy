@@ -19,7 +19,7 @@ export const zoomMaximo = (W, H) => Math.max(1, Math.min(32, 60000 / Math.max(W,
 export const ZOOM_MINIMO = 0.02
 
 /** Ferramentas em que arrastar com o botão esquerdo (no vazio da imagem) move a imagem. */
-const MAO_PADRAO = ['filtros']
+const MAO_PADRAO = ['ajustes', 'filtros', 'camadas']
 
 export function Tela({
   previa,
@@ -252,7 +252,7 @@ export function Tela({
   const aoApertarFolha = (e) => {
     if (e.button !== 0) return
     const folha = e.currentTarget
-    if (ferramenta === 'tamanho' && rascunho) {
+    if (ferramenta === 'recortar' && rascunho?.linha) {
       // Endireitar: desenhe uma linha sobre algo que deveria estar reto.
       const r = area.current.getBoundingClientRect()
       const x0 = e.clientX - r.left
@@ -300,10 +300,10 @@ export function Tela({
   }
 
   // Endireitar: prévia girada, com o recorte (ou a caixa expandida) e a grade.
-  const angulo = ferramenta === 'tamanho' ? (rascunho?.angulo ?? 0) : 0
-  const quadroGirado = ferramenta === 'tamanho' && rascunho && angulo ? (rascunho.bordas === 'expandir' ? caixaGirada(w, h, angulo) : maiorDentroGirado(w, h, angulo)) : null
+  const angulo = ferramenta === 'recortar' ? (rascunho?.angulo ?? 0) : 0
+  const quadroGirado = ferramenta === 'recortar' && rascunho && angulo ? (rascunho.bordas === 'expandir' ? caixaGirada(w, h, angulo) : maiorDentroGirado(w, h, angulo)) : null
 
-  const cursor = contaGotas ? 'crosshair' : movendo ? 'grabbing' : maoAtiva ? 'grab' : pintando || ferramenta === 'tamanho' ? 'crosshair' : ferramenta === 'texto' ? 'text' : maoNoFundo ? 'grab' : undefined
+  const cursor = contaGotas ? 'crosshair' : movendo ? 'grabbing' : maoAtiva ? 'grab' : pintando || (ferramenta === 'recortar' && rascunho?.linha) ? 'crosshair' : ferramenta === 'texto' ? 'text' : maoNoFundo ? 'grab' : undefined
   const palco = { w: FW, h: FH }
 
   return (
@@ -358,6 +358,7 @@ export function Tela({
                     aoSelecionar={() => aoSelecionar?.(cam.id)}
                     aoMudar={(d) => aoMudarCamada(cam.id, d)}
                     aoGuias={setGuias}
+                    escalaImagem={escala}
                   />
                 ),
               )}
@@ -374,7 +375,7 @@ export function Tela({
           {pintando && pincel?.tamanho > 0 && !maoAtiva ? <CursorPincel tamanho={pincel.tamanho * escala} /> : null}
 
           {/* Recorte */}
-          {ferramenta === 'recortar' && rascunho ? <CaixaRecorte r={rascunho} w={w} h={h} escala={escala} mudar={setRascunho} arrastar={arrastar} /> : null}
+          {ferramenta === 'recortar' && rascunho && !angulo && !rascunho.linha ? <CaixaRecorte r={rascunho} w={w} h={h} escala={escala} mudar={setRascunho} arrastar={arrastar} /> : null}
 
           {/* Endireitar: área que fica e grade */}
           {quadroGirado ? (

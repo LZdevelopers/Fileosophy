@@ -11,6 +11,7 @@
 import { NEUTRO, renderizarAjustes } from '../../../motores/imagem/ajustes'
 import { rgbDaChave, tirarCor } from '../../../motores/imagem/fundo'
 import { FONTES, PADRAO_CAMADA, PADRAO_TEXTO, medirTexto, textoParaCanvas } from '../../video/_projeto'
+import { desenharForma } from './formas'
 import { cantosPx, desenharDistorcido } from './perspectiva'
 
 let seq = 0
@@ -181,6 +182,20 @@ export async function desenharCamada(ctx, bruta, W, H, desenhos) {
       ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(cv, -L / 2, -A / 2, L, A)
     }
+  } else if (c.tipo === 'forma') {
+    // Forma: vetor desenhado direto no tamanho final. Com opacidade, passa por uma
+    // folha à parte (senão contorno e preenchimento se somam onde se cruzam).
+    const L = c.w * W
+    const A = c.h * H
+    const alvo = (c.opacidade ?? 1) < 1 ? new OffscreenCanvas(W, H).getContext('2d') : ctx
+    alvo.save()
+    alvo.translate(c.x * W + L / 2, c.y * H + A / 2)
+    alvo.rotate(((c.girar ?? 0) * Math.PI) / 180)
+    alvo.scale(c.espelharH ? -1 : 1, c.espelharV ? -1 : 1)
+    alvo.translate(-L / 2, -A / 2)
+    desenharForma(alvo, c, L, A)
+    alvo.restore()
+    if (alvo !== ctx) ctx.drawImage(alvo.canvas, 0, 0)
   }
   ctx.restore()
 }
@@ -281,6 +296,7 @@ export function transformarCamada(c, { m, W2, H2 }, W, H) {
   const patch = { girar, espelharH, espelharV, x: (ncx - L2 / 2) / W2, y: (ncy - A2 / 2) / H2, w: L2 / W2 }
   if (c.tipo === 'texto') patch.tamanho = (c.tamanho * H * Math.sqrt(sx * sy)) / H2
   else patch.h = A2 / H2
+  if (c.tipo === 'forma') patch.espessura = (c.espessura ?? 8) * Math.sqrt(sx * sy)
   // Distorcida: os cantos vão junto, ponto a ponto (o espelho já está nos cantos: não troca o do conteúdo).
   if (c.cantos) {
     patch.espelharH = c.espelharH
