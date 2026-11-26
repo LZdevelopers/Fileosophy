@@ -9,7 +9,7 @@ import { useTarefa } from './tarefa'
  *
  *   const [arquivos, setArquivos] = useSalvo('arquivos', [])
  *
- * funciona como useState; a chave ganha o prefixo da ferramenta atual
+ * funciona como useState (o 3º valor diz se o que estava salvo já foi lido); a chave ganha o prefixo da ferramenta atual
  * (ContextoSalvo, montado pela página da ferramenta). Fora de uma ferramenta,
  * é um useState comum.
  */
@@ -34,6 +34,7 @@ export function useSalvo(nome, inicial) {
   const atual = useRef(valor)
   atual.current = valor
   const carregado = useRef(!chave)
+  const [pronto, setPronto] = useState(!chave)
   const mexeu = useRef(false)
   const inicialRef = useRef(inicial)
 
@@ -54,6 +55,7 @@ export function useSalvo(nome, inicial) {
     ler(chave).then((salvo) => {
       if (!vivo) return
       carregado.current = true
+      setPronto(true)
       // A pessoa mexeu enquanto o salvo era lido (banco lento): grava já o que ela fez.
       if (mexeu.current) return gravar()
       if (salvo && salvo.v !== undefined && !iguais(salvo.v, inicialRef.current)) {
@@ -87,7 +89,7 @@ export function useSalvo(nome, inicial) {
     }
   }, [chave, gravar])
 
-  return [valor, setValor]
+  return [valor, setValor, pronto]
 }
 
 /**

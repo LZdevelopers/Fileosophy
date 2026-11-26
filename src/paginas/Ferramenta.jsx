@@ -151,7 +151,7 @@ export function Ferramenta({ ferramenta }) {
       </LimiteErro>
 
       {/* Antes de começar (ou fora dos editores): link para a documentação e ferramentas relacionadas. Editando: só a ferramenta. */}
-      {!emEdicao ? (
+      {!emEdicao && !cheia ? (
         <p className={`mt-16 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-suave ${cheia ? 'container-pagina' : ''}`}>
           <Icone nome="ajuda" tamanho={16} className="text-fraca" />
           {textos.duvidas}
@@ -162,7 +162,7 @@ export function Ferramenta({ ferramenta }) {
         </p>
       ) : null}
 
-      {!emEdicao && relacionadas.length ? (
+      {!emEdicao && !cheia && relacionadas.length ? (
         <section aria-labelledby="titulo-relacionadas" className={`mt-16 ${cheia ? 'container-pagina' : ''}`}>
           <h2 id="titulo-relacionadas" className="mb-4 text-xl">
             {textos.relacionadas}

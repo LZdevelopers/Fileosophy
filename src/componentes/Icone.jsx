@@ -152,6 +152,7 @@ import {
   AlignCenterVertical,
   AlignCenterHorizontal,
   Shapes,
+  Lasso,
 } from 'lucide-react'
 
 /**
@@ -322,6 +323,7 @@ const ICONES = {
   centroH: AlignCenterVertical,
   centroV: AlignCenterHorizontal,
   formas: Shapes,
+  laco: Lasso,
 }
 
 /** Marcas (preenchidas, com as cores oficiais quando `colorido`). */

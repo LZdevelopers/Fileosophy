@@ -8,6 +8,7 @@ import { LIMITE_PDF, abrirEdicao, abrirLeitura, lerIntervalos, obterPdfLib, salv
 import { cor as corPdf, fontePadrao, pontoNaPagina, tamanhoVisual, textoSeguro } from '../../motores/pdf/escrita'
 import { DICAS_COMPRESSAO, otimizarPdf, protegerPdf } from '../../motores/pdf/otimizar'
 import { semExtensao } from '../../nucleo/arquivos'
+import { useAlturaDaTela } from '../../nucleo/altura'
 import { useEmEdicao } from '../../nucleo/edicao'
 import { useSalvo, useTarefaSalva } from '../../nucleo/salvo'
 import { ErroAmigavel } from '../../nucleo/tarefa'
@@ -529,6 +530,8 @@ async function gerarPdfs({ p, selecao, arquivoDa, opcoes, nome }, { progresso, s
 /* ─── Editor ────────────────────────────────────────────────────────────── */
 
 export default function EditorPdf() {
+  const raiz = useRef(null)
+  const altura = useAlturaDaTela(raiz)
   const [p, setP] = useSalvo('projeto', VAZIO)
   const mudar = (d) => setP((x) => ({ ...x, ...(typeof d === 'function' ? d(x) : d) }))
   const vazio = p.fontes.length === 0 && p.paginas.length === 0
@@ -762,7 +765,7 @@ export default function EditorPdf() {
   const total = p.paginas.length
 
   return (
-    <div className="flex flex-col gap-3 lg:h-[calc(100dvh-5.5rem)] lg:min-h-[34rem]">
+    <div ref={raiz} className="flex flex-col gap-3 overflow-y-auto overscroll-contain lg:overflow-visible" style={altura ? { height: altura } : undefined}>
       {/* Barra do topo */}
       <section aria-label="Documento" className="cartao flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-5">
         <SeloCategoria categoria="pdf" icone="pdf" tamanho="p" />

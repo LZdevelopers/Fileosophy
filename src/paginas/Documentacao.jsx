@@ -247,21 +247,23 @@ const SECOES = [
     conteudo: (
       <>
         <p>
-          Uma imagem por vez, ocupando a janela, com camadas por cima. Não há botão “Aplicar”: o que você faz já vale — na tela, nas outras ferramentas e no arquivo
+          Uma imagem por vez, ocupando a janela, com camadas por cima. Tudo fica salvo no navegador a cada mudança — inclusive a ferramenta aberta, o recorte ainda
+          não aplicado e a seleção do apagar objeto: saiu e voltou, está igual. Não há botão “Aplicar”: o que você faz já vale — na tela, nas outras ferramentas e no arquivo
           baixado — e o Ctrl+Z desfaz. Recorte e endireitar mostram a prévia e valem ao trocar de ferramenta, ao baixar ou com Enter (Esc volta). Girar, recortar e mudar
           o tamanho se acumulam sem perder qualidade (a foto é reamostrada uma vez só). Formato, qualidade e o tamanho estimado do arquivo aparecem ao baixar. <LinkFerramenta slug="imagem/editor">Abrir o editor de imagem</LinkFerramenta>.
         </p>
         <p>
-          As ferramentas ficam à esquerda, em grupos: <em>Foto</em> (Ajustes, Filtros, Recortar, Tamanho), <em>Retoque</em> (Remover fundo, Apagar objeto),
+          As ferramentas ficam à esquerda, em grupos: <em>Foto</em> (Filtros, Recortar, Girar, Tamanho), <em>Retoque</em> (Remover fundo, Apagar objeto),
           <em> Criar</em> (Texto, Formas, Desenhar) e <em>Camadas</em>. À direita, as opções da ferramenta escolhida.
         </p>
         <ul>
           <li>
-            <strong>Ajustes</strong>: exposição, brilho, contraste, saturação, temperatura, matiz, P&B, sépia, nitidez, desfoque e vinheta. <strong>Filtros</strong>: cada um com a prévia na sua própria foto e intensidade ajustável. <em>Personalizado</em> volta aos seus ajustes, que ficam guardados: dá para testar os outros filtros e voltar nele com um clique.
+            <strong>Filtros</strong>: cada um com a prévia na sua própria foto e intensidade ajustável. <em>Personalizado</em> abre os ajustes à mão — exposição, brilho, contraste, saturação, temperatura, matiz,
+            P&B, sépia, nitidez, desfoque e vinheta — e eles ficam guardados: dá para testar os outros filtros e voltar nele com um clique.
           </li>
           <li>
-            <strong>Recortar</strong> começa com a imagem inteira; arraste as alças ou escolha uma proporção. Ali também: girar 90°, espelhar e <strong>endireitar</strong> —
-            pelo ângulo ou desenhando uma linha sobre algo que deveria estar reto; a prévia gira na hora, com a grade e a área que fica (cortar as bordas ou expandir a
+            <strong>Recortar</strong> começa com a imagem inteira; arraste as alças ou escolha uma proporção. <strong>Girar</strong>: 90°, espelhar e <strong>endireitar</strong>
+            — desenhe uma linha sobre algo que deveria estar reto, ou use o ângulo; a prévia gira na hora, com a grade e a área que fica (cortar as bordas ou expandir a
             tela). <strong>Tamanho</strong>: digite a largura ou a altura (vale quando você para de digitar), use as porcentagens ou arraste as alças da imagem; tamanhos de
             rede social cortam as sobras, sem esticar.
           </li>
@@ -272,9 +274,9 @@ const SECOES = [
             último retoque. Tudo vale na hora — dá para baixar direto, sair e voltar para mexer de novo; <em>Voltar à foto original</em> desfaz tudo. Para fundos de uma cor só (tela verde, branco, preto), o <em>chroma key</em> tira a cor escolhida (conta-gotas na imagem) com intensidade e suavidade. Refine a borda (contrair/expandir, difusão, limiar de opacidade) e escolha o plano de fundo: transparente, cor sólida, desfoque ou outra imagem.
           </li>
           <li>
-            <strong>Apagar objeto</strong>: pinte o que quer tirar e clique em Apagar; o preenchimento sensível ao conteúdo (inpainting) reconstrói o que estaria atrás. Com a
-            <em> seleção inteligente</em> (Segment Anything, no seu aparelho; ~14 MB na primeira vez), pinte por cima do objeto sem capricho (uma logo, uma
-            pessoa): a seleção encaixa no contorno exato dele, sem pegar o fundo em volta. Ctrl+Z desfaz o traço. O preenchimento baixa 35 MB na primeira vez.
+            <strong>Apagar objeto</strong>: circule (ou pinte) o que quer tirar e clique em Apagar; o preenchimento sensível ao conteúdo (inpainting) reconstrói o que estaria atrás. Em
+            <em> Circular o objeto</em>, desenhe uma volta em torno dele (uma logo, uma pessoa): a seleção encaixa no contorno exato, sem pegar o fundo em volta
+            (Segment Anything, no seu aparelho; ~14 MB na primeira vez). Ctrl+Z desfaz. O preenchimento baixa 35 MB na primeira vez.
           </li>
           <li>
             <strong>Formas</strong>: retângulo, arredondado, elipse, triângulo, losango, polígono, estrela, coração, balão de fala, linha, seta e seta dupla — arraste na

@@ -714,7 +714,7 @@ export default [
         return false`)
       assert.ok(salvou, 'o rascunho não foi salvo')
       await t.navegar('/video/editor')
-      await t.aguardar("document.querySelectorAll('main [aria-label^=\"Clipe \"]').length === 1 && document.querySelector('main').innerText.includes('Recuperamos a edição')", 30000)
+      await t.aguardar("document.querySelectorAll('main [aria-label^=\"Clipe \"]').length === 1 && document.querySelector('main').innerText.includes('Edição recuperada')", 30000)
       assert.ok(await t.js("return Boolean(document.querySelector('main [aria-label^=\"Camada Texto\"][role=button]'))"), 'o texto deveria ter voltado')
       await t.clicar('Começar do zero')
       await t.aguardar("document.querySelector('main').innerText.includes('Nenhum vídeo aberto')", 5000)
@@ -979,7 +979,7 @@ export default [
       await t.js("__t.digitar('Velocidade', '2')")
       await t.esperar(1200)
       await t.navegar('/audio/editor')
-      await t.aguardar("document.querySelector('main canvas') && document.querySelector('main').innerText.includes('Recuperamos a edição')", 30000)
+      await t.aguardar("document.querySelector('main canvas') && document.querySelector('main').innerText.includes('Edição recuperada')", 30000)
       await t.aguardar("document.querySelector('[title=\"Duração do áudio final\"]')?.textContent.includes('0:02.0')", 10000)
       assert.equal(await t.js("return document.querySelector('main audio').playbackRate"), 2)
     },

@@ -8,6 +8,7 @@ import { AreaTexto, Aviso, Botao, Caixa, Deslizante, Progresso, Segmentado, Selo
 import { EXTENSOES_AUDIO, EXTENSOES_VIDEO, infoMidia, processarVideo } from '../../motores/midia'
 import { EXTENSOES_IMAGEM } from '../../motores/imagem'
 import { extensaoDe } from '../../nucleo/arquivos'
+import { useAlturaDaTela } from '../../nucleo/altura'
 import { useEmEdicao } from '../../nucleo/edicao'
 import { apagarTudo, guardar, ler } from '../../nucleo/rascunho'
 import { useTarefa } from '../../nucleo/tarefa'
@@ -945,6 +946,7 @@ export default function EditorVideo() {
   const esconder = useRef(0)
   const [exportando, setExportando] = useState(false)
   const raiz = useRef(null)
+  const altura = useAlturaDaTela(raiz)
   const entradas = { clipes: useRef(null), camada: useRef(null), musica: useRef(null) }
 
   const vazio = p.clipes.length === 0
@@ -1628,7 +1630,8 @@ export default function EditorVideo() {
   return (
     <div
       ref={raiz}
-      className="flex flex-col gap-2 lg:h-[calc(100dvh-5.5rem)] lg:min-h-[36rem]"
+      className="flex flex-col gap-2 overflow-y-auto overscroll-contain lg:overflow-visible"
+      style={altura ? { height: altura } : undefined}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault()

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BotaoAcao, useHistorico } from '../../componentes/editor/Comum'
 import { DialogoBaixar, NomeEditavel, OpcoesCartoes } from '../../componentes/ferramenta/Baixar'
 import { Icone } from '../../componentes/Icone'
@@ -9,6 +9,7 @@ import { PADRAO_FUNDO, comporFundo, corNoPonto, desenharTraco, mascaraCheia, mas
 import { apagarObjeto, mascaraDoFundo, prepararModelo, prepararSelecao, selecionarObjeto } from '../../motores/imagem/ia'
 import { codificar } from '../../motores/imagem/nucleo'
 import { baixarBlob, extensaoDe, formatarBytes, semExtensao } from '../../nucleo/arquivos'
+import { useAlturaDaTela } from '../../nucleo/altura'
 import { useEmEdicao } from '../../nucleo/edicao'
 import { useSalvo } from '../../nucleo/salvo'
 import { useTarefa } from '../../nucleo/tarefa'
@@ -40,7 +41,7 @@ import { Tela, ZOOM_MINIMO, zoomMaximo } from './_editor/Tela'
 /*
  * Editor de imagem (organizado como os editores conhecidos — Photoshop
  * Express, Canva, Pixlr): à esquerda, a barra de ferramentas em grupos
- *   Foto      Ajustes · Filtros · Recortar (girar, espelhar, endireitar) · Tamanho
+ *   Foto      Filtros (Personalizado = ajustes de luz e cor) · Recortar · Girar · Tamanho
  *   Retoque   Remover fundo · Apagar objeto
  *   Criar     Texto · Formas · Desenhar
  *             Camadas
@@ -58,9 +59,9 @@ const GRUPOS = [
     id: 'foto',
     rotulo: 'Foto',
     itens: [
-      { id: 'ajustes', rotulo: 'Ajustes', icone: 'ajustar', base: true, dica: 'Luz, cor e detalhe da foto.' },
-      { id: 'filtros', rotulo: 'Filtros', icone: 'paleta', base: true, dica: 'Filtros prontos, com a prévia na sua foto.' },
-      { id: 'recortar', rotulo: 'Recortar', icone: 'recortar', base: true, dica: 'Recortar, girar, espelhar e endireitar.' },
+      { id: 'filtros', rotulo: 'Filtros', icone: 'paleta', base: true, dica: 'Filtros prontos. Personalizado: luz, cor e detalhe à mão.' },
+      { id: 'recortar', rotulo: 'Recortar', icone: 'recortar', base: true, dica: 'Escolha a área que fica.' },
+      { id: 'girar', rotulo: 'Girar', icone: 'girar', base: true, dica: 'Girar 90°, espelhar e endireitar.' },
       { id: 'tamanho', rotulo: 'Tamanho', icone: 'regua', base: true, dica: 'Redimensionar a imagem.' },
     ],
   },
@@ -69,7 +70,7 @@ const GRUPOS = [
     rotulo: 'Retoque',
     itens: [
       { id: 'fundo', rotulo: 'Remover fundo', icone: 'borracha', base: true, dica: 'Tira o fundo e troca por cor, desfoque ou imagem.' },
-      { id: 'apagar', rotulo: 'Apagar objeto', icone: 'magica', base: true, dica: 'Pinte o que quer tirar: o que estava atrás volta.' },
+      { id: 'apagar', rotulo: 'Apagar objeto', icone: 'magica', base: true, dica: 'Circule (ou pinte) o que quer tirar: o que estava atrás volta.' },
     ],
   },
   {
@@ -85,7 +86,7 @@ const GRUPOS = [
 ]
 const FERRAMENTAS = GRUPOS.flatMap((g) => g.itens)
 const NOME_FERRAMENTA = Object.fromEntries(FERRAMENTAS.map((f) => [f.id, f.rotulo]))
-const TITULO_PAINEL = { recortar: 'Recortar e girar', pincel: 'Desenhar' }
+const TITULO_PAINEL = { pincel: 'Desenhar' }
 const PROPORCOES = [
   { id: 'livre', rotulo: 'Livre', valor: null },
   { id: '1:1', rotulo: '1:1', valor: 1 },
@@ -160,28 +161,31 @@ export default function EditorImagem() {
   const [previa, setPrevia] = useState(null)
   const [previaAlta, setPreviaAlta] = useState(null) // { canvas, versao }
   const [versaoPrevia, setVersaoPrevia] = useState(0)
-  const [ferramenta, setFerramenta] = useState('ajustes')
-  const [rascunho, setRascunho] = useState(null) // recorte / tamanho e endireitar (prévia antes de valer)
+  // Tudo o que a pessoa escolheu nas ferramentas também fica salvo: saiu e voltou, está igual.
+  const [ferramenta, setFerramenta] = useSalvo('ferramenta', 'filtros')
+  const [verAjustes, setVerAjustes] = useSalvo('verAjustes', false) // Filtros → Personalizado: os ajustes à mão
+  const [rascunho, setRascunho, rascunhoPronto] = useSalvo('rascunho', null) // recorte / girar / tamanho (prévia antes de valer)
   const [selecionada, setSelecionada] = useState(null)
   const [editandoCamada, setEditandoCamada] = useState(null) // id: o painel da direita mostra as opções dela
   const [focarTexto, setFocarTexto] = useState(null)
   const [zoom, setZoom] = useState('ajustar')
   const [escalaAtual, setEscalaAtual] = useState(1)
   const [mao, setMao] = useState(false)
-  const [pincel, setPincel] = useState(PADRAO_PINCEL)
-  const [tamanhoApagar, setTamanhoApagar] = useState(40)
+  const [pincel, setPincel] = useSalvo('pincel', PADRAO_PINCEL)
+  const [tamanhoApagar, setTamanhoApagar] = useSalvo('tamanhoApagar', 40)
+  const [pinturaSalva, setPinturaSalva, pinturaSalvaPronta] = useSalvo('pinturaApagar', null) // { blob, w, h }: o que está pintado no apagar objeto
   const [pintura, setPintura] = useState(null) // máscara do "apagar objeto": { canvas, ctx, sujo, ouvir, tracos, refeitos }
   const [, setVersaoPintura] = useState(0)
-  const [selecaoIa, setSelecaoIa] = useState(true) // apagar objeto: a IA completa o objeto pintado
+  const [modoApagar, setModoApagar] = useSalvo('modoApagar', 'laco') // 'laco': circular o objeto (IA encaixa) · 'pincel': pintar à mão
   const [estadoSelecao, setEstadoSelecao] = useState(null) // null | 'preparando' | 'pronta' | 'selecionando' | 'erro' | 'grande'
-  const [fundoUi, setFundoUi] = useState(FUNDO_UI)
+  const [fundoUi, setFundoUi] = useSalvo('fundoUi', FUNDO_UI)
   const [contaGotas, setContaGotas] = useState(null) // null | { alvo: 'fundo' } | { alvo: 'camada', id }
   const [soltandoArquivo, setSoltandoArquivo] = useState(false)
   const [baixando, setBaixando] = useState(null)
   const [estimativa, setEstimativa] = useState(null)
   const [erro, setErro] = useState(null)
   const [aplicando, setAplicando] = useState(false)
-  const [estiloForma, setEstiloForma] = useState(PADRAO_FORMA)
+  const [estiloForma, setEstiloForma] = useSalvo('estiloForma', PADRAO_FORMA)
   const [formaNova, setFormaNova] = useState(null) // forma sendo arrastada (vira camada ao soltar)
   const tarefaIa = useTarefa()
   const tarefaCamada = useTarefa() // tirar o fundo de uma camada de imagem
@@ -197,27 +201,8 @@ export default function EditorImagem() {
     if (p && !p.camadas) setP(migrar(p))
   }, [p, setP])
 
-  /* ─── Altura: o editor ocupa o resto da janela (o cabeçalho do site fica) ─ */
-  const aberto = Boolean(p)
-  const [altura, setAltura] = useState(null)
-  useLayoutEffect(() => {
-    if (!aberto) return undefined
-    // Com a imagem aberta, a página não rola: rolar sem querer tirava o editor do lugar.
-    const html = document.documentElement
-    const antes = html.style.overflow
-    html.style.overflow = 'hidden'
-    scrollTo({ top: 0 })
-    const medir = () => {
-      const topo = raiz.current?.getBoundingClientRect().top ?? 0
-      setAltura(Math.max(320, Math.floor(innerHeight - topo - 12)))
-    }
-    medir()
-    addEventListener('resize', medir)
-    return () => {
-      html.style.overflow = antes
-      removeEventListener('resize', medir)
-    }
-  }, [aberto])
+  /* ─── Altura: o editor ocupa o resto da janela (o cabeçalho do site fica); a página não rola ─ */
+  const altura = useAlturaDaTela(raiz)
 
   /* ─── Base → bitmap (com a geometria acumulada) → prévia ───────────── */
   useEffect(() => {
@@ -637,9 +622,11 @@ export default function EditorImagem() {
       c.getContext('2d').drawImage(fonte, 0, 0)
       const base = await c.convertToBlob({ type: 'image/png' })
       historico.reiniciar()
-      setFerramenta('ajustes')
+      setFerramenta('filtros')
+      setVerAjustes(false)
       setRascunho(null)
       setPintura(null)
+      setPinturaSalva(null)
       setSelecionada(null)
       setEditandoCamada(null)
       setFundoUi(FUNDO_UI)
@@ -719,6 +706,17 @@ export default function EditorImagem() {
   }
   /** Apagar objeto: traços guardados como desenho — desfazer redesenha os que sobraram. */
   const pintarTracoApagar = (ctx, t, desde = 0) => {
+    if (t.laco) {
+      ctx.save()
+      ctx.setLineDash([t.tamanho * 3, t.tamanho * 2])
+      ctx.lineWidth = t.tamanho
+      ctx.strokeStyle = '#ff2d55'
+      ctx.beginPath()
+      t.pontos.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+      ctx.stroke()
+      ctx.restore()
+      return
+    }
     if (t.canvas) {
       ctx.drawImage(t.canvas, 0, 0) // o objeto que a IA completou
       return
@@ -734,13 +732,40 @@ export default function EditorImagem() {
     for (let i = i0 + 1; i < t.pontos.length; i += 1) ctx.lineTo(t.pontos[i][0], t.pontos[i][1])
     ctx.stroke()
   }
+  const salvarPintura = (pt) => {
+    if (!pt?.tracos.length) return setPinturaSalva(null)
+    paraBlob(pt.canvas).then((blob) => setPinturaSalva({ blob, w: pt.canvas.width, h: pt.canvas.height }))
+  }
   const redesenharPintura = (pt) => {
     pt.ctx.clearRect(0, 0, pt.canvas.width, pt.canvas.height)
     for (const t of pt.tracos) pintarTracoApagar(pt.ctx, t)
     pt.sujo = pt.tracos.length > 0
     pt.ouvir?.()
     setVersaoPintura((v) => v + 1)
+    salvarPintura(pt)
   }
+  useEffect(() => {
+    const pt = pintura
+    const salva = pinturaSalva
+    if (!pt || !pinturaSalvaPronta || pt.restaurada || pt.tracos.length || !salva?.blob) return undefined
+    if (salva.w !== pt.canvas.width || salva.h !== pt.canvas.height) return undefined
+    pt.restaurada = true
+    let vivo = true
+    createImageBitmap(salva.blob).then((b) => {
+      if (!vivo || pt.tracos.length) return
+      const c = canvas(b.width, b.height)
+      c.getContext('2d').drawImage(b, 0, 0)
+      pt.tracos.push({ canvas: c })
+      pt.ctx.drawImage(c, 0, 0)
+      pt.sujo = true
+      pt.ouvir?.()
+      setVersaoPintura((v) => v + 1)
+    })
+    return () => {
+      vivo = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pintura, pinturaSalvaPronta])
   const desfazerApagar = () => {
     if (!pintura?.tracos.length) return
     pintura.refeitos.push(pintura.tracos.pop())
@@ -759,7 +784,8 @@ export default function EditorImagem() {
   }
   const rascunhoInicial = (id, x = p) => {
     if (!x) return null
-    if (id === 'recortar') return { x: 0, y: 0, w: x.w, h: x.h, proporcao: null, prop: 'livre', angulo: 0, bordas: rascunho?.bordas ?? 'recortar', linha: false }
+    if (id === 'recortar') return { x: 0, y: 0, w: x.w, h: x.h, proporcao: null, prop: 'livre' }
+    if (id === 'girar') return { angulo: 0, bordas: rascunho?.bordas ?? 'recortar' }
     if (id === 'tamanho') return { w: x.w, h: x.h, trava: rascunho?.trava ?? false }
     return null
   }
@@ -767,9 +793,9 @@ export default function EditorImagem() {
   /* Prévia que vale ao sair: recorte, endireitar e tamanho digitado. */
   const pendente = () => {
     if (!p || !rascunho || aplicando) return null
+    if (ferramenta === 'girar') return rascunho.angulo ? 'angulo' : null
     if (ferramenta === 'recortar') {
       const r = rascunho
-      if (r.angulo) return 'angulo'
       return Math.round(r.x) || Math.round(r.y) || Math.round(r.w) !== p.w || Math.round(r.h) !== p.h ? 'recorte' : null
     }
     if (ferramenta === 'tamanho' && (rascunho.w !== p.w || rascunho.h !== p.h)) return 'tamanho'
@@ -814,23 +840,29 @@ export default function EditorImagem() {
     setContaGotas(null)
     setEditandoCamada(null)
     setFormaNova(null)
+    if (id !== 'filtros') setVerAjustes(false)
     if (!p) return
     setRascunho(rascunhoInicial(id))
     setPintura(id === 'apagar' ? novaPintura(p.w, p.h) : null)
   }
   // Mudou o tamanho da imagem (valeu, desfez…): a máscara do apagar e a prévia da ferramenta acompanham.
+  const geoAnterior = useRef(null)
   useEffect(() => {
     if (!p) return
     if (pintura && (pintura.canvas.width !== p.w || pintura.canvas.height !== p.h)) setPintura(novaPintura(p.w, p.h))
-    if (ferramenta === 'recortar' || ferramenta === 'tamanho') setRascunho((r) => ({ ...rascunhoInicial(ferramenta), ...(r ? (ferramenta === 'tamanho' ? { trava: r.trava } : { bordas: r.bordas }) : {}) }))
+    const chave = JSON.stringify([p.w, p.h, p.geo?.m])
+    const antes = geoAnterior.current
+    geoAnterior.current = chave
+    if (antes === null || antes === chave) return // recém-aberto/recuperado: a prévia salva continua
+    if (['recortar', 'tamanho', 'girar'].includes(ferramenta)) setRascunho((r) => ({ ...rascunhoInicial(ferramenta), ...(r ? (ferramenta === 'tamanho' ? { trava: r.trava } : ferramenta === 'girar' ? { bordas: r.bordas } : {}) : {}) }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p?.w, p?.h, p?.geo])
   // Projeto recuperado com a ferramenta já aberta: a prévia da ferramenta nasce junto.
   useEffect(() => {
-    if (p && !rascunho && (ferramenta === 'recortar' || ferramenta === 'tamanho')) setRascunho(rascunhoInicial(ferramenta))
+    if (p && rascunhoPronto && !rascunho && ['recortar', 'tamanho', 'girar'].includes(ferramenta)) setRascunho(rascunhoInicial(ferramenta))
     if (p && ferramenta === 'apagar' && !pintura) setPintura(novaPintura(p.w, p.h))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [Boolean(p), ferramenta])
+  }, [Boolean(p), ferramenta, rascunhoPronto])
 
   // Com um recorte pendente, ele vale junto (girar e espelhar partem da imagem recortada), num passo só.
   const comRecorte = (fazer) => {
@@ -871,7 +903,7 @@ export default function EditorImagem() {
 
   /* Apagar objeto: a seleção inteligente lê a imagem assim que a ferramenta abre. */
   useEffect(() => {
-    if (ferramenta !== 'apagar' || !selecaoIa || !bitmap) return undefined
+    if (ferramenta !== 'apagar' || modoApagar !== 'laco' || !bitmap) return undefined
     let vivo = true
     setEstadoSelecao((e) => (e === 'selecionando' ? e : 'preparando'))
     prepararSelecao(bitmap).then(
@@ -884,75 +916,93 @@ export default function EditorImagem() {
     return () => {
       vivo = false
     }
-  }, [ferramenta, selecaoIa, bitmap])
+  }, [ferramenta, modoApagar, bitmap])
   /**
-   * Seleção inteligente: depois de cada traço, a IA acha o objeto pintado e a
-   * pintura vira exatamente o contorno dele (só um pouquinho maior, para o
-   * preenchimento cobrir a borda) — ninguém precisa pintar milimetricamente.
-   * Ela olha só a região em volta do traço (em alta resolução) e recebe pontos
-   * "de fora" em volta da área pintada, para não vazar para o vizinho.
-   * Um Ctrl+Z desfaz o traço inteiro.
+   * Circular o objeto: a pessoa desenha uma volta em torno do que quer apagar
+   * e a IA (Segment Anything) acha o objeto dentro dela — a seleção fica no
+   * contorno exato dele, um pouquinho maior para o preenchimento cobrir a borda.
+   * A linha do laço diz à IA o que NÃO é o objeto; o centro, o que é. Se a IA
+   * não achar nada razoável, vale a área circulada inteira. Um Ctrl+Z desfaz.
    */
-  const completarComIa = async (traco) => {
+  const selecionarNoLaco = async (laco) => {
     const pt = pintura
-    if (!pt || !bitmap || !traco?.pontos.length) return
-    const raio = traco.tamanho / 2
-    const xs = traco.pontos.map((q) => q[0])
-    const ys = traco.pontos.map((q) => q[1])
-    const x0 = Math.max(0, Math.min(...xs) - raio)
-    const y0 = Math.max(0, Math.min(...ys) - raio)
-    const x1 = Math.min(p.w, Math.max(...xs) + raio)
-    const y1 = Math.min(p.h, Math.max(...ys) + raio)
+    if (!pt || !bitmap) return
+    const pts = laco.pontos
+    const caminho = new Path2D()
+    pts.forEach(([x, y], i) => (i ? caminho.lineTo(x, y) : caminho.moveTo(x, y)))
+    caminho.closePath()
+    const area = Math.abs(pts.reduce((a, [x, y], i) => { const [x2, y2] = pts[(i + 1) % pts.length]; return a + x * y2 - x2 * y }, 0)) / 2
+    const xs = pts.map((q) => q[0])
+    const ys = pts.map((q) => q[1])
+    const [x0, y0, x1, y1] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
     const lado = Math.max(x1 - x0, y1 - y0)
-    // Região que a IA analisa: a caixa do traço com folga (ela precisa ver o entorno).
-    const folga = Math.max(48, lado * 0.8)
+    const trocar = (cv) => {
+      if (pintura !== pt || !pt.tracos.includes(laco)) return
+      pt.tracos.splice(pt.tracos.indexOf(laco), 1, { canvas: cv, ia: true, origem: laco })
+      redesenharPintura(pt)
+    }
+    // A área circulada inteira (quando a IA não ajuda): um pouco maior que a linha.
+    const areaInteira = () => {
+      const cv = canvas(p.w, p.h)
+      const ctx = cv.getContext('2d')
+      ctx.fillStyle = '#ff2d55'
+      ctx.strokeStyle = '#ff2d55'
+      ctx.lineWidth = laco.tamanho * 2
+      ctx.lineJoin = 'round'
+      ctx.fill(caminho)
+      ctx.stroke(caminho)
+      return cv
+    }
+    if (pts.length < 3 || area < 64 || lado < 10) {
+      // Só um clique ou um risco: não é um laço.
+      pt.tracos.splice(pt.tracos.indexOf(laco), 1)
+      return redesenharPintura(pt)
+    }
+    const folga = Math.max(16, lado * 0.12)
     const rx = Math.max(0, Math.floor(x0 - folga))
     const ry = Math.max(0, Math.floor(y0 - folga))
     const rw = Math.min(p.w, Math.ceil(x1 + folga)) - rx
     const rh = Math.min(p.h, Math.ceil(y1 + folga)) - ry
-    if (rw < 8 || rh < 8) return
     const regiao = canvas(rw, rh)
-    regiao.getContext('2d').drawImage(bitmap, rx, ry, rw, rh, 0, 0, rw, rh)
-    // Pontos do objeto: ao longo do traço. De fora: um anel em volta da área pintada.
-    // Quem pinta por cima de um objeto centraliza nele; as pontas que passam do contorno costumam ser fundo.
-    // Então os pontos "do objeto" são o centro do que foi pintado e os do traço perto dele.
+    const rctx = regiao.getContext('2d')
+    rctx.drawImage(bitmap, rx, ry, rw, rh, 0, 0, rw, rh)
+    // Dentro: o centro do laço e pontos entre o centro e a linha (só os que caem dentro dele).
     const cx = xs.reduce((a, v) => a + v, 0) / xs.length
     const cy = ys.reduce((a, v) => a + v, 0) / ys.length
-    const dist = traco.pontos.map(([x, y]) => Math.hypot(x - cx, y - cy))
-    const perto = traco.pontos.filter((_, i) => dist[i] <= Math.max(...dist) * 0.5)
-    const passo = Math.max(1, Math.floor(perto.length / 8))
-    const positivos = [[cx, cy], ...perto.filter((_, i) => i % passo === 0).slice(0, 8)].map(([x, y]) => [x - rx, y - ry])
-    // O anel "de fora" fica a meio traço de distância: pintar só uma faixa da logo ainda pega a logo toda.
-    const margem = Math.max(16, lado * 0.5)
-    const [ax0, ay0, ax1, ay1] = [x0 - margem - rx, y0 - margem - ry, x1 + margem - rx, y1 + margem - ry]
-    const negativos = [
-      [ax0, ay0], [(ax0 + ax1) / 2, ay0], [ax1, ay0], [ax1, (ay0 + ay1) / 2],
-      [ax1, ay1], [(ax0 + ax1) / 2, ay1], [ax0, ay1], [ax0, (ay0 + ay1) / 2],
-    ].filter(([x, y]) => x > 1 && y > 1 && x < rw - 1 && y < rh - 1) // na borda da foto, não há "fora"
+    const passo = Math.max(1, Math.floor(pts.length / 6))
+    const dentro = [[cx, cy], ...pts.filter((_, i) => i % passo === 0).map(([x, y]) => [cx + (x - cx) * 0.35, cy + (y - cy) * 0.35])].filter(([x, y]) => rctx.isPointInPath(caminho, x, y))
+    if (!dentro.length) dentro.push([cx, cy])
+    // Fora: a própria linha do laço.
+    const passoFora = Math.max(1, Math.floor(pts.length / 12))
+    const fora = pts.filter((_, i) => i % passoFora === 0).slice(0, 12)
     setEstadoSelecao('selecionando')
     try {
-      const r = await selecionarObjeto(regiao, positivos, { negativos })
-      if (pintura !== pt || !pt.tracos.includes(traco)) return setEstadoSelecao('pronta')
-      // Pegou quase a região toda (o fundo, uma parede): melhor deixar o traço como está.
-      if (!r || r.fracao > 0.85) return setEstadoSelecao(r ? 'grande' : 'pronta')
+      const r = await selecionarObjeto(
+        regiao,
+        dentro.map(([x, y]) => [x - rx, y - ry]),
+        { negativos: fora.map(([x, y]) => [x - rx, y - ry]) },
+      )
+      const achada = r ? r.fracao * rw * rh : 0
+      if (!r || achada < area * 0.03 || achada > area * 1.6) {
+        trocar(areaInteira())
+        return setEstadoSelecao('inteira')
+      }
       const dilatar = Math.max(2, Math.round(Math.max(p.w, p.h) / 500))
       const cv = canvas(p.w, p.h)
       const ctx = cv.getContext('2d')
-      // Só o objeto que está na área pintada (com a margem) — nada longe do traço.
-      ctx.beginPath()
-      ctx.rect(x0 - margem, y0 - margem, x1 - x0 + margem * 2, y1 - y0 + margem * 2)
-      ctx.clip()
+      ctx.save()
+      ctx.clip(caminho) // só o que está dentro do laço
       for (let i = 0; i < 12; i += 1) ctx.drawImage(r.mascara, rx + Math.cos((i / 12) * Math.PI * 2) * dilatar, ry + Math.sin((i / 12) * Math.PI * 2) * dilatar)
       ctx.drawImage(r.mascara, rx, ry)
+      ctx.restore()
       ctx.globalCompositeOperation = 'source-in'
       ctx.fillStyle = '#ff2d55'
       ctx.fillRect(0, 0, cv.width, cv.height)
-      // O traço vira o objeto (no lugar dele: um Ctrl+Z tira os dois).
-      pt.tracos.splice(pt.tracos.indexOf(traco), 1, { canvas: cv, ia: true, traco })
-      redesenharPintura(pt)
+      trocar(cv)
       setEstadoSelecao('pronta')
     } catch (e) {
-      console.warn('Seleção inteligente falhou:', e)
+      console.warn('Seleção no laço falhou:', e)
+      trocar(areaInteira())
       setEstadoSelecao('erro')
     }
   }
@@ -1067,7 +1117,7 @@ export default function EditorImagem() {
     // Apagar objeto: máscara vermelha (cada traço fica guardado, para desfazer).
     if (!pintura) return
     if (comeco) {
-      pintura.tracos.push({ tamanho: tamanhoApagar, pontos: [[pt.x, pt.y]] })
+      pintura.tracos.push(modoApagar === 'laco' ? { laco: true, tamanho: Math.max(1.5, Math.max(p.w, p.h) / 400), pontos: [[pt.x, pt.y]] } : { tamanho: tamanhoApagar, pontos: [[pt.x, pt.y]] })
       pintura.refeitos = []
     } else pintura.tracos.at(-1)?.pontos.push([pt.x, pt.y])
     const t = pintura.tracos.at(-1)
@@ -1081,9 +1131,10 @@ export default function EditorImagem() {
     if (ferramenta === 'fundo') return soltarRetoque()
     if (ferramenta === 'pincel') return soltarDesenho()
     if (ferramenta === 'apagar') {
-      setVersaoPintura((v) => v + 1)
       const t = pintura?.tracos.at(-1)
-      if (selecaoIa && t && !t.canvas) completarComIa(t)
+      if (t?.laco) selecionarNoLaco(t)
+      else salvarPintura(pintura)
+      setVersaoPintura((v) => v + 1)
     }
   }
 
@@ -1222,7 +1273,7 @@ export default function EditorImagem() {
   const estimado = estimativa && estimativa.chave === chaveEstimativa ? estimativa.blob : null
   const pintando = ferramenta === 'apagar' || ferramenta === 'pincel' || ferramenta === 'formas' || (ferramenta === 'fundo' && Boolean(fundoUi.pincel))
   const camadasInterativas = !mao && !contaGotas && (ferramenta === 'formas' || !pintando) && ferramenta !== 'recortar'
-  const pincelTela = ferramenta === 'apagar' ? { tamanho: tamanhoApagar } : ferramenta === 'pincel' ? { tamanho: tamanhoDoCursor(pincel) } : ferramenta === 'fundo' && fundoUi.pincel ? { tamanho: fundoUi.pincel === 'varinha' ? 0 : (fundoUi.tamanhoPincel ?? pincelFundoPadrao) } : null
+  const pincelTela = ferramenta === 'apagar' ? { tamanho: modoApagar === 'laco' ? 0 : tamanhoApagar } : ferramenta === 'pincel' ? { tamanho: tamanhoDoCursor(pincel) } : ferramenta === 'fundo' && fundoUi.pincel ? { tamanho: fundoUi.pincel === 'varinha' ? 0 : (fundoUi.tamanhoPincel ?? pincelFundoPadrao) } : null
   const zoomPct = Math.round(escalaAtual * 100)
   const baseBloqueada = Boolean(p?.baseBloqueada)
   const ferramentaDaBase = FERRAMENTAS.find((f) => f.id === ferramenta)?.base
@@ -1256,9 +1307,17 @@ export default function EditorImagem() {
         </Grupo>
       )
     }
-    if (ferramenta === 'ajustes') {
-      // Mexer nos ajustes = o filtro "Personalizado" (fica guardado mesmo trocando de filtro).
-      return <PainelAjustes a={p.ajustes} filtro={p.filtro} mudar={(a) => mudar({ ajustes: a, filtro: ehNeutro(a) ? null : { id: 'personalizado', k: 1 }, personalizado: ehNeutro(a) ? null : a })} />
+    if (ferramenta === 'filtros' && verAjustes) {
+      return (
+        <>
+          <button type="button" onClick={() => setVerAjustes(false)} className="-mb-2 flex items-center gap-1.5 self-start text-xs font-semibold text-suave hover:text-tinta" data-voltar-filtros="">
+            <Icone nome="seta" tamanho={14} className="rotate-180" />
+            Todos os filtros
+          </button>
+          {/* Mexer nos ajustes = o filtro "Personalizado" (fica guardado mesmo trocando de filtro). */}
+          <PainelAjustes a={p.ajustes} filtro={p.filtro} mudar={(a) => mudar({ ajustes: a, filtro: ehNeutro(a) ? null : { id: 'personalizado', k: 1 }, personalizado: ehNeutro(a) ? null : a })} />
+        </>
+      )
     }
     if (ferramenta === 'filtros') {
       return (
@@ -1271,13 +1330,51 @@ export default function EditorImagem() {
           aoPersonalizar={() => {
             const salvo = p.personalizado ?? (!p.filtro && !ehNeutro(p.ajustes) ? p.ajustes : null)
             mudar({ ajustes: salvo ?? NEUTRO, filtro: salvo ? { id: 'personalizado', k: 1 } : null, personalizado: salvo })
-            escolher('ajustes')
+            setVerAjustes(true)
           }}
         />
       )
     }
+    if (ferramenta === 'girar' && rascunho) {
+      return (
+        <>
+          <Grupo titulo="Girar e espelhar">
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                ['girarAnti', 'Anti-horário', () => girar90(-1), 'anti'],
+                ['girar', 'Horário', () => girar90(1), 'horario'],
+                ['espelhar', 'Espelhar horizontal', () => espelhar(true), 'horizontal'],
+                ['espelharV', 'Espelhar vertical', () => espelhar(false), 'vertical'],
+              ].map(([icone, rotulo, acao, id]) => (
+                <Botao key={id} variante="secundario" icone={icone} onClick={acao} disabled={ocupado} data-girar={id}>
+                  {rotulo}
+                </Botao>
+              ))}
+            </div>
+          </Grupo>
+          <Grupo titulo="Endireitar">
+            <p className="text-xs text-fraca">Desenhe uma linha na imagem por cima de algo que deveria estar reto (horizonte, parede) — ou use o ângulo.</p>
+            <Deslizante rotulo="Ângulo" valor={rascunho.angulo} aoMudar={(v) => setRascunho((r) => ({ ...r, angulo: v }))} min={-45} max={45} passo={0.1} formatar={(v) => `${v.toLocaleString('pt-BR')}°`} />
+            {rascunho.angulo ? (
+              <>
+                <Escolhas
+                  rotulo="Bordas"
+                  atributo="data-bordas"
+                  valor={rascunho.bordas}
+                  aoMudar={(v) => setRascunho((r) => ({ ...r, bordas: v }))}
+                  opcoes={[
+                    ['recortar', 'Cortar as bordas'],
+                    ['expandir', 'Expandir a tela'],
+                  ]}
+                />
+                <p className="text-xs text-fraca">Vale ao trocar de ferramenta, ao baixar ou com Enter. Esc desfaz.</p>
+              </>
+            ) : null}
+          </Grupo>
+        </>
+      )
+    }
     if (ferramenta === 'recortar' && rascunho) {
-      const angulo = rascunho.angulo ?? 0
       return (
         <>
           <Grupo titulo="Proporção">
@@ -1287,7 +1384,6 @@ export default function EditorImagem() {
                   key={pr.id}
                   type="button"
                   aria-pressed={rascunho.prop === pr.id}
-                  disabled={Boolean(angulo)}
                   onClick={() => {
                     if (!pr.valor) return setRascunho((r) => ({ ...r, x: 0, y: 0, w: p.w, h: p.h, proporcao: null, prop: 'livre' }))
                     const w = Math.min(p.w, p.h * pr.valor)
@@ -1301,40 +1397,8 @@ export default function EditorImagem() {
               ))}
             </div>
             <p className="text-xs text-fraca tabular-nums">
-              {Math.round(rascunho.w)} × {Math.round(rascunho.h)} px · arraste as alças na imagem.
+              {Math.round(rascunho.w)} × {Math.round(rascunho.h)} px · arraste as alças na imagem. Vale ao trocar de ferramenta, ao baixar ou com Enter.
             </p>
-          </Grupo>
-          <Grupo titulo="Girar e espelhar">
-            <div className="grid grid-cols-4 gap-1.5">
-              {[
-                ['girarAnti', 'Girar 90° anti-horário', () => girar90(-1), 'anti'],
-                ['girar', 'Girar 90° horário', () => girar90(1), 'horario'],
-                ['espelhar', 'Espelhar na horizontal', () => espelhar(true), 'horizontal'],
-                ['espelharV', 'Espelhar na vertical', () => espelhar(false), 'vertical'],
-              ].map(([icone, rotulo, acao, id]) => (
-                <button key={id} type="button" onClick={acao} disabled={ocupado} title={rotulo} aria-label={rotulo} data-girar={id} className="grid h-10 place-items-center rounded-lg border border-borda text-suave transition-colors hover:border-borda-forte hover:text-tinta disabled:opacity-40">
-                  <Icone nome={icone} tamanho={18} />
-                </button>
-              ))}
-            </div>
-          </Grupo>
-          <Grupo titulo="Endireitar">
-            <Deslizante rotulo="Ângulo" valor={angulo} aoMudar={(v) => setRascunho((r) => ({ ...r, angulo: v, linha: false }))} min={-45} max={45} passo={0.1} formatar={(v) => `${v.toLocaleString('pt-BR')}°`} />
-            <Botao variante={rascunho.linha ? 'primario' : 'secundario'} tamanho="p" icone="regua" className="self-start" aria-pressed={Boolean(rascunho.linha)} onClick={() => setRascunho((r) => ({ ...r, linha: !r.linha }))} data-endireitar-linha="">
-              {rascunho.linha ? 'Desenhe a linha na imagem…' : 'Endireitar por uma linha'}
-            </Botao>
-            {angulo ? (
-              <Escolhas
-                rotulo="Bordas"
-                atributo="data-bordas"
-                valor={rascunho.bordas}
-                aoMudar={(v) => setRascunho((r) => ({ ...r, bordas: v }))}
-                opcoes={[
-                  ['recortar', 'Cortar as bordas'],
-                  ['expandir', 'Expandir a tela'],
-                ]}
-              />
-            ) : null}
           </Grupo>
           <p className="text-xs text-fraca">Vale ao trocar de ferramenta, ao baixar ou com Enter. Esc desfaz a prévia.</p>
         </>
@@ -1420,35 +1484,44 @@ export default function EditorImagem() {
     if (ferramenta === 'apagar') {
       return (
         <div className="flex flex-col gap-3">
-          <Caixa rotulo="Seleção inteligente: ajustar ao objeto" marcado={selecaoIa} aoMudar={setSelecaoIa} />
-          {selecaoIa ? (
-            <p className="text-xs text-fraca" data-estado-selecao={estadoSelecao ?? ''}>
-              {estadoSelecao === 'preparando'
-                ? 'Preparando a seleção inteligente (na primeira vez baixa ~14 MB)…'
+          <Escolhas
+            rotulo="Como selecionar"
+            atributo="data-modo-apagar"
+            valor={modoApagar}
+            aoMudar={setModoApagar}
+            opcoes={[
+              ['laco', 'Circular o objeto', 'laco'],
+              ['pincel', 'Pincel', 'pincel'],
+            ]}
+          />
+          <p className="text-xs text-fraca" data-estado-selecao={modoApagar === 'laco' ? (estadoSelecao ?? '') : 'pincel'}>
+            {modoApagar === 'pincel'
+              ? 'Pinte por cima do que quer apagar.'
+              : estadoSelecao === 'preparando'
+                ? 'Preparando a seleção (na primeira vez baixa ~14 MB)…'
                 : estadoSelecao === 'selecionando'
-                  ? 'Encaixando no contorno do objeto…'
-                  : estadoSelecao === 'erro'
-                    ? 'A seleção inteligente não funcionou neste aparelho: pinte o objeto inteiro à mão.'
-                    : estadoSelecao === 'grande'
-                      ? 'Não deu para separar o objeto do fundo aqui: o traço ficou como você pintou.'
-                      : 'Pinte por cima do objeto (uma logo, uma pessoa) sem capricho: a seleção encaixa no contorno exato dele.'}
-            </p>
-          ) : null}
-          <Deslizante rotulo="Tamanho do pincel" valor={tamanhoApagar} aoMudar={setTamanhoApagar} min={4} max={300} formatar={(v) => `${v} px`} />
+                  ? 'Achando o objeto dentro da volta…'
+                  : estadoSelecao === 'inteira'
+                    ? 'Não deu para separar um objeto ali: vale a área circulada inteira.'
+                    : estadoSelecao === 'erro'
+                      ? 'A seleção automática não funcionou neste aparelho: vale a área circulada.'
+                      : 'Desenhe uma volta em torno do que quer apagar (uma logo, uma pessoa): a seleção encaixa no contorno do objeto.'}
+          </p>
+          {modoApagar === 'pincel' ? <Deslizante rotulo="Tamanho do pincel" valor={tamanhoApagar} aoMudar={setTamanhoApagar} min={4} max={300} formatar={(v) => `${v} px`} /> : null}
           {tarefaIa.fase === 'processando' ? (
             <Progresso valor={tarefaIa.progresso} rotulo={tarefaIa.rotulo} aoCancelar={tarefaIa.cancelar} />
           ) : (
             <Botao tamanho="g" icone="magica" onClick={() => executarIa('apagar')} disabled={ocupado || !pintura?.tracos.length} data-ia="apagar">
-              Apagar a área pintada
+              Apagar a seleção
             </Botao>
           )}
           {tarefaIa.fase === 'erro' ? <Aviso tom="erro">{tarefaIa.mensagem}</Aviso> : null}
           <div className="flex flex-wrap gap-1.5">
             <Botao variante="secundario" tamanho="p" icone="desfazer" onClick={desfazerApagar} disabled={!pintura?.tracos.length} data-desfazer-apagar="">
-              Desfazer traço (Ctrl+Z)
+              Desfazer (Ctrl+Z)
             </Botao>
             <Botao variante="fantasma" tamanho="p" onClick={limparPintura} disabled={!pintura?.tracos.length}>
-              Limpar a pintura
+              Limpar
             </Botao>
           </div>
         </div>
@@ -1508,14 +1581,14 @@ export default function EditorImagem() {
       aoMudarBase={(d) => mudar(d)}
       aoEditarBase={() => {
         setSelecionada(null)
-        escolher('ajustes')
+        escolher('filtros')
       }}
     />
   ) : null
 
   /* ─── Tela ─────────────────────────────────────────────────────────── */
   return (
-    <div ref={raiz} className={`flex flex-col gap-3 ${p ? 'overflow-y-auto overscroll-contain lg:overflow-hidden' : 'lg:h-[calc(100dvh-5.5rem)] lg:min-h-[34rem]'}`} style={p && altura ? { height: altura } : undefined} data-editor-imagem="">
+    <div ref={raiz} className="flex flex-col gap-3 overflow-y-auto overscroll-contain lg:overflow-hidden" style={altura ? { height: altura } : undefined} data-editor-imagem="">
       {/* Barra do topo */}
       <section aria-label="Imagem" className="cartao flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-5">
         <SeloCategoria categoria="imagem" icone="imagem" tamanho="p" />
@@ -1666,7 +1739,7 @@ export default function EditorImagem() {
               aoSoltarPintura={aoSoltarPintura}
               pincel={pincelTela}
               pintando={pintando && !mao && !(baseBloqueada && ferramentaDaBase)}
-              aoEndireitar={(angulo) => setRascunho((r) => ({ ...r, angulo, linha: false }))}
+              aoEndireitar={(angulo) => setRascunho((r) => ({ ...r, angulo }))}
               aoFimTamanho={() => concluirRef.current?.()}
               aoEditarCamada={editarCamada}
               aoExcluirCamada={acoesCamada.excluir}
@@ -1712,7 +1785,7 @@ export default function EditorImagem() {
                     <Icone nome={FERRAMENTAS.find((x) => x.id === ferramenta)?.icone} tamanho={16} />
                   </span>
                   <div className="min-w-0">
-                    <h2 className="text-sm font-bold text-tinta">{TITULO_PAINEL[ferramenta] ?? NOME_FERRAMENTA[ferramenta]}</h2>
+                    <h2 className="text-sm font-bold text-tinta">{ferramenta === 'filtros' && verAjustes ? 'Personalizado' : (TITULO_PAINEL[ferramenta] ?? NOME_FERRAMENTA[ferramenta])}</h2>
                     <p className="text-xs text-fraca">{FERRAMENTAS.find((x) => x.id === ferramenta)?.dica}</p>
                   </div>
                 </header>

@@ -252,7 +252,7 @@ export function Tela({
   const aoApertarFolha = (e) => {
     if (e.button !== 0) return
     const folha = e.currentTarget
-    if (ferramenta === 'recortar' && rascunho?.linha) {
+    if (ferramenta === 'girar' && rascunho) {
       // Endireitar: desenhe uma linha sobre algo que deveria estar reto.
       const r = area.current.getBoundingClientRect()
       const x0 = e.clientX - r.left
@@ -300,10 +300,10 @@ export function Tela({
   }
 
   // Endireitar: prévia girada, com o recorte (ou a caixa expandida) e a grade.
-  const angulo = ferramenta === 'recortar' ? (rascunho?.angulo ?? 0) : 0
-  const quadroGirado = ferramenta === 'recortar' && rascunho && angulo ? (rascunho.bordas === 'expandir' ? caixaGirada(w, h, angulo) : maiorDentroGirado(w, h, angulo)) : null
+  const angulo = ferramenta === 'girar' ? (rascunho?.angulo ?? 0) : 0
+  const quadroGirado = ferramenta === 'girar' && rascunho && angulo ? (rascunho.bordas === 'expandir' ? caixaGirada(w, h, angulo) : maiorDentroGirado(w, h, angulo)) : null
 
-  const cursor = contaGotas ? 'crosshair' : movendo ? 'grabbing' : maoAtiva ? 'grab' : pintando || (ferramenta === 'recortar' && rascunho?.linha) ? 'crosshair' : ferramenta === 'texto' ? 'text' : maoNoFundo ? 'grab' : undefined
+  const cursor = contaGotas ? 'crosshair' : movendo ? 'grabbing' : maoAtiva ? 'grab' : pintando || ferramenta === 'girar' ? 'crosshair' : ferramenta === 'texto' ? 'text' : maoNoFundo ? 'grab' : undefined
   const palco = { w: FW, h: FH }
 
   return (
@@ -375,7 +375,7 @@ export function Tela({
           {pintando && pincel?.tamanho > 0 && !maoAtiva ? <CursorPincel tamanho={pincel.tamanho * escala} /> : null}
 
           {/* Recorte */}
-          {ferramenta === 'recortar' && rascunho && !angulo && !rascunho.linha ? <CaixaRecorte r={rascunho} w={w} h={h} escala={escala} mudar={setRascunho} arrastar={arrastar} /> : null}
+          {ferramenta === 'recortar' && rascunho ? <CaixaRecorte r={rascunho} w={w} h={h} escala={escala} mudar={setRascunho} arrastar={arrastar} /> : null}
 
           {/* Endireitar: área que fica e grade */}
           {quadroGirado ? (

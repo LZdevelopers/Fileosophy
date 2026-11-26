@@ -12,6 +12,7 @@ import { useTarefa } from '../../nucleo/tarefa'
 import { useUrlObjeto } from '../../nucleo/url'
 import { analisarVarios, ganhoNormalizar, silencios } from './_analise'
 import { BotaoAcao, CampoTempo, Painel, Velocidade, tempo, useHistorico } from '../../componentes/editor/Comum'
+import { useAlturaDaTela } from '../../nucleo/altura'
 import { useEmEdicao } from '../../nucleo/edicao'
 import { receber } from '../../nucleo/entrega'
 import { apagarTudo, guardar, ler } from '../../nucleo/rascunho'
@@ -316,6 +317,7 @@ function Editor({ arquivos, aoMudarArquivos, salvo, aoDescartarSalvo }) {
   const dentro = useRef(false)
 
   const raiz = useRef(null)
+  const altura = useAlturaDaTela(raiz)
   const url = useUrlObjeto(analise?.tocar)
   const duracao = analise?.duracao ?? 0
   const historico = useHistorico(o, setO, Boolean(analise))
@@ -570,7 +572,7 @@ function Editor({ arquivos, aoMudarArquivos, salvo, aoDescartarSalvo }) {
   const botaoRedondo = 'grid size-11 place-items-center rounded-full transition-colors disabled:opacity-40'
 
   return (
-    <div ref={raiz} className="flex flex-col gap-3 lg:h-[calc(100dvh-5.5rem)] lg:min-h-[34rem]">
+    <div ref={raiz} className="flex flex-col gap-3 overflow-y-auto overscroll-contain lg:overflow-visible" style={altura ? { height: altura } : undefined}>
       <section aria-label="Player" className="cartao flex min-h-0 flex-col lg:flex-1">
         {/* Barra do topo: arquivo, desfazer/refazer, redefinir, trocar e exportar */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-borda px-4 py-3 sm:px-5">

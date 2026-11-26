@@ -132,7 +132,7 @@ export default [
       await t.js("dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
       await t.aguardar("document.querySelector('main section[aria-label=Imagem]').innerText.includes('480 × 480 px')", 10000)
       // Continua editando: gira o recorte.
-      await ferramenta(t, 'Recortar') // girar e espelhar ficam no Recortar
+      await ferramenta(t, 'Girar')
       await t.js("document.querySelector('main [data-girar=horario]').click()")
       await t.esperar(400)
       assert.deepEqual(await baixarDimensoes(t), [480, 480])
@@ -143,7 +143,7 @@ export default [
     pagina: '/imagem/editor',
     async executar(t) {
       await abrirNoEditor(t, 640, 480)
-      await ferramenta(t, 'Recortar') // girar e espelhar ficam no Recortar
+      await ferramenta(t, 'Girar')
       await t.js("document.querySelector('main [data-girar=horario]').click()")
       await t.aguardar("document.querySelector('main section[aria-label=Imagem]').innerText.includes('480 × 640 px')", 10000)
       assert.deepEqual(await baixarDimensoes(t), [480, 640])
@@ -206,7 +206,7 @@ export default [
     pagina: '/imagem/editor',
     async executar(t) {
       await abrirNoEditor(t, 640, 480)
-      await ferramenta(t, 'Recortar')
+      await ferramenta(t, 'Girar')
       await t.js("document.querySelector('main [data-girar=horizontal]').click()")
       await t.esperar(600)
       await t.js("document.querySelector('main [data-girar=vertical]').click()")
@@ -265,7 +265,7 @@ export default [
       await t.esperar(900)
       // Saiu e voltou: o arquivo continua lá, com o aviso.
       await t.navegar('/imagem/comprimir')
-      await t.aguardar("document.querySelector('main').innerText.includes('Recuperamos o que você estava fazendo')", 15000)
+      await t.aguardar("document.querySelector('main').innerText.includes('Edição recuperada')", 15000)
       await t.aguardar("document.querySelector('main').innerText.includes('teste.png')", 10000)
       // Processa, sai antes de baixar e volta: o resultado continua.
       await t.clicar('Comprimir')
@@ -278,7 +278,7 @@ export default [
       await t.aguardar("!document.querySelector('section[aria-label=Resultado]') && !document.querySelector('main').innerText.includes('teste.png')", 10000)
       await t.navegar('/imagem/comprimir')
       await t.esperar(1500)
-      assert.equal(await t.js("return document.querySelector('main').innerText.includes('Recuperamos')"), false, 'depois de começar do zero não deveria recuperar nada')
+      assert.equal(await t.js("return document.querySelector('main').innerText.includes('Edição recuperada')"), false, 'depois de começar do zero não deveria recuperar nada')
     },
   },
   {
