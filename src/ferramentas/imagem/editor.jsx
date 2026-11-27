@@ -16,7 +16,8 @@ import { useProjetoSalvo } from '../../nucleo/projetos'
 import { useSalvo } from '../../nucleo/salvo'
 import { useTarefa } from '../../nucleo/tarefa'
 import { CorDeFundo } from './_comum'
-import { PainelCamadas } from './_editor/Camadas'
+import { ListaCamadas, MenuAdicionar } from './_editor/Camadas'
+import { ContextoTopicos, Painel } from './_editor/painel'
 import { FORMAS, PADRAO_FORMA, estiloDa, formaDoArraste } from './_editor/formas'
 import {
   GEOMETRIA,
@@ -35,7 +36,7 @@ import {
   transformarCamada,
   transformarDesenho,
 } from './_editor/documento'
-import { Bloqueavel, BotaoSegmentar, BotaoSegmentarCamada, Escolhas, Grupo, PainelAjustes, PainelCamada, PainelFiltros, PainelFormas, PainelFundo, PainelPincel, ajustesDoFiltro } from './_editor/paineis'
+import { Bloqueavel, BotaoSegmentar, BotaoSegmentarCamada, Escolhas, Grupo, PainelCamada, PainelFiltros, PainelFormas, PainelFundo, PainelPincel, ajustesDoFiltro } from './_editor/paineis'
 import { caixaDosCantos, cantosDaCaixa, cantosPx } from './_editor/perspectiva'
 import { PADRAO_PINCEL, iniciarTraco, tamanhoDoCursor } from './_editor/pinceis'
 import { Tela, ZOOM_MINIMO, zoomMaximo } from './_editor/Tela'
@@ -171,6 +172,7 @@ export default function EditorImagem() {
   const [versaoPrevia, setVersaoPrevia] = useState(0)
   // Tudo o que a pessoa escolheu nas ferramentas também fica salvo: saiu e voltou, está igual.
   const [ferramenta, setFerramenta] = useSalvo('ferramenta', 'filtros')
+  const [topicosSalvos, setTopicosSalvos] = useSalvo('topicos', {}) // último tópico aberto de cada ferramenta
   const [verAjustes, setVerAjustes] = useSalvo('verAjustes', false) // Filtros → Personalizado: os ajustes à mão
   const [rascunho, setRascunho, rascunhoPronto] = useSalvo('rascunho', null) // recorte / girar / tamanho (prévia antes de valer)
   const [selecionada, setSelecionada] = useState(null)
@@ -1572,8 +1574,16 @@ export default function EditorImagem() {
   const ferramentaDaBase = FERRAMENTAS.find((f) => f.id === ferramenta)?.base
 
   /* ─── Painéis ──────────────────────────────────────────────────────── */
-  const painelDaCamada = (cam) => (
+  // Cada ferramenta: cabeçalho, botões de tópico (um aberto por vez), conteúdo e rodapé (painel.jsx).
+  const infoFerramenta = FERRAMENTAS.find((x) => x.id === ferramenta)
+  const cab = { icone: infoFerramenta?.icone, titulo: TITULO_PAINEL[ferramenta] ?? NOME_FERRAMENTA[ferramenta], dica: infoFerramenta?.dica }
+  const topicoDe = (chave, itens) => (itens.some((t) => t.id === topicosSalvos?.[chave]) ? topicosSalvos[chave] : itens[0].id)
+  const definirTopico = (chave, v) => setTopicosSalvos((x) => ({ ...(x ?? {}), [chave]: v }))
+  const ctxTopicos = { ler: (k) => topicosSalvos?.[k], definir: definirTopico }
+
+  const painelDaCamada = (cam, extra = {}) => (
     <PainelCamada
+      key={cam.id}
       camada={cam}
       mudar={mudarCamada}
       acoes={acoesCamada}
@@ -1586,230 +1596,305 @@ export default function EditorImagem() {
           <BotaoSegmentarCamada tarefa={tarefaCamada} aoClicar={() => acoesCamada.segmentar(cam.id)} aoRestaurar={cam.arquivoOriginal ? () => acoesCamada.restaurarOriginal(cam.id) : null} desativado={ocupado} />
         ) : null
       }
+      {...extra}
     />
   )
 
+  /** "+ Adicionar" das camadas. */
+  const adicionarDoMenu = (tipo) => {
+    if (tipo === 'imagem') return entradaCamada.current?.click()
+    if (tipo === 'texto') return adicionarTexto()
+    if (tipo === 'forma') return escolher('formas')
+    const c = adicionarDesenho()
+    escolher('pincel')
+    return setSelecionada(c.id)
+  }
+
+  const botoesAplicar = ({ cancelar, aplicar, pode, icone = 'check', dados = {} }) => (
+    <div className="grid grid-cols-2 gap-2">
+      <Botao variante="secundario" onClick={cancelar} disabled={!pode || ocupado} {...dados.cancelar}>
+        Cancelar
+      </Botao>
+      <Botao icone={icone} onClick={aplicar} disabled={!pode || ocupado} {...dados.aplicar}>
+        Aplicar
+      </Botao>
+    </div>
+  )
+
   const painelDaFerramenta = () => {
-    if (!p) return <p className="text-sm text-suave">Abra uma imagem para ver as opções.</p>
+    if (!p) {
+      return (
+        <Painel icone="imagem" titulo="Nenhuma imagem aberta" dica="Escolha uma imagem para começar.">
+          <p className="text-sm text-suave">Abra uma imagem para ver as opções.</p>
+        </Painel>
+      )
+    }
     if (ferramentaDaBase && baseBloqueada) {
       return (
-        <Grupo titulo={NOME_FERRAMENTA[ferramenta]}>
-          <p className="rounded-lg border border-borda bg-superficie-2 p-3 text-sm text-suave">A imagem de fundo está bloqueada. Desbloqueie no painel de camadas (o cadeado) para mexer nela.</p>
+        <Painel {...cab}>
+          <p className="rounded-lg border border-borda bg-superficie-2 p-3 text-sm text-suave">A imagem de fundo está bloqueada. Desbloqueie em Camadas (o cadeado) para mexer nela.</p>
           <Botao variante="secundario" tamanho="p" icone="desbloquear" className="self-start" onClick={() => mudar({ baseBloqueada: false })}>
             Desbloquear
           </Botao>
-        </Grupo>
-      )
-    }
-    if (ferramenta === 'filtros' && verAjustes) {
-      return (
-        <>
-          <button type="button" onClick={() => setVerAjustes(false)} className="-mb-2 flex items-center gap-1.5 self-start text-xs font-semibold text-suave hover:text-tinta" data-voltar-filtros="">
-            <Icone nome="seta" tamanho={14} className="rotate-180" />
-            Todos os filtros
-          </button>
-          {/* Mexer nos ajustes = o filtro "Personalizado" (fica guardado mesmo trocando de filtro). */}
-          <PainelAjustes a={p.ajustes} filtro={p.filtro} mudar={(a) => mudar({ ajustes: a, filtro: ehNeutro(a) ? null : { id: 'personalizado', k: 1 }, personalizado: ehNeutro(a) ? null : a })} />
-        </>
+        </Painel>
       )
     }
     if (ferramenta === 'filtros') {
+      const personalizadoSalvo = p.personalizado ?? (!p.filtro && !ehNeutro(p.ajustes) ? p.ajustes : null)
       return (
         <PainelFiltros
+          cab={cab}
           reduzida={reduzida.current}
           versao={versaoReduzida}
           filtro={p.filtro?.id === 'personalizado' || (!p.filtro && !ehNeutro(p.ajustes)) ? { id: 'personalizado', k: 1 } : p.filtro}
-          personalizado={p.personalizado ?? (!p.filtro && !ehNeutro(p.ajustes) ? p.ajustes : null)}
+          personalizado={personalizadoSalvo}
           aoEscolher={(id, k) => mudar({ ajustes: ajustesDoFiltro(id, k), filtro: id === 'original' ? null : { id, k } })}
           aoPersonalizar={() => {
-            const salvo = p.personalizado ?? (!p.filtro && !ehNeutro(p.ajustes) ? p.ajustes : null)
-            mudar({ ajustes: salvo ?? NEUTRO, filtro: salvo ? { id: 'personalizado', k: 1 } : null, personalizado: salvo })
+            mudar({ ajustes: personalizadoSalvo ?? NEUTRO, filtro: personalizadoSalvo ? { id: 'personalizado', k: 1 } : null, personalizado: personalizadoSalvo })
             setVerAjustes(true)
           }}
+          verAjustes={verAjustes}
+          aoVerAjustes={setVerAjustes}
+          ajustes={p.ajustes}
+          // Mexer nos ajustes = o filtro "Personalizado" (fica guardado mesmo trocando de filtro).
+          mudarAjustes={(a) => mudar({ ajustes: a, filtro: ehNeutro(a) ? null : { id: 'personalizado', k: 1 }, personalizado: ehNeutro(a) ? null : a })}
         />
       )
     }
     if (ferramenta === 'girar' && rascunho) {
       const temAngulo = Boolean(rascunho.angulo)
+      const itens = [
+        { id: 'girar', rotulo: 'Girar e espelhar', icone: 'girar' },
+        { id: 'endireitar', rotulo: 'Endireitar', icone: 'regua' },
+      ]
+      const t = topicoDe('girar', itens)
       return (
-        <>
-          <Grupo titulo="Girar 90°">
-            <div className="grid grid-cols-2 gap-2">
-              <Botao variante="secundario" icone="girarAnti" onClick={() => girar90(-1)} disabled={ocupado} data-girar="anti">
-                Anti-horário
-              </Botao>
-              <Botao variante="secundario" icone="girar" onClick={() => girar90(1)} disabled={ocupado} data-girar="horario">
-                Horário
-              </Botao>
-            </div>
-          </Grupo>
-          <Grupo titulo="Espelhar">
-            <div className="grid grid-cols-2 gap-2">
-              <Botao variante="secundario" icone="espelhar" onClick={() => espelhar(true)} disabled={ocupado} title="Espelhar na horizontal (esquerda e direita trocam)" data-girar="horizontal">
-                Horizontal
-              </Botao>
-              <Botao variante="secundario" icone="espelharV" onClick={() => espelhar(false)} disabled={ocupado} title="Espelhar na vertical (cima e baixo trocam)" data-girar="vertical">
-                Vertical
-              </Botao>
-            </div>
-          </Grupo>
-          <Grupo titulo="Endireitar">
-            <p className="text-xs text-fraca">Desenhe uma linha na imagem por cima de algo que deveria estar reto (horizonte, parede), ou use o ângulo.</p>
-            <Deslizante rotulo="Ângulo" valor={rascunho.angulo} aoMudar={(v) => setRascunho((r) => ({ ...r, angulo: v }))} min={-45} max={45} passo={0.1} formatar={(v) => `${v.toLocaleString('pt-BR')}°`} />
-            <Bloqueavel ativo={temAngulo}>
-              <Escolhas
-                rotulo="Bordas"
-                atributo="data-bordas"
-                valor={rascunho.bordas}
-                aoMudar={(v) => setRascunho((r) => ({ ...r, bordas: v }))}
-                opcoes={[
-                  ['recortar', 'Cortar as bordas'],
-                  ['expandir', 'Expandir a tela'],
-                ]}
-              />
-            </Bloqueavel>
-            <div className="grid grid-cols-2 gap-2">
-              <Botao variante="secundario" onClick={() => setRascunho(rascunhoInicial('girar'))} disabled={!temAngulo || ocupado} data-cancelar-endireitar="">
-                Cancelar
-              </Botao>
-              <Botao icone="check" onClick={aplicarEndireitar} disabled={!temAngulo || ocupado} data-aplicar-endireitar="">
-                Aplicar
-              </Botao>
-            </div>
-          </Grupo>
-        </>
+        <Painel
+          {...cab}
+          topicos={{ chave: 'girar', itens, valor: t, aoMudar: (v) => definirTopico('girar', v), rotulo: 'Girar' }}
+          rodape={
+            t === 'endireitar' || temAngulo ? (
+              <>
+                {botoesAplicar({ cancelar: () => setRascunho(rascunhoInicial('girar')), aplicar: aplicarEndireitar, pode: temAngulo, dados: { cancelar: { 'data-cancelar-endireitar': '' }, aplicar: { 'data-aplicar-endireitar': '' } } })}
+                <p className="text-xs text-fraca">O endireitar só vale quando você aplica. Esc desfaz a prévia.</p>
+              </>
+            ) : null
+          }
+        >
+          {t === 'girar' ? (
+            <>
+              <Grupo titulo="Girar 90°">
+                <div className="grid grid-cols-2 gap-2">
+                  <Botao variante="secundario" icone="girarAnti" onClick={() => girar90(-1)} disabled={ocupado} data-girar="anti">
+                    Anti-horário
+                  </Botao>
+                  <Botao variante="secundario" icone="girar" onClick={() => girar90(1)} disabled={ocupado} data-girar="horario">
+                    Horário
+                  </Botao>
+                </div>
+              </Grupo>
+              <Grupo titulo="Espelhar">
+                <div className="grid grid-cols-2 gap-2">
+                  <Botao variante="secundario" icone="espelhar" onClick={() => espelhar(true)} disabled={ocupado} title="Espelhar na horizontal (esquerda e direita trocam)" data-girar="horizontal">
+                    Horizontal
+                  </Botao>
+                  <Botao variante="secundario" icone="espelharV" onClick={() => espelhar(false)} disabled={ocupado} title="Espelhar na vertical (cima e baixo trocam)" data-girar="vertical">
+                    Vertical
+                  </Botao>
+                </div>
+              </Grupo>
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-fraca">Desenhe uma linha na imagem por cima de algo que deveria estar reto (horizonte, parede), ou use o ângulo.</p>
+              <Deslizante rotulo="Ângulo" valor={rascunho.angulo} aoMudar={(v) => setRascunho((r) => ({ ...r, angulo: v }))} min={-45} max={45} passo={0.1} formatar={(v) => `${v.toLocaleString('pt-BR')}°`} />
+              <Bloqueavel ativo={temAngulo}>
+                <Escolhas
+                  rotulo="Bordas"
+                  atributo="data-bordas"
+                  valor={rascunho.bordas}
+                  aoMudar={(v) => setRascunho((r) => ({ ...r, bordas: v }))}
+                  opcoes={[
+                    ['recortar', 'Cortar as bordas'],
+                    ['expandir', 'Expandir a tela'],
+                  ]}
+                />
+              </Bloqueavel>
+            </>
+          )}
+        </Painel>
       )
     }
     if (ferramenta === 'recortar' && rascunho) {
       const temRecorte = pendente() === 'recorte'
+      const itens = [
+        { id: 'proporcao', rotulo: 'Proporção', icone: 'recortar' },
+        { id: 'objeto', rotulo: 'Objeto (IA)', icone: 'magica', titulo: 'Encaixar a caixa num objeto, com a IA' },
+      ]
+      const t = topicoDe('recortar', itens)
       return (
-        <>
-          <Grupo titulo="Proporção">
-            <div className="grid grid-cols-4 gap-1.5">
-              {PROPORCOES.map((pr) => (
-                <button
-                  key={pr.id}
-                  type="button"
-                  aria-pressed={rascunho.prop === pr.id}
-                  onClick={() => {
-                    if (!pr.valor) return setRascunho((r) => ({ ...r, x: 0, y: 0, w: p.w, h: p.h, proporcao: null, prop: 'livre' }))
-                    const w = Math.min(p.w, p.h * pr.valor)
-                    const h = w / pr.valor
-                    return setRascunho((r) => ({ ...r, x: (p.w - w) / 2, y: (p.h - h) / 2, w, h, proporcao: pr.valor, prop: pr.id }))
-                  }}
-                  className={`h-8 rounded-lg border text-xs font-semibold tabular-nums transition-colors disabled:opacity-40 ${rascunho.prop === pr.id ? 'border-marca bg-marca text-sobre-marca' : 'border-borda text-suave hover:text-tinta'}`}
-                >
-                  {pr.rotulo}
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-fraca tabular-nums">
-              {Math.round(rascunho.w)} × {Math.round(rascunho.h)} px · arraste as alças na imagem.
-            </p>
-          </Grupo>
-          <Grupo titulo="Seleção inteligente (IA)">
-            <Botao
-              variante={objetoRecorte ? 'primario' : 'secundario'}
-              icone="magica"
-              onClick={() => {
-                setAvisoRecorte(null)
-                setObjetoRecorte((x) => !x)
-              }}
-              aria-pressed={objetoRecorte}
-              disabled={ocupado || detectandoRecorte}
-              data-recorte-objeto=""
-            >
-              {objetoRecorte ? 'Clique no objeto na imagem…' : 'Encaixar no objeto'}
-            </Botao>
-            <p className="text-xs text-fraca">
-              {avisoRecorte === 'nada'
-                ? 'A IA não achou um objeto nesse ponto. Tente clicar mais no meio dele.'
-                : avisoRecorte === 'erro'
-                  ? 'A IA não funcionou neste aparelho. Ajuste a caixa pelas alças.'
-                  : 'Clique no objeto e a caixa de recorte encaixa em volta dele (com a proporção escolhida). Depois é só Aplicar.'}
-            </p>
-          </Grupo>
-          <div className="grid grid-cols-2 gap-2">
-            <Botao variante="secundario" onClick={() => setRascunho(rascunhoInicial('recortar'))} disabled={!temRecorte || ocupado} data-cancelar-recorte="">
-              Cancelar
-            </Botao>
-            <Botao icone="recortar" onClick={aplicarRecorte} disabled={!temRecorte || ocupado} data-aplicar-recorte="">
-              Aplicar
-            </Botao>
-          </div>
-          <p className="text-xs text-fraca">O recorte só vale quando você aplica (ou aperta Enter). Esc desfaz a prévia.</p>
-        </>
+        <Painel
+          {...cab}
+          topicos={{
+            chave: 'recortar',
+            itens,
+            valor: t,
+            aoMudar: (v) => {
+              if (v !== 'objeto') setObjetoRecorte(false)
+              definirTopico('recortar', v)
+            },
+            rotulo: 'Recortar',
+          }}
+          rodape={
+            <>
+              {botoesAplicar({ cancelar: () => setRascunho(rascunhoInicial('recortar')), aplicar: aplicarRecorte, pode: temRecorte, icone: 'recortar', dados: { cancelar: { 'data-cancelar-recorte': '' }, aplicar: { 'data-aplicar-recorte': '' } } })}
+              <p className="text-xs text-fraca tabular-nums">
+                {Math.round(rascunho.w)} × {Math.round(rascunho.h)} px · só vale quando você aplica (ou Enter).
+              </p>
+            </>
+          }
+        >
+          {t === 'proporcao' ? (
+            <>
+              <div className="grid grid-cols-4 gap-1.5">
+                {PROPORCOES.map((pr) => (
+                  <button
+                    key={pr.id}
+                    type="button"
+                    aria-pressed={rascunho.prop === pr.id}
+                    onClick={() => {
+                      if (!pr.valor) return setRascunho((r) => ({ ...r, x: 0, y: 0, w: p.w, h: p.h, proporcao: null, prop: 'livre' }))
+                      const w = Math.min(p.w, p.h * pr.valor)
+                      const h = w / pr.valor
+                      return setRascunho((r) => ({ ...r, x: (p.w - w) / 2, y: (p.h - h) / 2, w, h, proporcao: pr.valor, prop: pr.id }))
+                    }}
+                    className={`h-9 rounded-lg border text-xs font-semibold tabular-nums transition-colors disabled:opacity-40 ${rascunho.prop === pr.id ? 'border-marca bg-marca text-sobre-marca' : 'border-borda text-suave hover:text-tinta'}`}
+                  >
+                    {pr.rotulo}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-fraca">Arraste as alças na imagem para ajustar a área que fica.</p>
+            </>
+          ) : (
+            <>
+              <Botao
+                variante={objetoRecorte ? 'primario' : 'secundario'}
+                icone="magica"
+                onClick={() => {
+                  setAvisoRecorte(null)
+                  setObjetoRecorte((x) => !x)
+                }}
+                aria-pressed={objetoRecorte}
+                disabled={ocupado || detectandoRecorte}
+                data-recorte-objeto=""
+              >
+                {objetoRecorte ? 'Clique no objeto na imagem…' : 'Encaixar no objeto'}
+              </Botao>
+              <p className="text-xs text-fraca">
+                {avisoRecorte === 'nada'
+                  ? 'A IA não achou um objeto nesse ponto. Tente clicar mais no meio dele.'
+                  : avisoRecorte === 'erro'
+                    ? 'A IA não funcionou neste aparelho. Ajuste a caixa pelas alças.'
+                    : 'Clique no objeto e a caixa de recorte encaixa em volta dele (com a proporção escolhida). Depois é só Aplicar.'}
+              </p>
+            </>
+          )}
+        </Painel>
       )
     }
 
     if (ferramenta === 'tamanho' && rascunho) {
+      const itens = [
+        { id: 'medidas', rotulo: 'Medidas', icone: 'regua' },
+        { id: 'redes', rotulo: 'Redes sociais', icone: 'compartilhar' },
+      ]
+      const t = topicoDe('tamanho', itens)
       return (
-        <>
-          <Grupo titulo="Largura e altura">
-            <div className="grid grid-cols-2 gap-3" data-campo-tamanho="">
-              <Entrada
-                rotulo="Largura"
-                type="number"
-                min="1"
-                sufixo="px"
-                valor={String(rascunho.w)}
-                onBlur={() => concluirRef.current?.()}
-                aoMudar={(v) => {
-                  const nw = Math.max(1, Math.round(Number(v) || 1))
-                  setRascunho((r) => ({ ...r, w: nw, h: r.trava ? Math.max(1, Math.round((nw * p.h) / p.w)) : r.h }))
-                  agendarTamanho()
-                }}
-              />
-              <Entrada
-                rotulo="Altura"
-                type="number"
-                min="1"
-                sufixo="px"
-                valor={String(rascunho.h)}
-                onBlur={() => concluirRef.current?.()}
-                aoMudar={(v) => {
-                  const nh = Math.max(1, Math.round(Number(v) || 1))
-                  setRascunho((r) => ({ ...r, h: nh, w: r.trava ? Math.max(1, Math.round((nh * p.w) / p.h)) : r.w }))
-                  agendarTamanho()
-                }}
-              />
-            </div>
-            <Caixa rotulo="Manter a proporção" marcado={rascunho.trava} aoMudar={(v) => setRascunho((r) => ({ ...r, trava: v }))} />
-            <div className="flex flex-wrap gap-1.5">
-              {[25, 50, 75, 150, 200].map((pc) => (
-                <button key={pc} type="button" disabled={ocupado} onClick={() => aplicarTamanho(Math.max(1, Math.round((p.w * pc) / 100)), Math.max(1, Math.round((p.h * pc) / 100)))} className="h-8 rounded-lg border border-borda px-2.5 text-xs font-semibold text-suave tabular-nums hover:text-tinta disabled:opacity-40">
-                  {pc}%
-                </button>
-              ))}
-              <button
-                type="button"
-                disabled={ocupado || !tamanhoOriginal || (tamanhoOriginal.w === p.w && tamanhoOriginal.h === p.h)}
-                onClick={() => aplicarTamanho(tamanhoOriginal.w, tamanhoOriginal.h)}
-                title={tamanhoOriginal ? `Volta à resolução da foto: ${tamanhoOriginal.w} × ${tamanhoOriginal.h}` : undefined}
-                className="h-8 rounded-lg border border-borda px-2.5 text-xs font-semibold text-suave tabular-nums hover:text-tinta disabled:opacity-40"
-                data-tamanho-original=""
-              >
-                Original
-              </button>
-            </div>
-            <p className="text-xs text-fraca">Também dá para arrastar as alças da imagem: perto do tamanho atual ou do original, ela gruda nele.</p>
-          </Grupo>
-          <Grupo titulo="Rede social">
-            <Seletor
-              valor=""
-              aoMudar={(id) => {
-                const r = REDES.find((x) => x.id === id)
-                if (r) aplicarTamanho(r.w, r.h, true)
-              }}
-              opcoes={[{ valor: '', rotulo: 'Tamanho de rede social…' }, ...REDES.map((r) => ({ valor: r.id, rotulo: `${r.nome} · ${r.w}×${r.h}` }))]}
-            />
-          </Grupo>
-        </>
+        <Painel {...cab} topicos={{ chave: 'tamanho', itens, valor: t, aoMudar: (v) => definirTopico('tamanho', v), rotulo: 'Tamanho' }}>
+          {t === 'medidas' ? (
+            <>
+              <div className="grid grid-cols-2 gap-3" data-campo-tamanho="">
+                <Entrada
+                  rotulo="Largura"
+                  type="number"
+                  min="1"
+                  sufixo="px"
+                  valor={String(rascunho.w)}
+                  onBlur={() => concluirRef.current?.()}
+                  aoMudar={(v) => {
+                    const nw = Math.max(1, Math.round(Number(v) || 1))
+                    setRascunho((r) => ({ ...r, w: nw, h: r.trava ? Math.max(1, Math.round((nw * p.h) / p.w)) : r.h }))
+                    agendarTamanho()
+                  }}
+                />
+                <Entrada
+                  rotulo="Altura"
+                  type="number"
+                  min="1"
+                  sufixo="px"
+                  valor={String(rascunho.h)}
+                  onBlur={() => concluirRef.current?.()}
+                  aoMudar={(v) => {
+                    const nh = Math.max(1, Math.round(Number(v) || 1))
+                    setRascunho((r) => ({ ...r, h: nh, w: r.trava ? Math.max(1, Math.round((nh * p.w) / p.h)) : r.w }))
+                    agendarTamanho()
+                  }}
+                />
+              </div>
+              <Caixa rotulo="Manter a proporção" marcado={rascunho.trava} aoMudar={(v) => setRascunho((r) => ({ ...r, trava: v }))} />
+              <Grupo titulo="Atalhos">
+                <div className="flex flex-wrap gap-1.5">
+                  {[25, 50, 75, 150, 200].map((pc) => (
+                    <button key={pc} type="button" disabled={ocupado} onClick={() => aplicarTamanho(Math.max(1, Math.round((p.w * pc) / 100)), Math.max(1, Math.round((p.h * pc) / 100)))} className="h-8 rounded-lg border border-borda px-2.5 text-xs font-semibold text-suave tabular-nums hover:text-tinta disabled:opacity-40">
+                      {pc}%
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={ocupado || !tamanhoOriginal || (tamanhoOriginal.w === p.w && tamanhoOriginal.h === p.h)}
+                    onClick={() => aplicarTamanho(tamanhoOriginal.w, tamanhoOriginal.h)}
+                    title={tamanhoOriginal ? `Volta à resolução da foto: ${tamanhoOriginal.w} × ${tamanhoOriginal.h}` : undefined}
+                    className="h-8 rounded-lg border border-borda px-2.5 text-xs font-semibold text-suave tabular-nums hover:text-tinta disabled:opacity-40"
+                    data-tamanho-original=""
+                  >
+                    Original
+                  </button>
+                </div>
+              </Grupo>
+              <p className="text-xs text-fraca">Também dá para arrastar as alças da imagem: perto do tamanho atual ou do original, ela gruda nele.</p>
+            </>
+          ) : (
+            <ul className="flex flex-col gap-1.5" aria-label="Tamanhos de rede social">
+              {REDES.map((r) => {
+                const atual = p.w === r.w && p.h === r.h
+                return (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      disabled={ocupado}
+                      onClick={() => aplicarTamanho(r.w, r.h, true)}
+                      aria-pressed={atual}
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors disabled:opacity-40 ${atual ? 'border-acento bg-acento/10 text-tinta' : 'border-borda text-suave hover:border-borda-forte hover:text-tinta'}`}
+                      data-rede={r.id}
+                    >
+                      <span className="min-w-0 truncate font-semibold">{r.nome}</span>
+                      <span className="shrink-0 text-xs text-fraca tabular-nums">
+                        {r.w}×{r.h}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Painel>
       )
     }
     if (ferramenta === 'fundo') {
       return (
         <PainelFundo
+          cab={cab}
           r={{ ...fundo, ...fundoUi, automatico: fundo.automatico }}
           mudar={(d) => {
             const ui = {}
@@ -1837,21 +1922,46 @@ export default function EditorImagem() {
         erro: 'A IA não funcionou neste aparelho: vale a seleção como você desenhou.',
         cancelada: 'Detecção cancelada: vale a seleção como você desenhou.',
       }
+      const itens = [
+        { id: 'selecionar', rotulo: 'Selecionar', icone: 'laco', titulo: 'Circular ou pintar o objeto (com a IA)' },
+        { id: 'mao', rotulo: 'Completar à mão', icone: 'pincel', titulo: 'Adicionar ou tirar da seleção, sem IA' },
+      ]
+      const aMao = modoApagar === 'mais' || modoApagar === 'menos'
       return (
-        <div className="flex flex-col gap-3">
-          <Grupo titulo="Selecionar">
-            <Escolhas
-              rotulo="Como selecionar"
-              atributo="data-modo-apagar"
-              valor={modoApagar}
-              aoMudar={setModoApagar}
-              opcoes={[
-                ['laco', 'Circular o objeto', 'laco'],
-                ['pincel', 'Pincel', 'pincel'],
-              ]}
-            />
-          </Grupo>
-          <Grupo titulo="Completar à mão (sem IA)">
+        <Painel
+          {...cab}
+          topicos={{ chave: 'apagar', itens, valor: aMao ? 'mao' : 'selecionar', aoMudar: (v) => setModoApagar(v === 'mao' ? (aMao ? modoApagar : 'mais') : aMao ? 'laco' : modoApagar), rotulo: 'Apagar objeto' }}
+          rodape={
+            <>
+              {detectando ? null : (
+                <p className="text-xs text-fraca" data-estado-selecao={iaApagar ? (estadoSelecao ?? '') : 'sem-ia'}>
+                  {modoApagar === 'mais'
+                    ? 'Pinte o que faltou na seleção da IA: entra do jeito que você pintar.'
+                    : modoApagar === 'menos'
+                      ? 'Pinte o que não deve ser apagado: sai da seleção.'
+                      : (iaApagar && dica[estadoSelecao]) || (modoApagar === 'laco' ? 'Desenhe uma volta em torno do que quer apagar (uma logo, uma pessoa).' : 'Pinte por cima do que quer apagar.')}
+                </p>
+              )}
+              {tarefaIa.fase === 'processando' ? (
+                <Progresso valor={tarefaIa.progresso} rotulo={tarefaIa.rotulo} aoCancelar={tarefaIa.cancelar} />
+              ) : (
+                <Botao tamanho="g" icone="magica" onClick={() => executarIa('apagar')} disabled={ocupado || !haSelecao || detectando > 0} title={detectando ? 'Espere a IA terminar de detectar o objeto' : undefined} data-ia="apagar">
+                  Apagar a seleção
+                </Botao>
+              )}
+              {tarefaIa.fase === 'erro' ? <Aviso tom="erro">{tarefaIa.mensagem}</Aviso> : null}
+              <div className="flex flex-wrap gap-1.5">
+                <Botao variante="secundario" tamanho="p" icone="desfazer" onClick={desfazer} disabled={!podeDesfazer} data-desfazer-apagar="">
+                  Desfazer (Ctrl+Z)
+                </Botao>
+                <Botao variante="fantasma" tamanho="p" onClick={limparPintura} disabled={!haSelecao}>
+                  Limpar
+                </Botao>
+              </div>
+            </>
+          }
+        >
+          {aMao ? (
             <Escolhas
               rotulo="Completar à mão"
               atributo="data-modo-apagar"
@@ -1862,53 +1972,44 @@ export default function EditorImagem() {
                 ['menos', 'Tirar', 'borracha'],
               ]}
             />
-          </Grupo>
+          ) : (
+            <Escolhas
+              rotulo="Como selecionar"
+              atributo="data-modo-apagar"
+              valor={modoApagar}
+              aoMudar={setModoApagar}
+              opcoes={[
+                ['laco', 'Circular o objeto', 'laco'],
+                ['pincel', 'Pincel', 'pincel'],
+              ]}
+            />
+          )}
           <Bloqueavel ativo={modoApagar !== 'laco'}>
             <Deslizante rotulo="Tamanho do pincel" valor={tamanhoApagar} aoMudar={setTamanhoApagar} min={4} max={300} formatar={(v) => `${v} px`} />
           </Bloqueavel>
-          <Bloqueavel ativo={modoApagar === 'laco' || modoApagar === 'pincel'} className="rounded-lg border border-borda p-2.5">
-            <Caixa
-              rotulo="Seleção inteligente (IA)"
-              dica={modoApagar === 'laco' ? 'A IA acha o objeto dentro da volta e a seleção encaixa no contorno dele.' : 'A IA completa o objeto que você pintou, no contorno exato dele.'}
-              marcado={iaApagar}
-              aoMudar={(v) => {
-                if (!v) cancelarDeteccoes()
-                setIaApagar(v)
-              }}
-            />
-          </Bloqueavel>
-          {detectando ? null : (
-            <p className="text-xs text-fraca" data-estado-selecao={iaApagar ? (estadoSelecao ?? '') : 'sem-ia'}>
-              {modoApagar === 'mais'
-                ? 'Pinte o que faltou na seleção da IA: entra do jeito que você pintar.'
-                : modoApagar === 'menos'
-                  ? 'Pinte o que não deve ser apagado: sai da seleção.'
-                  : (iaApagar && dica[estadoSelecao]) || (modoApagar === 'laco' ? 'Desenhe uma volta em torno do que quer apagar (uma logo, uma pessoa).' : 'Pinte por cima do que quer apagar.')}
-            </p>
-          )}
-          {tarefaIa.fase === 'processando' ? (
-            <Progresso valor={tarefaIa.progresso} rotulo={tarefaIa.rotulo} aoCancelar={tarefaIa.cancelar} />
+          {aMao ? (
+            <p className="text-xs text-fraca">Aqui a IA não entra: a seleção fica exatamente como você pintar.</p>
           ) : (
-            <Botao tamanho="g" icone="magica" onClick={() => executarIa('apagar')} disabled={ocupado || !haSelecao || detectando > 0} title={detectando ? 'Espere a IA terminar de detectar o objeto' : undefined} data-ia="apagar">
-              Apagar a seleção
-            </Botao>
+            <div className="rounded-lg border border-borda p-2.5">
+              <Caixa
+                rotulo="Seleção inteligente (IA)"
+                dica={modoApagar === 'laco' ? 'A IA acha o objeto dentro da volta e a seleção encaixa no contorno dele.' : 'A IA completa o objeto que você pintou, no contorno exato dele.'}
+                marcado={iaApagar}
+                aoMudar={(v) => {
+                  if (!v) cancelarDeteccoes()
+                  setIaApagar(v)
+                }}
+              />
+            </div>
           )}
-          {tarefaIa.fase === 'erro' ? <Aviso tom="erro">{tarefaIa.mensagem}</Aviso> : null}
-          <div className="flex flex-wrap gap-1.5">
-            <Botao variante="secundario" tamanho="p" icone="desfazer" onClick={desfazer} disabled={!podeDesfazer} data-desfazer-apagar="">
-              Desfazer (Ctrl+Z)
-            </Botao>
-            <Botao variante="fantasma" tamanho="p" onClick={limparPintura} disabled={!haSelecao}>
-              Limpar
-            </Botao>
-          </div>
-        </div>
+        </Painel>
       )
     }
 
     if (ferramenta === 'pincel') {
       return (
         <PainelPincel
+          cab={cab}
           pincel={pincel}
           mudar={(d) => setPincel((x) => ({ ...x, ...d }))}
           camada={camadaSel?.tipo === 'desenho' ? camadaSel : ([...camadas].reverse().find((c) => c.tipo === 'desenho' && c.visivel !== false) ?? null)}
@@ -1920,52 +2021,54 @@ export default function EditorImagem() {
     }
     if (ferramenta === 'texto') {
       return (
-        <Botao tamanho="g" icone="tipo" onClick={() => adicionarTexto()} data-add-texto="">
-          Adicionar texto
-        </Botao>
+        <Painel {...cab}>
+          <Botao tamanho="g" icone="tipo" onClick={() => adicionarTexto()} data-add-texto="">
+            Adicionar texto
+          </Botao>
+          <p className="text-xs text-fraca">Ou clique na imagem onde quer escrever. Para mudar um texto que já existe, clique nele.</p>
+        </Painel>
       )
     }
     if (ferramenta === 'formas') {
-      return <PainelFormas estilo={formaSel ? estiloDa(formaSel) : estiloForma} mudar={mudarEstiloForma} selecionada={formaSel} formas={FORMAS} aoEditar={() => formaSel && editarCamada(formaSel.id)} aoExcluir={() => formaSel && acoesCamada.excluir(formaSel.id)} />
+      return <PainelFormas cab={cab} estilo={formaSel ? estiloDa(formaSel) : estiloForma} mudar={mudarEstiloForma} selecionada={formaSel} formas={FORMAS} aoEditar={() => formaSel && editarCamada(formaSel.id)} aoExcluir={() => formaSel && acoesCamada.excluir(formaSel.id)} />
     }
     if (ferramenta === 'camadas') {
       return (
-        <>
-          {painelCamadas}
+        <div className="flex min-h-0 flex-col lg:flex-1" data-ferramenta-camadas="">
+          <header className="flex shrink-0 items-start gap-2.5 px-4 pt-4 pb-3" data-cabecalho-painel="">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-superficie-2 text-tinta">
+              <Icone nome="camadas" tamanho={16} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-bold text-tinta">Camadas</h2>
+              <p className="text-xs text-fraca">A de cima fica na frente.</p>
+            </div>
+            <MenuAdicionar aoAdicionar={adicionarDoMenu} />
+          </header>
+          <ListaCamadas
+            className="max-h-64 shrink-0 border-t border-borda p-2 lg:max-h-[34%]"
+            camadas={camadas}
+            selecionada={selecionada}
+            aoSelecionar={setSelecionada}
+            aoMudar={mudarCamada}
+            aoReordenar={reordenar}
+            base={{ oculta: Boolean(p.baseOculta), bloqueada: baseBloqueada, mini: reduzida.current }}
+            aoMudarBase={(d) => mudar(d)}
+            aoEditarBase={() => {
+              setSelecionada(null)
+              escolher('filtros')
+            }}
+          />
           {camadaSel ? (
-            <div className="flex flex-col gap-5 border-t border-borda pt-4">{painelDaCamada(camadaSel)}</div>
+            painelDaCamada(camadaSel, { embutido: true })
           ) : (
-            <p className="text-xs text-fraca">Clique numa camada (aqui ou na imagem) para ver as opções dela. Arraste as linhas para mudar a ordem.</p>
+            <p className="border-t border-borda px-4 py-4 text-xs text-fraca">Clique numa camada (aqui ou na imagem) para ver as opções dela.</p>
           )}
-        </>
+        </div>
       )
     }
     return null
   }
-
-  const painelCamadas = p ? (
-    <PainelCamadas
-      camadas={camadas}
-      selecionada={selecionada}
-      aoSelecionar={setSelecionada}
-      aoEditar={(id) => setSelecionada(id)}
-      aoMudar={mudarCamada}
-      aoReordenar={reordenar}
-      aoAdicionarImagem={() => entradaCamada.current?.click()}
-      aoAdicionarTexto={() => adicionarTexto()}
-      aoAdicionarDesenho={() => {
-        const c = adicionarDesenho()
-        escolher('pincel')
-        setSelecionada(c.id)
-      }}
-      base={{ oculta: Boolean(p.baseOculta), bloqueada: baseBloqueada }}
-      aoMudarBase={(d) => mudar(d)}
-      aoEditarBase={() => {
-        setSelecionada(null)
-        escolher('filtros')
-      }}
-    />
-  ) : null
 
   /* ─── Tela ─────────────────────────────────────────────────────────── */
   return (
@@ -2054,7 +2157,7 @@ export default function EditorImagem() {
         </Aviso>
       ) : null}
 
-      <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[4.75rem_minmax(0,1fr)_20rem]">
+      <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[4.75rem_minmax(0,1fr)_22rem]">
         {/* Ferramentas, em grupos (Foto · Retoque · Criar · Camadas) */}
         <nav aria-label="Ferramentas" className="cartao flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] lg:flex-col lg:gap-0 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
           {GRUPOS.map((g, i) => (
@@ -2151,36 +2254,12 @@ export default function EditorImagem() {
         </div>
 
         {/* Direita: as opções da ferramenta (ou da camada que se está editando) */}
-        <aside className="cartao rolagem-fina flex min-h-0 flex-col gap-5 overflow-y-auto p-4" aria-label="Opções da ferramenta">
-          {camadaEditada ? (
-            <>
-              <div className="-mb-1 flex items-center gap-2">
-                <button type="button" onClick={() => setEditandoCamada(null)} className="flex items-center gap-1.5 text-xs font-semibold text-suave hover:text-tinta" data-voltar-ferramenta="">
-                  <Icone nome="seta" tamanho={14} className="rotate-180" />
-                  {NOME_FERRAMENTA[ferramenta]}
-                </button>
-                <span className="ml-auto truncate text-xs font-semibold text-fraca">{camadaEditada.tipo === 'texto' ? 'Texto' : camadaEditada.nome}</span>
-              </div>
-              {painelDaCamada(camadaEditada)}
-            </>
-          ) : (
-            <>
-              {p ? (
-                <header className="-mb-1 flex items-start gap-2.5" data-cabecalho-painel="">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-superficie-2 text-tinta">
-                    <Icone nome={FERRAMENTAS.find((x) => x.id === ferramenta)?.icone} tamanho={16} />
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-bold text-tinta">{ferramenta === 'filtros' && verAjustes ? 'Personalizado' : (TITULO_PAINEL[ferramenta] ?? NOME_FERRAMENTA[ferramenta])}</h2>
-                    <p className="text-xs text-fraca">{FERRAMENTAS.find((x) => x.id === ferramenta)?.dica}</p>
-                  </div>
-                </header>
-              ) : null}
-              {painelDaFerramenta()}
-            </>
-          )}
-          {aplicando ? <p className="text-xs text-fraca">Aplicando…</p> : null}
-        </aside>
+        <ContextoTopicos.Provider value={ctxTopicos}>
+          <aside className="cartao flex min-h-0 flex-col overflow-hidden" aria-label="Opções da ferramenta" data-painel-opcoes="">
+            {camadaEditada ? painelDaCamada(camadaEditada, { voltar: { rotulo: NOME_FERRAMENTA[ferramenta], aoClicar: () => setEditandoCamada(null) } }) : painelDaFerramenta()}
+            {aplicando ? <p className="shrink-0 border-t border-borda px-4 py-2 text-xs text-fraca">Aplicando…</p> : null}
+          </aside>
+        </ContextoTopicos.Provider>
       </div>
 
       {/* Baixar: nome, formato, qualidade e o tamanho estimado */}

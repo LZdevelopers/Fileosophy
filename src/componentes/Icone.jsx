@@ -158,6 +158,11 @@ import {
   Share2,
   EllipsisVertical,
   Save,
+  BringToFront,
+  SendToBack,
+  Move,
+  Blend,
+  Sparkle,
 } from 'lucide-react'
 
 /**
@@ -334,6 +339,11 @@ const ICONES = {
   compartilhar: Share2,
   opcoes: EllipsisVertical,
   salvar: Save,
+  frente: BringToFront,
+  tras: SendToBack,
+  posicao: Move,
+  aparencia: Blend,
+  brilhoUm: Sparkle,
 }
 
 /** Marcas (preenchidas, com as cores oficiais quando `colorido`). */

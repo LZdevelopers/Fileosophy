@@ -1,45 +1,177 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icone } from '../../../componentes/Icone'
+import { useUrlObjeto } from '../../../nucleo/url'
+import { FONTES } from './documento'
+import { FORMAS } from './formas'
+import { Miniatura, ROTULO_TIPO, nomeDaCamada } from './paineis'
 
 /*
- * Lista de camadas (ferramenta Camadas do editor de imagem). Cada camada:
- * mostrar/ocultar, bloquear (não seleciona nem arrasta na imagem), lápis (abre
- * as opções dela) e arrastar a linha para mudar a ordem. A imagem de fundo
- * também é uma linha.
+ * Lista de camadas (ferramenta Camadas do editor de imagem). Cada linha:
+ * miniatura, nome (duplo clique renomeia) e tipo; olho e cadeado sempre à
+ * vista; arrastar a linha muda a ordem. A de cima fica na frente; a imagem
+ * de fundo é a última linha. As opções da camada escolhida aparecem abaixo
+ * da lista (editor.jsx).
  */
 
 const ICONE_CAMADA = { texto: 'tipo', imagem: 'imagem', desenho: 'caneta', forma: 'formas' }
-const nomeDa = (c) => (c.tipo === 'texto' ? c.texto?.split('\n')[0] || 'Texto' : c.nome)
+const ICONE_FORMA = Object.fromEntries(FORMAS.map((f) => [f.id, f.icone]))
 
-function BotaoLinha({ rotulo, icone, ativo, onClick, className = '', ...props }) {
+function BotaoLinha({ rotulo, icone, ativo, onClick, ...props }) {
   return (
     <button
       type="button"
       aria-label={rotulo}
       title={rotulo}
-      onClick={onClick}
-      className={`grid size-7 shrink-0 place-items-center rounded-md transition-colors hover:bg-superficie-3 ${ativo ? 'text-tinta' : 'text-fraca hover:text-tinta'} ${className}`}
+      aria-pressed={ativo}
+      onClick={(e) => {
+        e.stopPropagation()
+        onClick(e)
+      }}
+      className={`grid size-8 shrink-0 place-items-center rounded-md transition-colors hover:bg-superficie-3 ${ativo ? 'text-tinta' : 'text-fraca hover:text-tinta'}`}
       {...props}
     >
-      <Icone nome={icone} tamanho={14} />
+      <Icone nome={icone} tamanho={15} />
     </button>
   )
 }
 
-export function PainelCamadas({
-  camadas,
-  selecionada,
-  aoSelecionar,
-  aoEditar,
-  aoMudar,
-  aoReordenar,
-  aoAdicionarImagem,
-  aoAdicionarTexto,
-  aoAdicionarDesenho,
-  base,
-  aoMudarBase,
-  aoEditarBase,
-}) {
+/** Miniatura de cada tipo de camada. */
+function MiniCamada({ c }) {
+  const url = useUrlObjeto(c.tipo === 'imagem' ? c.arquivo : null)
+  const caixa = 'grid size-9 shrink-0 place-items-center overflow-hidden rounded-md border border-borda'
+  if (c.tipo === 'imagem') {
+    return <span className={`xadrez ${caixa}`}>{url ? <img src={url} alt="" className="size-full object-contain" draggable={false} /> : <Icone nome="imagem" tamanho={16} className="text-fraca" />}</span>
+  }
+  if (c.tipo === 'texto') {
+    const fonte = (FONTES.find((x) => x.id === c.fonte) ?? FONTES[0]).css
+    return (
+      <span className={`${caixa} bg-superficie-2 text-base font-bold`} style={{ color: c.cor ?? '#ffffff', fontFamily: fonte }}>
+        Aa
+      </span>
+    )
+  }
+  if (c.tipo === 'forma') {
+    return (
+      <span className={`${caixa} bg-superficie-2`} style={{ color: c.cor ?? '#ffffff' }}>
+        <Icone nome={ICONE_FORMA[c.forma] ?? 'formas'} tamanho={20} />
+      </span>
+    )
+  }
+  return (
+    <span className={`${caixa} bg-superficie-2 text-suave`}>
+      <Icone nome={ICONE_CAMADA[c.tipo] ?? 'camadas'} tamanho={18} />
+    </span>
+  )
+}
+
+/** Nome que vira campo com duplo clique (Enter salva, Esc cancela). */
+function NomeCamada({ nome, riscado, aoRenomear }) {
+  const [editando, setEditando] = useState(false)
+  const entrada = useRef(null)
+  useEffect(() => {
+    if (editando) entrada.current?.select()
+  }, [editando])
+  if (editando) {
+    const salvar = () => {
+      setEditando(false)
+      const v = entrada.current?.value.trim()
+      if (v && v !== nome) aoRenomear(v)
+    }
+    return (
+      <input
+        ref={entrada}
+        defaultValue={nome}
+        aria-label="Nome da camada"
+        maxLength={60}
+        onClick={(e) => e.stopPropagation()}
+        onBlur={salvar}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Enter') salvar()
+          if (e.key === 'Escape') setEditando(false)
+        }}
+        className="h-6 w-full rounded border border-acento bg-superficie px-1 text-sm font-semibold text-tinta outline-none"
+        data-nome-camada-entrada=""
+      />
+    )
+  }
+  return (
+    <span
+      className={`block truncate text-sm font-semibold ${riscado ? 'text-fraca line-through' : 'text-tinta'}`}
+      title={aoRenomear ? `${nome} (duplo clique para renomear)` : nome}
+      onDoubleClick={
+        aoRenomear
+          ? (e) => {
+              e.stopPropagation()
+              setEditando(true)
+            }
+          : undefined
+      }
+    >
+      {nome}
+    </span>
+  )
+}
+
+/** "+ Adicionar": imagem, texto, desenho ou forma. */
+export function MenuAdicionar({ aoAdicionar }) {
+  const [aberto, setAberto] = useState(false)
+  const caixa = useRef(null)
+  useEffect(() => {
+    if (!aberto) return undefined
+    const fora = (e) => !caixa.current?.contains(e.target) && setAberto(false)
+    const esc = (e) => e.key === 'Escape' && setAberto(false)
+    document.addEventListener('pointerdown', fora)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('pointerdown', fora)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [aberto])
+  const itens = [
+    ['imagem', 'Imagem', 'imagemMais', { 'data-add-imagem': '' }],
+    ['texto', 'Texto', 'tipo', { 'data-add-texto-camada': '' }],
+    ['desenho', 'Desenho', 'pincel', { 'data-add-desenho': '' }],
+    ['forma', 'Forma', 'formas', { 'data-add-forma': '' }],
+  ]
+  return (
+    <div ref={caixa} className="relative">
+      <button
+        type="button"
+        onClick={() => setAberto((a) => !a)}
+        aria-haspopup="menu"
+        aria-expanded={aberto}
+        className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors ${aberto ? 'bg-marca text-sobre-marca' : 'bg-superficie-2 text-tinta hover:bg-superficie-3'}`}
+        data-adicionar-camada=""
+      >
+        <Icone nome="mais" tamanho={15} />
+        Adicionar
+      </button>
+      {aberto ? (
+        <div role="menu" className="absolute top-full right-0 z-40 mt-1 flex min-w-40 flex-col rounded-xl border border-borda bg-superficie p-1 shadow-[var(--shadow-flutuante)]">
+          {itens.map(([tipo, rotulo, icone, dados]) => (
+            <button
+              key={tipo}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setAberto(false)
+                aoAdicionar(tipo)
+              }}
+              className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium text-tinta hover:bg-superficie-2"
+              {...dados}
+            >
+              <Icone nome={icone} tamanho={15} className="text-suave" />
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+export function ListaCamadas({ camadas, selecionada, aoSelecionar, aoMudar, aoReordenar, base, aoMudarBase, aoEditarBase, className = '' }) {
   const [arrastando, setArrastando] = useState(null) // id da linha sendo arrastada
   const [alvo, setAlvo] = useState(null) // id da linha onde vai cair
   const linhaArrastavel = (c) => ({
@@ -69,51 +201,65 @@ export function PainelCamadas({
   })
 
   return (
-    <section aria-label="Camadas" className="flex min-h-0 flex-col gap-2" data-painel-camadas="">
-      <div className="flex items-center gap-1">
-        <h3 className="mr-auto text-xs font-semibold tracking-wide text-fraca uppercase">Camadas</h3>
-        <BotaoLinha rotulo="Adicionar imagem" icone="imagemMais" onClick={aoAdicionarImagem} data-add-imagem="" />
-        <BotaoLinha rotulo="Adicionar texto" icone="tipo" onClick={aoAdicionarTexto} />
-        <BotaoLinha rotulo="Adicionar camada de desenho" icone="caneta" onClick={aoAdicionarDesenho} />
-      </div>
-      <ul className="flex flex-col gap-1" aria-label="Lista de camadas (a de cima fica na frente)">
-        {[...camadas].reverse().map((c) => {
-          const oculta = c.visivel === false
-          return (
-            <li key={c.id} {...linhaArrastavel(c)} className={`rounded-lg ${alvo === c.id && arrastando !== c.id ? 'outline-2 outline-acento' : ''} ${arrastando === c.id ? 'opacity-50' : ''}`}>
-              <div className={`group flex items-center gap-0.5 rounded-lg border px-1 py-0.5 ${selecionada === c.id ? 'border-acento bg-acento/10' : 'border-transparent hover:bg-superficie-2'}`}>
-                <Icone nome="arrastar" tamanho={13} className="shrink-0 cursor-grab text-fraca/60" />
-                <button type="button" onClick={() => aoSelecionar(c.id)} onDoubleClick={() => aoEditar(c.id)} className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-sm" data-camada-item={c.tipo}>
-                  <Icone nome={ICONE_CAMADA[c.tipo]} tamanho={14} className="shrink-0 text-fraca" />
-                  <span className={`truncate ${oculta ? 'text-fraca line-through' : 'text-tinta'}`}>{nomeDa(c)}</span>
-                </button>
-                <BotaoLinha rotulo="Editar a camada" icone="lapis" onClick={() => aoEditar(c.id)} data-editar-camada={c.id} />
-                <BotaoLinha rotulo={c.bloqueada ? 'Desbloquear' : 'Bloquear (não seleciona nem arrasta na imagem)'} icone={c.bloqueada ? 'bloquear' : 'desbloquear'} ativo={c.bloqueada} onClick={() => aoMudar(c.id, { bloqueada: !c.bloqueada })} className={c.bloqueada ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'} />
-                <BotaoLinha rotulo={oculta ? 'Mostrar' : 'Ocultar'} icone={oculta ? 'verNao' : 'ver'} ativo={!oculta} onClick={() => aoMudar(c.id, { visivel: oculta })} />
-              </div>
-            </li>
-          )
-        })}
-        <li>
-          <div className="group flex items-center gap-0.5 rounded-lg border border-dashed border-borda px-1 py-0.5" data-camada-base="">
-            <span className="size-[13px] shrink-0" />
-            <button type="button" onClick={aoEditarBase} className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-sm" title="Imagem de fundo: filtros, recorte, tamanho, remover fundo…">
-              <Icone nome="imagem" tamanho={14} className="shrink-0 text-fraca" />
-              <span className={`truncate ${base.oculta ? 'text-fraca line-through' : 'text-tinta'}`}>Imagem de fundo</span>
-            </button>
-            <BotaoLinha rotulo="Editar a imagem de fundo" icone="lapis" onClick={aoEditarBase} />
-            <BotaoLinha
-              rotulo={base.bloqueada ? 'Desbloquear a imagem de fundo' : 'Bloquear a imagem de fundo (ninguém mexe nela sem querer)'}
-              icone={base.bloqueada ? 'bloquear' : 'desbloquear'}
-              ativo={base.bloqueada}
-              onClick={() => aoMudarBase({ baseBloqueada: !base.bloqueada })}
-              className={base.bloqueada ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}
-              data-bloquear-base=""
-            />
-            <BotaoLinha rotulo={base.oculta ? 'Mostrar a imagem de fundo' : 'Ocultar a imagem de fundo'} icone={base.oculta ? 'verNao' : 'ver'} ativo={!base.oculta} onClick={() => aoMudarBase({ baseOculta: !base.oculta })} />
-          </div>
-        </li>
-      </ul>
-    </section>
+    <ul className={`rolagem-fina flex flex-col gap-1 overflow-y-auto ${className}`} aria-label="Lista de camadas (a de cima fica na frente)" data-painel-camadas="">
+      {[...camadas].reverse().map((c) => {
+        const oculta = c.visivel === false
+        const sel = selecionada === c.id
+        return (
+          <li key={c.id} {...linhaArrastavel(c)} className={`shrink-0 rounded-lg ${alvo === c.id && arrastando !== c.id ? 'outline-2 outline-acento' : ''} ${arrastando === c.id ? 'opacity-50' : ''}`}>
+            <div
+              role="button"
+              tabIndex={0}
+              aria-pressed={sel}
+              onClick={() => aoSelecionar(c.id)}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), aoSelecionar(c.id))}
+              className={`group flex cursor-pointer items-center gap-2 rounded-lg border p-1 pr-1 transition-colors ${sel ? 'border-acento bg-acento/10' : 'border-transparent hover:bg-superficie-2'}`}
+              data-camada-item={c.tipo}
+              data-camada-id={c.id}
+            >
+              <Icone nome="arrastar" tamanho={13} className="-mr-1 shrink-0 cursor-grab text-fraca/60" />
+              <MiniCamada c={c} />
+              <span className={`min-w-0 flex-1 ${oculta ? 'opacity-60' : ''}`}>
+                <NomeCamada nome={nomeDaCamada(c)} riscado={oculta} aoRenomear={(v) => aoMudar(c.id, { rotulo: v })} />
+                <span className="block text-[0.6875rem] text-fraca">
+                  {ROTULO_TIPO[c.tipo]}
+                  {c.bloqueada ? ' · bloqueada' : ''}
+                </span>
+              </span>
+              <BotaoLinha rotulo={c.bloqueada ? 'Desbloquear' : 'Bloquear (não seleciona nem arrasta na imagem)'} icone={c.bloqueada ? 'bloquear' : 'desbloquear'} ativo={c.bloqueada} onClick={() => aoMudar(c.id, { bloqueada: !c.bloqueada })} data-bloquear-camada="" />
+              <BotaoLinha rotulo={oculta ? 'Mostrar' : 'Ocultar'} icone={oculta ? 'verNao' : 'ver'} ativo={!oculta} onClick={() => aoMudar(c.id, { visivel: oculta })} data-ver-camada="" />
+            </div>
+          </li>
+        )
+      })}
+      <li className="shrink-0">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={aoEditarBase}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), aoEditarBase())}
+          className="group flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-borda p-1 pr-1 hover:bg-superficie-2"
+          title="Imagem de fundo: filtros, recorte, tamanho, remover fundo…"
+          data-camada-base=""
+        >
+          <span className="w-[13px] shrink-0" />
+          <span className="xadrez grid size-9 shrink-0 place-items-center overflow-hidden rounded-md border border-borda">
+            {base.mini ? <Miniatura fonte={base.mini} className="size-full object-cover" /> : <Icone nome="imagem" tamanho={16} className="text-fraca" />}
+          </span>
+          <span className={`min-w-0 flex-1 ${base.oculta ? 'opacity-60' : ''}`}>
+            <span className={`block truncate text-sm font-semibold ${base.oculta ? 'text-fraca line-through' : 'text-tinta'}`}>Imagem de fundo</span>
+            <span className="block text-[0.6875rem] text-fraca">Foto{base.bloqueada ? ' · bloqueada' : ''}</span>
+          </span>
+          <BotaoLinha
+            rotulo={base.bloqueada ? 'Desbloquear a imagem de fundo' : 'Bloquear a imagem de fundo (ninguém mexe nela sem querer)'}
+            icone={base.bloqueada ? 'bloquear' : 'desbloquear'}
+            ativo={base.bloqueada}
+            onClick={() => aoMudarBase({ baseBloqueada: !base.bloqueada })}
+            data-bloquear-base=""
+          />
+          <BotaoLinha rotulo={base.oculta ? 'Mostrar a imagem de fundo' : 'Ocultar a imagem de fundo'} icone={base.oculta ? 'verNao' : 'ver'} ativo={!base.oculta} onClick={() => aoMudarBase({ baseOculta: !base.oculta })} data-ver-base="" />
+        </div>
+      </li>
+    </ul>
   )
 }

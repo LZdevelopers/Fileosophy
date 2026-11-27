@@ -178,8 +178,10 @@ export default [
     async executar(t) {
       await abrirNoEditor(t, 800, 600)
       await ferramenta(t, 'Tamanho')
-      await t.js(`const s = [...document.querySelectorAll('main aside select')].find((x) => [...x.options].some((o) => o.value === 'ig-quadrado'))
-        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'ig-quadrado'); s.dispatchEvent(new Event('change', { bubbles: true }))`)
+      // Tamanho > tópico "Redes sociais" > Instagram quadrado
+      await t.js("document.querySelector('main aside [data-topico=redes]').click()")
+      await t.aguardar("document.querySelector('main [data-rede=ig-quadrado]')", 5000)
+      await t.js("document.querySelector('main [data-rede=ig-quadrado]').click()")
       await t.aguardar("document.querySelector('main section[aria-label=Imagem]').innerText.includes('1080 × 1080 px')", 10000)
       assert.deepEqual(await baixarDimensoes(t), [1080, 1080])
     },
@@ -233,6 +235,8 @@ export default [
     async executar(t) {
       await abrirNoEditor(t, 640, 480)
       await ferramenta(t, 'Remover fundo')
+      await t.aguardar("document.querySelector('main aside [data-topico=retocar]')", 10000)
+      await t.js("document.querySelector('main aside [data-topico=retocar]').click()")
       await t.aguardar("document.querySelector('main [data-retoque=apagar]')", 10000)
       await t.js("document.querySelector('main [data-retoque=apagar]').click()")
       await t.esperar(200)
@@ -251,6 +255,8 @@ export default [
       assert.equal(removido, 0, 'a faixa pintada deveria sair transparente no arquivo')
       // Volta à ferramenta: continua editável (nada de "já aplicado").
       await ferramenta(t, 'Remover fundo')
+      await t.aguardar("document.querySelector('main aside [data-topico=retocar]')", 10000)
+      await t.js("document.querySelector('main aside [data-topico=retocar]').click()")
       await t.aguardar("document.querySelector('main [data-retoque=apagar]')", 10000)
       await t.esperar(500)
       // Desfaz: chega à foto sem nada removido.

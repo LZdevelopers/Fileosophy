@@ -285,11 +285,13 @@ const SECOES = [
         </p>
         <p>
           As ferramentas ficam à esquerda, em grupos: <em>Foto</em> (Filtros, Recortar, Girar, Tamanho), <em>Retoque</em> (Remover fundo, Apagar objeto),
-          <em> Criar</em> (Texto, Formas, Desenhar) e <em>Camadas</em>. À direita, as opções da ferramenta escolhida.
+          <em> Criar</em> (Texto, Formas, Desenhar) e <em>Camadas</em>. À direita, as opções da ferramenta escolhida, separadas em botões de tópico: só um tópico
+          aparece por vez (por exemplo, no texto: Texto, Contorno, Caixa, Posição e Aparência) e o editor lembra o último aberto. A ação principal (Aplicar, Apagar a
+          seleção, Voltar à foto original) fica fixa embaixo do painel.
         </p>
         <ul>
           <li>
-            <strong>Filtros</strong>: cada um com a prévia na sua própria foto e intensidade ajustável. <em>Personalizado</em> abre os ajustes à mão — exposição, brilho, contraste, saturação, temperatura, matiz,
+            <strong>Filtros</strong> (tópicos Prontos e Personalizado): cada um com a prévia na sua própria foto e intensidade ajustável. <em>Personalizado</em> tem os ajustes à mão, em Luz, Cor e Detalhe — exposição, brilho, contraste, saturação, temperatura, matiz,
             P&B, sépia, nitidez, desfoque e vinheta — e eles ficam guardados: dá para testar os outros filtros e voltar nele com um clique.
           </li>
           <li>
@@ -300,7 +302,7 @@ const SECOES = [
             imagem (elas grudam no tamanho atual e no original); tamanhos de rede social cortam as sobras, sem esticar.
           </li>
           <li>
-            <strong>Remover fundo</strong>: ao abrir, já aparecem todas as ferramentas de máscara. O botão <em>Remover fundo</em> usa IA (modelo
+            <strong>Remover fundo</strong>, em cinco tópicos: Remover, Retocar, Tirar cor, Borda e Novo fundo. O botão <em>Remover fundo</em> usa IA (modelo
             BiRefNet, no seu aparelho; na primeira vez baixa 190 MB, que ficam guardados). A <em>varinha mágica</em> subtrai ou adiciona com um clique a área de cor parecida
             (tolerância e contíguo), e os pincéis <em>Ocultar</em> e <em>Revelar</em> cuidam dos detalhes; Ctrl+Z desfaz o último retoque. O que sai da máscara some da tela;
             só com o Revelar ativo ele aparece apagadinho, para você ver onde pintar. Tudo vale na hora — dá para baixar direto, sair e voltar para mexer de novo; <em>Voltar à foto original</em> desfaz tudo. Para fundos de uma cor só (tela verde, branco, preto), o <em>chroma key</em> tira a cor escolhida (conta-gotas na imagem) com intensidade e suavidade. Refine a borda (contrair/expandir, difusão, limiar de opacidade) e escolha o plano de fundo: transparente, cor sólida, desfoque ou outra imagem.
@@ -309,7 +311,7 @@ const SECOES = [
             <strong>Apagar objeto</strong>: circule (ou pinte) o que quer tirar e clique em Apagar; o preenchimento sensível ao conteúdo (inpainting) reconstrói o que estaria atrás.
             Com a <em>Seleção inteligente (IA)</em> ligada (vem ligada; dá para desligar), a IA encaixa a seleção no contorno exato do objeto, tanto ao circular quanto
             ao pintar (Segment Anything, no seu aparelho; ~14 MB na primeira vez). Enquanto ela detecta, aparece o aviso e o botão Apagar espera; dá para cancelar,
-            e aí vale a seleção como você desenhou. Para completar a seleção da IA à mão, use <em>Adicionar</em> e <em>Tirar</em> (pincel sem IA).
+            e aí vale a seleção como você desenhou. Para completar a seleção da IA à mão, use o tópico <em>Completar à mão</em>: <em>Adicionar</em> e <em>Tirar</em> (pincel sem IA).
             Cada passo volta com Ctrl+Z: os traços, o Limpar e o próprio apagar (que traz a seleção de volta). O preenchimento baixa 35 MB na primeira vez.
           </li>
           <li>
@@ -323,9 +325,12 @@ const SECOES = [
             alinhamento, espaçamento, contorno, sombra e caixa de fundo; arraste para mover, as alças mudam o tamanho e giram.
           </li>
           <li>
-            <strong>Camadas</strong>: a ferramenta Camadas mostra a lista e as opções da camada escolhida. Em qualquer ferramenta, clique numa camada na imagem para mover, mudar o tamanho ou girar; o lápis (na lista ou na barrinha embaixo dela) abre as opções. Na lista:
-            mostrar/ocultar, bloquear (não seleciona nem arrasta na imagem) e arrastar para mudar a ordem — a imagem de fundo também pode ser ocultada ou bloqueada.
-            Imagem, texto, forma e desenho, com opacidade, modo de mesclagem, rotação, espelhar, duplicar e excluir. <strong>Distorcer / perspectiva</strong> (imagem, texto e
+            <strong>Camadas</strong>: a ferramenta Camadas mostra a lista (com rolagem própria) e, embaixo, as opções da camada escolhida. Cada linha tem a miniatura,
+            o nome (duplo clique renomeia) e o tipo, com o olho (mostrar/ocultar) e o cadeado (bloquear: não seleciona nem arrasta na imagem) sempre à vista; arraste a
+            linha para mudar a ordem. <em>Adicionar</em> cria imagem, texto, desenho ou forma. No topo das opções da camada ficam duplicar, trazer para frente, enviar
+            para trás e excluir; os tópicos dependem do tipo (texto: Texto, Contorno, Caixa, Posição, Aparência; imagem: Tamanho, Cor, Fundo, Posição, Aparência).
+            Em qualquer ferramenta, clique numa camada na imagem para mover, mudar o tamanho ou girar; o lápis da barrinha embaixo dela abre as opções.
+            A imagem de fundo também pode ser ocultada ou bloqueada. <strong>Distorcer / perspectiva</strong> (imagem, texto e
             forma): um ponto em cada canto para inclinar a camada e encaixar uma logo numa camiseta, parede ou tela (no modo Perspectiva, o canto vizinho anda junto;
             Shift alterna). Clique em Concluir, fora da camada ou Esc para voltar à seleção normal, que continua movendo, redimensionando e girando a camada distorcida. Nas
             imagens: caber/cobrir/tamanho original, recorte, correção de cor, <em>remover fundo</em> (tira o fundo da camada; o original fica guardado), chroma key
