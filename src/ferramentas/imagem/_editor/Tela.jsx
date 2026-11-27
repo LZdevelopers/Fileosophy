@@ -55,6 +55,7 @@ export function Tela({
   distorcendo,
   aoConcluirDistorcao,
   detectando = false,
+  aoClicarObjeto = null,
   aoEditarCamada,
   aoExcluirCamada,
   baseOculta = false,
@@ -402,6 +403,19 @@ export function Tela({
 
           {/* Recorte */}
           {ferramenta === 'recortar' && rascunho ? <CaixaRecorte r={rascunho} w={w} h={h} escala={escala} mudar={setRascunho} arrastar={arrastar} /> : null}
+          {/* Recortar com a IA: o clique escolhe o objeto (por cima da caixa de recorte) */}
+          {ferramenta === 'recortar' && aoClicarObjeto && !maoAtiva ? (
+            <div
+              className="absolute inset-0 z-30 cursor-crosshair"
+              onPointerDown={(e) => {
+                if (e.button !== 0) return
+                e.preventDefault()
+                e.stopPropagation()
+                aoClicarObjeto(pontoDa(e.currentTarget.closest('[data-folha]'), e))
+              }}
+              data-clique-objeto=""
+            />
+          ) : null}
 
           {/* Endireitar: área que fica e grade */}
           {quadroGirado ? (

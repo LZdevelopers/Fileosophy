@@ -248,8 +248,8 @@ const SECOES = [
       <>
         <p>
           Uma imagem por vez, ocupando a janela, com camadas por cima. Tudo fica salvo no navegador a cada mudança — inclusive a ferramenta aberta, o recorte ainda
-          não aplicado e a seleção do apagar objeto: saiu e voltou, está igual. Não há botão “Aplicar”: o que você faz já vale — na tela, nas outras ferramentas e no arquivo
-          baixado — e o Ctrl+Z desfaz. Recorte e endireitar mostram a prévia e valem ao trocar de ferramenta, ao baixar ou com Enter (Esc volta). Girar, recortar e mudar
+          não aplicado e a seleção do apagar objeto: saiu e voltou, está igual. Quase tudo vale na hora — na tela, nas outras ferramentas e no arquivo
+          baixado — e cada ação volta com o Ctrl+Z (até abrir outra imagem). Recorte e endireitar mostram a prévia e só valem com <em>Aplicar</em> ou Enter (Esc volta). Girar, recortar e mudar
           o tamanho se acumulam sem perder qualidade (a foto é reamostrada uma vez só). Formato, qualidade e o tamanho estimado do arquivo aparecem ao baixar. <LinkFerramenta slug="imagem/editor">Abrir o editor de imagem</LinkFerramenta>.
         </p>
         <p>
@@ -263,7 +263,7 @@ const SECOES = [
           </li>
           <li>
             <strong>Recortar</strong> começa com a imagem inteira; arraste as alças ou escolha uma proporção e clique em <em>Aplicar</em> (ou Enter) — sair
-            da ferramenta sem aplicar descarta o recorte. <strong>Girar</strong>: 90°, espelhar e <strong>endireitar</strong> — desenhe uma linha sobre algo que deveria
+            da ferramenta sem aplicar descarta o recorte. Com <em>Encaixar no objeto</em>, clique num objeto e a IA ajusta a caixa em volta dele. <strong>Girar</strong>: 90°, espelhar e <strong>endireitar</strong> — desenhe uma linha sobre algo que deveria
             estar reto, ou use o ângulo; a prévia gira na hora, com a grade e a área que fica (cortar as bordas ou expandir a tela), e vale com <em>Aplicar</em>.
             <strong> Tamanho</strong>: digite a largura ou a altura (vale quando você para de digitar), use as porcentagens, <em>Original</em> ou arraste as alças da
             imagem (elas grudam no tamanho atual e no original); tamanhos de rede social cortam as sobras, sem esticar.
@@ -271,19 +271,20 @@ const SECOES = [
           <li>
             <strong>Remover fundo</strong>: ao abrir, já aparecem todas as ferramentas de máscara. O botão <em>Remover fundo</em> usa IA (modelo
             BiRefNet, no seu aparelho; na primeira vez baixa 190 MB, que ficam guardados). A <em>varinha mágica</em> subtrai ou adiciona com um clique a área de cor parecida
-            (tolerância e contíguo), e os pincéis <em>Ocultar</em> e <em>Revelar</em> cuidam dos detalhes; Ctrl+Z desfaz o último retoque. O que sai da máscara some de vez da
-            tela. Tudo vale na hora — dá para baixar direto, sair e voltar para mexer de novo; <em>Voltar à foto original</em> desfaz tudo. Para fundos de uma cor só (tela verde, branco, preto), o <em>chroma key</em> tira a cor escolhida (conta-gotas na imagem) com intensidade e suavidade. Refine a borda (contrair/expandir, difusão, limiar de opacidade) e escolha o plano de fundo: transparente, cor sólida, desfoque ou outra imagem.
+            (tolerância e contíguo), e os pincéis <em>Ocultar</em> e <em>Revelar</em> cuidam dos detalhes; Ctrl+Z desfaz o último retoque. O que sai da máscara some da tela;
+            só com o Revelar ativo ele aparece apagadinho, para você ver onde pintar. Tudo vale na hora — dá para baixar direto, sair e voltar para mexer de novo; <em>Voltar à foto original</em> desfaz tudo. Para fundos de uma cor só (tela verde, branco, preto), o <em>chroma key</em> tira a cor escolhida (conta-gotas na imagem) com intensidade e suavidade. Refine a borda (contrair/expandir, difusão, limiar de opacidade) e escolha o plano de fundo: transparente, cor sólida, desfoque ou outra imagem.
           </li>
           <li>
             <strong>Apagar objeto</strong>: circule (ou pinte) o que quer tirar e clique em Apagar; o preenchimento sensível ao conteúdo (inpainting) reconstrói o que estaria atrás.
             Com a <em>Seleção inteligente (IA)</em> ligada (vem ligada; dá para desligar), a IA encaixa a seleção no contorno exato do objeto, tanto ao circular quanto
             ao pintar (Segment Anything, no seu aparelho; ~14 MB na primeira vez). Enquanto ela detecta, aparece o aviso e o botão Apagar espera; dá para cancelar,
-            e aí vale a seleção como você desenhou. Ctrl+Z desfaz. O preenchimento baixa 35 MB na primeira vez.
+            e aí vale a seleção como você desenhou. Para completar a seleção da IA à mão, use <em>Adicionar</em> e <em>Tirar</em> (pincel sem IA).
+            Cada passo volta com Ctrl+Z: os traços, o Limpar e o próprio apagar (que traz a seleção de volta). O preenchimento baixa 35 MB na primeira vez.
           </li>
           <li>
             <strong>Formas</strong>: retângulo, arredondado, elipse, triângulo, losango, polígono, estrela, coração, balão de fala, linha, seta e seta dupla — arraste na
             imagem e a forma nasce selecionada (mova, mude o tamanho, gire, troque cor e estilo depois). Preenchida, contorno ou as duas, com tracejado; Shift deixa regular
-            ou trava a linha em 45°. <strong>Desenhar</strong>: pincel (com dureza), lápis, marca-texto, aerógrafo e caligrafia numa <em>camada de desenho</em>; a
+            ou trava a linha em 45°. <strong>Desenhar</strong>: pincel (com dureza), lápis, marca-texto, aerógrafo e caligrafia numa <em>camada de desenho</em>, com <em>Pegar a cor da imagem</em> (conta-gotas); a
             <strong> borracha</strong> apaga só o desenho, nunca a foto.
           </li>
           <li>

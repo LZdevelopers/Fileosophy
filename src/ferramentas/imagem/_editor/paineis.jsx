@@ -239,7 +239,7 @@ export function PainelFundo({ r, mudar, restaurar, desfazerTraco, tamanhoPadrao,
   const DICAS = {
     varinha: r.varinhaAcao === 'recuperar' ? 'Clique numa área: adiciona à máscara tudo da mesma cor.' : 'Clique no fundo: subtrai da máscara tudo da mesma cor.',
     apagar: 'Pinte o que deve sair (oculta).',
-    recuperar: 'Pinte o que deve voltar (revela).',
+    recuperar: 'Pinte o que deve voltar (revela). Enquanto o Revelar está ativo, o que foi removido aparece apagadinho para você ver onde pintar.',
   }
   const alterado = r.automatico || tracos > 0 || r.chaveAtiva
   return (
@@ -399,7 +399,7 @@ function GradeTipos({ itens, tipo, aoEscolher, rotulo, colunas = 2 }) {
   )
 }
 
-export function PainelPincel({ pincel, mudar, camada, aoNovaCamada }) {
+export function PainelPincel({ pincel, mudar, camada, aoNovaCamada, aoContaGotas, contaGotasAtivo }) {
   const usa = OPCOES_DO_PINCEL[pincel.tipo] ?? []
   const info = infoDo(pincel.tipo)
   const borracha = pincel.tipo === 'borracha'
@@ -423,6 +423,9 @@ export function PainelPincel({ pincel, mudar, camada, aoNovaCamada }) {
       <Grupo titulo="Opções">
         <Bloqueavel ativo={usa.includes('cor')}>
           <SeletorCor valor={pincel.cor} aoMudar={(v) => mudar({ cor: v })} rotulo="Cor" />
+          <Botao variante={contaGotasAtivo ? 'primario' : 'secundario'} tamanho="p" icone="contaGotas" className="self-start" onClick={aoContaGotas} aria-pressed={contaGotasAtivo} title="Depois clique na imagem, na cor que quer usar" data-conta-gotas-pincel="">
+            {contaGotasAtivo ? 'Clique na imagem…' : 'Pegar a cor da imagem'}
+          </Botao>
         </Bloqueavel>
         <Bloqueavel ativo={usa.includes('tamanho')}>
           <Deslizante rotulo="Tamanho" valor={pincel.tamanho} aoMudar={(v) => mudar({ tamanho: v })} min={1} max={400} formatar={(v) => `${v} px`} />
