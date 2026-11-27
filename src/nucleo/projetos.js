@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef } from 'react'
-import { apagar, apagarTudo, copiarTudo, guardar, ler } from './rascunho'
+import { apagar, apagarTudo, copiarTudo, guardar, guardarVarios, ler, lerTudo } from './rascunho'
 
 /*
  * "Meus projetos" dos editores: cada edição é um projeto com nome, data e
@@ -172,6 +172,114 @@ export const limparNuncaUsados = (slug) =>
   })
 
 export const lerPrevia = (slug, id) => ler(chavePrevia(slug, id))
+
+/* ─── Compartilhar: o projeto inteiro num arquivo ─────────────────────────
+ * Um ZIP com "projeto.json" (o que o editor salvou, com os arquivos trocados
+ * por referências) e os arquivos em "arquivos/N". Quem recebe abre em
+ * "Meus projetos" e ganha uma cópia para editar. Nada passa por servidor.
+ */
+export const EXTENSAO_PROJETO = 'hipotetic'
+const FORMATO = 1
+// O resultado já processado (Baixar) não vai junto: refaz-se em segundos.
+const FICA_DE_FORA = new Set(['resultado'])
+
+/** Mensagem que a tela mostra quando o arquivo não serve. */
+export class ErroProjeto extends Error {
+  constructor(mensagem, extra = {}) {
+    super(mensagem)
+    Object.assign(this, extra)
+  }
+}
+
+function empacotar(valor, arquivos) {
+  if (valor instanceof Blob) {
+    arquivos.push(valor)
+    return { __blob: arquivos.length - 1, tipo: valor.type, nome: valor instanceof File ? valor.name : undefined, modificado: valor instanceof File ? valor.lastModified : undefined }
+  }
+  if (valor instanceof ArrayBuffer) {
+    arquivos.push(new Blob([valor]))
+    return { __bytes: arquivos.length - 1 }
+  }
+  if (ArrayBuffer.isView(valor)) {
+    arquivos.push(new Blob([valor]))
+    return { __vista: arquivos.length - 1, classe: valor.constructor.name }
+  }
+  if (valor instanceof Date) return { __data: valor.getTime() }
+  if (Array.isArray(valor)) return valor.map((v) => empacotar(v, arquivos))
+  if (valor && typeof valor === 'object') return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, empacotar(v, arquivos)]))
+  return valor
+}
+
+function desempacotar(valor, pasta) {
+  if (Array.isArray(valor)) return valor.map((v) => desempacotar(v, pasta))
+  if (!valor || typeof valor !== 'object') return valor
+  const dados = (n) => {
+    const d = pasta[`arquivos/${n}`]
+    if (!d) throw new ErroProjeto('O arquivo do projeto está incompleto.')
+    return d
+  }
+  if (typeof valor.__blob === 'number') {
+    const d = dados(valor.__blob)
+    return valor.nome != null ? new File([d], valor.nome, { type: valor.tipo, lastModified: valor.modificado }) : new Blob([d], { type: valor.tipo })
+  }
+  if (typeof valor.__bytes === 'number') return dados(valor.__bytes).slice().buffer
+  if (typeof valor.__vista === 'number') {
+    const Classe = globalThis[valor.classe] ?? Uint8Array
+    const b = dados(valor.__vista).slice().buffer
+    return new Classe(b, 0, b.byteLength / (Classe.BYTES_PER_ELEMENT || 1))
+  }
+  if (typeof valor.__data === 'number') return new Date(valor.__data)
+  return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, desempacotar(v, pasta)]))
+}
+
+/** Nome de arquivo seguro a partir do nome do projeto. */
+const nomeDeArquivo = (nome) => (nome || NOME_PADRAO).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'projeto'
+
+/** Gera o arquivo do projeto (File .hipotetic). */
+export async function exportarProjeto(slug, id) {
+  const lista = await listarProjetos(slug)
+  const projeto = lista.find((x) => x.id === id)
+  if (!projeto) throw new ErroProjeto('Este projeto não existe mais.')
+  const prefixo = prefixoDoProjeto(slug, id)
+  const arquivos = []
+  const chaves = (await lerTudo(prefixo))
+    .map(([chave, valor]) => [chave.slice(prefixo.length), valor])
+    .filter(([chave]) => !FICA_DE_FORA.has(chave))
+    .map(([chave, valor]) => [chave, empacotar(valor, arquivos)])
+  const previa = await lerPrevia(slug, id)
+  const meta = { app: 'hipotetic', formato: FORMATO, editor: slug, nome: projeto.nome, criado: projeto.criado, chaves, previa: previa ? empacotar(previa, arquivos) : null }
+  const { zipSync, strToU8 } = await import('fflate')
+  const pasta = { 'projeto.json': strToU8(JSON.stringify(meta)) }
+  for (let i = 0; i < arquivos.length; i += 1) pasta[`arquivos/${i}`] = [new Uint8Array(await arquivos[i].arrayBuffer()), { level: 0 }] // fotos e vídeos já vêm comprimidos
+  return new File([zipSync(pasta)], `${nomeDeArquivo(projeto.nome)}.${EXTENSAO_PROJETO}`, { type: 'application/zip' })
+}
+
+/** Abre um arquivo de projeto como um projeto novo deste editor. Devolve o projeto criado. */
+export async function importarProjeto(slug, arquivo) {
+  const { unzipSync, strFromU8 } = await import('fflate')
+  let meta
+  let pasta
+  try {
+    pasta = unzipSync(new Uint8Array(await arquivo.arrayBuffer()))
+    meta = JSON.parse(strFromU8(pasta['projeto.json']))
+  } catch {
+    throw new ErroProjeto(`“${arquivo.name}” não é um arquivo de projeto do hipotetic.`)
+  }
+  if (meta?.app !== 'hipotetic' || !Array.isArray(meta.chaves)) throw new ErroProjeto(`“${arquivo.name}” não é um arquivo de projeto do hipotetic.`)
+  if (meta.formato > FORMATO) throw new ErroProjeto('Este projeto foi feito numa versão mais nova do site. Recarregue a página e tente de novo.')
+  if (meta.editor !== slug) throw new ErroProjeto('Este projeto é de outro editor.', { editor: meta.editor })
+  const id = novoIdProjeto()
+  const prefixo = prefixoDoProjeto(slug, id)
+  const pares = meta.chaves.map(([chave, valor]) => [prefixo + chave, desempacotar(valor, pasta)])
+  const previa = meta.previa ? desempacotar(meta.previa, pasta) : null
+  if (previa) pares.push([chavePrevia(slug, id), previa])
+  await guardarVarios(pares)
+  return mudarLista(slug, (lista) => {
+    const agora = Date.now()
+    const projeto = { id, nome: meta.nome || NOME_PADRAO, nomeManual: true, criado: agora, mexido: agora, vazio: false, previa: previa ? 1 : 0 }
+    return { lista: [...lista, projeto], valor: projeto }
+  })
+}
 
 /** Reduz o que o editor mostrou (canvas, imagem, bitmap…) para uma prévia pequena. */
 async function paraPrevia(fonte) {

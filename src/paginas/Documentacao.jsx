@@ -193,16 +193,24 @@ const SECOES = [
     grupo: 'Editores',
     id: 'meus-projetos',
     titulo: 'Meus projetos',
-    palavras: 'projetos salvar abrir renomear duplicar excluir lista edições',
+    palavras: 'projetos salvar abrir renomear compartilhar enviar arquivo hipotetic duplicar excluir lista edições',
     conteudo: (
       <>
         <p>
           Os editores de vídeo, áudio, imagem e PDF abrem em <em>Meus projetos</em>: cada edição fica salva como um projeto, com uma prévia, o nome e quando foi
-          editado. O último em que você mexeu vem primeiro. <em>Novo projeto</em> começa outra edição do zero.
+          editado. O último em que você mexeu vem primeiro. O cartão <em>Novo projeto</em> começa outra edição do zero.
         </p>
         <ul>
           <li>Clique no projeto para continuar de onde parou. No editor, <em>Meus projetos</em> (ou o Voltar do navegador) leva de volta à lista.</li>
-          <li>O lápis renomeia (também dá para clicar no nome, no topo do editor); duplicar faz uma cópia para testar outra ideia; a lixeira exclui, com confirmação.</li>
+          <li>
+            Os três pontinhos do cartão têm Renomear (também dá para clicar no nome, no topo do editor), Compartilhar, Duplicar (uma cópia para testar outra ideia) e
+            Excluir, com confirmação.
+          </li>
+          <li>
+            <em>Compartilhar</em> gera um arquivo <code>.hipotetic</code> com o projeto inteiro (arquivos e edições). No celular, <em>Enviar</em> abre o menu do aparelho
+            (WhatsApp, e-mail…); no computador, baixe e mande como quiser. Quem recebe clica em <em>Abrir projeto recebido</em> (ou arrasta o arquivo para a lista) no
+            mesmo editor e continua editando uma cópia. O arquivo não passa por servidor nenhum.
+          </li>
           <li>O nome começa como o do primeiro arquivo aberto. Um projeto criado e deixado sem arquivo some da lista.</li>
           <li>Fica tudo neste navegador e neste aparelho, como o resto do site.</li>
         </ul>

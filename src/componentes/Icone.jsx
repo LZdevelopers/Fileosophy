@@ -155,6 +155,8 @@ import {
   Lasso,
   ArrowLeft,
   FolderOpen,
+  Share2,
+  EllipsisVertical,
 } from 'lucide-react'
 
 /**
@@ -328,6 +330,8 @@ const ICONES = {
   laco: Lasso,
   voltar: ArrowLeft,
   pasta: FolderOpen,
+  compartilhar: Share2,
+  opcoes: EllipsisVertical,
 }
 
 /** Marcas (preenchidas, com as cores oficiais quando `colorido`). */

@@ -73,6 +73,29 @@ export const copiarTudo = (de, para, { mover = false } = {}) =>
     }
   }, 60000).catch(() => {})
 
+/** Todas as chaves que começam com `prefixo`, como [[chave, valor], …]. */
+export const lerTudo = (prefixo) =>
+  operar(
+    'readonly',
+    (loja) => {
+      const achados = []
+      const cursor = loja.openCursor(IDBKeyRange.bound(prefixo, `${prefixo}\uffff`))
+      cursor.onsuccess = () => {
+        const c = cursor.result
+        if (!c) return
+        achados.push([String(c.key), c.value])
+        c.continue()
+      }
+      return { get result() {
+        return achados
+      } }
+    },
+    60000,
+  ).catch(() => [])
+
+/** Grava vários [[chave, valor], …] de uma vez (tudo ou nada). */
+export const guardarVarios = (pares) => operar('readwrite', (loja) => pares.forEach(([chave, valor]) => loja.put(valor, chave)), 60000)
+
 /** "há 5 min", "há 2 h", "ontem"… para avisar de quando é o rascunho. */
 export function haQuanto(quando) {
   const s = (Date.now() - quando) / 1000
