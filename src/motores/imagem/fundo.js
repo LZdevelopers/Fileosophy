@@ -247,25 +247,6 @@ export function mascaraRetocada(refinada, tracos, W, H, fonte, chave = null) {
   return c
 }
 
-/** Prévia do retoque: mostra, apagadinho, o que foi removido (para saber onde pintar). */
-export function mostrarRemovido(resultado, fonte, mascara, alfa = 0.35) {
-  const W = resultado.width
-  const H = resultado.height
-  const g = canvas(W, H)
-  const gctx = g.getContext('2d')
-  gctx.drawImage(fonte, 0, 0, W, H)
-  gctx.globalCompositeOperation = 'destination-out'
-  gctx.drawImage(mascara, 0, 0, W, H)
-  const ctx = resultado.getContext('2d')
-  ctx.save()
-  ctx.globalCompositeOperation = 'source-over'
-  ctx.filter = 'none'
-  ctx.globalAlpha = alfa
-  ctx.drawImage(g, 0, 0)
-  ctx.restore()
-  return resultado
-}
-
 /** Máscara (alfa, na resolução do modelo) com contorno e limpeza aplicados. */
 export function refinarMascara(mascara, { contorno = 0, limpar = 0 } = {}) {
   if (!contorno && !limpar) return mascara

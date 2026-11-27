@@ -12,7 +12,7 @@ import { NEUTRO, renderizarAjustes } from '../../../motores/imagem/ajustes'
 import { rgbDaChave, tirarCor } from '../../../motores/imagem/fundo'
 import { FONTES, PADRAO_CAMADA, PADRAO_TEXTO, medirTexto, textoParaCanvas } from '../../video/_projeto'
 import { desenharForma } from './formas'
-import { cantosPx, desenharDistorcido } from './perspectiva'
+import { cantosPx, desenharDistorcido, expandirCantos } from './perspectiva'
 
 let seq = 0
 export const novaId = () => `c${Date.now().toString(36)}${(seq += 1)}`
@@ -182,6 +182,18 @@ export async function desenharCamada(ctx, bruta, W, H, desenhos) {
       ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(cv, -L / 2, -A / 2, L, A)
     }
+  } else if (c.tipo === 'forma' && c.cantos) {
+    // Forma distorcida: desenhada reta numa folha (com folga para o contorno), que vai para os 4 cantos.
+    const L = c.w * W
+    const A = c.h * H
+    const m = Math.ceil((c.espessura ?? 8) * 2 + 4)
+    const folha = new OffscreenCanvas(Math.max(1, Math.round(L + m * 2)), Math.max(1, Math.round(A + m * 2)))
+    const fctx = folha.getContext('2d')
+    fctx.translate(m + L / 2, m + A / 2)
+    fctx.scale(c.espelharH ? -1 : 1, c.espelharV ? -1 : 1)
+    fctx.translate(-L / 2, -A / 2)
+    desenharForma(fctx, c, L, A)
+    ctx.drawImage(desenharDistorcido(folha, expandirCantos(cantosPx(c.cantos, W, H), L, A, m), W, H), 0, 0)
   } else if (c.tipo === 'forma') {
     // Forma: vetor desenhado direto no tamanho final. Com opacidade, passa por uma
     // folha à parte (senão contorno e preenchimento se somam onde se cruzam).

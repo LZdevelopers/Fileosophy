@@ -3,7 +3,7 @@ import { Icone } from '../../componentes/Icone'
 import { rgbDaChave, tirarCor } from '../../motores/imagem/fundo'
 import { PADRAO_BLUR, PADRAO_CAMADA, blocosMosaico, estiloTexto } from './_projeto'
 import { caminhoForma, pinturaDa } from '../imagem/_editor/formas'
-import { cantosPx, matrix3d, moverCanto } from '../imagem/_editor/perspectiva'
+import { caixaDosCantos, cantosPx, matrix3d, moverCanto } from '../imagem/_editor/perspectiva'
 
 const IMA_CENTRO = 7 // px: distância para grudar no centro do vídeo
 
@@ -79,7 +79,7 @@ function useSemFundo(fonte, modo, tolerancia, corChave, suavidade = 0.08) {
  * `sempreVisivel` (editor de imagem): a camada aparece sem depender do tempo, com
  * opacidade e modo de mesclagem (`mistura`) aplicados aqui mesmo.
  */
-export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVideo, aoSelecionar, aoMudar, aoMenu, aoGuias, sempreVisivel = false, escalaImagem = 1 }) {
+export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVideo, aoSelecionar, aoMudar, aoMenu, aoGuias, sempreVisivel = false, escalaImagem = 1, editarCantos = false }) {
   const c = { ...PADRAO_CAMADA, ...cam }
   const caixa = useRef(null)
   const [alturaTexto, setAlturaTexto] = useState(0)
@@ -185,6 +185,42 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
     })
   }
 
+  // ─── Distorcida, na seleção normal: a caixa em volta dos 4 cantos move, redimensiona e gira tudo junto ─
+  const moldura = useRef(null)
+  const caixaQuad = quad ? caixaDosCantos(quad) : null
+  const redimensionarCantos = (sx, sy) => (e) => {
+    if (e.button !== 0) return
+    const q0 = quad
+    const b = caixaQuad
+    // O lado oposto (ou o centro, nas alças do meio) fica parado.
+    const ax = sx > 0 ? b.x : sx < 0 ? b.x + b.w : b.x + b.w / 2
+    const ay = sy > 0 ? b.y : sy < 0 ? b.y + b.h : b.y + b.h / 2
+    arrastar(e, (dx, dy) => {
+      let fx = sx ? Math.max(0.05, (b.w + sx * dx) / (b.w || 1)) : 1
+      let fy = sy ? Math.max(0.05, (b.h + sy * dy) / (b.h || 1)) : 1
+      if (sx && sy) fx = fy = Math.abs(dx) / (b.w || 1) >= Math.abs(dy) / (b.h || 1) ? fx : fy // canto: por igual
+      aoMudar({ cantos: q0.map(([x, y]) => [(ax + (x - ax) * fx) / W, (ay + (y - ay) * fy) / H]) })
+    })
+  }
+  const girarCantos = (e) => {
+    if (e.button !== 0) return
+    const q0 = quad
+    const b = caixaQuad
+    const r = moldura.current.getBoundingClientRect()
+    const ccx = r.left + r.width / 2
+    const ccy = r.top + r.height / 2
+    const a0 = Math.atan2(e.clientY - ccy, e.clientX - ccx)
+    const [px, py] = [b.x + b.w / 2, b.y + b.h / 2]
+    arrastar(e, (_, __, ev) => {
+      let d = ((Math.atan2(ev.clientY - ccy, ev.clientX - ccx) - a0) * 180) / Math.PI
+      const reto = Math.round(d / 90) * 90
+      if (Math.abs(d - reto) < 4) d = reto
+      const t = (d * Math.PI) / 180
+      const [cs, sn] = [Math.cos(t), Math.sin(t)]
+      aoMudar({ cantos: q0.map(([x, y]) => [(px + (x - px) * cs - (y - py) * sn) / W, (py + (x - px) * sn + (y - py) * cs) / H]) })
+    })
+  }
+
   // ─── Conteúdo ─────────────────────────────────────────────────────────────
   const filtro = c.tipo === 'imagem' || c.tipo === 'video' ? `brightness(${1 + c.ajuste.brilho}) contrast(${c.ajuste.contraste}) saturate(${c.ajuste.saturacao})` : undefined
   const espelho = c.espelharH || c.espelharV ? `scale(${c.espelharH ? -1 : 1}, ${c.espelharV ? -1 : 1})` : undefined
@@ -255,7 +291,7 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
 
   // Vídeo sem fundo na prévia: mistura (multiplicar tira o branco, "tela" tira o preto).
   const mistura = c.tipo === 'video' && c.semFundo ? (c.semFundo === 'preto' ? 'screen' : 'multiply') : undefined
-  const ALCAS = [
+  const ALCAS_TODAS = [
     [-1, -1, 'nwse'],
     [0, -1, 'ns'],
     [1, -1, 'nesw'],
@@ -264,7 +300,8 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
     [0, 1, 'ns'],
     [-1, 1, 'nesw'],
     [-1, 0, 'ew'],
-  ].filter(([sx, sy]) => !(c.tipo === 'texto' && sx === 0))
+  ]
+  const ALCAS = ALCAS_TODAS.filter(([sx, sy]) => !(c.tipo === 'texto' && sx === 0))
 
   return (
     <>
@@ -289,11 +326,12 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
         {conteudo}
       </div>
 
-      {/* Distorcida: contorno do quadrilátero e um canto para arrastar em cada ponta */}
-      {sel && quad ? (
+      {/* Distorcendo: o quadrilátero tracejado e um ponto grande em cada canto para arrastar */}
+      {sel && quad && editarCantos ? (
         <>
           <svg className="pointer-events-none absolute top-0 left-0 z-20 overflow-visible" width="1" height="1" aria-hidden="true">
-            <polygon points={quad.map((p) => p.join(',')).join(' ')} fill="none" stroke="var(--color-acento)" strokeWidth="2" />
+            <polygon points={quad.map((p) => p.join(',')).join(' ')} fill="var(--color-acento)" fillOpacity="0.08" stroke="#fff" strokeWidth="3" />
+            <polygon points={quad.map((p) => p.join(',')).join(' ')} fill="none" stroke="var(--color-acento)" strokeWidth="2" strokeDasharray="7 5" />
           </svg>
           {quad.map(([x, y], i) => (
             <span
@@ -303,12 +341,38 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
                 const c0 = c.cantos
                 arrastar(e, (dx, dy, ev) => aoMudar({ cantos: moverCanto(c0, i, dx / W, dy / H, ev.shiftKey ? (c.modoCantos === 'perspectiva' ? 'livre' : 'perspectiva') : (c.modoCantos ?? 'livre')) }))
               }}
-              className="absolute z-20 size-4 -translate-x-1/2 -translate-y-1/2 cursor-crosshair rounded-sm border-2 border-acento bg-white shadow"
+              className="absolute z-20 size-5 -translate-x-1/2 -translate-y-1/2 cursor-crosshair rounded-full border-[3px] border-white bg-acento shadow-[0_0_0_2px_var(--color-acento),0_2px_6px_rgb(0_0_0/0.4)]"
               style={{ left: x, top: y }}
               aria-label={`Canto ${i + 1} (arraste para distorcer)`}
+              title="Arraste para distorcer"
               data-canto={i}
             />
           ))}
+        </>
+      ) : null}
+
+      {/* Distorcida, seleção normal: o contorno dela e uma caixa com alças em volta (mover, redimensionar, girar) */}
+      {sel && quad && !editarCantos ? (
+        <>
+          <svg className="pointer-events-none absolute top-0 left-0 z-20 overflow-visible" width="1" height="1" aria-hidden="true">
+            <polygon points={quad.map((p) => p.join(',')).join(' ')} fill="none" stroke="var(--color-acento)" strokeOpacity="0.6" strokeWidth="1" />
+          </svg>
+          <div ref={moldura} className="pointer-events-none absolute z-20" style={{ left: caixaQuad.x, top: caixaQuad.y, width: caixaQuad.w, height: caixaQuad.h }} onDoubleClick={(e) => e.stopPropagation()} data-moldura-distorcida="">
+            <div className="absolute -inset-px border-2 border-acento" />
+            {ALCAS_TODAS.map(([sx, sy, cursor]) => (
+              <span
+                key={`${sx}${sy}`}
+                onPointerDown={redimensionarCantos(sx, sy)}
+                className={`pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 border-2 border-acento bg-white shadow ${sx && sy ? 'size-3.5 rounded-full' : sx ? 'h-5 w-2 rounded-full' : 'h-2 w-5 rounded-full'}`}
+                style={{ left: `${(sx + 1) * 50}%`, top: `${(sy + 1) * 50}%`, cursor: `${cursor}-resize` }}
+                aria-label="Redimensionar"
+              />
+            ))}
+            <span className="absolute -top-6 left-1/2 h-6 w-px -translate-x-1/2 bg-acento" />
+            <span onPointerDown={girarCantos} className="pointer-events-auto absolute -top-9 left-1/2 grid size-6 -translate-x-1/2 cursor-grab place-items-center rounded-full border-2 border-acento bg-white text-acento shadow active:cursor-grabbing" aria-label="Girar" title="Arraste para girar">
+              <Icone nome="girar" tamanho={12} className="pointer-events-none" />
+            </span>
+          </div>
         </>
       ) : null}
 

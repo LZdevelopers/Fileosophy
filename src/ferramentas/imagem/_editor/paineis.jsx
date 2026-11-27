@@ -26,6 +26,18 @@ export function Grupo({ titulo, children, direita }) {
   )
 }
 
+/**
+ * Opções que dependem de algo ligado: ficam sempre na tela (nada pula de lugar
+ * ao ligar), apagadas e travadas enquanto `ativo` é falso.
+ */
+export function Bloqueavel({ ativo, children, className = 'flex flex-col gap-3' }) {
+  return (
+    <div inert={!ativo} aria-disabled={!ativo || undefined} className={`${className} transition-opacity ${ativo ? '' : 'pointer-events-none opacity-40 select-none'}`} data-bloqueado={ativo ? undefined : ''}>
+      {children}
+    </div>
+  )
+}
+
 /** Botões de escolha em grade (um ativo). */
 /** `empilhado`: ícone em cima do rótulo (para rótulos que não cabem ao lado do ícone). */
 export function Escolhas({ valor, aoMudar, opcoes, colunas = 2, rotulo, atributo, empilhado = false }) {
@@ -94,6 +106,9 @@ export function PainelFiltros({ reduzida, versao, filtro, personalizado, aoEscol
   const selP = ativo === 'personalizado'
   return (
     <div className="flex flex-col gap-4">
+      <Bloqueavel ativo={Boolean(ativo && ativo !== 'original' && !selP)}>
+        <Deslizante rotulo="Intensidade" valor={ativo && ativo !== 'original' && !selP ? Math.round(intensidade * 100) : 100} aoMudar={(v) => aoEscolher(ativo, v / 100)} min={0} max={100} formatar={(v) => `${v}%`} />
+      </Bloqueavel>
       <Grupo titulo="Filtros">
         <div className="grid grid-cols-2 gap-2">
           <button
@@ -101,7 +116,7 @@ export function PainelFiltros({ reduzida, versao, filtro, personalizado, aoEscol
             aria-pressed={selP}
             data-filtro="personalizado"
             onClick={aoPersonalizar}
-            title={personalizado ? 'Volta aos seus ajustes e abre a aba Ajustes' : 'Abre a aba Ajustes para você montar o seu'}
+            title={personalizado ? 'Volta aos seus ajustes' : 'Luz, cor e detalhe à mão'}
             className={`group flex flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-colors ${selP ? 'border-acento bg-acento/10' : 'border-dashed border-borda-forte hover:border-fraca'}`}
           >
             <span className="xadrez relative block aspect-[4/3] w-full overflow-hidden rounded-md">
@@ -125,9 +140,8 @@ export function PainelFiltros({ reduzida, versao, filtro, personalizado, aoEscol
           })}
         </div>
       </Grupo>
-      {ativo && ativo !== 'original' && !selP ? <Deslizante rotulo="Intensidade" valor={Math.round(intensidade * 100)} aoMudar={(v) => aoEscolher(ativo, v / 100)} min={0} max={100} formatar={(v) => `${v}%`} /> : null}
       <p className="text-xs text-fraca">
-        {personalizado ? 'Seus ajustes ficam guardados no Personalizado: pode testar os filtros e voltar neles quando quiser.' : 'Personalizado abre a aba Ajustes para você montar o seu; ele fica guardado ao testar os outros filtros.'}
+        {personalizado ? 'Seus ajustes ficam guardados no Personalizado: pode testar os filtros e voltar neles quando quiser.' : 'Personalizado: luz, cor e detalhe à mão. Ele fica guardado ao testar os outros filtros.'}
       </p>
     </div>
   )
@@ -166,11 +180,9 @@ export function PainelAjustes({ a, mudar, filtro }) {
         <Deslizante rotulo="Desfoque" valor={a.desfoque} aoMudar={m('desfoque')} min={0} max={20} passo={0.5} formatar={(v) => (v ? v.toLocaleString('pt-BR') : '0')} />
         <Deslizante rotulo="Vinheta" valor={a.vinheta} aoMudar={m('vinheta')} formatar={(v) => `${v}%`} />
       </Grupo>
-      {!ehNeutro(a) ? (
-        <Botao variante="secundario" tamanho="p" icone="redefinir" className="self-start" onClick={() => mudar(NEUTRO)}>
-          Zerar ajustes
-        </Botao>
-      ) : null}
+      <Botao variante="secundario" tamanho="p" icone="redefinir" className="self-start" onClick={() => mudar(NEUTRO)} disabled={ehNeutro(a)}>
+        Zerar ajustes
+      </Botao>
     </div>
   )
 }
@@ -261,22 +273,22 @@ export function PainelFundo({ r, mudar, restaurar, desfazerTraco, tamanhoPadrao,
             <Deslizante rotulo="Tolerância" valor={r.tolerancia} aoMudar={(v) => mudar({ tolerancia: v })} min={1} max={100} dica="Quanto a cor pode variar da que você clicou." />
             <Caixa rotulo="Contíguo (só a área ligada ao clique)" marcado={r.contiguo} aoMudar={(v) => mudar({ contiguo: v })} />
           </>
-        ) : r.pincel ? (
-          <Deslizante rotulo="Tamanho do pincel" valor={r.tamanhoPincel ?? tamanhoPadrao} aoMudar={(v) => mudar({ tamanhoPincel: v })} min={2} max={tamanhoMax} formatar={(v) => `${v} px`} />
-        ) : null}
+        ) : (
+          <Bloqueavel ativo={Boolean(r.pincel)}>
+            <Deslizante rotulo="Tamanho do pincel" valor={r.tamanhoPincel ?? tamanhoPadrao} aoMudar={(v) => mudar({ tamanhoPincel: v })} min={2} max={tamanhoMax} formatar={(v) => `${v} px`} />
+          </Bloqueavel>
+        )}
         <p className="text-xs text-fraca">
-          {r.pincel ? `${DICAS[r.pincel]} O que está fora da máscara aparece apagadinho.` : 'Escolha a varinha ou um pincel de máscara para tirar o fundo à mão, ou use o botão Remover fundo acima.'}
+          {r.pincel ? DICAS[r.pincel] : 'Escolha a varinha ou um pincel de máscara para tirar o fundo à mão, ou use o botão Remover fundo acima.'}
         </p>
-        {tracos ? (
-          <div className="flex flex-wrap gap-1.5">
-            <Botao variante="secundario" tamanho="p" icone="desfazer" onClick={desfazerTraco} data-desfazer-traco="">
-              Desfazer (Ctrl+Z)
-            </Botao>
-            <Botao variante="fantasma" tamanho="p" onClick={() => mudar({ tracos: [] })}>
-              Limpar retoques ({tracos})
-            </Botao>
-          </div>
-        ) : null}
+        <div className="flex flex-wrap gap-1.5">
+          <Botao variante="secundario" tamanho="p" icone="desfazer" onClick={desfazerTraco} disabled={!tracos} data-desfazer-traco="">
+            Desfazer (Ctrl+Z)
+          </Botao>
+          <Botao variante="fantasma" tamanho="p" onClick={() => mudar({ tracos: [] })} disabled={!tracos}>
+            {tracos ? `Limpar retoques (${tracos})` : 'Limpar retoques'}
+          </Botao>
+        </div>
       </Grupo>
       <Grupo titulo="Remover uma cor (chroma key)">
         <Caixa
@@ -287,7 +299,8 @@ export function PainelFundo({ r, mudar, restaurar, desfazerTraco, tamanhoPadrao,
             if (v !== Boolean(contaGotasAtivo)) aoContaGotas?.() // ligar já pede a cor na imagem; desligar cancela
           }}
         />
-        {r.chaveAtiva ? (
+        <p className="text-xs text-fraca">Para fundos de uma cor só (tela verde, fundo branco ou preto): some tudo dessa cor, na intensidade que você escolher.</p>
+        <Bloqueavel ativo={Boolean(r.chaveAtiva)}>
           <ControlesChave
             cor={r.corChave}
             aoCor={(v) => mudar({ corChave: v })}
@@ -298,14 +311,15 @@ export function PainelFundo({ r, mudar, restaurar, desfazerTraco, tamanhoPadrao,
             aoContaGotas={aoContaGotas}
             contaGotasAtivo={contaGotasAtivo}
           />
-        ) : (
-          <p className="text-xs text-fraca">Para fundos de uma cor só (tela verde, fundo branco ou preto): some tudo dessa cor, na intensidade que você escolher.</p>
-        )}
+        </Bloqueavel>
       </Grupo>
       <Grupo titulo="Refinar borda">
-        {r.automatico ? <Deslizante rotulo="Contrair / expandir" valor={r.contorno} aoMudar={(v) => mudar({ contorno: v })} min={-10} max={10} formatar={sinal} /> : null}
         <Deslizante rotulo="Difusão (feather)" valor={r.borda} aoMudar={(v) => mudar({ borda: v })} min={0} max={10} />
-        {r.automatico ? <Deslizante rotulo="Limiar de opacidade" valor={r.limpar} aoMudar={(v) => mudar({ limpar: v })} formatar={(v) => `${v}%`} dica="Remove o halo semitransparente que sobra em volta do que ficou." /> : null}
+        <Bloqueavel ativo={Boolean(r.automatico)}>
+          <Deslizante rotulo="Contrair / expandir" valor={r.contorno} aoMudar={(v) => mudar({ contorno: v })} min={-10} max={10} formatar={sinal} />
+          <Deslizante rotulo="Limiar de opacidade" valor={r.limpar} aoMudar={(v) => mudar({ limpar: v })} formatar={(v) => `${v}%`} dica="Remove o halo semitransparente que sobra em volta do que ficou." />
+        </Bloqueavel>
+        {r.automatico ? null : <p className="-mt-1 text-xs text-fraca">Contrair e limiar valem depois do Remover fundo.</p>}
       </Grupo>
       <Grupo titulo="Plano de fundo">
         <Escolhas
@@ -353,11 +367,9 @@ export function PainelFundo({ r, mudar, restaurar, desfazerTraco, tamanhoPadrao,
           <p className="text-xs text-fraca">Para manter a transparência, baixe em PNG ou WebP.</p>
         )}
       </Grupo>
-      {alterado ? (
-        <Botao variante="secundario" icone="redefinir" onClick={restaurar} data-restaurar-fundo="">
-          Voltar à foto original
-        </Botao>
-      ) : null}
+      <Botao variante="secundario" icone="redefinir" onClick={restaurar} disabled={!alterado} data-restaurar-fundo="">
+        Voltar à foto original
+      </Botao>
       <p className="text-xs text-fraca">O que você faz aqui já vale para a imagem e para o arquivo baixado. Não gostou? Ctrl+Z.</p>
     </>
   )
@@ -404,14 +416,26 @@ export function PainelPincel({ pincel, mudar, camada, aoNovaCamada }) {
           ['borracha', 'Borracha', 'borracha'],
         ]}
       />
-      {!borracha ? <GradeTipos itens={PINCEIS} tipo={pincel.tipo} aoEscolher={(id) => mudar({ tipo: id, ultimoPincel: id })} rotulo="Pincel" /> : null}
+      <Bloqueavel ativo={!borracha}>
+        <GradeTipos itens={PINCEIS} tipo={borracha ? (pincel.ultimoPincel ?? 'pincel') : pincel.tipo} aoEscolher={(id) => mudar({ tipo: id, ultimoPincel: id })} rotulo="Pincel" />
+      </Bloqueavel>
       {info ? <p className="-mt-2 text-xs text-fraca">{info.dica}</p> : null}
       <Grupo titulo="Opções">
-        {usa.includes('cor') ? <SeletorCor valor={pincel.cor} aoMudar={(v) => mudar({ cor: v })} rotulo="Cor" /> : null}
-        {usa.includes('tamanho') ? <Deslizante rotulo="Tamanho" valor={pincel.tamanho} aoMudar={(v) => mudar({ tamanho: v })} min={1} max={400} formatar={(v) => `${v} px`} /> : null}
-        {usa.includes('opacidade') ? <Deslizante rotulo="Opacidade" valor={pincel.opacidade} aoMudar={(v) => mudar({ opacidade: v })} min={1} max={100} formatar={(v) => `${v}%`} /> : null}
-        {usa.includes('dureza') ? <Deslizante rotulo="Dureza" valor={pincel.dureza} aoMudar={(v) => mudar({ dureza: v })} min={0} max={100} formatar={(v) => `${v}%`} dica="100% = borda dura; menos = borda macia." /> : null}
-        {usa.includes('fluxo') ? <Deslizante rotulo="Fluxo" valor={pincel.fluxo} aoMudar={(v) => mudar({ fluxo: v })} min={5} max={100} formatar={(v) => `${v}%`} /> : null}
+        <Bloqueavel ativo={usa.includes('cor')}>
+          <SeletorCor valor={pincel.cor} aoMudar={(v) => mudar({ cor: v })} rotulo="Cor" />
+        </Bloqueavel>
+        <Bloqueavel ativo={usa.includes('tamanho')}>
+          <Deslizante rotulo="Tamanho" valor={pincel.tamanho} aoMudar={(v) => mudar({ tamanho: v })} min={1} max={400} formatar={(v) => `${v} px`} />
+        </Bloqueavel>
+        <Bloqueavel ativo={usa.includes('opacidade')}>
+          <Deslizante rotulo="Opacidade" valor={pincel.opacidade} aoMudar={(v) => mudar({ opacidade: v })} min={1} max={100} formatar={(v) => `${v}%`} />
+        </Bloqueavel>
+        <Bloqueavel ativo={usa.includes('dureza')}>
+          <Deslizante rotulo="Dureza" valor={pincel.dureza} aoMudar={(v) => mudar({ dureza: v })} min={0} max={100} formatar={(v) => `${v}%`} dica="100% = borda dura; menos = borda macia." />
+        </Bloqueavel>
+        <Bloqueavel ativo={usa.includes('fluxo')}>
+          <Deslizante rotulo="Fluxo" valor={pincel.fluxo} aoMudar={(v) => mudar({ fluxo: v })} min={5} max={100} formatar={(v) => `${v}%`} />
+        </Bloqueavel>
       </Grupo>
       <Grupo titulo="Camada">
         <p className="text-xs text-fraca">
@@ -438,11 +462,11 @@ export function ControlesForma({ e, mudar }) {
   const linha = ehLinha(e.forma)
   return (
     <>
-      {!linha ? (
+      <Bloqueavel ativo={!linha}>
         <Escolhas
           rotulo="Estilo da forma"
           atributo="data-estilo-forma"
-          valor={e.estilo}
+          valor={linha ? 'contorno' : e.estilo}
           aoMudar={(v) => mudar({ estilo: v })}
           colunas={3}
           opcoes={[
@@ -451,14 +475,20 @@ export function ControlesForma({ e, mudar }) {
             ['ambos', 'Os dois'],
           ]}
         />
-      ) : null}
+      </Bloqueavel>
       <SeletorCor valor={e.cor} aoMudar={(v) => mudar({ cor: v })} rotulo={!linha && e.estilo === 'ambos' ? 'Cor do contorno' : 'Cor'} />
-      {!linha && e.estilo === 'ambos' ? <SeletorCor valor={e.corPreenchimento} aoMudar={(v) => mudar({ corPreenchimento: v })} rotulo="Cor do preenchimento" /> : null}
-      {linha || e.estilo !== 'preenchido' ? <Deslizante rotulo="Espessura" valor={Math.round(e.espessura)} aoMudar={(v) => mudar({ espessura: v })} min={1} max={120} formatar={(v) => `${v} px`} /> : null}
+      <Bloqueavel ativo={!linha && e.estilo === 'ambos'}>
+        <SeletorCor valor={e.corPreenchimento} aoMudar={(v) => mudar({ corPreenchimento: v })} rotulo="Cor do preenchimento" />
+      </Bloqueavel>
+      <Bloqueavel ativo={linha || e.estilo !== 'preenchido'}>
+        <Deslizante rotulo="Espessura" valor={Math.round(e.espessura)} aoMudar={(v) => mudar({ espessura: v })} min={1} max={120} formatar={(v) => `${v} px`} />
+      </Bloqueavel>
       {e.forma === 'arredondado' ? <Deslizante rotulo="Arredondamento" valor={e.raio} aoMudar={(v) => mudar({ raio: v })} min={0} max={100} formatar={(v) => `${v}%`} /> : null}
       {e.forma === 'poligono' ? <Deslizante rotulo="Lados" valor={e.lados} aoMudar={(v) => mudar({ lados: v })} min={3} max={12} /> : null}
       {e.forma === 'estrela' ? <Deslizante rotulo="Pontas" valor={e.pontas} aoMudar={(v) => mudar({ pontas: v })} min={3} max={12} /> : null}
-      {linha || e.estilo !== 'preenchido' ? <Caixa rotulo="Tracejado" marcado={e.tracejado} aoMudar={(v) => mudar({ tracejado: v })} /> : null}
+      <Bloqueavel ativo={linha || e.estilo !== 'preenchido'}>
+        <Caixa rotulo="Tracejado" marcado={e.tracejado} aoMudar={(v) => mudar({ tracejado: v })} />
+      </Bloqueavel>
     </>
   )
 }
@@ -524,7 +554,7 @@ export function BotaoSegmentarCamada({ tarefa, aoClicar, aoRestaurar, desativado
   )
 }
 
-export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado, segmentar, contaGotasAtivo }) {
+export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado, segmentar, contaGotasAtivo, distorcendo = false }) {
   const texto = useRef(null)
   useEffect(() => {
     if (focarTexto && texto.current) {
@@ -594,22 +624,18 @@ export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado
           </Grupo>
           <Grupo titulo="Contorno e sombra">
             <Caixa rotulo="Contorno (stroke)" marcado={contorno} aoMudar={(v) => m({ contorno: v })} />
-            {contorno ? (
-              <>
-                <SeletorCor valor={c.corContorno} aoMudar={(v) => m({ corContorno: v })} rotulo="Cor do contorno" />
-                <Deslizante rotulo="Espessura do contorno" valor={Math.round(c.espessuraContorno * 100)} aoMudar={(v) => m({ espessuraContorno: v / 100 })} min={2} max={30} formatar={(v) => `${v}%`} />
-              </>
-            ) : null}
+            <Bloqueavel ativo={contorno}>
+              <SeletorCor valor={c.corContorno} aoMudar={(v) => m({ corContorno: v })} rotulo="Cor do contorno" />
+              <Deslizante rotulo="Espessura do contorno" valor={Math.round(c.espessuraContorno * 100)} aoMudar={(v) => m({ espessuraContorno: v / 100 })} min={2} max={30} formatar={(v) => `${v}%`} />
+            </Bloqueavel>
             <Caixa rotulo="Sombra projetada" marcado={c.sombra} aoMudar={(v) => m({ sombra: v })} />
           </Grupo>
           <Grupo titulo="Caixa de fundo">
             <Caixa rotulo="Fundo atrás do texto" marcado={c.fundo} aoMudar={(v) => m({ fundo: v })} />
-            {c.fundo ? (
-              <>
-                <SeletorCor valor={c.corFundo} aoMudar={(v) => m({ corFundo: v })} rotulo="Cor da caixa" />
-                <Deslizante rotulo="Opacidade da caixa" valor={Math.round(c.opacidadeFundo * 100)} aoMudar={(v) => m({ opacidadeFundo: v / 100 })} min={10} max={100} formatar={(v) => `${v}%`} />
-              </>
-            ) : null}
+            <Bloqueavel ativo={Boolean(c.fundo)}>
+              <SeletorCor valor={c.corFundo} aoMudar={(v) => m({ corFundo: v })} rotulo="Cor da caixa" />
+              <Deslizante rotulo="Opacidade da caixa" valor={Math.round(c.opacidadeFundo * 100)} aoMudar={(v) => m({ opacidadeFundo: v / 100 })} min={10} max={100} formatar={(v) => `${v}%`} />
+            </Bloqueavel>
           </Grupo>
         </>
       ) : null}
@@ -697,12 +723,12 @@ export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado
                 aoContaGotas={() => acoes.contaGotas?.(contaGotasAtivo ? null : c.id)}
                 contaGotasAtivo={contaGotasAtivo}
               />
-            ) : c.semFundo ? (
-              <>
+            ) : (
+              <Bloqueavel ativo={Boolean(c.semFundo)}>
                 <Deslizante rotulo="Intensidade" valor={Math.round(c.tolerancia * 200)} aoMudar={(v) => m({ tolerancia: v / 200 })} min={1} max={100} formatar={(v) => `${v}%`} />
                 <Deslizante rotulo="Suavidade da borda" valor={Math.round((c.suavidade ?? 0.08) * 400)} aoMudar={(v) => m({ suavidade: v / 400 })} min={0} max={100} formatar={(v) => `${v}%`} />
-              </>
-            ) : null}
+              </Bloqueavel>
+            )}
           </Grupo>
           <Deslizante rotulo="Cantos arredondados" valor={Math.round((c.raio ?? 0) * 100)} aoMudar={(v) => m({ raio: v / 100 })} min={0} max={100} formatar={(v) => `${v}%`} />
         </>
@@ -718,56 +744,59 @@ export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado
               Centro vertical
             </Botao>
           </div>
-          {c.cantos ? null : <Deslizante rotulo="Rotação" valor={c.girar} aoMudar={(v) => m({ girar: v })} min={-180} max={180} formatar={(v) => `${v}°`} />}
+          <Bloqueavel ativo={!c.cantos}>
+            <Deslizante rotulo="Rotação" valor={c.cantos ? 0 : c.girar} aoMudar={(v) => m({ girar: v })} min={-180} max={180} formatar={(v) => `${v}°`} />
+          </Bloqueavel>
           <div className="flex gap-2">
-            {c.cantos ? null : (
-              <>
-                <Botao variante="secundario" tamanho="p" className="flex-1" icone="girarAnti" onClick={() => m({ girar: ((c.girar - 90 + 540) % 360) - 180 })}>
-                  90°
-                </Botao>
-                <Botao variante="secundario" tamanho="p" className="flex-1" icone="girar" onClick={() => m({ girar: ((c.girar + 90 + 540) % 360) - 180 })}>
-                  90°
-                </Botao>
-              </>
-            )}
+            <Bloqueavel ativo={!c.cantos} className="flex flex-1 gap-2">
+              <Botao variante="secundario" tamanho="p" className="flex-1" icone="girarAnti" aria-label="Girar 90° anti-horário" onClick={() => m({ girar: ((c.girar - 90 + 540) % 360) - 180 })}>
+                90°
+              </Botao>
+              <Botao variante="secundario" tamanho="p" className="flex-1" icone="girar" aria-label="Girar 90° horário" onClick={() => m({ girar: ((c.girar + 90 + 540) % 360) - 180 })}>
+                90°
+              </Botao>
+            </Bloqueavel>
             <Botao variante={c.espelharH ? 'primario' : 'secundario'} tamanho="p" icone="espelhar" aria-pressed={c.espelharH} aria-label="Espelhar na horizontal" title="Espelhar na horizontal" onClick={() => m({ espelharH: !c.espelharH })} />
             <Botao variante={c.espelharV ? 'primario' : 'secundario'} tamanho="p" aria-pressed={c.espelharV} icone="espelharV" aria-label="Espelhar na vertical" title="Espelhar na vertical" onClick={() => m({ espelharV: !c.espelharV })} />
           </div>
+          {c.cantos ? <p className="-mt-1 text-xs text-fraca">Distorcida: gire pela alça redonda em cima da camada, na imagem.</p> : null}
         </Grupo>
       ) : null}
 
-      {c.tipo !== 'desenho' && c.tipo !== 'forma' ? (
+      {c.tipo !== 'desenho' ? (
         <Grupo titulo="Perspectiva e distorção">
-          {c.cantos ? (
-            <>
-              <Escolhas
-                rotulo="Como os cantos se movem"
-                atributo="data-modo-cantos"
-                valor={c.modoCantos ?? 'livre'}
-                aoMudar={(v) => m({ modoCantos: v })}
-                opcoes={[
-                  ['livre', 'Distorcer (livre)'],
-                  ['perspectiva', 'Perspectiva'],
-                ]}
-              />
-              <p className="text-xs text-fraca">
-                {(c.modoCantos ?? 'livre') === 'livre'
-                  ? 'Arraste cada canto até onde ele deve ficar — por exemplo, nos cantos da estampa de uma camiseta.'
-                  : 'Arrastar um canto move o vizinho do mesmo lado ao contrário: a camada inclina como se estivesse mais longe.'}{' '}
-                Segure Shift para alternar o modo enquanto arrasta.
-              </p>
-              <Botao variante="secundario" tamanho="p" icone="redefinir" className="self-start" onClick={acoes.semDistorcao} data-sem-distorcao="">
-                Tirar a distorção
-              </Botao>
-            </>
+          {distorcendo ? (
+            <Botao tamanho="p" icone="check" className="self-start" onClick={acoes.concluirDistorcao} data-concluir-distorcao="">
+              Concluir distorção
+            </Botao>
           ) : (
-            <>
-              <Botao variante="secundario" tamanho="p" icone="perspectiva" className="self-start" onClick={acoes.distorcer} data-distorcer="">
-                Distorcer / perspectiva
-              </Botao>
-              <p className="text-xs text-fraca">Aparece um ponto em cada canto da camada: arraste para inclinar e encaixar (uma logo numa camiseta, numa parede, numa tela).</p>
-            </>
+            <Botao variante="secundario" tamanho="p" icone="perspectiva" className="self-start" onClick={acoes.distorcer} data-distorcer="">
+              {c.cantos ? 'Ajustar os cantos' : 'Distorcer / perspectiva'}
+            </Botao>
           )}
+          <p className="text-xs text-fraca">
+            {distorcendo
+              ? 'Arraste os pontos dos cantos na imagem. Para voltar à seleção normal, clique em Concluir, fora da camada ou aperte Esc.'
+              : 'Aparece um ponto em cada canto da camada: arraste para inclinar e encaixar (uma logo numa camiseta, numa parede, numa tela).'}
+          </p>
+          <Bloqueavel ativo={distorcendo}>
+            <Escolhas
+              rotulo="Como os cantos se movem"
+              atributo="data-modo-cantos"
+              valor={c.modoCantos ?? 'livre'}
+              aoMudar={(v) => m({ modoCantos: v })}
+              opcoes={[
+                ['livre', 'Distorcer (livre)'],
+                ['perspectiva', 'Perspectiva'],
+              ]}
+            />
+            <p className="text-xs text-fraca">
+              {(c.modoCantos ?? 'livre') === 'livre' ? 'Cada canto vai sozinho até onde você arrastar.' : 'Arrastar um canto move o vizinho do mesmo lado ao contrário: inclina como se estivesse mais longe.'} Shift alterna enquanto arrasta.
+            </p>
+          </Bloqueavel>
+          <Botao variante="secundario" tamanho="p" icone="redefinir" className="self-start" onClick={acoes.semDistorcao} disabled={!c.cantos} data-sem-distorcao="">
+            Tirar a distorção
+          </Botao>
         </Grupo>
       ) : null}
 

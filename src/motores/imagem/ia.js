@@ -469,7 +469,7 @@ export function prepararSelecao(fonte, { progresso, sinal } = {}) {
  * canvas do tamanho da fonte cujo alfa é o objeto, e quanto da imagem ele
  * ocupa (0–1) —, ou null se a IA não achou nada razoável.
  */
-export async function selecionarObjeto(fonte, pontos, { sinal, negativos = [] } = {}) {
+export async function selecionarObjeto(fonte, pontos, { sinal, negativos = [], escolha = 'menor' } = {}) {
   if (!pontos.length) return null
   const { k, rw, rh, emb, pos } = await prepararSelecao(fonte, { sinal })
   const todos = [...pontos, ...negativos]
@@ -499,7 +499,9 @@ export async function selecionarObjeto(fonte, pontos, { sinal, negativos = [] } 
   })
   const topo = Math.max(...notas)
   let melhor = -1
-  for (let m = 0; m < notas.length; m += 1) if (notas[m] >= topo - 0.03 && areas[m] && (melhor < 0 || areas[m] < areas[melhor])) melhor = m
+  // escolha 'melhor': a de nota mais alta (muitos pontos no objeto já tiram a ambiguidade).
+  const folga = escolha === 'melhor' ? 0 : 0.03
+  for (let m = 0; m < notas.length; m += 1) if (notas[m] >= topo - folga && areas[m] && (melhor < 0 || areas[m] < areas[melhor])) melhor = m
   if (melhor < 0) return null
   const peq = canvas(L, L)
   const pctx = peq.getContext('2d')

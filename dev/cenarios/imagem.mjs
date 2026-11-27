@@ -128,8 +128,15 @@ export default [
       await abrirNoEditor(t, 640, 480)
       await ferramenta(t, 'Recortar')
       await t.clicar('1:1')
-      // Sem "Aplicar": o recorte vale com Enter (ou ao trocar de ferramenta, ou ao baixar).
-      await t.js("dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
+      // Sair sem aplicar descarta a prévia do recorte.
+      await ferramenta(t, 'Filtros')
+      await t.esperar(400)
+      await ferramenta(t, 'Recortar')
+      await t.esperar(400)
+      assert.ok(await t.js("return document.querySelector('main section[aria-label=Imagem]').innerText.includes('640 × 480 px')"), 'saiu da ferramenta e recortou sem Aplicar')
+      await t.clicar('1:1')
+      // O recorte vale com o botão Aplicar (ou Enter).
+      await t.js("document.querySelector('main [data-aplicar-recorte]').click()")
       await t.aguardar("document.querySelector('main section[aria-label=Imagem]').innerText.includes('480 × 480 px')", 10000)
       // Continua editando: gira o recorte.
       await ferramenta(t, 'Girar')

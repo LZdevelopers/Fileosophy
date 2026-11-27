@@ -40,6 +40,17 @@ export function matrix3d(L, A, q) {
   return `matrix3d(${[a / L, d / L, 0, g / L, b / A, e / A, 0, h / A, 0, 0, 1, 0, c, f, 0, 1].map(n).join(',')})`
 }
 
+/**
+ * Os cantos de uma caixa `m` px maior (em cada lado) que a camada L×A, pela
+ * mesma perspectiva: para o que passa da caixa (a espessura do contorno de
+ * uma forma, a ponta de uma seta) ir junto na distorção.
+ */
+export function expandirCantos(q, L, A, m) {
+  const hom = doQuadrado(q)
+  const [u0, v0, u1, v1] = [-m / L, -m / A, 1 + m / L, 1 + m / A]
+  return [aplicar(hom, u0, v0), aplicar(hom, u1, v0), aplicar(hom, u1, v1), aplicar(hom, u0, v1)]
+}
+
 /** Os 4 cantos (px do quadro) de uma caixa L×A em (x, y), girada `graus` em volta do centro. */
 export function cantosDaCaixa(x, y, L, A, graus = 0) {
   const a = (graus * Math.PI) / 180

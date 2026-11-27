@@ -51,6 +51,10 @@ export function Tela({
   contaGotas,
   aoContaGotas,
   aoFimTamanho,
+  tamanhoOriginal,
+  distorcendo,
+  aoConcluirDistorcao,
+  detectando = false,
   aoEditarCamada,
   aoExcluirCamada,
   baseOculta = false,
@@ -322,6 +326,27 @@ export function Tela({
           Clique na imagem para pegar a cor · Esc cancela
         </p>
       ) : null}
+      {detectando ? (
+        <p className="pointer-events-none absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/75 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow" role="status">
+          <Icone nome="carregando" tamanho={14} className="animate-girar" />
+          A IA está detectando o objeto…
+        </p>
+      ) : null}
+      {distorcendo && camadasInterativas && selecionada === distorcendo ? (
+        <div
+          className="absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-acento bg-superficie py-1 pr-1 pl-3.5 text-xs font-semibold whitespace-nowrap text-tinta shadow-[var(--shadow-flutuante)]"
+          onPointerDown={(e) => e.stopPropagation()}
+          data-aviso-distorcer=""
+        >
+          <span className="flex items-center gap-1.5">
+            <Icone nome="perspectiva" tamanho={14} className="text-acento" />
+            Distorcendo: arraste os 4 cantos
+          </span>
+          <button type="button" onClick={aoConcluirDistorcao} className="h-7 rounded-full bg-marca px-3 text-xs font-semibold text-sobre-marca hover:opacity-90" data-concluir-distorcao="">
+            Concluir
+          </button>
+        </div>
+      ) : null}
       <div ref={deslocado} className="absolute top-0 left-0" style={{ transform: `translate(${pos.tx}px, ${pos.ty}px)` }}>
         {/* Tamanho: contorno do tamanho atual, para comparar com o novo */}
         {naTamanho ? (
@@ -352,6 +377,7 @@ export function Tela({
                     fonte={fontes.get(cam.id)}
                     palco={palco}
                     sel={camadasInterativas && selecionada === cam.id}
+                    editarCantos={camadasInterativas && distorcendo === cam.id}
                     sempreVisivel
                     registrar={() => {}}
                     registrarVideo={() => {}}
@@ -365,7 +391,7 @@ export function Tela({
             </div>
           </div>
 
-          {camadasInterativas && selecionada ? <BarraCamada id={selecionada} versao={camadas} escala={escala} angulo={angulo} aoEditar={aoEditarCamada} aoExcluir={aoExcluirCamada} /> : null}
+          {camadasInterativas && selecionada && distorcendo !== selecionada ? <BarraCamada id={selecionada} versao={camadas} escala={escala} angulo={angulo} aoEditar={aoEditarCamada} aoExcluir={aoExcluirCamada} /> : null}
 
           {guias?.v ? <div className="pointer-events-none absolute inset-y-0 left-1/2 z-30 w-px -translate-x-1/2 bg-[#ff3d8b]" /> : null}
           {guias?.h ? <div className="pointer-events-none absolute inset-x-0 top-1/2 z-30 h-px -translate-y-1/2 bg-[#ff3d8b]" /> : null}
@@ -412,12 +438,25 @@ export function Tela({
                   aria-label={`Arrastar ${lado}`}
                   onPointerDown={(() => {
                     const r0 = { ...rascunho }
+                    // Ímã: perto do tamanho atual ou do original (resolução da foto), gruda nele.
+                    const alvos = [{ w, h }, ...(tamanhoOriginal && (tamanhoOriginal.w !== w || tamanhoOriginal.h !== h) ? [tamanhoOriginal] : [])]
+                    const ima = 10 / escala // 10 px na tela
+                    const grudar = (v, k) => alvos.reduce((m, a) => (Math.abs(v - a[k]) <= ima ? a[k] : m), v)
                     return arrastar((dx, dy) => {
                       let nw = lado === 'base' ? r0.w : Math.max(1, Math.round(r0.w + dx))
                       let nh = lado === 'direita' ? r0.h : Math.max(1, Math.round(r0.h + dy))
-                      if (r0.trava) {
-                        if (lado === 'base') nw = Math.round((nh * r0.w) / r0.h)
-                        else nh = Math.round((nw * r0.h) / r0.w)
+                      if (lado !== 'base') nw = grudar(nw, 'w')
+                      if (lado !== 'direita') nh = grudar(nh, 'h')
+                      if (r0.trava || lado === 'canto') {
+                        // No canto (ou com a proporção travada), a proporção acompanha o tamanho que grudou.
+                        const alvo = alvos.find((a) => (lado === 'base' ? a.h === nh : a.w === nw))
+                        if (alvo && (r0.trava || (lado === 'canto' && Math.abs(nh - alvo.h) <= ima))) {
+                          nw = alvo.w
+                          nh = alvo.h
+                        } else if (r0.trava) {
+                          if (lado === 'base') nw = Math.round((nh * r0.w) / r0.h)
+                          else nh = Math.round((nw * r0.h) / r0.w)
+                        }
                       }
                       setRascunho({ ...r0, w: nw, h: nh })
                     }, () => aoFimTamanho?.())
@@ -428,6 +467,7 @@ export function Tela({
               {naTamanho ? (
                 <span className="pointer-events-none absolute -bottom-7 left-0 rounded bg-acento px-1.5 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap text-white tabular-nums">
                   Novo: {rascunho.w} × {rascunho.h}
+                  {tamanhoOriginal && rascunho.w === tamanhoOriginal.w && rascunho.h === tamanhoOriginal.h ? ' · tamanho original' : ''}
                 </span>
               ) : null}
             </>
@@ -590,7 +630,9 @@ function BarraCamada({ id, versao, aoEditar, aoExcluir }) {
     if (!folha || !alvo) return setPos(null)
     const f = folha.getBoundingClientRect()
     const r = alvo.getBoundingClientRect()
-    const novo = { x: r.left + r.width / 2 - f.left, y: r.top - f.top }
+    // Embaixo da camada (em cima fica a alça de girar); sem espaço embaixo, vai para cima, acima da alça.
+    const embaixo = r.bottom - f.top + 12
+    const novo = { x: r.left + r.width / 2 - f.left, y: embaixo + 36 <= f.height ? embaixo : Math.max(4, r.top - f.top - 84) }
     if (!pos || Math.abs(pos.x - novo.x) > 0.5 || Math.abs(pos.y - novo.y) > 0.5) setPos(novo)
   })
   void versao
@@ -598,7 +640,7 @@ function BarraCamada({ id, versao, aoEditar, aoExcluir }) {
     <div
       ref={el}
       className="absolute z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border border-borda bg-superficie p-0.5 shadow-[var(--shadow-flutuante)]"
-      style={{ left: pos?.x ?? -9999, top: Math.max(4, (pos?.y ?? 0) - 52), visibility: pos ? 'visible' : 'hidden' }}
+      style={{ left: pos?.x ?? -9999, top: pos?.y ?? 0, visibility: pos ? 'visible' : 'hidden' }}
       onPointerDown={(e) => e.stopPropagation()}
       data-barra-camada=""
     >

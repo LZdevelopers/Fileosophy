@@ -262,21 +262,23 @@ const SECOES = [
             P&B, sépia, nitidez, desfoque e vinheta — e eles ficam guardados: dá para testar os outros filtros e voltar nele com um clique.
           </li>
           <li>
-            <strong>Recortar</strong> começa com a imagem inteira; arraste as alças ou escolha uma proporção. <strong>Girar</strong>: 90°, espelhar e <strong>endireitar</strong>
-            — desenhe uma linha sobre algo que deveria estar reto, ou use o ângulo; a prévia gira na hora, com a grade e a área que fica (cortar as bordas ou expandir a
-            tela). <strong>Tamanho</strong>: digite a largura ou a altura (vale quando você para de digitar), use as porcentagens ou arraste as alças da imagem; tamanhos de
-            rede social cortam as sobras, sem esticar.
+            <strong>Recortar</strong> começa com a imagem inteira; arraste as alças ou escolha uma proporção e clique em <em>Aplicar</em> (ou Enter) — sair
+            da ferramenta sem aplicar descarta o recorte. <strong>Girar</strong>: 90°, espelhar e <strong>endireitar</strong> — desenhe uma linha sobre algo que deveria
+            estar reto, ou use o ângulo; a prévia gira na hora, com a grade e a área que fica (cortar as bordas ou expandir a tela), e vale com <em>Aplicar</em>.
+            <strong> Tamanho</strong>: digite a largura ou a altura (vale quando você para de digitar), use as porcentagens, <em>Original</em> ou arraste as alças da
+            imagem (elas grudam no tamanho atual e no original); tamanhos de rede social cortam as sobras, sem esticar.
           </li>
           <li>
             <strong>Remover fundo</strong>: ao abrir, já aparecem todas as ferramentas de máscara. O botão <em>Remover fundo</em> usa IA (modelo
             BiRefNet, no seu aparelho; na primeira vez baixa 190 MB, que ficam guardados). A <em>varinha mágica</em> subtrai ou adiciona com um clique a área de cor parecida
-            (tolerância e contíguo), e os pincéis <em>Ocultar</em> e <em>Revelar</em> cuidam dos detalhes — o que está fora da máscara aparece apagadinho, e Ctrl+Z desfaz o
-            último retoque. Tudo vale na hora — dá para baixar direto, sair e voltar para mexer de novo; <em>Voltar à foto original</em> desfaz tudo. Para fundos de uma cor só (tela verde, branco, preto), o <em>chroma key</em> tira a cor escolhida (conta-gotas na imagem) com intensidade e suavidade. Refine a borda (contrair/expandir, difusão, limiar de opacidade) e escolha o plano de fundo: transparente, cor sólida, desfoque ou outra imagem.
+            (tolerância e contíguo), e os pincéis <em>Ocultar</em> e <em>Revelar</em> cuidam dos detalhes; Ctrl+Z desfaz o último retoque. O que sai da máscara some de vez da
+            tela. Tudo vale na hora — dá para baixar direto, sair e voltar para mexer de novo; <em>Voltar à foto original</em> desfaz tudo. Para fundos de uma cor só (tela verde, branco, preto), o <em>chroma key</em> tira a cor escolhida (conta-gotas na imagem) com intensidade e suavidade. Refine a borda (contrair/expandir, difusão, limiar de opacidade) e escolha o plano de fundo: transparente, cor sólida, desfoque ou outra imagem.
           </li>
           <li>
-            <strong>Apagar objeto</strong>: circule (ou pinte) o que quer tirar e clique em Apagar; o preenchimento sensível ao conteúdo (inpainting) reconstrói o que estaria atrás. Em
-            <em> Circular o objeto</em>, desenhe uma volta em torno dele (uma logo, uma pessoa): a seleção encaixa no contorno exato, sem pegar o fundo em volta
-            (Segment Anything, no seu aparelho; ~14 MB na primeira vez). Ctrl+Z desfaz. O preenchimento baixa 35 MB na primeira vez.
+            <strong>Apagar objeto</strong>: circule (ou pinte) o que quer tirar e clique em Apagar; o preenchimento sensível ao conteúdo (inpainting) reconstrói o que estaria atrás.
+            Com a <em>Seleção inteligente (IA)</em> ligada (vem ligada; dá para desligar), a IA encaixa a seleção no contorno exato do objeto, tanto ao circular quanto
+            ao pintar (Segment Anything, no seu aparelho; ~14 MB na primeira vez). Enquanto ela detecta, aparece o aviso e o botão Apagar espera; dá para cancelar,
+            e aí vale a seleção como você desenhou. Ctrl+Z desfaz. O preenchimento baixa 35 MB na primeira vez.
           </li>
           <li>
             <strong>Formas</strong>: retângulo, arredondado, elipse, triângulo, losango, polígono, estrela, coração, balão de fala, linha, seta e seta dupla — arraste na
@@ -289,10 +291,11 @@ const SECOES = [
             alinhamento, espaçamento, contorno, sombra e caixa de fundo; arraste para mover, as alças mudam o tamanho e giram.
           </li>
           <li>
-            <strong>Camadas</strong>: a ferramenta Camadas mostra a lista e as opções da camada escolhida. Em qualquer ferramenta, clique numa camada na imagem para mover, mudar o tamanho ou girar; o lápis (na lista ou na barrinha em cima dela) abre as opções. Na lista:
+            <strong>Camadas</strong>: a ferramenta Camadas mostra a lista e as opções da camada escolhida. Em qualquer ferramenta, clique numa camada na imagem para mover, mudar o tamanho ou girar; o lápis (na lista ou na barrinha embaixo dela) abre as opções. Na lista:
             mostrar/ocultar, bloquear (não seleciona nem arrasta na imagem) e arrastar para mudar a ordem — a imagem de fundo também pode ser ocultada ou bloqueada.
-            Imagem, texto, forma e desenho, com opacidade, modo de mesclagem, rotação, espelhar, duplicar e excluir. <strong>Distorcer / perspectiva</strong>: um ponto em cada
-            canto para inclinar a camada e encaixar uma logo numa camiseta, parede ou tela (no modo Perspectiva, o canto vizinho anda junto; Shift alterna). Nas
+            Imagem, texto, forma e desenho, com opacidade, modo de mesclagem, rotação, espelhar, duplicar e excluir. <strong>Distorcer / perspectiva</strong> (imagem, texto e
+            forma): um ponto em cada canto para inclinar a camada e encaixar uma logo numa camiseta, parede ou tela (no modo Perspectiva, o canto vizinho anda junto;
+            Shift alterna). Clique em Concluir, fora da camada ou Esc para voltar à seleção normal, que continua movendo, redimensionando e girando a camada distorcida. Nas
             imagens: caber/cobrir/tamanho original, recorte, correção de cor, <em>remover fundo</em> (tira o fundo da camada; o original fica guardado), chroma key
             com conta-gotas e cantos arredondados. Cole (Ctrl+V) ou arraste uma imagem para o editor e ela vira uma camada. Clicar ao lado da imagem tira a seleção.
           </li>
