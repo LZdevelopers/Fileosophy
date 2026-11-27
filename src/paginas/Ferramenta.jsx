@@ -142,7 +142,9 @@ export function Ferramenta({ ferramenta }) {
     anterior.current = aberto ? { slug, id: aberto } : null
     if (antes && antes.id !== aberto) descartarSeVazio(antes.slug, antes.id)
   }, [slug, aberto])
-  const projeto = useMemo(() => (aberto ? { slug, id: aberto, atualizar: (m) => atualizarProjeto(slug, aberto, m) } : null), [slug, aberto])
+  const fecharRef = useRef(fecharProjeto)
+  fecharRef.current = fecharProjeto
+  const projeto = useMemo(() => (aberto ? { slug, id: aberto, atualizar: (m) => atualizarProjeto(slug, aberto, m), sair: () => fecharRef.current() } : null), [slug, aberto])
 
   // O que a pessoa estava fazendo nesta ferramenta fica salvo (nucleo/salvo.js).
   // Ao voltar, avisa e oferece começar do zero.
@@ -173,11 +175,6 @@ export function Ferramenta({ ferramenta }) {
       {cheia ? (
         <header className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
           <SeloCategoria categoria={corDa(ferramenta)} icone={ferramenta.icone} tamanho="p" />
-          {aberto ? (
-            <Botao variante="secundario" tamanho="p" icone="voltar" onClick={fecharProjeto} data-voltar-projetos="">
-              Meus projetos
-            </Botao>
-          ) : null}
           <h1 className="text-base sm:text-lg">{ferramenta.titulo}</h1>
           {aberto ? <NomeDoProjeto slug={slug} id={aberto} /> : null}
           <p className={`inline-flex items-center gap-1.5 text-xs font-medium ${ferramenta.servidor ? 'text-alerta' : 'text-sucesso'}`} title={textos.noNavegadorDetalhe}>

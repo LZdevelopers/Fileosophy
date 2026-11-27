@@ -10,7 +10,8 @@ import { DICAS_COMPRESSAO, otimizarPdf, protegerPdf } from '../../motores/pdf/ot
 import { semExtensao } from '../../nucleo/arquivos'
 import { useAlturaDaTela } from '../../nucleo/altura'
 import { useEmEdicao } from '../../nucleo/edicao'
-import { useProjetoSalvo } from '../../nucleo/projetos'
+import { BotaoSalvarSair } from '../../componentes/editor/SalvarSair'
+import { useProjeto, useProjetoSalvo } from '../../nucleo/projetos'
 import { useSalvo, useTarefaSalva } from '../../nucleo/salvo'
 import { ErroAmigavel } from '../../nucleo/tarefa'
 import { CorDeFundo } from '../imagem/_comum'
@@ -534,6 +535,7 @@ export default function EditorPdf() {
   const raiz = useRef(null)
   const altura = useAlturaDaTela(raiz)
   const [p, setP, pPronto] = useSalvo('projeto', VAZIO)
+  const projeto = useProjeto()
   const mudar = (d) => setP((x) => ({ ...x, ...(typeof d === 'function' ? d(x) : d) }))
   const vazio = p.fontes.length === 0 && p.paginas.length === 0
   useEmEdicao(!vazio)
@@ -795,7 +797,7 @@ export default function EditorPdf() {
   }
 
   const nomeAtual = p.nome ?? 'documento-editado'
-  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} nomeZip={`${nomeAtual}.zip`} aoAjustar={tarefa.reiniciar} aoReiniciar={recomecar} rotuloNovo="Outro PDF" />
+  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} nomeZip={`${nomeAtual}.zip`} aoAjustar={tarefa.reiniciar} aoReiniciar={projeto ? projeto.sair : recomecar} rotuloNovo={projeto ? 'Meus projetos' : 'Outro PDF'} />
 
   const processando = tarefa.fase === 'processando'
   const maxLargura = Math.max(...p.paginas.map((pg) => visualDe(pg)?.w ?? 0), 1)
@@ -834,9 +836,7 @@ export default function EditorPdf() {
         <div className="flex items-center gap-0.5">
           <BotaoAcao rotulo="Desfazer (Ctrl+Z)" icone="desfazer" onClick={historico.desfazer} disabled={!historico.podeDesfazer || processando} />
           <BotaoAcao rotulo="Refazer (Ctrl+Shift+Z)" icone="refazerAcao" onClick={historico.refazer} disabled={!historico.podeRefazer || processando} />
-          <Botao variante="fantasma" tamanho="p" icone="refazer" onClick={recomecar} disabled={processando || vazio}>
-            Recomeçar
-          </Botao>
+          <BotaoSalvarSair disabled={processando} />
         </div>
         {processando ? (
           <div className="w-60">

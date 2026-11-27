@@ -157,6 +157,7 @@ import {
   FolderOpen,
   Share2,
   EllipsisVertical,
+  Save,
 } from 'lucide-react'
 
 /**
@@ -332,6 +333,7 @@ const ICONES = {
   pasta: FolderOpen,
   compartilhar: Share2,
   opcoes: EllipsisVertical,
+  salvar: Save,
 }
 
 /** Marcas (preenchidas, com as cores oficiais quando `colorido`). */

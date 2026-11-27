@@ -11,6 +11,7 @@ import { codificar } from '../../motores/imagem/nucleo'
 import { baixarBlob, extensaoDe, formatarBytes, semExtensao } from '../../nucleo/arquivos'
 import { useAlturaDaTela } from '../../nucleo/altura'
 import { useEmEdicao } from '../../nucleo/edicao'
+import { BotaoSalvarSair } from '../../componentes/editor/SalvarSair'
 import { useProjetoSalvo } from '../../nucleo/projetos'
 import { useSalvo } from '../../nucleo/salvo'
 import { useTarefa } from '../../nucleo/tarefa'
@@ -469,24 +470,33 @@ export default function EditorImagem() {
   }
 
   /* Conta-gotas: pega a cor do ponto clicado (na camada, a cor da própria imagem dela). */
-  const aoContaGotas = async (pt) => {
-    const alvo = contaGotas
-    setContaGotas(null)
-    if (!pt || !alvo || !bitmap) return
-    if (alvo.alvo === 'fundo') {
-      mudarFundo({ corChave: corNoPonto(bitmap, pt.x, pt.y), chaveAtiva: true })
-      return
+  /*
+   * Conta-gotas: a cor do ponto, do mesmo jeito para a lupa (passando o mouse)
+   * e para o clique. Camada: a imagem dela é lida uma vez, ao ligar.
+   */
+  const camadaGotas = useRef(null) // { id, bmp }
+  useEffect(() => {
+    if (contaGotas?.alvo !== 'camada') return undefined
+    const c = camadas.find((x) => x.id === contaGotas.id)
+    if (!c?.arquivo || camadaGotas.current?.id === c.id) return undefined
+    let vivo = true
+    bitmapDe(c.arquivo).then((bmp) => vivo && (camadaGotas.current = { id: c.id, bmp }))
+    return () => {
+      vivo = false
     }
+  }, [contaGotas]) // eslint-disable-line react-hooks/exhaustive-deps
+  const corDoAlvo = (alvo, pt, bmpCamada) => {
+    if (!alvo || !bitmap) return null
+    if (alvo.alvo === 'fundo') return corNoPonto(bitmap, pt.x, pt.y)
     if (alvo.alvo === 'pincel') {
       // Desenhar: a cor como ela aparece na tela (com filtros, ajustes e fundo trocado).
       const visor = raiz.current?.querySelector('canvas[aria-label=Imagem]')
       const fonte = visor?.width ? visor : bitmap
-      setPincel((x) => ({ ...x, cor: corNoPonto(fonte, (pt.x / p.w) * fonte.width, (pt.y / p.h) * fonte.height) }))
-      return
+      return corNoPonto(fonte, (pt.x / p.w) * fonte.width, (pt.y / p.h) * fonte.height)
     }
     const c = camadas.find((x) => x.id === alvo.id)
-    if (!c?.arquivo) return
-    const bmp = await bitmapDe(c.arquivo)
+    if (!c?.arquivo || !bmpCamada) return corNoPonto(bitmap, pt.x, pt.y)
+    const bmp = bmpCamada
     // Ponto do quadro → ponto da imagem da camada (desfaz posição, giro, espelho e recorte).
     const L = c.w * p.w
     const A = c.h * p.h
@@ -500,8 +510,20 @@ export default function EditorImagem() {
     const u = (lx + L / 2) / L
     const v = (ly + A / 2) / A
     const r = c.recorte ?? { x: 0, y: 0, w: 1, h: 1 }
-    const cor = u >= 0 && u <= 1 && v >= 0 && v <= 1 && !c.cantos ? corNoPonto(bmp, (r.x + u * r.w) * bmp.width, (r.y + v * r.h) * bmp.height) : corNoPonto(bitmap, pt.x, pt.y)
-    mudarCamada(c.id, { semFundo: 'cor', corChave: cor })
+    return u >= 0 && u <= 1 && v >= 0 && v <= 1 && !c.cantos ? corNoPonto(bmp, (r.x + u * r.w) * bmp.width, (r.y + v * r.h) * bmp.height) : corNoPonto(bitmap, pt.x, pt.y)
+  }
+  /** Lupa do conta-gotas: a cor sob o mouse. */
+  const amostrarCor = (pt) => corDoAlvo(contaGotas, pt, contaGotas?.alvo === 'camada' && camadaGotas.current?.id === contaGotas.id ? camadaGotas.current.bmp : null)
+  const aoContaGotas = async (pt) => {
+    const alvo = contaGotas
+    setContaGotas(null)
+    if (!pt || !alvo || !bitmap) return
+    if (alvo.alvo === 'fundo') return mudarFundo({ corChave: corDoAlvo(alvo, pt), chaveAtiva: true })
+    if (alvo.alvo === 'pincel') return setPincel((x) => ({ ...x, cor: corDoAlvo(alvo, pt) }))
+    const c = camadas.find((x) => x.id === alvo.id)
+    if (!c?.arquivo) return
+    const bmp = camadaGotas.current?.id === c.id ? camadaGotas.current.bmp : await bitmapDe(c.arquivo)
+    mudarCamada(c.id, { semFundo: 'cor', corChave: corDoAlvo(alvo, pt, bmp) })
   }
 
   /** Translada uma camada (com ou sem cantos) em px do quadro. */
@@ -1686,29 +1708,19 @@ export default function EditorImagem() {
             </p>
           </Grupo>
           <Grupo titulo="Seleção inteligente (IA)">
-            {detectandoRecorte ? (
-              <div className="flex items-center gap-2.5 rounded-lg border border-acento/40 bg-acento/10 p-2.5" role="status" data-detectando-recorte="">
-                <Icone nome="carregando" tamanho={16} className="shrink-0 animate-girar text-acento" />
-                <span className="flex-1 text-xs font-semibold text-tinta">A IA está detectando o objeto…</span>
-                <Botao variante="secundario" tamanho="p" onClick={cancelarRecorteIa} data-cancelar-recorte-ia="">
-                  Cancelar
-                </Botao>
-              </div>
-            ) : (
-              <Botao
-                variante={objetoRecorte ? 'primario' : 'secundario'}
-                icone="magica"
-                onClick={() => {
-                  setAvisoRecorte(null)
-                  setObjetoRecorte((x) => !x)
-                }}
-                aria-pressed={objetoRecorte}
-                disabled={ocupado}
-                data-recorte-objeto=""
-              >
-                {objetoRecorte ? 'Clique no objeto na imagem…' : 'Encaixar no objeto'}
-              </Botao>
-            )}
+            <Botao
+              variante={objetoRecorte ? 'primario' : 'secundario'}
+              icone="magica"
+              onClick={() => {
+                setAvisoRecorte(null)
+                setObjetoRecorte((x) => !x)
+              }}
+              aria-pressed={objetoRecorte}
+              disabled={ocupado || detectandoRecorte}
+              data-recorte-objeto=""
+            >
+              {objetoRecorte ? 'Clique no objeto na imagem…' : 'Encaixar no objeto'}
+            </Botao>
             <p className="text-xs text-fraca">
               {avisoRecorte === 'nada'
                 ? 'A IA não achou um objeto nesse ponto. Tente clicar mais no meio dele.'
@@ -1865,15 +1877,7 @@ export default function EditorImagem() {
               }}
             />
           </Bloqueavel>
-          {detectando ? (
-            <div className="flex items-center gap-2.5 rounded-lg border border-acento/40 bg-acento/10 p-2.5" role="status" data-detectando="">
-              <Icone nome="carregando" tamanho={16} className="shrink-0 animate-girar text-acento" />
-              <span className="flex-1 text-xs font-semibold text-tinta">A IA está detectando o objeto…</span>
-              <Botao variante="secundario" tamanho="p" onClick={cancelarDeteccoes} data-cancelar-deteccao="">
-                Cancelar
-              </Botao>
-            </div>
-          ) : (
+          {detectando ? null : (
             <p className="text-xs text-fraca" data-estado-selecao={iaApagar ? (estadoSelecao ?? '') : 'sem-ia'}>
               {modoApagar === 'mais'
                 ? 'Pinte o que faltou na seleção da IA: entra do jeito que você pintar.'
@@ -1999,9 +2003,7 @@ export default function EditorImagem() {
             e.target.value = ''
           }}
         />
-        <Botao variante="secundario" tamanho="p" icone="arquivoMais" onClick={() => entrada.current?.click()} disabled={ocupado}>
-          {p ? 'Abrir outra' : 'Escolher imagem'}
-        </Botao>
+        <BotaoSalvarSair disabled={ocupado} />
         <div className="flex items-center gap-0.5">
           <BotaoAcao rotulo="Desfazer (Ctrl+Z)" icone="desfazer" onClick={desfazer} disabled={!podeDesfazer || ocupado} />
           <BotaoAcao rotulo="Refazer (Ctrl+Shift+Z)" icone="refazerAcao" onClick={refazer} disabled={!podeRefazer || ocupado} />
@@ -2122,11 +2124,13 @@ export default function EditorImagem() {
               distorcendo={distorcendo}
               aoConcluirDistorcao={() => setDistorcendo(null)}
               detectando={(ferramenta === 'apagar' && detectando > 0) || (ferramenta === 'recortar' && detectandoRecorte)}
+              aoCancelarDeteccao={ferramenta === 'recortar' ? cancelarRecorteIa : cancelarDeteccoes}
               aoClicarObjeto={ferramenta === 'recortar' && objetoRecorte && !detectandoRecorte ? encaixarRecorte : null}
               aoEditarCamada={editarCamada}
               aoExcluirCamada={acoesCamada.excluir}
               contaGotas={Boolean(contaGotas)}
               aoContaGotas={aoContaGotas}
+              amostrarCor={amostrarCor}
               baseOculta={Boolean(p.baseOculta)}
             />
           ) : (

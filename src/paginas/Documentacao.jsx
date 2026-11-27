@@ -201,7 +201,7 @@ const SECOES = [
           editado. O último em que você mexeu vem primeiro. O cartão <em>Novo projeto</em> começa outra edição do zero.
         </p>
         <ul>
-          <li>Clique no projeto para continuar de onde parou. No editor, <em>Meus projetos</em> (ou o Voltar do navegador) leva de volta à lista.</li>
+          <li>Clique no projeto para continuar de onde parou. No editor, <em>Salvar e sair</em> (ou o Voltar do navegador) leva de volta à lista, com tudo salvo.</li>
           <li>
             Os três pontinhos do cartão têm Renomear (também dá para clicar no nome, no topo do editor), Compartilhar, Duplicar (uma cópia para testar outra ideia) e
             Excluir, com confirmação.
@@ -280,7 +280,7 @@ const SECOES = [
         <p>
           Uma imagem por vez, ocupando a janela, com camadas por cima. Tudo fica salvo no navegador a cada mudança — inclusive a ferramenta aberta, o recorte ainda
           não aplicado e a seleção do apagar objeto: saiu e voltou, está igual. Quase tudo vale na hora — na tela, nas outras ferramentas e no arquivo
-          baixado — e cada ação volta com o Ctrl+Z (até abrir outra imagem, que também volta). Recorte e endireitar mostram a prévia e só valem com <em>Aplicar</em> ou Enter (Esc volta). Girar, recortar e mudar
+          baixado — e cada ação volta com o Ctrl+Z. Para editar outra imagem, use <em>Salvar e sair</em> e crie um projeto novo. Recorte e endireitar mostram a prévia e só valem com <em>Aplicar</em> ou Enter (Esc volta). Girar, recortar e mudar
           o tamanho se acumulam sem perder qualidade (a foto é reamostrada uma vez só). Formato, qualidade e o tamanho estimado do arquivo aparecem ao baixar. <LinkFerramenta slug="imagem/editor">Abrir o editor de imagem</LinkFerramenta>.
         </p>
         <p>
@@ -315,7 +315,7 @@ const SECOES = [
           <li>
             <strong>Formas</strong>: retângulo, arredondado, elipse, triângulo, losango, polígono, estrela, coração, balão de fala, linha, seta e seta dupla — arraste na
             imagem e a forma nasce selecionada (mova, mude o tamanho, gire, troque cor e estilo depois). Preenchida, contorno ou as duas, com tracejado; Shift deixa regular
-            ou trava a linha em 45°. <strong>Desenhar</strong>: pincel (com dureza), lápis, marca-texto, aerógrafo e caligrafia numa <em>camada de desenho</em>, com <em>Pegar a cor da imagem</em> (conta-gotas); a
+            ou trava a linha em 45°. <strong>Desenhar</strong>: pincel (com dureza), lápis, marca-texto, aerógrafo e caligrafia numa <em>camada de desenho</em>, com <em>Pegar a cor da imagem</em> (conta-gotas: uma bola em volta do mouse mostra a cor e o código dela antes do clique); a
             <strong> borracha</strong> apaga só o desenho, nunca a foto.
           </li>
           <li>

@@ -56,6 +56,8 @@ export function Tela({
   distorcendo,
   aoConcluirDistorcao,
   detectando = false,
+  aoCancelarDeteccao,
+  amostrarCor,
   aoClicarObjeto = null,
   aoEditarCamada,
   aoExcluirCamada,
@@ -323,16 +325,27 @@ export function Tela({
       className={`relative min-h-[22rem] flex-1 touch-none overflow-hidden rounded-[var(--radius-cartao)] bg-superficie-2 select-none ${contaGotas ? '[&_*]:![cursor:var(--cursor-conta-gotas)]' : movendo ? '[&_*]:!cursor-grabbing' : maoAtiva ? '[&_*]:!cursor-grab' : ''}`}
       style={{ cursor, '--cursor-conta-gotas': CURSOR_CONTA_GOTAS }}
     >
+      {contaGotas ? <LupaCor area={area} w={w} h={h} amostrar={amostrarCor} /> : null}
       {contaGotas ? (
         <p className="pointer-events-none absolute top-3 left-1/2 z-40 -translate-x-1/2 rounded-full bg-black/75 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow" data-conta-gotas="">
           Clique na imagem para pegar a cor · Esc cancela
         </p>
       ) : null}
       {detectando ? (
-        <p className="pointer-events-none absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/75 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow" role="status">
+        <div
+          className="absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2.5 rounded-full bg-black/80 py-1 pr-1 pl-3 text-xs font-semibold whitespace-nowrap text-white shadow"
+          role="status"
+          onPointerDown={(e) => e.stopPropagation()}
+          data-detectando=""
+        >
           <Icone nome="carregando" tamanho={14} className="animate-girar" />
           A IA está detectando o objeto…
-        </p>
+          {aoCancelarDeteccao ? (
+            <button type="button" onClick={aoCancelarDeteccao} className="h-7 rounded-full bg-white/15 px-3 text-xs font-semibold text-white hover:bg-white/25" data-cancelar-deteccao="">
+              Cancelar
+            </button>
+          ) : null}
+        </div>
       ) : null}
       {distorcendo && camadasInterativas && selecionada === distorcendo ? (
         <div
@@ -361,7 +374,7 @@ export function Tela({
         <div
           data-folha=""
           className="xadrez relative shadow-[var(--shadow-cartao)]"
-          style={{ width: FW, height: FH, cursor: maoAtiva || movendo ? undefined : cursor }}
+          style={{ width: FW, height: FH, cursor: maoAtiva || movendo ? undefined : contaGotas ? 'none' : cursor, ...(contaGotas ? { '--cursor-conta-gotas': 'none' } : {}) }}
           onPointerDown={aoApertarFolha}
         >
           <div className="absolute inset-0" style={{ transform: angulo ? `rotate(${angulo}deg)` : undefined }}>
@@ -400,7 +413,7 @@ export function Tela({
 
           {/* Máscara do "apagar objeto" */}
           {pintura ? <CanvasEspelho fonte={pintura} className="pointer-events-none absolute inset-0 size-full opacity-55" /> : null}
-          {pintando && pincel?.tamanho > 0 && !maoAtiva ? <CursorPincel tamanho={pincel.tamanho * escala} /> : null}
+          {pintando && pincel?.tamanho > 0 && !maoAtiva && !contaGotas ? <CursorPincel tamanho={pincel.tamanho * escala} /> : null}
 
           {/* Recorte */}
           {ferramenta === 'recortar' && rascunho ? <CaixaRecorte r={rascunho} w={w} h={h} escala={escala} mudar={setRascunho} arrastar={arrastar} /> : null}
@@ -547,6 +560,63 @@ function CanvasEspelho({ fonte, className }) {
     }
   }, [fonte])
   return <canvas ref={c} className={className} />
+}
+
+/**
+ * Lupa do conta-gotas: o ícone com uma bola em volta da cor que está sob o
+ * mouse (a ponta do conta-gotas é o ponto exato) e o código da cor embaixo.
+ */
+function LupaCor({ area, w, h, amostrar }) {
+  const [s, setS] = useState(null) // { x, y, cor }
+  const ref = useRef({ amostrar, w, h })
+  ref.current = { amostrar, w, h }
+  useEffect(() => {
+    const el = area.current
+    if (!el) return undefined
+    let quadro = 0
+    let ultimo = null
+    const atualizar = () => {
+      quadro = 0
+      const e = ultimo
+      const folha = el.querySelector('[data-folha]')
+      if (!e || !folha) return
+      const ra = el.getBoundingClientRect()
+      const r = folha.getBoundingClientRect()
+      const dentro = e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom
+      if (!dentro) return setS(null)
+      const pt = { x: ((e.clientX - r.left) / r.width) * ref.current.w, y: ((e.clientY - r.top) / r.height) * ref.current.h }
+      let cor = null
+      try {
+        cor = ref.current.amostrar?.(pt) ?? null
+      } catch {
+        cor = null
+      }
+      setS({ x: e.clientX - ra.left, y: e.clientY - ra.top, cor })
+    }
+    const mover = (e) => {
+      ultimo = e
+      if (!quadro) quadro = requestAnimationFrame(atualizar)
+    }
+    const sair = () => setS(null)
+    el.addEventListener('pointermove', mover)
+    el.addEventListener('pointerleave', sair)
+    return () => {
+      cancelAnimationFrame(quadro)
+      el.removeEventListener('pointermove', mover)
+      el.removeEventListener('pointerleave', sair)
+    }
+  }, [area])
+  if (!s) return null
+  const cor = s.cor ?? '#000000'
+  const contorno = '0 0 0 1.5px rgba(255,255,255,.95), 0 0 0 3px rgba(0,0,0,.45)'
+  return (
+    <div className="pointer-events-none absolute z-50" style={{ left: s.x, top: s.y }} data-lupa-cor={s.cor ?? ''}>
+      <span className="absolute size-[4.5rem] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ border: `11px solid ${cor}`, boxShadow: `${contorno}, inset ${contorno}` }} />
+      {/* A ponta do conta-gotas fica no ponto da cor */}
+      <Icone nome="contaGotas" tamanho={18} className="absolute text-white" style={{ left: -1.5, top: -16.5, filter: 'drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 0 1px rgba(0,0,0,.9))' }} />
+      <span className="absolute top-11 -translate-x-1/2 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold whitespace-nowrap text-white uppercase shadow">{s.cor ?? '—'}</span>
+    </div>
+  )
 }
 
 /** Círculo do tamanho do pincel seguindo o mouse. */

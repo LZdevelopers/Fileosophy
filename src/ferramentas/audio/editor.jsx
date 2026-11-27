@@ -15,7 +15,8 @@ import { BotaoAcao, CampoTempo, Painel, Velocidade, tempo, useHistorico } from '
 import { useAlturaDaTela } from '../../nucleo/altura'
 import { useEmEdicao } from '../../nucleo/edicao'
 import { receber } from '../../nucleo/entrega'
-import { useProjetoSalvo } from '../../nucleo/projetos'
+import { BotaoSalvarSair } from '../../componentes/editor/SalvarSair'
+import { useProjeto, useProjetoSalvo } from '../../nucleo/projetos'
 import { apagarTudo, guardar, ler } from '../../nucleo/rascunho'
 import { usePrefixoSalvo } from '../../nucleo/salvo'
 
@@ -301,6 +302,7 @@ function desenharOnda(analise, o) {
 
 function Editor({ arquivos, aoMudarArquivos, salvo, aoDescartarSalvo, pronto = true }) {
   const pre = usePrefixoSalvo('audio:')
+  const projeto = useProjeto()
   const vazio = arquivos.length === 0
   useEmEdicao(!vazio)
   const primeiro = arquivos[0]?.arquivo
@@ -390,12 +392,20 @@ function Editor({ arquivos, aoMudarArquivos, salvo, aoDescartarSalvo, pronto = t
   }, [chave])
 
   // Rascunho: salva os ajustes (os arquivos são guardados ao entrar).
+  const salvarPendente = useRef(null)
   useEffect(() => {
     if (!analise) return undefined
-    const espera = setTimeout(() => guardar(`${pre}projeto`, { arquivos: arquivos.map((a) => a.id), o, salvoEm: Date.now() }), 500)
+    const salvar = () => {
+      salvarPendente.current = null
+      guardar(`${pre}projeto`, { arquivos: arquivos.map((a) => a.id), o, salvoEm: Date.now() })
+    }
+    salvarPendente.current = salvar
+    const espera = setTimeout(salvar, 500)
     return () => clearTimeout(espera)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [o, analise])
+  // Saiu (Salvar e sair) logo depois de mexer: grava já.
+  useEffect(() => () => salvarPendente.current?.(), [])
 
   // "Meus projetos": nome (o 1º arquivo) e prévia (a forma de onda).
   useProjetoSalvo({
@@ -602,7 +612,7 @@ function Editor({ arquivos, aoMudarArquivos, salvo, aoDescartarSalvo, pronto = t
       })
     }, 'Processando')
 
-  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} aoAjustar={tarefa.reiniciar} aoReiniciar={aoTrocar} rotuloNovo="Outro áudio" />
+  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} aoAjustar={tarefa.reiniciar} aoReiniciar={projeto ? projeto.sair : aoTrocar} rotuloNovo={projeto ? 'Meus projetos' : 'Outro áudio'} />
 
 
   const processando = tarefa.fase === 'processando'
@@ -645,9 +655,7 @@ function Editor({ arquivos, aoMudarArquivos, salvo, aoDescartarSalvo, pronto = t
             <Botao variante="fantasma" tamanho="p" icone="redefinir" onClick={redefinir} disabled={!analise || processando}>
               Redefinir tudo
             </Botao>
-            <Botao variante="fantasma" tamanho="p" icone="refazer" onClick={aoTrocar} disabled={processando || vazio}>
-              Recomeçar
-            </Botao>
+            <BotaoSalvarSair disabled={processando} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {processando ? (

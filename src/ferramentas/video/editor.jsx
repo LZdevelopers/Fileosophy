@@ -10,7 +10,8 @@ import { EXTENSOES_IMAGEM } from '../../motores/imagem'
 import { extensaoDe } from '../../nucleo/arquivos'
 import { useAlturaDaTela } from '../../nucleo/altura'
 import { useEmEdicao } from '../../nucleo/edicao'
-import { useProjetoSalvo } from '../../nucleo/projetos'
+import { BotaoSalvarSair } from '../../componentes/editor/SalvarSair'
+import { useProjeto, useProjetoSalvo } from '../../nucleo/projetos'
 import { apagarTudo, guardar, ler } from '../../nucleo/rascunho'
 import { usePrefixoSalvo } from '../../nucleo/salvo'
 import { useTarefa } from '../../nucleo/tarefa'
@@ -924,6 +925,7 @@ function PainelAudio({ p, fontes, mudar, abrir, exportarAudio, processando }) {
  */
 export default function EditorVideo() {
   const pre = usePrefixoSalvo('video:') // espaço do projeto aberto em "Meus projetos"
+  const projeto = useProjeto()
   const [p, setP] = useState(PADRAO)
   const [fontes, setFontes] = useState({})
   const [selecao, setSelecao] = useState(null)
@@ -1114,9 +1116,11 @@ export default function EditorVideo() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  const salvarPendente = useRef(null)
   useEffect(() => {
     if (restaurando.current) return undefined
-    const espera = setTimeout(() => {
+    const salvar = () => {
+      salvarPendente.current = null
       if (!p.clipes.length) {
         if (salvou.current) apagarTudo(pre)
         salvou.current = false
@@ -1125,9 +1129,13 @@ export default function EditorVideo() {
       salvou.current = true
       const meta = Object.fromEntries(Object.entries(fontes).map(([id, x]) => [id, { tipo: x.tipo, nome: x.arquivo.name }]))
       return guardar(`${pre}projeto`, { p, fontes: meta, salvoEm: Date.now() })
-    }, 500)
+    }
+    salvarPendente.current = salvar
+    const espera = setTimeout(salvar, 500)
     return () => clearTimeout(espera)
   }, [p, fontes])
+  // Saiu (Salvar e sair) logo depois de mexer: grava já.
+  useEffect(() => () => salvarPendente.current?.(), [])
 
   // "Meus projetos": nome (o 1º arquivo) e prévia (o quadro no cursor).
   useProjetoSalvo({
@@ -1611,7 +1619,7 @@ export default function EditorVideo() {
       return [{ nome: `${nomeArquivo}.mp3`, blob, detalhe: `MP3 · ${tempo(total)}` }]
     }, 'Preparando')
 
-  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} aoAjustar={tarefa.reiniciar} aoReiniciar={recomecar} rotuloNovo="Outro vídeo" />
+  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} aoAjustar={tarefa.reiniciar} aoReiniciar={projeto ? projeto.sair : recomecar} rotuloNovo={projeto ? 'Meus projetos' : 'Outro vídeo'} />
 
   const processando = tarefa.fase === 'processando'
   const clipeSel = selecao?.tipo === 'clipe' ? p.clipes.find((c) => c.id === selecao.id) : p.clipes[0]
@@ -1675,9 +1683,7 @@ export default function EditorVideo() {
             <Botao variante="fantasma" tamanho="p" icone="redefinir" onClick={redefinir} disabled={vazio || processando}>
               Redefinir tudo
             </Botao>
-            <Botao variante="fantasma" tamanho="p" icone="refazer" onClick={recomecar} disabled={vazio || processando}>
-              Recomeçar
-            </Botao>
+            <BotaoSalvarSair disabled={processando} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {processando ? (
