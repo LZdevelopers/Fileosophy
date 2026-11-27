@@ -9,6 +9,9 @@ export function entregar(slug, arquivo) {
   pendente = { slug, arquivo }
 }
 
+/** Há um arquivo esperando por esta ferramenta? (sem consumir) */
+export const temEntrega = (slug) => pendente?.slug === slug
+
 /** Pega (e consome) o arquivo entregue para esta ferramenta, se houver. */
 export function receber(slug) {
   if (pendente?.slug !== slug) return null

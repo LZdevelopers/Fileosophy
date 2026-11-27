@@ -215,7 +215,7 @@ export default [
       // Sai e volta: o projeto continua.
       await t.esperar(900)
       await t.navegar('/pdf/editor')
-      await t.aguardar(`${paginas} === 4 && document.querySelector('main').innerText.includes('Edição recuperada')`, 20000)
+      await t.aguardar(`${paginas} === 4`, 20000)
       await t.clicar('Baixar')
       await t.confirmarBaixar()
       await t.aguardarResultado()

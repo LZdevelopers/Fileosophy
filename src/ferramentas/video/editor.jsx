@@ -10,7 +10,9 @@ import { EXTENSOES_IMAGEM } from '../../motores/imagem'
 import { extensaoDe } from '../../nucleo/arquivos'
 import { useAlturaDaTela } from '../../nucleo/altura'
 import { useEmEdicao } from '../../nucleo/edicao'
+import { useProjetoSalvo } from '../../nucleo/projetos'
 import { apagarTudo, guardar, ler } from '../../nucleo/rascunho'
+import { usePrefixoSalvo } from '../../nucleo/salvo'
 import { useTarefa } from '../../nucleo/tarefa'
 import { DialogoExportar, limparNome } from './_exportar'
 import { LinhaDoTempo } from './_linha'
@@ -921,6 +923,7 @@ function PainelAudio({ p, fontes, mudar, abrir, exportarAudio, processando }) {
  * música — tudo com prévia ao vivo no player próprio.
  */
 export default function EditorVideo() {
+  const pre = usePrefixoSalvo('video:') // espaço do projeto aberto em "Meus projetos"
   const [p, setP] = useState(PADRAO)
   const [fontes, setFontes] = useState({})
   const [selecao, setSelecao] = useState(null)
@@ -1018,7 +1021,7 @@ export default function EditorVideo() {
     setLendo(null)
     if (!lidas.length) return
     setFontes((f) => ({ ...f, ...Object.fromEntries(lidas.map((x) => [x.id, x])) }))
-    lidas.forEach((l) => guardar(`video:arquivo:${l.id}`, l.arquivo))
+    lidas.forEach((l) => guardar(`${pre}arquivo:${l.id}`, l.arquivo))
     const t = agora()
     mudar((x) => {
       const n = { ...x, clipes: [...x.clipes], camadas: [...x.camadas] }
@@ -1062,21 +1065,23 @@ export default function EditorVideo() {
 
   // ─── Rascunho: recupera ao abrir e salva a cada mudança ───────────────────
   const restaurando = useRef(true)
+  const [restaurado, setRestaurado] = useState(false)
   const salvou = useRef(false)
   const [recuperado, setRecuperado] = useState(null)
   useEffect(() => {
     let vivo = true
     ;(async () => {
-      const salvo = await ler('video:projeto')
+      const salvo = await ler(`${pre}projeto`)
       if (!vivo) return
       if (!salvo?.p?.clipes?.length) {
         restaurando.current = false
+        setRestaurado(true)
         return
       }
       setLendo('Recuperando a sua edição')
       const novas = {}
       for (const id of Object.keys(salvo.fontes ?? {})) {
-        const arquivo = await ler(`video:arquivo:${id}`)
+        const arquivo = await ler(`${pre}arquivo:${id}`)
         if (!arquivo) continue
         try {
           novas[id] = { id, ...(await lerFonte(arquivo)) }
@@ -1101,6 +1106,7 @@ export default function EditorVideo() {
       if (p2.clipes.length) setRecuperado(salvo.salvoEm ?? Date.now())
       salvou.current = true
       restaurando.current = false
+      setRestaurado(true)
       gerarQuadros(Object.values(novas))
     })()
     return () => {
@@ -1112,16 +1118,25 @@ export default function EditorVideo() {
     if (restaurando.current) return undefined
     const espera = setTimeout(() => {
       if (!p.clipes.length) {
-        if (salvou.current) apagarTudo('video:')
+        if (salvou.current) apagarTudo(pre)
         salvou.current = false
         return undefined
       }
       salvou.current = true
       const meta = Object.fromEntries(Object.entries(fontes).map(([id, x]) => [id, { tipo: x.tipo, nome: x.arquivo.name }]))
-      return guardar('video:projeto', { p, fontes: meta, salvoEm: Date.now() })
+      return guardar(`${pre}projeto`, { p, fontes: meta, salvoEm: Date.now() })
     }, 500)
     return () => clearTimeout(espera)
   }, [p, fontes])
+
+  // "Meus projetos": nome (o 1º arquivo) e prévia (o quadro no cursor).
+  useProjetoSalvo({
+    pronto: restaurado,
+    vazio,
+    versao: p,
+    nome: fontes[p.clipes[0]?.fonte]?.arquivo?.name?.replace(/\.[^.]+$/, ''),
+    gerar: () => palco.current?.capturar(),
+  })
 
   const novaCamada = (tipo, { t = agora(), pos } = {}) => {
     if (vazio) return
@@ -1209,7 +1224,7 @@ export default function EditorVideo() {
       const arquivo = new File([blob], `quadro-${tempo(t).replace(/[:.]/g, '-')}.png`, { type: 'image/png' })
       const fonte = { id: novoId('f'), ...(await lerFonte(arquivo)) }
       setFontes((f) => ({ ...f, [fonte.id]: fonte }))
-      guardar(`video:arquivo:${fonte.id}`, arquivo)
+      guardar(`${pre}arquivo:${fonte.id}`, arquivo)
       const congelado = { id: novoId('c'), fonte: fonte.id, inicio: 0, fim: 2, velocidade: 1, volume: 1, mudo: false, cor: c.cor, enquadro: c.enquadro }
       const resto = { id: novoId('c') }
       const imagem = fontes[c.fonte]?.tipo === 'imagem'
@@ -1450,7 +1465,7 @@ export default function EditorVideo() {
   const recomecar = () => {
     palco.current?.pausar()
     setRecuperado(null)
-    apagarTudo('video:')
+    apagarTudo(pre)
     Object.values(fontes).forEach((f) => f.url && URL.revokeObjectURL(f.url))
     setFontes({})
     setP(PADRAO)

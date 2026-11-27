@@ -157,7 +157,10 @@ const SECOES = [
         <ul>
           <li>“Começar do zero”, nesse aviso, apaga o que estava salvo daquela ferramenta.</li>
           <li>Fica só neste navegador e neste aparelho: nada vai para a internet. Em janela anônima, some ao fechar.</li>
-          <li>Os editores de vídeo e de áudio guardam o projeto inteiro; o editor de PDF também, com desfazer (<Tecla>Ctrl</Tecla> + <Tecla>Z</Tecla>).</li>
+          <li>
+            Nos editores (vídeo, áudio, imagem e PDF) cada edição é um projeto em <em>Meus projetos</em>: a primeira tela do editor lista todos, e abrir um volta a ele
+            como estava (sem esse aviso).
+          </li>
         </ul>
       </>
     ),
@@ -185,6 +188,26 @@ const SECOES = [
     id: 'tema',
     titulo: 'Tema claro e escuro',
     conteudo: <p>O botão de sol/lua no alto troca o tema. A escolha fica salva neste navegador. O tema escuro é o padrão.</p>,
+  },
+  {
+    grupo: 'Editores',
+    id: 'meus-projetos',
+    titulo: 'Meus projetos',
+    palavras: 'projetos salvar abrir renomear duplicar excluir lista edições',
+    conteudo: (
+      <>
+        <p>
+          Os editores de vídeo, áudio, imagem e PDF abrem em <em>Meus projetos</em>: cada edição fica salva como um projeto, com uma prévia, o nome e quando foi
+          editado. O último em que você mexeu vem primeiro. <em>Novo projeto</em> começa outra edição do zero.
+        </p>
+        <ul>
+          <li>Clique no projeto para continuar de onde parou. No editor, <em>Meus projetos</em> (ou o Voltar do navegador) leva de volta à lista.</li>
+          <li>O lápis renomeia (também dá para clicar no nome, no topo do editor); duplicar faz uma cópia para testar outra ideia; a lixeira exclui, com confirmação.</li>
+          <li>O nome começa como o do primeiro arquivo aberto. Um projeto criado e deixado sem arquivo some da lista.</li>
+          <li>Fica tudo neste navegador e neste aparelho, como o resto do site.</li>
+        </ul>
+      </>
+    ),
   },
   {
     grupo: 'Editores',
@@ -249,7 +272,7 @@ const SECOES = [
         <p>
           Uma imagem por vez, ocupando a janela, com camadas por cima. Tudo fica salvo no navegador a cada mudança — inclusive a ferramenta aberta, o recorte ainda
           não aplicado e a seleção do apagar objeto: saiu e voltou, está igual. Quase tudo vale na hora — na tela, nas outras ferramentas e no arquivo
-          baixado — e cada ação volta com o Ctrl+Z (até abrir outra imagem). Recorte e endireitar mostram a prévia e só valem com <em>Aplicar</em> ou Enter (Esc volta). Girar, recortar e mudar
+          baixado — e cada ação volta com o Ctrl+Z (até abrir outra imagem, que também volta). Recorte e endireitar mostram a prévia e só valem com <em>Aplicar</em> ou Enter (Esc volta). Girar, recortar e mudar
           o tamanho se acumulam sem perder qualidade (a foto é reamostrada uma vez só). Formato, qualidade e o tamanho estimado do arquivo aparecem ao baixar. <LinkFerramenta slug="imagem/editor">Abrir o editor de imagem</LinkFerramenta>.
         </p>
         <p>

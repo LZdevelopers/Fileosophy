@@ -24,7 +24,7 @@ function abrir() {
 /** Nunca deixa o editor esperando para sempre (banco travado, aba antiga segurando…). */
 const comPrazo = (promessa, ms = 4000) => Promise.race([promessa, new Promise((_, falha) => setTimeout(() => falha(new Error('IndexedDB demorou demais')), ms))])
 
-async function operar(modo, fn) {
+async function operar(modo, fn, ms = 4000) {
   const db = await comPrazo(abrir())
   try {
     return await comPrazo(new Promise((ok, falha) => {
@@ -33,7 +33,7 @@ async function operar(modo, fn) {
       tx.oncomplete = () => ok(resultado?.result)
       tx.onerror = () => falha(tx.error)
       tx.onabort = () => falha(tx.error)
-    }))
+    }), ms)
   } finally {
     db.close()
   }
@@ -41,6 +41,7 @@ async function operar(modo, fn) {
 
 export const guardar = (chave, valor) => operar('readwrite', (loja) => loja.put(valor, chave)).catch(() => {})
 export const ler = (chave) => operar('readonly', (loja) => loja.get(chave)).catch(() => undefined)
+export const apagar = (chave) => operar('readwrite', (loja) => loja.delete(chave)).catch(() => {})
 
 /** Apaga todas as chaves que começam com `prefixo` ("video:"). */
 export const apagarTudo = (prefixo) =>
@@ -53,6 +54,24 @@ export const apagarTudo = (prefixo) =>
       c.continue()
     }
   }).catch(() => {})
+
+/** Copia (ou move) todas as chaves de `de` para `para`, mantendo o resto do nome. */
+export const copiarTudo = (de, para, { mover = false } = {}) =>
+  operar('readwrite', (loja) => {
+    const achados = []
+    const cursor = loja.openCursor(IDBKeyRange.bound(de, `${de}\uffff`))
+    cursor.onsuccess = () => {
+      const c = cursor.result
+      if (c) {
+        if (String(c.key).startsWith(de)) achados.push([String(c.key), c.value])
+        return c.continue()
+      }
+      for (const [chave, valor] of achados) {
+        loja.put(valor, para + chave.slice(de.length))
+        if (mover) loja.delete(chave)
+      }
+    }
+  }, 60000).catch(() => {})
 
 /** "há 5 min", "há 2 h", "ontem"… para avisar de quando é o rascunho. */
 export function haQuanto(quando) {

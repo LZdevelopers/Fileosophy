@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icone } from '../../../componentes/Icone'
 import { CamadaNoPalco } from '../../video/_camada'
+import { CURSOR_CONTA_GOTAS } from '../_cursor'
 import { caixaGirada, maiorDentroGirado } from './documento'
 
 /*
@@ -308,7 +309,7 @@ export function Tela({
   const angulo = ferramenta === 'girar' ? (rascunho?.angulo ?? 0) : 0
   const quadroGirado = ferramenta === 'girar' && rascunho && angulo ? (rascunho.bordas === 'expandir' ? caixaGirada(w, h, angulo) : maiorDentroGirado(w, h, angulo)) : null
 
-  const cursor = contaGotas ? 'crosshair' : movendo ? 'grabbing' : maoAtiva ? 'grab' : pintando || ferramenta === 'girar' ? 'crosshair' : ferramenta === 'texto' ? 'text' : maoNoFundo ? 'grab' : undefined
+  const cursor = contaGotas ? CURSOR_CONTA_GOTAS : movendo ? 'grabbing' : maoAtiva ? 'grab' : pintando || ferramenta === 'girar' ? 'crosshair' : ferramenta === 'texto' ? 'text' : maoNoFundo ? 'grab' : undefined
   const palco = { w: FW, h: FH }
 
   return (
@@ -319,8 +320,8 @@ export function Tela({
       // O navegador não pode "pegar" a imagem para arrastar (isso travava o pincel).
       onDragStartCapture={(e) => e.preventDefault()}
       onAuxClick={(e) => e.button === 1 && e.preventDefault()}
-      className={`relative min-h-[22rem] flex-1 touch-none overflow-hidden rounded-[var(--radius-cartao)] bg-superficie-2 select-none ${contaGotas ? '[&_*]:!cursor-crosshair' : movendo ? '[&_*]:!cursor-grabbing' : maoAtiva ? '[&_*]:!cursor-grab' : ''}`}
-      style={{ cursor }}
+      className={`relative min-h-[22rem] flex-1 touch-none overflow-hidden rounded-[var(--radius-cartao)] bg-superficie-2 select-none ${contaGotas ? '[&_*]:![cursor:var(--cursor-conta-gotas)]' : movendo ? '[&_*]:!cursor-grabbing' : maoAtiva ? '[&_*]:!cursor-grab' : ''}`}
+      style={{ cursor, '--cursor-conta-gotas': CURSOR_CONTA_GOTAS }}
     >
       {contaGotas ? (
         <p className="pointer-events-none absolute top-3 left-1/2 z-40 -translate-x-1/2 rounded-full bg-black/75 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow" data-conta-gotas="">

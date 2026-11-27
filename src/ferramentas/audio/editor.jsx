@@ -15,7 +15,9 @@ import { BotaoAcao, CampoTempo, Painel, Velocidade, tempo, useHistorico } from '
 import { useAlturaDaTela } from '../../nucleo/altura'
 import { useEmEdicao } from '../../nucleo/edicao'
 import { receber } from '../../nucleo/entrega'
+import { useProjetoSalvo } from '../../nucleo/projetos'
 import { apagarTudo, guardar, ler } from '../../nucleo/rascunho'
+import { usePrefixoSalvo } from '../../nucleo/salvo'
 
 
 /**
@@ -268,14 +270,44 @@ const ACEITOS = [...EXTENSOES_AUDIO, ...EXTENSOES_VIDEO]
 const ordemNatural = (a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true, sensitivity: 'base' })
 let proximoId = 0
 
-function Editor({ arquivos, aoMudarArquivos, salvo, aoDescartarSalvo }) {
+/** Prévia do projeto: a forma de onda, com o trecho escolhido em destaque. */
+function desenharOnda(analise, o) {
+  const W = 640
+  const H = 480
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  const ctx = c.getContext('2d')
+  ctx.fillStyle = '#121216'
+  ctx.fillRect(0, 0, W, H)
+  const picos = analise?.picos ?? []
+  const d = analise?.duracao || 1
+  const acento = getComputedStyle(document.documentElement).getPropertyValue('--color-acento').trim() || '#7c5cff'
+  const barras = 128
+  const largura = W / barras
+  for (let i = 0; i < barras; i += 1) {
+    const j0 = Math.floor((i / barras) * picos.length)
+    const j1 = Math.max(j0 + 1, Math.floor(((i + 1) / barras) * picos.length))
+    let m = 0
+    for (let j = j0; j < j1 && j < picos.length; j += 1) m = Math.max(m, picos[j])
+    const t = ((i + 0.5) / barras) * d
+    const dentro = t >= (o.inicio ?? 0) && t <= (o.fim || d)
+    const h = Math.max(4, m * H * 0.7)
+    ctx.fillStyle = dentro ? acento : '#3a3a44'
+    ctx.fillRect(i * largura + 1, (H - h) / 2, Math.max(1, largura - 2), h)
+  }
+  return c
+}
+
+function Editor({ arquivos, aoMudarArquivos, salvo, aoDescartarSalvo, pronto = true }) {
+  const pre = usePrefixoSalvo('audio:')
   const vazio = arquivos.length === 0
   useEmEdicao(!vazio)
   const primeiro = arquivos[0]?.arquivo
   const formatoInicial = primeiro && ['mp3', 'wav', 'ogg', 'flac', 'm4a', 'opus', 'aac'].includes(extensaoDe(primeiro.name)) ? extensaoDe(primeiro.name) : 'mp3'
   const aoTrocar = () => {
     aoDescartarSalvo?.()
-    apagarTudo('audio:')
+    apagarTudo(pre)
     aoMudarArquivos([])
   }
   const oSalvo = useRef(salvo?.o ?? null)
@@ -360,10 +392,19 @@ function Editor({ arquivos, aoMudarArquivos, salvo, aoDescartarSalvo }) {
   // Rascunho: salva os ajustes (os arquivos são guardados ao entrar).
   useEffect(() => {
     if (!analise) return undefined
-    const espera = setTimeout(() => guardar('audio:projeto', { arquivos: arquivos.map((a) => a.id), o, salvoEm: Date.now() }), 500)
+    const espera = setTimeout(() => guardar(`${pre}projeto`, { arquivos: arquivos.map((a) => a.id), o, salvoEm: Date.now() }), 500)
     return () => clearTimeout(espera)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [o, analise])
+
+  // "Meus projetos": nome (o 1º arquivo) e prévia (a forma de onda).
+  useProjetoSalvo({
+    pronto: pronto && (vazio || Boolean(analise) || Boolean(erro)),
+    vazio,
+    versao: analise ? o : null,
+    nome: primeiro ? semExtensao(primeiro.name) : undefined,
+    gerar: () => (analise ? desenharOnda(analise, o) : null),
+  })
 
   const regioes = useMemo(() => (o.silencio && analise ? silencios(analise, { inicio: o.inicio, fim: o.fim, limiar: o.limiar, modo: o.silencioOnde }) : []), [analise, o.silencio, o.inicio, o.fim, o.limiar, o.silencioOnde])
   const fator = useMemo(() => (o.volume === 'ganho' ? 10 ** (o.ganho / 20) : o.volume === 'normalizar' ? ganhoNormalizar(analise, o.inicio, o.fim) : 1), [o.volume, o.ganho, analise, o.inicio, o.fim])
@@ -850,6 +891,7 @@ function Editor({ arquivos, aoMudarArquivos, salvo, aoDescartarSalvo }) {
 
 /** Editor de áudio: trecho, velocidade, volume, fades e silêncio — com prévia ao vivo no player. */
 export default function EditorAudio() {
+  const pre = usePrefixoSalvo('audio:')
   // Vindo do gravador ("Editar"): já abre com a gravação.
   const [arquivos, setArquivos] = useState(() => {
     const entregue = receber('audio/editor')
@@ -863,15 +905,15 @@ export default function EditorAudio() {
     let vivo = true
     ;(async () => {
       if (arquivos.length) {
-        apagarTudo('audio:')
-        arquivos.forEach((a) => guardar(`audio:arquivo:${a.id}`, a.arquivo))
+        apagarTudo(pre)
+        arquivos.forEach((a) => guardar(`${pre}arquivo:${a.id}`, a.arquivo))
         setPronto(true)
         return
       }
-      const s = await ler('audio:projeto')
+      const s = await ler(`${pre}projeto`)
       const lista = []
       for (const id of s?.arquivos ?? []) {
-        const arquivo = await ler(`audio:arquivo:${id}`)
+        const arquivo = await ler(`${pre}arquivo:${id}`)
         if (arquivo) lista.push({ id, arquivo })
       }
       if (!vivo) return
@@ -890,8 +932,8 @@ export default function EditorAudio() {
 
   const mudarArquivos = (lista) => {
     const novos = lista.filter((a) => !arquivos.some((x) => x.id === a.id))
-    novos.forEach((a) => guardar(`audio:arquivo:${a.id}`, a.arquivo))
-    if (!lista.length) apagarTudo('audio:')
+    novos.forEach((a) => guardar(`${pre}arquivo:${a.id}`, a.arquivo))
+    if (!lista.length) apagarTudo(pre)
     setArquivos(lista)
   }
 
@@ -907,7 +949,7 @@ export default function EditorAudio() {
           }}
         />
       ) : null}
-      {pronto ? <Editor key={salvo ? 'salvo' : 'novo'} arquivos={arquivos} aoMudarArquivos={mudarArquivos} salvo={salvo} aoDescartarSalvo={() => setSalvo(null)} /> : <Editor arquivos={[]} aoMudarArquivos={mudarArquivos} />}
+      {pronto ? <Editor key={salvo ? 'salvo' : 'novo'} arquivos={arquivos} aoMudarArquivos={mudarArquivos} salvo={salvo} aoDescartarSalvo={() => setSalvo(null)} /> : <Editor arquivos={[]} aoMudarArquivos={mudarArquivos} pronto={false} />}
     </>
   )
 }

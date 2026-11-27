@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useProjeto } from '../../nucleo/projetos'
 import { haQuanto } from '../../nucleo/rascunho'
 import { Icone } from '../Icone'
 
@@ -8,6 +9,7 @@ import { Icone } from '../Icone'
  * "Começar do zero" para quem não queria a edição de volta.
  */
 export function AvisoRecuperado({ quando, aoFechar, aoRecomecar, duracao = 7000 }) {
+  const projeto = useProjeto() // em "Meus projetos", abrir um projeto já é voltar a ele: sem aviso
   const [saindo, setSaindo] = useState(false)
   const pausado = useRef(false)
   const fechar = useRef(aoFechar)
@@ -29,6 +31,7 @@ export function AvisoRecuperado({ quando, aoFechar, aoRecomecar, duracao = 7000 
     return () => clearInterval(relogio)
   }, [duracao])
 
+  if (projeto) return null
   return (
     <div
       role="status"

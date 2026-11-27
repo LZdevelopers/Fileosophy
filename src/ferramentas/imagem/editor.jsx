@@ -11,6 +11,7 @@ import { codificar } from '../../motores/imagem/nucleo'
 import { baixarBlob, extensaoDe, formatarBytes, semExtensao } from '../../nucleo/arquivos'
 import { useAlturaDaTela } from '../../nucleo/altura'
 import { useEmEdicao } from '../../nucleo/edicao'
+import { useProjetoSalvo } from '../../nucleo/projetos'
 import { useSalvo } from '../../nucleo/salvo'
 import { useTarefa } from '../../nucleo/tarefa'
 import { CorDeFundo } from './_comum'
@@ -160,7 +161,7 @@ function compor(m2, m1) {
 const corBaseDe = (formato) => (formato === 'jpg' ? 'jpg' : formato)
 
 export default function EditorImagem() {
-  const [p, setP] = useSalvo('projeto', null) // { nome, base: Blob, geo, w, h, ajustes, filtro, personalizado, camadas, tipo, fundo, baseOculta, baseBloqueada }
+  const [p, setP, pPronto] = useSalvo('projeto', null) // { nome, base: Blob, geo, w, h, ajustes, filtro, personalizado, camadas, tipo, fundo, baseOculta, baseBloqueada }
   useEmEdicao(Boolean(p))
   const historico = useHistorico(p, setP, Boolean(p))
   const [baseBitmap, setBaseBitmap] = useState(null)
@@ -1440,6 +1441,14 @@ export default function EditorImagem() {
     const base = m ? comporFundo(bitmap, m, fundo, imagemFundo) : bitmap
     return renderizarDocumento({ base, ajustes: p.ajustes, camadas, W: p.w, H: p.h, desenhos: desenhos.current, baseOculta: p.baseOculta })
   }
+  // "Meus projetos": nome e prévia (a imagem como sai no Baixar).
+  useProjetoSalvo({
+    pronto: pPronto && (!p || Boolean(bitmap)),
+    vazio: !p,
+    versao: p,
+    nome: p?.nome?.replace(/-editad[ao]$/, ''),
+    gerar: () => (p && bitmap ? final() : null),
+  })
   useEffect(() => {
     if (!baixando || !bitmap) return undefined
     let vivo = true

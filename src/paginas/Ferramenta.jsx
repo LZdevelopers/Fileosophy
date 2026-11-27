@@ -1,11 +1,14 @@
 import { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { AvisoRecuperado } from '../componentes/editor/AvisoRecuperado'
+import { MeusProjetos } from '../componentes/editor/MeusProjetos'
 import { Pilulas } from '../componentes/ListaFerramentas'
 import { Icone } from '../componentes/Icone'
 import { Aviso, Botao, SeloCategoria } from '../componentes/ui'
 import { categoriaDa, corDa, ferramentasDaCategoria, populares } from '../ferramentas/catalogo'
 import { ComponenteFerramenta } from '../ferramentas/carregador'
 import { ContextoEdicao } from '../nucleo/edicao'
+import { temEntrega } from '../nucleo/entrega'
+import { ContextoProjeto, NOME_PADRAO, atualizarProjeto, criarProjeto, descartarSeVazio, listarProjetos, ouvirProjetos, prefixoDoProjeto, renomearProjeto } from '../nucleo/projetos'
 import { apagarTudo } from '../nucleo/rascunho'
 import { ContextoSalvo } from '../nucleo/salvo'
 import { registrarUso } from '../nucleo/preferencias'
@@ -43,6 +46,47 @@ class LimiteErro extends Component {
   }
 }
 
+/** Nome do projeto aberto, no topo do editor (clique para renomear). */
+function NomeDoProjeto({ slug, id }) {
+  const [nome, setNome] = useState('')
+  const [editando, setEditando] = useState(false)
+  useEffect(() => {
+    let vivo = true
+    const ler = () => listarProjetos(slug).then((l) => vivo && setNome(l.find((x) => x.id === id)?.nome ?? NOME_PADRAO))
+    ler()
+    const parar = ouvirProjetos((s) => s === slug && ler())
+    return () => {
+      vivo = false
+      parar()
+    }
+  }, [slug, id])
+  const salvar = (v) => {
+    setEditando(false)
+    if (v.trim() && v.trim() !== nome) renomearProjeto(slug, id, v)
+  }
+  return editando ? (
+    <input
+      defaultValue={nome}
+      aria-label="Nome do projeto"
+      maxLength={80}
+      autoFocus
+      onFocus={(e) => e.target.select()}
+      onBlur={(e) => salvar(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.target.blur()
+        if (e.key === 'Escape') setEditando(false)
+      }}
+      className="h-7 w-56 max-w-full rounded-md border border-acento bg-superficie px-2 text-sm font-semibold text-tinta outline-none"
+    />
+  ) : (
+    <button type="button" onClick={() => setEditando(true)} title="Renomear o projeto" className="inline-flex max-w-[16rem] items-center gap-1.5 truncate rounded-md px-1.5 py-0.5 text-sm text-suave hover:bg-superficie-2 hover:text-tinta" data-nome-projeto-aberto="">
+      <span className="text-fraca">/</span>
+      <span className="truncate">{nome}</span>
+      <Icone nome="lapis" tamanho={12} className="shrink-0 text-fraca" />
+    </button>
+  )
+}
+
 function Carregando() {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]" aria-busy="true" aria-label={textos.carregandoFerramenta}>
@@ -59,10 +103,50 @@ export function Ferramenta({ ferramenta }) {
     .filter((f) => f.slug !== ferramenta.slug)
     .slice(0, 8)
   const [emEdicao, setEmEdicao] = useState(false)
+  const slug = ferramenta.slug
+
+  // Editores: primeiro "Meus projetos"; cada edição salva no espaço do seu projeto.
+  const comProjetos = Boolean(ferramenta.telaCheia)
+  const [abertoEm, setAbertoEm] = useState(null) // { slug, id }
+  const aberto = comProjetos && abertoEm?.slug === slug ? abertoEm.id : null
+  const abrirProjeto = (id) => {
+    // Entra no histórico: o Voltar do navegador leva de volta à lista.
+    history.pushState({ ...history.state, projeto: id }, '', location.href)
+    setAbertoEm({ slug, id })
+  }
+  const fecharProjeto = () => {
+    if (history.state?.projeto === aberto) history.back()
+    else setAbertoEm(null)
+  }
+  const criandoPelaEntrega = useRef(false)
+  useEffect(() => {
+    if (!comProjetos) return undefined
+    // Recarregou a página: volta para a lista (a entrada antiga no histórico deixa de valer).
+    if (history.state?.projeto) history.replaceState({ ...history.state, projeto: null }, '', location.href)
+    // Veio um arquivo de outra ferramenta (ex.: gravador → editor): já abre num projeto novo.
+    if (temEntrega(slug) && !criandoPelaEntrega.current) {
+      criandoPelaEntrega.current = true
+      criarProjeto(slug)
+        .then((p) => abrirProjeto(p.id))
+        .finally(() => (criandoPelaEntrega.current = false))
+    }
+    const aoVoltar = () => setAbertoEm(history.state?.projeto ? { slug, id: history.state.projeto } : null)
+    addEventListener('popstate', aoVoltar)
+    return () => removeEventListener('popstate', aoVoltar)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, comProjetos])
+  // Projeto que foi criado e nunca recebeu nada não fica na lista.
+  const anterior = useRef(null)
+  useEffect(() => {
+    const antes = anterior.current
+    anterior.current = aberto ? { slug, id: aberto } : null
+    if (antes && antes.id !== aberto) descartarSeVazio(antes.slug, antes.id)
+  }, [slug, aberto])
+  const projeto = useMemo(() => (aberto ? { slug, id: aberto, atualizar: (m) => atualizarProjeto(slug, aberto, m) } : null), [slug, aberto])
 
   // O que a pessoa estava fazendo nesta ferramenta fica salvo (nucleo/salvo.js).
   // Ao voltar, avisa e oferece começar do zero.
-  const prefixo = `ferramenta:${ferramenta.slug}:`
+  const prefixo = aberto ? prefixoDoProjeto(slug, aberto) : `ferramenta:${slug}:`
   const [recuperadoEm, setRecuperadoEm] = useState(null)
   const [geracao, setGeracao] = useState(0)
   const descartando = useRef(false)
@@ -89,7 +173,13 @@ export function Ferramenta({ ferramenta }) {
       {cheia ? (
         <header className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
           <SeloCategoria categoria={corDa(ferramenta)} icone={ferramenta.icone} tamanho="p" />
+          {aberto ? (
+            <Botao variante="secundario" tamanho="p" icone="voltar" onClick={fecharProjeto} data-voltar-projetos="">
+              Meus projetos
+            </Botao>
+          ) : null}
           <h1 className="text-base sm:text-lg">{ferramenta.titulo}</h1>
+          {aberto ? <NomeDoProjeto slug={slug} id={aberto} /> : null}
           <p className={`inline-flex items-center gap-1.5 text-xs font-medium ${ferramenta.servidor ? 'text-alerta' : 'text-sucesso'}`} title={textos.noNavegadorDetalhe}>
             <Icone nome={ferramenta.servidor ? 'servidor' : 'seguro'} tamanho={13} />
             {ferramenta.servidor ? textos.noServidor : textos.noNavegador}
@@ -138,17 +228,23 @@ export function Ferramenta({ ferramenta }) {
         </div>
       </header>
 
-      {recuperadoEm ? <AvisoRecuperado quando={recuperadoEm} aoFechar={() => setRecuperadoEm(null)} aoRecomecar={comecarDoZero} /> : null}
+      {recuperadoEm && !comProjetos ? <AvisoRecuperado quando={recuperadoEm} aoFechar={() => setRecuperadoEm(null)} aoRecomecar={comecarDoZero} /> : null}
 
-      <LimiteErro key={ferramenta.slug}>
-        <ContextoEdicao.Provider value={setEmEdicao}>
-          <ContextoSalvo.Provider value={salvo}>
-            <Suspense fallback={<Carregando />}>
-              <ComponenteFerramenta key={geracao} ferramenta={ferramenta} />
-            </Suspense>
-          </ContextoSalvo.Provider>
-        </ContextoEdicao.Provider>
-      </LimiteErro>
+      {comProjetos && !aberto ? (
+        <MeusProjetos ferramenta={ferramenta} aoAbrir={abrirProjeto} />
+      ) : (
+        <LimiteErro key={`${slug}:${aberto ?? ''}`}>
+          <ContextoEdicao.Provider value={setEmEdicao}>
+            <ContextoProjeto.Provider value={projeto}>
+              <ContextoSalvo.Provider value={salvo}>
+                <Suspense fallback={<Carregando />}>
+                  <ComponenteFerramenta key={`${geracao}:${aberto ?? ''}`} ferramenta={ferramenta} />
+                </Suspense>
+              </ContextoSalvo.Provider>
+            </ContextoProjeto.Provider>
+          </ContextoEdicao.Provider>
+        </LimiteErro>
+      )}
 
       {/* Antes de começar (ou fora dos editores): link para a documentação e ferramentas relacionadas. Editando: só a ferramenta. */}
       {!emEdicao && !cheia ? (

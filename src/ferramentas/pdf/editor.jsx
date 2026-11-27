@@ -4,12 +4,13 @@ import { DialogoBaixar, NomeEditavel, OpcoesCartoes } from '../../componentes/fe
 import { Resultados } from '../../componentes/ferramenta/Resultados'
 import { Icone } from '../../componentes/Icone'
 import { AreaTexto, Aviso, Botao, Caixa, Deslizante, Entrada, Grupo, Progresso, SeloCategoria } from '../../componentes/ui'
-import { LIMITE_PDF, abrirEdicao, abrirLeitura, lerIntervalos, obterPdfLib, salvarPdf } from '../../motores/pdf'
+import { LIMITE_PDF, abrirEdicao, abrirLeitura, desenharPagina, lerIntervalos, obterPdfLib, salvarPdf } from '../../motores/pdf'
 import { cor as corPdf, fontePadrao, pontoNaPagina, tamanhoVisual, textoSeguro } from '../../motores/pdf/escrita'
 import { DICAS_COMPRESSAO, otimizarPdf, protegerPdf } from '../../motores/pdf/otimizar'
 import { semExtensao } from '../../nucleo/arquivos'
 import { useAlturaDaTela } from '../../nucleo/altura'
 import { useEmEdicao } from '../../nucleo/edicao'
+import { useProjetoSalvo } from '../../nucleo/projetos'
 import { useSalvo, useTarefaSalva } from '../../nucleo/salvo'
 import { ErroAmigavel } from '../../nucleo/tarefa'
 import { CorDeFundo } from '../imagem/_comum'
@@ -532,7 +533,7 @@ async function gerarPdfs({ p, selecao, arquivoDa, opcoes, nome }, { progresso, s
 export default function EditorPdf() {
   const raiz = useRef(null)
   const altura = useAlturaDaTela(raiz)
-  const [p, setP] = useSalvo('projeto', VAZIO)
+  const [p, setP, pPronto] = useSalvo('projeto', VAZIO)
   const mudar = (d) => setP((x) => ({ ...x, ...(typeof d === 'function' ? d(x) : d) }))
   const vazio = p.fontes.length === 0 && p.paginas.length === 0
   useEmEdicao(!vazio)
@@ -603,6 +604,44 @@ export default function EditorPdf() {
       }
     }
   }
+
+  // "Meus projetos": nome e prévia (a primeira página, já girada).
+  const primeira = p.paginas[0]
+  useProjetoSalvo({
+    pronto: pPronto && (vazio || !primeira || primeira.branca || Boolean(leituras[primeira.fonte])),
+    vazio,
+    versao: p,
+    nome: p.nome?.replace(/-editado$/, ''),
+    gerar: async () => {
+      if (!primeira) return null
+      let pagina
+      if (primeira.branca) {
+        pagina = document.createElement('canvas')
+        const [w, h] = primeira.tamanho
+        const k = 480 / Math.max(w, h)
+        pagina.width = Math.round(w * k)
+        pagina.height = Math.round(h * k)
+        const c = pagina.getContext('2d')
+        c.fillStyle = '#ffffff'
+        c.fillRect(0, 0, pagina.width, pagina.height)
+      } else {
+        const l = leituras[primeira.fonte]
+        const t = l?.tamanhos?.[primeira.indice]
+        if (!l?.doc || !t) return null
+        pagina = await desenharPagina(l.doc, primeira.indice + 1, 480 / Math.max(t.w, t.h))
+      }
+      if (!primeira.giro) return pagina
+      const de = primeira.giro % 180 !== 0
+      const g = document.createElement('canvas')
+      g.width = de ? pagina.height : pagina.width
+      g.height = de ? pagina.width : pagina.height
+      const c = g.getContext('2d')
+      c.translate(g.width / 2, g.height / 2)
+      c.rotate((primeira.giro * Math.PI) / 180)
+      c.drawImage(pagina, -pagina.width / 2, -pagina.height / 2)
+      return g
+    },
+  })
 
   // Tamanho da página como aparece (com o giro).
   const visualDe = (pg) => {

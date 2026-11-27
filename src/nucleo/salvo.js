@@ -27,6 +27,9 @@ function iguais(a, b) {
   return ka.length === kb.length && ka.every((k) => iguais(a[k], b[k]))
 }
 
+/** Prefixo das chaves da ferramenta atual (ou do projeto aberto); fora de uma ferramenta, `padrao`. */
+export const usePrefixoSalvo = (padrao) => useContext(ContextoSalvo)?.prefixo ?? padrao
+
 export function useSalvo(nome, inicial) {
   const ctx = useContext(ContextoSalvo)
   const chave = ctx ? `${ctx.prefixo}${nome}` : null

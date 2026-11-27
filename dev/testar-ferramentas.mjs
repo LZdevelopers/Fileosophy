@@ -195,6 +195,15 @@ const filtro = process.env.SO
 const lista = CENARIOS.filter((c) => !filtro || filtro.split(',').some((f) => c.nome.includes(f)))
 let falhas = 0
 
+// Editores abrem em "Meus projetos": entra no projeto mais recente (ou cria um).
+async function entrarNoProjeto() {
+  // Endereços antigos (/pdf/unir…) também abrem um editor: vale o que está na tela.
+  if (!(await s.avaliar("Boolean(document.querySelector('[data-meus-projetos]'))"))) return
+  await s.aguardar("document.querySelector('[data-novo-projeto-cartao]')", 15000)
+  await s.avaliar("(document.querySelector('[data-abrir-projeto]') ?? document.querySelector('[data-novo-projeto-cartao]')).click()")
+  await s.aguardar("!document.querySelector('[data-meus-projetos]')", 15000)
+}
+
 for (const cenario of lista) {
   const inicio = Date.now()
   errosJs.length = 0
@@ -208,6 +217,7 @@ for (const cenario of lista) {
     // Espera a hidratação: antes dela, o HTML pré-renderizado ignora eventos.
     await s.aguardar('document.documentElement.dataset.pronto === "sim"')
     await s.avaliar(AJUDANTES)
+    await entrarNoProjeto()
     const t = {
       js: (codigo) => s.avaliar(`(async () => { ${codigo} })()`),
       /** Espera o botão habilitar e clica. */
@@ -231,6 +241,7 @@ for (const cenario of lista) {
         await navegar(s, BASE + caminho)
         await s.aguardar('document.documentElement.dataset.pronto === "sim"')
         await s.avaliar(AJUDANTES)
+        await entrarNoProjeto()
       },
       esperar,
       async aguardarResultado(ms = 60000) {

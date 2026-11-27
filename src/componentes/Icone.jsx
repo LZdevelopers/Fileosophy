@@ -153,6 +153,8 @@ import {
   AlignCenterHorizontal,
   Shapes,
   Lasso,
+  ArrowLeft,
+  FolderOpen,
 } from 'lucide-react'
 
 /**
@@ -324,6 +326,8 @@ const ICONES = {
   centroV: AlignCenterHorizontal,
   formas: Shapes,
   laco: Lasso,
+  voltar: ArrowLeft,
+  pasta: FolderOpen,
 }
 
 /** Marcas (preenchidas, com as cores oficiais quando `colorido`). */

@@ -5,6 +5,7 @@ import { Aviso, Botao, Deslizante } from '../../componentes/ui'
 import { ehSvg, rasterizarSvg } from '../../motores/imagem'
 import { useUrlObjeto } from '../../nucleo/url'
 import { useSalvo } from '../../nucleo/salvo'
+import { CURSOR_CONTA_GOTAS } from './_cursor'
 
 const hex = ([r, g, b]) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`
 function hsl([r, g, b]) {
@@ -170,7 +171,7 @@ function Painel({ arquivo, aoTrocar }) {
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
       <div className="flex flex-col gap-3 lg:sticky lg:top-20">
         <div className="xadrez grid place-items-center overflow-hidden rounded-[var(--radius-cartao)] border border-borda p-3">
-          <img src={url} alt="Clique para pegar uma cor" onClick={conta} className="max-h-[55vh] max-w-full cursor-crosshair object-contain" />
+          <img src={url} alt="Clique para pegar uma cor" onClick={conta} className="max-h-[55vh] max-w-full object-contain" style={{ cursor: CURSOR_CONTA_GOTAS }} />
         </div>
         <p className="flex items-center gap-2 text-xs text-fraca">
           <Icone nome="conta_gotas" tamanho={14} />
