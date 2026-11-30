@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { guardar, lerSeguro } from './rascunho'
+import { guardarComArquivos, lerComArquivos } from './arquivosSalvos'
 import { useTarefa } from './tarefa'
 
 /*
@@ -54,13 +54,17 @@ export function useSalvo(nome, inicial) {
   const gravar = useCallback(() => {
     if (!chave || !carregado.current || !sujo.current || ctx?.descartando?.current) return
     sujo.current = false
-    guardar(chave, { v: atual.current, quando: Date.now() })
+    guardarComArquivos(chave, { v: atual.current, quando: Date.now() }, ctx.prefixo).catch((e) => {
+      // Não gravou (banco ocupado, sem espaço…): tenta de novo na próxima oportunidade.
+      console.warn(`Não foi possível salvar "${chave}":`, e)
+      sujo.current = true
+    })
   }, [chave, ctx])
 
   useEffect(() => {
     if (!chave) return undefined
     let vivo = true
-    lerSeguro(chave)
+    lerComArquivos(chave, ctx.prefixo)
       .then((salvo) => {
         if (!vivo) return
         carregado.current = true

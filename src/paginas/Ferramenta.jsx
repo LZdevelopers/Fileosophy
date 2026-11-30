@@ -10,6 +10,7 @@ import { ContextoEdicao } from '../nucleo/edicao'
 import { temEntrega } from '../nucleo/entrega'
 import { ContextoProjeto, NOME_PADRAO, atualizarProjeto, criarProjeto, descartarSeVazio, listarProjetos, ouvirProjetos, prefixoDoProjeto, renomearProjeto } from '../nucleo/projetos'
 import { apagarTudo, esperarGravacoes } from '../nucleo/rascunho'
+import { limparArquivosSoltos } from '../nucleo/arquivosSalvos'
 import { ContextoSalvo } from '../nucleo/salvo'
 import { registrarUso } from '../nucleo/preferencias'
 import { Link } from '../nucleo/roteador'
@@ -112,6 +113,7 @@ export function Ferramenta({ ferramenta }) {
   const abrirProjeto = async (id) => {
     // Saiu de um projeto agora há pouco? Espera a gravação terminar antes de ler (senão leria o antigo).
     await esperarGravacoes()
+    await limparArquivosSoltos(prefixoDoProjeto(slug, id)).catch(() => {})
     // Entra no histórico: o Voltar do navegador leva de volta à lista.
     history.pushState({ ...history.state, projeto: id }, '', location.href)
     setAbertoEm({ slug, id })
@@ -168,6 +170,14 @@ export function Ferramenta({ ferramenta }) {
   }, [geracao])
 
   useEffect(() => registrarUso(ferramenta.slug), [ferramenta.slug])
+
+  // O navegador recusou gravar (sem espaço): avisa em vez de perder em silêncio.
+  const [semEspaco, setSemEspaco] = useState(false)
+  useEffect(() => {
+    const f = () => setSemEspaco(true)
+    addEventListener('hipotetic:sem-espaco', f)
+    return () => removeEventListener('hipotetic:sem-espaco', f)
+  }, [])
 
   // Editores: ocupam a largura toda, com um título compacto.
   const cheia = Boolean(ferramenta.telaCheia)
@@ -227,6 +237,11 @@ export function Ferramenta({ ferramenta }) {
         </div>
       </header>
 
+      {semEspaco ? (
+        <Aviso tom="erro" className="mb-3" aoFechar={() => setSemEspaco(false)} titulo="O navegador ficou sem espaço para salvar">
+          As últimas alterações podem não ter sido salvas. Exclua projetos que não usa mais (em Meus projetos) ou libere espaço no aparelho.
+        </Aviso>
+      ) : null}
       {recuperadoEm && !comProjetos ? <AvisoRecuperado quando={recuperadoEm} aoFechar={() => setRecuperadoEm(null)} aoRecomecar={comecarDoZero} /> : null}
 
       {comProjetos && !aberto ? (

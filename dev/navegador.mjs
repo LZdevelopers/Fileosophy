@@ -96,6 +96,8 @@ export async function abrirNavegador() {
   })
   const s = new Sessao(ws)
   await Promise.all(['Page.enable', 'Runtime.enable', 'Log.enable', 'Network.enable', 'DOM.enable'].map((m) => s.enviar(m)))
+  // "Baixar" nos testes não pode encher a pasta Downloads de quem roda: vai para a pasta do perfil temporário.
+  await s.enviar('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: join(perfil, 'baixados') }).catch(() => {})
   s.fechar = async () => {
     ws.close()
     processo.kill()

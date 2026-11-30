@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Icone } from '../Icone'
-import { guardar, ler } from '../../nucleo/rascunho'
+import { guardarComArquivos, lerComArquivos } from '../../nucleo/arquivosSalvos'
 import { usePrefixoSalvo } from '../../nucleo/salvo'
 
 /*
@@ -133,6 +133,13 @@ export function useHistorico(estado, definir, ativo) {
   const estadoRef = useRef(estado)
   estadoRef.current = estado
   const carregou = useRef(false) // já tentou trazer o histórico salvo (só depois disso ele é gravado)
+  // Grava o histórico pouco depois de cada passo: fechar a aba ou sair sem "Salvar e sair" não perde o Ctrl+Z.
+  const gravarRef = useRef(null)
+  const agenda = useRef(0)
+  const agendarGravacao = () => {
+    clearTimeout(agenda.current)
+    agenda.current = setTimeout(() => gravarRef.current?.(), 400)
+  }
 
   useEffect(() => {
     const x = h.current
@@ -155,6 +162,7 @@ export function useHistorico(estado, definir, ativo) {
       x.base = estado
       x.futuro = []
       atualizar((n) => n + 1)
+      agendarGravacao()
     }, 350)
     return () => clearTimeout(x.timer)
   }, [estado, ativo])
@@ -166,12 +174,21 @@ export function useHistorico(estado, definir, ativo) {
     carregou.current = true
     const base = x.base
     const assinatura = assinaturaDe(base)
-    ler(chave).then((s) => {
-      if (!s || !assinatura || s.assinatura !== assinatura) return
+    lerComArquivos(chave, prefixo).catch(() => null).then((s) => {
+      if (!s || !assinatura) return
       if (h.current.base !== base || h.current.passado.length || h.current.futuro.length) return // já mexeu: o de agora vale
       const mapa = arquivosDe(base)
-      h.current.passado = (s.passado ?? []).map((v) => unificarArquivos(v, mapa))
-      h.current.futuro = (s.futuro ?? []).map((v) => unificarArquivos(v, mapa))
+      const passado = (s.passado ?? []).map((v) => unificarArquivos(v, mapa))
+      let futuro = (s.futuro ?? []).map((v) => unificarArquivos(v, mapa))
+      if (s.assinatura !== assinatura) {
+        // O projeto foi salvo um passo além do histórico (saiu logo depois de mexer):
+        // o último estado do histórico vira mais um passo do Ctrl+Z (o refazer não vale mais).
+        if (s.atual === undefined) return
+        passado.push(unificarArquivos(s.atual, mapa))
+        futuro = []
+      }
+      h.current.passado = passado.slice(-200)
+      h.current.futuro = futuro
       atualizar((n) => n + 1)
     })
   }, [chave, ativo, estado])
@@ -190,12 +207,14 @@ export function useHistorico(estado, definir, ativo) {
         base = atual
         futuro = []
       }
-      guardar(chave, { passado: passado.slice(-MAX_SALVO), futuro: futuro.slice(-MAX_SALVO), assinatura: assinaturaDe(base), quando: Date.now() })
+      guardarComArquivos(chave, { passado: passado.slice(-MAX_SALVO), futuro: futuro.slice(-MAX_SALVO), atual: base, assinatura: assinaturaDe(base), quando: Date.now() }, prefixo).catch((e) => console.warn('Não foi possível salvar o histórico:', e))
     }
+    gravarRef.current = gravar
     const aoEsconder = () => document.visibilityState === 'hidden' && gravar()
     document.addEventListener('visibilitychange', aoEsconder)
     addEventListener('pagehide', gravar)
     return () => {
+      clearTimeout(agenda.current)
       document.removeEventListener('visibilitychange', aoEsconder)
       removeEventListener('pagehide', gravar)
       gravar()
@@ -221,6 +240,7 @@ export function useHistorico(estado, definir, ativo) {
     x.aplicando = true
     definir(x.base)
     atualizar((n) => n + 1)
+    agendarGravacao()
   }
   const refazer = () => {
     consolidar()
@@ -231,6 +251,7 @@ export function useHistorico(estado, definir, ativo) {
     x.aplicando = true
     definir(x.base)
     atualizar((n) => n + 1)
+    agendarGravacao()
   }
   /** Esquece tudo: o próximo estado vira a base. */
   const reiniciar = () => {
