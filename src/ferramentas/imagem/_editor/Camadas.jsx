@@ -13,7 +13,7 @@ import { Miniatura, ROTULO_TIPO, nomeDaCamada } from './paineis'
  * da lista (editor.jsx).
  */
 
-const ICONE_CAMADA = { texto: 'tipo', imagem: 'imagem', desenho: 'caneta', forma: 'formas' }
+const ICONE_CAMADA = { texto: 'tipo', imagem: 'imagem', desenho: 'caneta', forma: 'formas', censura: 'censura' }
 const ICONE_FORMA = Object.fromEntries(FORMAS.map((f) => [f.id, f.icone]))
 
 function BotaoLinha({ rotulo, icone, ativo, onClick, ...props }) {

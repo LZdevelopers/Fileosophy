@@ -10,6 +10,8 @@ import { ehLinha, estiloDa } from './formas'
 import { OPCOES_DO_PINCEL, PINCEIS, infoDo } from './pinceis'
 import { PADRAO_TEXTO } from '../../video/_projeto'
 import { AcaoRapida, Painel, useTopico } from './painel'
+import { EFEITOS, INTENSIDADE_PADRAO, aplicarEfeito } from '../../../motores/imagem/efeitos'
+import { ESTILOS_CENSURA, FORMAS_CENSURA } from './censura'
 
 /* ─── Peças ────────────────────────────────────────────────────────────── */
 
@@ -99,7 +101,7 @@ const SECOES_AJUSTES = [
  * Filtros: "Prontos" (com a prévia de cada um na foto) e "Personalizado"
  * (os ajustes à mão, guardados à parte: trocar de filtro não os perde).
  */
-export function PainelFiltros({ cab, reduzida, versao, filtro, personalizado, aoEscolher, aoPersonalizar, verAjustes, aoVerAjustes, ajustes, mudarAjustes }) {
+export function PainelFiltros({ cab, reduzida, versao, filtro, personalizado, aoEscolher, aoPersonalizar, verAjustes, aoVerAjustes, ajustes, mudarAjustes, filtroBase, aoRedefinir }) {
   const mini = useMemo(() => {
     if (!reduzida) return null
     const k = Math.min(1, 180 / Math.max(reduzida.width, reduzida.height))
@@ -116,6 +118,7 @@ export function PainelFiltros({ cab, reduzida, versao, filtro, personalizado, ao
   const selP = ativo === 'personalizado'
   const [secao, setSecao] = useTopico('filtros-ajustes', SECOES_AJUSTES)
   const topico = verAjustes ? 'personalizado' : 'prontos'
+  const baseDoFiltro = filtroBase ? FILTROS.find((f) => f.id === filtroBase.id) : null
   return (
     <Painel
       {...cab}
@@ -123,14 +126,23 @@ export function PainelFiltros({ cab, reduzida, versao, filtro, personalizado, ao
       topicos={{ chave: 'filtros', itens: TOPICOS_FILTROS, valor: topico, aoMudar: (t) => (t === 'personalizado' ? aoPersonalizar() : aoVerAjustes(false)), rotulo: 'Filtros' }}
       rodape={
         verAjustes ? (
-          <Botao variante="secundario" tamanho="p" icone="redefinir" className="self-start" onClick={() => mudarAjustes(NEUTRO)} disabled={ehNeutro(ajustes)} data-zerar-ajustes="">
-            Zerar ajustes
+          <Botao
+            variante="secundario"
+            tamanho="p"
+            icone="redefinir"
+            className="self-start"
+            onClick={aoRedefinir}
+            disabled={baseDoFiltro ? JSON.stringify(ajustes) === JSON.stringify(ajustesDoFiltro(baseDoFiltro.id, filtroBase.k)) : ehNeutro(ajustes)}
+            title={baseDoFiltro ? `Volta aos valores do filtro ${baseDoFiltro.nome}` : 'Volta tudo para o zero'}
+            data-zerar-ajustes=""
+          >
+            {baseDoFiltro ? `Redefinir (${baseDoFiltro.nome})` : 'Zerar ajustes'}
           </Botao>
         ) : null
       }
     >
       {verAjustes ? (
-        <ConteudoAjustes a={ajustes} mudar={mudarAjustes} filtro={filtro} secao={secao} aoSecao={setSecao} />
+        <ConteudoAjustes a={ajustes} mudar={mudarAjustes} base={baseDoFiltro} secao={secao} aoSecao={setSecao} />
       ) : (
         <>
           <Bloqueavel ativo={Boolean(ativo && ativo !== 'original' && !selP)}>
@@ -161,17 +173,16 @@ export const ajustesDoFiltro = (id, k) => misturarFiltro((FILTROS.find((f) => f.
 
 /* ─── Ajustes (Personalizado) ──────────────────────────────────────────── */
 
-function ConteudoAjustes({ a, mudar, filtro, secao, aoSecao }) {
+function ConteudoAjustes({ a, mudar, base, secao, aoSecao }) {
   const m = (k) => (v) => mudar({ ...a, [k]: v })
   const sinal = (v) => `${v > 0 ? '+' : ''}${v}`
   const cem = (v) => sinal(v - 100)
-  const base = filtro && filtro.id !== 'personalizado' ? FILTROS.find((f) => f.id === filtro.id) : null
   return (
     <>
       <Escolhas rotulo="Parte dos ajustes" atributo="data-secao-ajustes" valor={secao} aoMudar={aoSecao} colunas={3} opcoes={SECOES_AJUSTES.map((s) => [s.id, s.rotulo, s.icone])} />
       {base ? (
         <p className="rounded-lg border border-borda bg-superficie-2 p-2.5 text-xs text-suave">
-          Partindo do filtro <strong className="text-tinta">{base.nome}</strong>. O que você mudar aqui vira o seu filtro <strong className="text-tinta">Personalizado</strong>.
+          Personalizando o filtro <strong className="text-tinta">{base.nome}</strong>: os valores dele já estão aqui. Mexa à vontade; <em>Redefinir</em> volta ao filtro como era. Fica só neste projeto.
         </p>
       ) : null}
       {secao === 'luz' ? (
@@ -199,6 +210,146 @@ function ConteudoAjustes({ a, mudar, filtro, secao, aoSecao }) {
         </>
       ) : null}
     </>
+  )
+}
+
+/* ─── Efeitos ──────────────────────────────────────────────────────────── */
+
+const TOPICOS_EFEITOS = [
+  { id: 'artistico', rotulo: 'Artísticos', icone: 'pincel', titulo: 'Lápis, meio-tom, pixel art, pôster, relevo' },
+  { id: 'retro', rotulo: 'Retrô', icone: 'filme', titulo: 'Grão de filme, VHS, glitch, aberração cromática' },
+  { id: 'luz', rotulo: 'Luz e cor', icone: 'brilho', titulo: 'Brilho suave, duotone, neon' },
+]
+
+/** Efeitos: um por vez, com a prévia de cada um na própria foto e intensidade. */
+export function PainelEfeitos({ cab, reduzida, versao, ajustes, efeito, aoEscolher }) {
+  const [topico, setTopico] = useTopico('efeitos', TOPICOS_EFEITOS)
+  const mini = useMemo(() => {
+    if (!reduzida) return null
+    const k = Math.min(1, 200 / Math.max(reduzida.width, reduzida.height))
+    const c = new OffscreenCanvas(Math.max(1, Math.round(reduzida.width * k)), Math.max(1, Math.round(reduzida.height * k)))
+    const ctx = c.getContext('2d')
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(reduzida, 0, 0, c.width, c.height)
+    return renderizarAjustes(c, ajustes ?? NEUTRO)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduzida, versao, ajustes])
+  const doTopico = EFEITOS.filter((e) => e.grupo === topico)
+  const miniaturas = useMemo(() => (mini ? Object.fromEntries(doTopico.map((e) => [e.id, aplicarEfeito(mini, { id: e.id, k: INTENSIDADE_PADRAO })])) : {}), [mini, topico]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ativo = efeito?.id ?? null
+  const k = efeito?.k ?? INTENSIDADE_PADRAO
+  return (
+    <Painel
+      {...cab}
+      topicos={{ chave: 'efeitos', itens: TOPICOS_EFEITOS, valor: topico, aoMudar: setTopico, rotulo: 'Efeitos' }}
+      rodape={
+        <Botao variante="secundario" tamanho="p" icone="fechar" className="self-start" onClick={() => aoEscolher(null)} disabled={!ativo} data-sem-efeito="">
+          Tirar o efeito
+        </Botao>
+      }
+    >
+      <Bloqueavel ativo={Boolean(ativo)}>
+        <Deslizante rotulo={ativo ? `Intensidade · ${EFEITOS.find((e) => e.id === ativo)?.nome}` : 'Intensidade'} valor={Math.round(k * 100)} aoMudar={(v) => aoEscolher({ id: ativo, k: v / 100 })} min={5} max={100} formatar={(v) => `${v}%`} />
+      </Bloqueavel>
+      <div className="grid grid-cols-2 gap-2">
+        {doTopico.map((e) => {
+          const sel = ativo === e.id
+          return (
+            <button
+              key={e.id}
+              type="button"
+              aria-pressed={sel}
+              data-efeito={e.id}
+              onClick={() => aoEscolher(sel ? null : { id: e.id, k })}
+              title={sel ? 'Clique de novo para tirar' : e.nome}
+              className={`group flex flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-colors ${sel ? 'border-acento bg-acento/10' : 'border-borda hover:border-borda-forte'}`}
+            >
+              <span className="xadrez block aspect-[4/3] w-full overflow-hidden rounded-md">
+                <Miniatura fonte={miniaturas[e.id]} className="size-full object-cover" />
+              </span>
+              <span className={`px-0.5 text-xs font-semibold ${sel ? 'text-tinta' : 'text-suave group-hover:text-tinta'}`}>{e.nome}</span>
+            </button>
+          )
+        })}
+      </div>
+      <p className="text-xs text-fraca">Um efeito por vez, por cima do filtro. Vale na tela e no arquivo baixado; Ctrl+Z desfaz.</p>
+    </Painel>
+  )
+}
+
+/* ─── Censurar ─────────────────────────────────────────────────────────── */
+
+/** Estilo de uma censura (pixelado, desfoque, tarja, vidro), intensidade, cor e forma. */
+export function ControlesCensura({ c, mudar, comForma = true }) {
+  return (
+    <>
+      <Escolhas rotulo="Estilo da censura" atributo="data-estilo-censura" valor={c.estilo} aoMudar={(v) => mudar({ estilo: v })} opcoes={ESTILOS_CENSURA} />
+      <Bloqueavel ativo={c.estilo !== 'tarja'}>
+        <Deslizante rotulo="Intensidade" valor={Math.round((c.intensidade ?? 0.5) * 100)} aoMudar={(v) => mudar({ intensidade: v / 100 })} min={5} max={100} formatar={(v) => `${v}%`} dica="Mais intensidade: blocos maiores ou mais desfoque (menos dá para reconhecer)." />
+      </Bloqueavel>
+      <Bloqueavel ativo={c.estilo === 'tarja'}>
+        <SeletorCor valor={c.cor ?? '#000000'} aoMudar={(v) => mudar({ cor: v })} rotulo="Cor da tarja" />
+      </Bloqueavel>
+      {comForma ? <Escolhas rotulo="Forma" atributo="data-forma-censura" valor={c.forma} aoMudar={(v) => mudar({ forma: v })} colunas={3} opcoes={FORMAS_CENSURA} /> : null}
+    </>
+  )
+}
+
+const TOPICOS_CENSURA = [
+  { id: 'caixa', rotulo: 'Caixa', icone: 'retangulo', titulo: 'Arraste na imagem para cobrir uma área' },
+  { id: 'pincel', rotulo: 'Pincel', icone: 'pincel', titulo: 'Pinte o que quer esconder' },
+]
+
+export function PainelCensura({ cab, estilo, mudarEstilo, pincel, mudarPincel, selecionada, aoMudarModo, aoExcluir }) {
+  const [topico, setTopico] = useTopico('censurar', TOPICOS_CENSURA)
+  const caixaSel = selecionada && selecionada.forma !== 'pincel'
+  return (
+    <Painel
+      {...cab}
+      topicos={{
+        chave: 'censurar',
+        itens: TOPICOS_CENSURA,
+        valor: topico,
+        aoMudar: (t) => {
+          if (t !== topico) aoMudarModo?.()
+          setTopico(t)
+        },
+        rotulo: 'Censurar',
+      }}
+      rodape={
+        selecionada ? (
+          <Botao variante="perigo" tamanho="p" icone="apagar" onClick={aoExcluir} data-excluir-censura="">
+            Excluir esta censura
+          </Botao>
+        ) : null
+      }
+    >
+      <p className="-mb-1 text-xs text-fraca">
+        {topico === 'caixa'
+          ? caixaSel
+            ? 'Mudando a censura selecionada (e as próximas). Arraste para mover; as alças mudam o tamanho e giram.'
+            : 'Arraste na imagem para cobrir a área (um rosto, uma placa, um nome). Depois dá para mover, redimensionar e girar.'
+          : 'Pinte por cima do que quer esconder. A borracha tira a censura onde passar.'}
+      </p>
+      {topico === 'pincel' ? (
+        <>
+          <Escolhas
+            rotulo="Pintar ou apagar"
+            atributo="data-modo-censura-pincel"
+            valor={pincel.apagar ? 'apagar' : 'pintar'}
+            aoMudar={(v) => mudarPincel({ apagar: v === 'apagar' })}
+            opcoes={[
+              ['pintar', 'Pintar', 'pincel'],
+              ['apagar', 'Borracha', 'borracha'],
+            ]}
+          />
+          <Deslizante rotulo="Tamanho do pincel" valor={pincel.tamanho} aoMudar={(v) => mudarPincel({ tamanho: v })} min={4} max={400} formatar={(v) => `${v} px`} />
+        </>
+      ) : null}
+      <Grupo titulo="Como esconder">
+        <ControlesCensura c={estilo} mudar={mudarEstilo} comForma={topico === 'caixa'} />
+      </Grupo>
+    </Painel>
   )
 }
 
@@ -650,9 +801,11 @@ const TOPICOS_CAMADA = {
     T_APARENCIA,
   ],
   forma: [{ id: 'estilo', rotulo: 'Estilo', icone: 'paleta', titulo: 'Cor, contorno e espessura' }, T_POSICAO, T_APARENCIA],
+  censura: [{ id: 'censura', rotulo: 'Censura', icone: 'censura', titulo: 'Pixelado, desfoque, tarja ou vidro' }, { ...T_POSICAO, titulo: 'Centralizar, girar e espelhar' }, T_APARENCIA],
+  'censura-pincel': [{ id: 'censura', rotulo: 'Censura', icone: 'censura', titulo: 'Pixelado, desfoque, tarja ou vidro' }, T_APARENCIA],
   desenho: [T_APARENCIA],
 }
-export const ROTULO_TIPO = { texto: 'Texto', imagem: 'Imagem', desenho: 'Desenho', forma: 'Forma' }
+export const ROTULO_TIPO = { texto: 'Texto', imagem: 'Imagem', desenho: 'Desenho', forma: 'Forma', censura: 'Censura' }
 export const nomeDaCamada = (c) => c.rotulo || (c.tipo === 'texto' ? c.texto?.split('\n')[0] || 'Texto' : c.nome || ROTULO_TIPO[c.tipo])
 
 /**
@@ -661,7 +814,7 @@ export const nomeDaCamada = (c) => c.rotulo || (c.tipo === 'texto' ? c.texto?.sp
  */
 export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado, segmentar, contaGotasAtivo, distorcendo = false, voltar, embutido = false }) {
   const texto = useRef(null)
-  const tipo = bruta?.tipo ?? 'imagem'
+  const tipo = bruta?.tipo === 'censura' && bruta.forma === 'pincel' ? 'censura-pincel' : (bruta?.tipo ?? 'imagem')
   const itens = TOPICOS_CAMADA[tipo] ?? [T_APARENCIA]
   const [topico, setTopico] = useTopico(`camada-${tipo}`, itens)
   // Texto novo: abre no tópico Texto, com o texto selecionado para digitar por cima.
@@ -690,7 +843,7 @@ export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado
   const r = c.recorte ?? { x: 0, y: 0, w: 1, h: 1 }
   const contorno = c.contorno ?? !c.fundo
   const aj = { brilho: 0, contraste: 1, saturacao: 1, ...c.ajuste }
-  const ICONE = { texto: 'tipo', imagem: 'imagem', desenho: 'caneta', forma: 'formas' }
+  const ICONE = { texto: 'tipo', imagem: 'imagem', desenho: 'caneta', forma: 'formas', censura: 'censura' }
 
   return (
     <Painel
@@ -779,6 +932,7 @@ export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado
       ) : null}
 
       {c.tipo === 'forma' && topico === 'estilo' ? <ControlesForma e={estiloDa(c)} mudar={m} /> : null}
+      {c.tipo === 'censura' && topico === 'censura' ? <ControlesCensura c={c} mudar={m} comForma={c.forma !== 'pincel'} /> : null}
 
       {c.tipo === 'imagem' && topico === 'tamanho' ? (
         <>
@@ -903,6 +1057,7 @@ export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado
             </div>
             {c.cantos ? <p className="-mt-1 text-xs text-fraca">Distorcida: gire pela alça redonda em cima da camada, na imagem.</p> : null}
           </Grupo>
+          {c.tipo === 'censura' ? null : (
           <Grupo titulo="Perspectiva e distorção">
             {distorcendo ? (
               <Botao tamanho="p" icone="check" className="self-start" onClick={acoes.concluirDistorcao} data-concluir-distorcao="">
@@ -937,6 +1092,7 @@ export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado
               Tirar a distorção
             </Botao>
           </Grupo>
+          )}
         </>
       ) : null}
 

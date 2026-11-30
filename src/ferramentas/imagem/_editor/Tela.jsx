@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icone } from '../../../componentes/Icone'
 import { CamadaNoPalco } from '../../video/_camada'
 import { CURSOR_CONTA_GOTAS } from '../_cursor'
+import { censuraPintada } from './censura'
 import { caixaGirada, maiorDentroGirado } from './documento'
 
 /*
@@ -385,6 +386,8 @@ export function Tela({
               {camadas.map((cam) =>
                 cam.visivel === false ? null : cam.tipo === 'desenho' ? (
                   <CamadaDesenho key={cam.id} cam={cam} canvas={desenhos.get(cam.id)?.canvas} versao={versaoDesenhos} />
+                ) : cam.tipo === 'censura' && cam.forma === 'pincel' ? (
+                  <CamadaCensuraPintada key={cam.id} cam={cam} foto={fonte} entrada={desenhos.get(cam.id)} W={w} H={h} />
                 ) : (
                   <CamadaNoPalco
                     key={cam.id}
@@ -400,6 +403,7 @@ export function Tela({
                     aoMudar={(d) => aoMudarCamada(cam.id, d)}
                     aoGuias={setGuias}
                     escalaImagem={escala}
+                    foto={fonte}
                   />
                 ),
               )}
@@ -511,6 +515,39 @@ export function Tela({
         </svg>
       ) : null}
     </div>
+  )
+}
+
+/**
+ * Censura pintada: a foto no estilo da censura, só onde a máscara foi pintada.
+ * Redesenha quando a máscara muda (a cada traço) ou o estilo/a foto mudam.
+ */
+function CamadaCensuraPintada({ cam, foto, entrada, W, H }) {
+  const ref = useRef(null)
+  const chave = `${cam.estilo}|${cam.intensidade}|${cam.cor}`
+  useEffect(() => {
+    let quadro = 0
+    let ultima = null
+    const laco = () => {
+      const el = ref.current
+      const v = `${entrada?.versao ?? 0}|${chave}`
+      if (el && foto && entrada?.canvas && (v !== ultima || el.width !== foto.width)) {
+        ultima = v
+        censuraPintada(cam, foto, entrada.canvas, W, H, el)
+      }
+      quadro = requestAnimationFrame(laco)
+    }
+    quadro = requestAnimationFrame(laco)
+    return () => cancelAnimationFrame(quadro)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [foto, entrada, chave, W, H])
+  return (
+    <canvas
+      ref={ref}
+      className="pointer-events-none absolute inset-0 size-full"
+      style={{ opacity: cam.opacidade ?? 1, mixBlendMode: cam.mistura && cam.mistura !== 'normal' ? cam.mistura : undefined }}
+      data-censura-pintada={cam.id}
+    />
   )
 }
 

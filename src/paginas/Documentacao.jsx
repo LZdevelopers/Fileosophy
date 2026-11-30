@@ -275,7 +275,7 @@ const SECOES = [
     grupo: 'Editores',
     id: 'editor-imagem',
     titulo: 'Editor de imagem',
-    palavras: 'recortar girar endireitar redimensionar esticar filtros cores remover fundo máscara varinha chroma key conta-gotas apagar objeto seleção inteligente pincel borracha formas seta estrela texto camadas perspectiva distorcer inclinar bloquear colar mesclagem zoom',
+    palavras: 'efeitos lápis meio-tom pixel art glitch vhs duotone neon desfocar fundo modo retrato censurar censura pixelar tarja vidro fosco recortar girar endireitar redimensionar esticar filtros cores remover fundo máscara varinha chroma key conta-gotas apagar objeto seleção inteligente pincel borracha formas seta estrela texto camadas perspectiva distorcer inclinar bloquear colar mesclagem zoom',
     conteudo: (
       <>
         <p>
@@ -285,7 +285,7 @@ const SECOES = [
           o tamanho se acumulam sem perder qualidade (a foto é reamostrada uma vez só). Formato, qualidade e o tamanho estimado do arquivo aparecem ao baixar. <LinkFerramenta slug="imagem/editor">Abrir o editor de imagem</LinkFerramenta>.
         </p>
         <p>
-          As ferramentas ficam à esquerda, em grupos: <em>Foto</em> (Filtros, Recortar, Girar, Tamanho), <em>Retoque</em> (Remover fundo, Apagar objeto),
+          As ferramentas ficam à esquerda, em grupos: <em>Foto</em> (Filtros, Efeitos, Recortar, Girar, Tamanho), <em>Retoque</em> (Remover fundo, Apagar objeto, Desfocar fundo, Censurar),
           <em> Criar</em> (Texto, Formas, Desenhar) e <em>Camadas</em>. À direita, as opções da ferramenta escolhida, separadas em botões de tópico: só um tópico
           aparece por vez (por exemplo, no texto: Texto, Contorno, Caixa, Posição e Aparência) e o editor lembra o último aberto. A ação principal (Aplicar, Apagar a
           seleção, Voltar à foto original) fica fixa embaixo do painel.
@@ -293,7 +293,12 @@ const SECOES = [
         <ul>
           <li>
             <strong>Filtros</strong> (tópicos Prontos e Personalizado): cada um com a prévia na sua própria foto e intensidade ajustável. <em>Personalizado</em> tem os ajustes à mão, em Luz, Cor e Detalhe — exposição, brilho, contraste, saturação, temperatura, matiz,
-            P&B, sépia, nitidez, desfoque e vinheta — e eles ficam guardados: dá para testar os outros filtros e voltar nele com um clique.
+            P&B, sépia, nitidez, desfoque e vinheta — e eles ficam guardados: dá para testar os outros filtros e voltar nele com um clique. Com um filtro
+            pronto escolhido, <em>Personalizado</em> começa dos valores dele, para você ajustar a partir do filtro (só neste projeto); <em>Redefinir</em> volta ao filtro como era.
+          </li>
+          <li>
+            <strong>Efeitos</strong>, um por vez, por cima do filtro, com a prévia na sua foto e intensidade: <em>Artísticos</em> (desenho a lápis, meio-tom, pixel art,
+            pôster, relevo), <em>Retrô</em> (grão de filme, VHS, glitch, aberração cromática) e <em>Luz e cor</em> (brilho suave, duotone, neon). Valem na tela e no arquivo baixado.
           </li>
           <li>
             <strong>Recortar</strong> começa com a imagem inteira; arraste as alças ou escolha uma proporção e clique em <em>Aplicar</em> (ou Enter) — sair
@@ -307,6 +312,15 @@ const SECOES = [
             BiRefNet, no seu aparelho; na primeira vez baixa 190 MB, que ficam guardados). A <em>varinha mágica</em> subtrai ou adiciona com um clique a área de cor parecida
             (tolerância e contíguo), e os pincéis <em>Ocultar</em> e <em>Revelar</em> cuidam dos detalhes; Ctrl+Z desfaz o último retoque. O que sai da máscara some da tela;
             só com o Revelar ativo ele aparece apagadinho, para você ver onde pintar. Tudo vale na hora — dá para baixar direto, sair e voltar para mexer de novo; <em>Voltar à foto original</em> desfaz tudo. Para fundos de uma cor só (tela verde, branco, preto), o <em>chroma key</em> tira a cor escolhida (conta-gotas na imagem) com intensidade e suavidade. Refine a borda (contrair/expandir, difusão, limiar de opacidade) e escolha o plano de fundo: transparente, cor sólida, desfoque ou outra imagem.
+          </li>
+          <li>
+            <strong>Desfocar fundo</strong>: um clique e a IA acha a pessoa (ou o objeto principal) e desfoca o resto, como o modo retrato do celular; ajuste o quanto
+            desfocar. Usa a mesma IA do Remover fundo: <em>Ajustar contorno</em> abre os retoques dele, e <em>Tirar o desfoque</em> volta à foto.
+          </li>
+          <li>
+            <strong>Censurar</strong>: esconda um rosto, uma placa ou um nome. <em>Caixa</em>: arraste na imagem (retângulo, arredondado ou elipse) — depois dá para
+            mover, mudar o tamanho e girar. <em>Pincel</em>: pinte o que quer esconder (a borracha tira). Estilos: <em>Pixelado</em>, <em>Desfoque</em>, <em>Tarja</em>
+            (cor sólida) e <em>Vidro fosco</em>, com intensidade. Cada censura é uma camada (aparece em Camadas) e entra no Ctrl+Z.
           </li>
           <li>
             <strong>Apagar objeto</strong>: circule (ou pinte) o que quer tirar e clique em Apagar; o preenchimento sensível ao conteúdo (inpainting) reconstrói o que estaria atrás.

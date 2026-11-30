@@ -3,6 +3,7 @@ import { Icone } from '../../componentes/Icone'
 import { rgbDaChave, tirarCor } from '../../motores/imagem/fundo'
 import { PADRAO_BLUR, PADRAO_CAMADA, blocosMosaico, estiloTexto } from './_projeto'
 import { caminhoForma, pinturaDa } from '../imagem/_editor/formas'
+import { conteudoDaCaixa } from '../imagem/_editor/censura'
 import { caixaDosCantos, cantosPx, matrix3d, moverCanto } from '../imagem/_editor/perspectiva'
 
 const IMA_CENTRO = 7 // px: distância para grudar no centro do vídeo
@@ -79,7 +80,23 @@ function useSemFundo(fonte, modo, tolerancia, corChave, suavidade = 0.08) {
  * `sempreVisivel` (editor de imagem): a camada aparece sem depender do tempo, com
  * opacidade e modo de mesclagem (`mistura`) aplicados aqui mesmo.
  */
-export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVideo, aoSelecionar, aoMudar, aoMenu, aoGuias, sempreVisivel = false, escalaImagem = 1, editarCantos = false }) {
+/** Censura em caixa (editor de imagem): o pedaço da foto já pixelado, desfocado, coberto ou fosco. */
+function ConteudoCensura({ c, foto, W, H, largura, altura }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !W || !H) return
+    const s = Math.max(0.05, Math.min(2, (largura / Math.max(1e-6, c.w * W)) * Math.min(2, devicePixelRatio || 1)))
+    const conteudo = conteudoDaCaixa(c, foto, W, H, s)
+    el.width = conteudo.width
+    el.height = conteudo.height
+    el.getContext('2d').drawImage(conteudo, 0, 0)
+  }, [foto, c.x, c.y, c.w, c.h, c.girar, c.estilo, c.intensidade, c.cor, W, H, largura]) // eslint-disable-line react-hooks/exhaustive-deps
+  const raio = c.forma === 'elipse' ? '50%' : c.forma === 'arredondado' ? `${Math.min(largura, altura) * 0.22}px` : 0
+  return <canvas ref={ref} className="pointer-events-none absolute inset-0 size-full" style={{ borderRadius: raio }} data-censura-caixa={c.estilo} />
+}
+
+export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVideo, aoSelecionar, aoMudar, aoMenu, aoGuias, sempreVisivel = false, escalaImagem = 1, editarCantos = false, foto = null }) {
   const c = { ...PADRAO_CAMADA, ...cam }
   const caixa = useRef(null)
   const [alturaTexto, setAlturaTexto] = useState(0)
@@ -268,6 +285,8 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
         <video ref={registrarVideo} src={fonte?.url} muted playsInline preload="auto" style={midia} />
       </div>
     )
+  } else if (c.tipo === 'censura') {
+    conteudo = <ConteudoCensura c={c} foto={foto} W={W / (escalaImagem || 1)} H={H / (escalaImagem || 1)} largura={largura} altura={altura} />
   } else if (c.tipo === 'desfoque') {
     const d = { ...PADRAO_BLUR, ...c }
     const menor = Math.min(largura, altura)

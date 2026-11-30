@@ -163,6 +163,8 @@ import {
   Move,
   Blend,
   Sparkle,
+  Aperture,
+  Grid3x3,
 } from 'lucide-react'
 
 /**
@@ -344,6 +346,9 @@ const ICONES = {
   posicao: Move,
   aparencia: Blend,
   brilhoUm: Sparkle,
+  efeitos: Sparkles,
+  abertura: Aperture,
+  censura: Grid3x3,
 }
 
 /** Marcas (preenchidas, com as cores oficiais quando `colorido`). */

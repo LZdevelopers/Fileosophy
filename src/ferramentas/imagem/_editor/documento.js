@@ -9,6 +9,8 @@
  * girar, espelhar, endireitar), que levam as camadas junto.
  */
 import { NEUTRO, renderizarAjustes } from '../../../motores/imagem/ajustes'
+import { aplicarEfeito } from '../../../motores/imagem/efeitos'
+import { desenharCensura } from './censura'
 import { rgbDaChave, tirarCor } from '../../../motores/imagem/fundo'
 import { FONTES, PADRAO_CAMADA, PADRAO_TEXTO, medirTexto, textoParaCanvas } from '../../video/_projeto'
 import { desenharForma } from './formas'
@@ -160,15 +162,17 @@ async function conteudoDaCamada(c, W, H) {
   return { cv, L, A }
 }
 
-/** Desenha uma camada (imagem, texto ou desenho) no contexto do quadro W×H. */
-export async function desenharCamada(ctx, bruta, W, H, desenhos) {
+/** Desenha uma camada (imagem, texto, desenho, forma ou censura) no contexto do quadro W×H. `foto`: a foto pronta (para a censura). */
+export async function desenharCamada(ctx, bruta, W, H, desenhos, foto = null) {
   const c = { ...PADRAO_CAMADA_IMAGEM, ...bruta }
   if (c.visivel === false) return
   if (c.tipo === 'imagem' && !c.arquivo) return
   ctx.save()
   ctx.globalAlpha = c.opacidade ?? 1
   ctx.globalCompositeOperation = gco(c.mistura)
-  if (c.tipo === 'desenho') {
+  if (c.tipo === 'censura') {
+    desenharCensura(ctx, c, foto, W, H, desenhos?.get(c.id)?.canvas)
+  } else if (c.tipo === 'desenho') {
     const cv = desenhos?.get(c.id)?.canvas
     if (cv) ctx.drawImage(cv, 0, 0, W, H)
   } else if (c.tipo === 'texto' || c.tipo === 'imagem') {
@@ -213,11 +217,15 @@ export async function desenharCamada(ctx, bruta, W, H, desenhos) {
 }
 
 /** A imagem final no tamanho real: base com ajustes e as camadas por cima, na ordem. */
-export async function renderizarDocumento({ base, ajustes, camadas = [], W, H, desenhos, baseOculta = false }) {
+/** A foto pronta: base com ajustes (filtro) e efeito. */
+export const fotoPronta = (base, ajustes, efeito) => aplicarEfeito(renderizarAjustes(base, ajustes ?? NEUTRO), efeito)
+
+export async function renderizarDocumento({ base, ajustes, efeito, camadas = [], W, H, desenhos, baseOculta = false }) {
   const cv = new OffscreenCanvas(W, H)
   const ctx = cv.getContext('2d')
-  if (!baseOculta) ctx.drawImage(renderizarAjustes(base, ajustes ?? NEUTRO), 0, 0, W, H)
-  for (const c of camadas) await desenharCamada(ctx, c, W, H, desenhos)
+  const foto = fotoPronta(base, ajustes, efeito)
+  if (!baseOculta) ctx.drawImage(foto, 0, 0, W, H)
+  for (const c of camadas) await desenharCamada(ctx, c, W, H, desenhos, baseOculta ? null : foto)
   return cv
 }
 
