@@ -275,7 +275,7 @@ const SECOES = [
     grupo: 'Editores',
     id: 'editor-imagem',
     titulo: 'Editor de imagem',
-    palavras: 'efeitos lápis meio-tom pixel art glitch vhs duotone neon desfocar fundo modo retrato censurar censura pixelar tarja vidro fosco recortar girar endireitar redimensionar esticar filtros cores remover fundo máscara varinha chroma key conta-gotas apagar objeto seleção inteligente pincel borracha formas seta estrela texto camadas perspectiva distorcer inclinar bloquear colar mesclagem zoom',
+    palavras: 'marca d água marca dagua watermark efeitos lápis meio-tom pixel art glitch vhs duotone neon desfocar fundo modo retrato censurar censura pixelar tarja vidro fosco recortar girar endireitar redimensionar esticar filtros cores remover fundo máscara varinha chroma key conta-gotas apagar objeto seleção inteligente pincel borracha formas seta estrela texto camadas perspectiva distorcer inclinar bloquear colar mesclagem zoom',
     conteudo: (
       <>
         <p>
@@ -285,7 +285,7 @@ const SECOES = [
           o tamanho se acumulam sem perder qualidade (a foto é reamostrada uma vez só). Formato, qualidade e o tamanho estimado do arquivo aparecem ao baixar. <LinkFerramenta slug="imagem/editor">Abrir o editor de imagem</LinkFerramenta>.
         </p>
         <p>
-          As ferramentas ficam à esquerda, em grupos: <em>Foto</em> (Filtros, Efeitos, Recortar, Girar, Tamanho), <em>Retoque</em> (Remover fundo, Desfocar fundo, Apagar objeto),
+          As ferramentas ficam à esquerda, em grupos: <em>Foto</em> (Filtros, Efeitos, Recortar, Girar, Tamanho), <em>Retoque</em> (Remover fundo, Desfocar fundo, Apagar objeto, Marca d'água),
           <em> Criar</em> (Texto, Formas, Desenhar) e <em>Camadas</em>. À direita, as opções da ferramenta escolhida, separadas em botões de tópico: só um tópico
           aparece por vez (por exemplo, no texto: Texto, Contorno, Caixa, Posição e Aparência) e o editor lembra o último aberto. A ação principal (Aplicar, Apagar a
           seleção, Voltar à foto original) fica fixa embaixo do painel.
@@ -317,6 +317,13 @@ const SECOES = [
             <strong>Desfocar fundo</strong>: um clique e a IA acha a pessoa (ou o objeto principal) e desfoca o resto, como o modo retrato do celular; ajuste o quanto
             desfocar. Para acertar o que a IA fez, <em>Retocar</em> tem a varinha e os pincéis <em>Desfocar</em> e <em>Nítido</em>, e <em>Borda</em> refina a transição
             (difusão, contrair/expandir, limiar). É a mesma máscara do Remover fundo; <em>Tirar o desfoque</em> volta à foto.
+          </li>
+          <li>
+            <strong>Marca d'água</strong>: tira marcas semitransparentes (texto ou logo claros ou escuros) sem perder o que está embaixo — a foto continua ali, só
+            clareada ou escurecida, e a conta ao contrário a devolve (diferente do Apagar objeto, que inventa um conteúdo novo). <em>Imagem inteira</em> procura sozinha as
+            marcas repetidas em grade (como nos bancos de imagem) e tira todas de uma vez; <em>Pincel</em> é para uma marca só: pinte por cima dela. Em <em>Ajustar</em>: cor da
+            marca (automática, branca ou preta), força e suavizar o contorno. A prévia aparece na hora (segure "Ver o antes" para comparar) e só vale com <em>Aplicar</em>.
+            Funciona melhor com marcas de opacidade baixa; partes quase opacas não têm o que recuperar (use o Apagar objeto nelas). Use em fotos suas ou com permissão.
           </li>
           <li>
             <strong>Censurar</strong> (no Desenhar, tópico Censurar): esconda um rosto, uma placa ou um nome. <em>Caixa</em>: arraste na imagem (retângulo, arredondado ou elipse) — depois dá para
