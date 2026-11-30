@@ -300,30 +300,22 @@ const TOPICOS_CENSURA = [
   { id: 'pincel', rotulo: 'Pincel', icone: 'pincel', titulo: 'Pinte o que quer esconder' },
 ]
 
-export function PainelCensura({ cab, estilo, mudarEstilo, pincel, mudarPincel, selecionada, aoMudarModo, aoExcluir }) {
+/** O tópico "Censurar" do Desenhar: caixa (arrastar) ou pincel, e como esconder. */
+function SecaoCensura({ estilo, mudarEstilo, pincel, mudarPincel, selecionada, aoMudarModo }) {
   const [topico, setTopico] = useTopico('censurar', TOPICOS_CENSURA)
   const caixaSel = selecionada && selecionada.forma !== 'pincel'
   return (
-    <Painel
-      {...cab}
-      topicos={{
-        chave: 'censurar',
-        itens: TOPICOS_CENSURA,
-        valor: topico,
-        aoMudar: (t) => {
+    <>
+      <Escolhas
+        rotulo="Como censurar"
+        atributo="data-modo-censura"
+        valor={topico}
+        aoMudar={(t) => {
           if (t !== topico) aoMudarModo?.()
           setTopico(t)
-        },
-        rotulo: 'Censurar',
-      }}
-      rodape={
-        selecionada ? (
-          <Botao variante="perigo" tamanho="p" icone="apagar" onClick={aoExcluir} data-excluir-censura="">
-            Excluir esta censura
-          </Botao>
-        ) : null
-      }
-    >
+        }}
+        opcoes={TOPICOS_CENSURA.map((t) => [t.id, t.rotulo, t.icone])}
+      />
       <p className="-mb-1 text-xs text-fraca">
         {topico === 'caixa'
           ? caixaSel
@@ -349,7 +341,7 @@ export function PainelCensura({ cab, estilo, mudarEstilo, pincel, mudarPincel, s
       <Grupo titulo="Como esconder">
         <ControlesCensura c={estilo} mudar={mudarEstilo} comForma={topico === 'caixa'} />
       </Grupo>
-    </Painel>
+    </>
   )
 }
 
@@ -406,16 +398,34 @@ const TOPICOS_FUNDO = [
  * Remover fundo: tudo vale na hora (aparece em todas as ferramentas e no
  * arquivo baixado) e cada mudança entra no Ctrl+Z — não há "Aplicar".
  */
-export function PainelFundo({ cab, r, mudar, restaurar, desfazerTraco, tamanhoPadrao, tamanhoMax, carregandoImagem, segmentar, aoContaGotas, contaGotasAtivo }) {
+const TOPICOS_DESFOCAR = [
+  { id: 'desfocar', rotulo: 'Desfocar', icone: 'abertura', titulo: 'A IA acha a pessoa e desfoca o resto' },
+  { id: 'retocar', rotulo: 'Retocar', icone: 'pincel', titulo: 'Acertar o que fica nítido e o que desfoca' },
+  { id: 'borda', rotulo: 'Borda', icone: 'circulo', titulo: 'Refinar a borda entre o nítido e o desfocado' },
+]
+
+/**
+ * Remover fundo e Desfocar fundo (`modo`): a mesma máscara e os mesmos retoques.
+ * No Desfocar, o primeiro tópico (`principal`) é o botão da IA e o quanto desfocar.
+ */
+export function PainelFundo({ cab, modo = 'remover', principal, r, mudar, restaurar, desfazerTraco, tamanhoPadrao, tamanhoMax, carregandoImagem, segmentar, aoContaGotas, contaGotasAtivo }) {
   const sinal = (v) => `${v > 0 ? '+' : ''}${v}`
   const tracos = r.tracos?.length ?? 0
   const entradaImagem = useRef(null)
-  const [topico, setTopico] = useTopico('fundo', TOPICOS_FUNDO)
-  const DICAS = {
-    varinha: r.varinhaAcao === 'recuperar' ? 'Clique numa área: adiciona à máscara tudo da mesma cor.' : 'Clique no fundo: subtrai da máscara tudo da mesma cor.',
-    apagar: 'Pinte o que deve sair (oculta).',
-    recuperar: 'Pinte o que deve voltar (revela). Enquanto o Revelar está ativo, o que foi removido aparece apagadinho para você ver onde pintar.',
-  }
+  const desfocar = modo === 'desfocar'
+  const itens = desfocar ? TOPICOS_DESFOCAR : TOPICOS_FUNDO
+  const [topico, setTopico] = useTopico(desfocar ? 'desfocar' : 'fundo', itens)
+  const DICAS = desfocar
+    ? {
+        varinha: r.varinhaAcao === 'recuperar' ? 'Clique numa área: ela e o que tiver a mesma cor ficam nítidos.' : 'Clique numa área: ela e o que tiver a mesma cor passam a desfocar.',
+        apagar: 'Pinte o que deve ficar desfocado (o fundo que a IA deixou nítido).',
+        recuperar: 'Pinte o que deve ficar nítido (a parte da pessoa ou do objeto que desfocou).',
+      }
+    : {
+        varinha: r.varinhaAcao === 'recuperar' ? 'Clique numa área: adiciona à máscara tudo da mesma cor.' : 'Clique no fundo: subtrai da máscara tudo da mesma cor.',
+        apagar: 'Pinte o que deve sair (oculta).',
+        recuperar: 'Pinte o que deve voltar (revela). Enquanto o Revelar está ativo, o que foi removido aparece apagadinho para você ver onde pintar.',
+      }
   const alterado = r.automatico || tracos > 0 || r.chaveAtiva
   // Saindo do Retocar, o pincel de máscara desliga (clicar na imagem não pinta sem querer).
   const trocar = (t) => {
@@ -425,16 +435,17 @@ export function PainelFundo({ cab, r, mudar, restaurar, desfazerTraco, tamanhoPa
   return (
     <Painel
       {...cab}
-      topicos={{ chave: 'fundo', itens: TOPICOS_FUNDO, valor: topico, aoMudar: trocar, rotulo: 'Remover fundo' }}
+      topicos={{ chave: desfocar ? 'desfocar' : 'fundo', itens, valor: topico, aoMudar: trocar, rotulo: cab?.titulo }}
       rodape={
         <>
-          <Botao variante="secundario" tamanho="p" icone="redefinir" onClick={restaurar} disabled={!alterado} data-restaurar-fundo="">
-            Voltar à foto original
+          <Botao variante="secundario" tamanho="p" icone="redefinir" onClick={restaurar} disabled={!alterado} data-restaurar-fundo="" {...(desfocar ? { 'data-tirar-desfoque': '' } : {})}>
+            {desfocar ? 'Tirar o desfoque' : 'Voltar à foto original'}
           </Botao>
-          <p className="text-xs text-fraca">Tudo aqui já vale para a imagem e para o arquivo baixado. Não gostou? Ctrl+Z.</p>
+          <p className="text-xs text-fraca">{desfocar ? 'A mesma máscara do Remover fundo: o que você acertar aqui vale lá (e vice-versa). Ctrl+Z desfaz.' : 'Tudo aqui já vale para a imagem e para o arquivo baixado. Não gostou? Ctrl+Z.'}</p>
         </>
       }
     >
+      {topico === 'desfocar' ? principal : null}
       {topico === 'remover' ? (
         <>
           {segmentar}
@@ -450,8 +461,8 @@ export function PainelFundo({ cab, r, mudar, restaurar, desfazerTraco, tamanhoPa
             aoMudar={(v) => mudar({ pincel: v })}
             opcoes={[
               ['varinha', 'Varinha mágica', 'magica'],
-              ['apagar', 'Ocultar (pincel)', 'borracha'],
-              ['recuperar', 'Revelar (pincel)', 'caneta'],
+              ['apagar', desfocar ? 'Desfocar (pincel)' : 'Ocultar (pincel)', desfocar ? 'gota' : 'borracha'],
+              ['recuperar', desfocar ? 'Nítido (pincel)' : 'Revelar (pincel)', 'caneta'],
               [null, 'Nenhuma', 'fechar'],
             ]}
           />
@@ -462,10 +473,17 @@ export function PainelFundo({ cab, r, mudar, restaurar, desfazerTraco, tamanhoPa
                 atributo="data-varinha"
                 valor={r.varinhaAcao}
                 aoMudar={(v) => mudar({ varinhaAcao: v })}
-                opcoes={[
-                  ['apagar', 'Subtrair'],
-                  ['recuperar', 'Adicionar'],
-                ]}
+                opcoes={
+                  desfocar
+                    ? [
+                        ['apagar', 'Desfocar'],
+                        ['recuperar', 'Deixar nítido'],
+                      ]
+                    : [
+                        ['apagar', 'Subtrair'],
+                        ['recuperar', 'Adicionar'],
+                      ]
+                }
               />
               <Deslizante rotulo="Tolerância" valor={r.tolerancia} aoMudar={(v) => mudar({ tolerancia: v })} min={1} max={100} dica="Quanto a cor pode variar da que você clicou." />
               <Caixa rotulo="Contíguo (só a área ligada ao clique)" marcado={r.contiguo} aoMudar={(v) => mudar({ contiguo: v })} />
@@ -518,7 +536,7 @@ export function PainelFundo({ cab, r, mudar, restaurar, desfazerTraco, tamanhoPa
             <Deslizante rotulo="Contrair / expandir" valor={r.contorno} aoMudar={(v) => mudar({ contorno: v })} min={-10} max={10} formatar={sinal} />
             <Deslizante rotulo="Limiar de opacidade" valor={r.limpar} aoMudar={(v) => mudar({ limpar: v })} formatar={(v) => `${v}%`} dica="Remove o halo semitransparente que sobra em volta do que ficou." />
           </Bloqueavel>
-          {r.automatico ? null : <p className="-mt-1 text-xs text-fraca">Contrair e limiar valem depois do Remover (IA).</p>}
+          {r.automatico ? null : <p className="-mt-1 text-xs text-fraca">{desfocar ? 'Contrair e limiar valem depois do Desfocar (IA).' : 'Contrair e limiar valem depois do Remover (IA).'}</p>}
         </>
       ) : null}
       {topico === 'novo' ? (
@@ -598,19 +616,40 @@ function GradeTipos({ itens, tipo, aoEscolher, rotulo, colunas = 2 }) {
   )
 }
 
-const TOPICOS_PINCEL = [
+export const TOPICOS_PINCEL = [
   { id: 'pincel', rotulo: 'Pincel', icone: 'pincel', titulo: 'Pincel ou borracha' },
   { id: 'traco', rotulo: 'Traço', icone: 'paleta', titulo: 'Cor, tamanho e opacidade' },
   { id: 'camada', rotulo: 'Camada', icone: 'camadas', titulo: 'Onde o desenho fica' },
+  { id: 'censura', rotulo: 'Censurar', icone: 'censura', titulo: 'Pixelar, desfocar ou cobrir uma parte da imagem' },
 ]
 
-export function PainelPincel({ cab, pincel, mudar, camada, aoNovaCamada, aoContaGotas, contaGotasAtivo }) {
+export function PainelPincel({ cab, pincel, mudar, camada, aoNovaCamada, aoContaGotas, contaGotasAtivo, censura }) {
   const usa = OPCOES_DO_PINCEL[pincel.tipo] ?? []
   const info = infoDo(pincel.tipo)
   const borracha = pincel.tipo === 'borracha'
   const [topico, setTopico] = useTopico('pincel', TOPICOS_PINCEL)
   return (
-    <Painel {...cab} topicos={{ chave: 'pincel', itens: TOPICOS_PINCEL, valor: topico, aoMudar: setTopico, rotulo: 'Desenhar' }}>
+    <Painel
+      {...cab}
+      topicos={{
+        chave: 'pincel',
+        itens: TOPICOS_PINCEL,
+        valor: topico,
+        aoMudar: (t) => {
+          if (t !== topico && (t === 'censura' || topico === 'censura')) censura?.aoMudarModo?.()
+          setTopico(t)
+        },
+        rotulo: 'Desenhar',
+      }}
+      rodape={
+        topico === 'censura' && censura?.selecionada ? (
+          <Botao variante="perigo" tamanho="p" icone="apagar" onClick={censura.aoExcluir} data-excluir-censura="">
+            Excluir esta censura
+          </Botao>
+        ) : null
+      }
+    >
+      {topico === 'censura' && censura ? <SecaoCensura {...censura} /> : null}
       {topico === 'pincel' ? (
         <>
           <Escolhas

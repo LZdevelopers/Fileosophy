@@ -37,7 +37,7 @@ import {
   transformarCamada,
   transformarDesenho,
 } from './_editor/documento'
-import { Bloqueavel, BotaoSegmentar, BotaoSegmentarCamada, Escolhas, Grupo, PainelCamada, PainelCensura, PainelEfeitos, PainelFiltros, PainelFormas, PainelFundo, PainelPincel, ajustesDoFiltro } from './_editor/paineis'
+import { Bloqueavel, BotaoSegmentar, BotaoSegmentarCamada, Escolhas, Grupo, PainelCamada, PainelEfeitos, PainelFiltros, PainelFormas, PainelFundo, PainelPincel, ajustesDoFiltro } from './_editor/paineis'
 import { PADRAO_CENSURA, caixaDoArraste } from './_editor/censura'
 import { caixaDosCantos, cantosDaCaixa, cantosPx } from './_editor/perspectiva'
 import { PADRAO_PINCEL, iniciarTraco, tamanhoDoCursor } from './_editor/pinceis'
@@ -76,9 +76,8 @@ const GRUPOS = [
     rotulo: 'Retoque',
     itens: [
       { id: 'fundo', rotulo: 'Remover fundo', icone: 'borracha', base: true, dica: 'Tira o fundo e troca por cor, desfoque ou imagem.' },
+      { id: 'desfocar', rotulo: 'Desfocar fundo', icone: 'abertura', base: true, dica: 'A IA acha a pessoa ou o objeto e desfoca o resto; dá para retocar.' },
       { id: 'apagar', rotulo: 'Apagar objeto', icone: 'magica', base: true, dica: 'Circule (ou pinte) o que quer tirar: o que estava atrás volta.' },
-      { id: 'desfocar', rotulo: 'Desfocar fundo', icone: 'abertura', base: true, dica: 'A IA acha a pessoa ou o objeto e desfoca o resto.' },
-      { id: 'censurar', rotulo: 'Censurar', icone: 'censura', dica: 'Pixelado, desfoque, tarja ou vidro fosco: em caixa ou com pincel.' },
     ],
   },
   {
@@ -87,7 +86,7 @@ const GRUPOS = [
     itens: [
       { id: 'texto', rotulo: 'Texto', icone: 'tipo', dica: 'Clique na imagem para escrever.' },
       { id: 'formas', rotulo: 'Formas', icone: 'formas', dica: 'Arraste na imagem para desenhar a forma.' },
-      { id: 'pincel', rotulo: 'Desenhar', icone: 'pincel', dica: 'Pincéis e borracha, numa camada própria.' },
+      { id: 'pincel', rotulo: 'Desenhar', icone: 'pincel', dica: 'Pincéis e borracha numa camada própria, e censura (pixelar, desfocar, tarja).' },
     ],
   },
   { id: 'organizar', rotulo: 'Organizar', itens: [{ id: 'camadas', rotulo: 'Camadas', icone: 'camadas', dica: 'Ordem, visibilidade e opções de cada camada.' }] },
@@ -179,7 +178,14 @@ export default function EditorImagem() {
   const [versaoPrevia, setVersaoPrevia] = useState(0)
   // Tudo o que a pessoa escolheu nas ferramentas também fica salvo: saiu e voltou, está igual.
   const [ferramenta, setFerramenta] = useSalvo('ferramenta', 'filtros')
+  useEffect(() => {
+    if (ferramenta !== 'censurar') return
+    setFerramenta('pincel')
+    setTopicosSalvosRef.current?.((x) => ({ ...(x ?? {}), pincel: 'censura' }))
+  }, [ferramenta, setFerramenta])
+  const setTopicosSalvosRef = useRef(null)
   const [topicosSalvos, setTopicosSalvos] = useSalvo('topicos', {}) // último tópico aberto de cada ferramenta
+  setTopicosSalvosRef.current = setTopicosSalvos
   const [verAjustes, setVerAjustes] = useSalvo('verAjustes', false) // Filtros → Personalizado: os ajustes à mão
   const [rascunho, setRascunho, rascunhoPronto] = useSalvo('rascunho', null) // recorte / girar / tamanho (prévia antes de valer)
   const [selecionada, setSelecionada] = useState(null)
@@ -275,7 +281,8 @@ export default function EditorImagem() {
   /* ─── Remover fundo: estado do projeto (vale na hora, entra no Ctrl+Z) ─ */
   const fundo = useMemo(() => ({ ...FUNDO_DOC, ...p?.fundo }), [p?.fundo])
   const fundoAtivo = Boolean(p?.fundo && (p.fundo.mascara || p.fundo.tracos?.length || p.fundo.chaveAtiva))
-  const usarMascara = fundoAtivo || ferramenta === 'fundo'
+  const naMascara = ferramenta === 'fundo' || ferramenta === 'desfocar' // as duas ferramentas mexem na mesma máscara
+  const usarMascara = fundoAtivo || naMascara
   const mudarFundo = useCallback((d) => mudar((x) => ({ fundo: { ...FUNDO_DOC, ...x.fundo, ...(typeof d === 'function' ? d({ ...FUNDO_DOC, ...x.fundo }) : d) } })), [mudar])
   const [mascaraDecodificada, setMascaraDecodificada] = useState(null) // { blob, bmp }
   useEffect(() => {
@@ -321,7 +328,7 @@ export default function EditorImagem() {
   }, [blobFundo])
 
   /** O que a tela mostra da base (com fundo trocado e ajustes) a partir de `fonte`. */
-  const revelando = ferramenta === 'fundo' && fundoUi.pincel === 'recuperar'
+  const revelando = naMascara && fundoUi.pincel === 'recuperar'
   const comporPrevia = (fonte) => {
     const m = usarMascara ? mascaraFinal() : null
     let f = fonte
@@ -332,7 +339,7 @@ export default function EditorImagem() {
     }
     return aplicarEfeito(renderizarAjustes(f, p?.ajustes ?? NEUTRO), p?.efeito)
   }
-  const depsPrevia = [versaoReduzida, p?.ajustes, p?.efeito, mascaraRefinada, p?.fundo, ferramenta === 'fundo', revelando, versaoRetoque, imagemFundo]
+  const depsPrevia = [versaoReduzida, p?.ajustes, p?.efeito, mascaraRefinada, p?.fundo, naMascara, revelando, versaoRetoque, imagemFundo]
   useEffect(() => {
     if (!reduzida.current) return undefined
     const q = requestAnimationFrame(() => {
@@ -1365,6 +1372,7 @@ export default function EditorImagem() {
   }
   /* Censurar: caixa (arraste na imagem) ou pincel (pinta a máscara de uma camada de censura). */
   const modoCensura = topicosSalvos?.censurar === 'pincel' ? 'pincel' : 'caixa'
+  const censurando = ferramenta === 'pincel' && topicosSalvos?.pincel === 'censura'
   const censuraSel = camadaSel?.tipo === 'censura' ? camadaSel : null
   const censuraPincelAlvo = () => (censuraSel?.forma === 'pincel' ? censuraSel : ([...camadas].reverse().find((c) => c.tipo === 'censura' && c.forma === 'pincel' && c.visivel !== false) ?? null))
   const inicioCensura = useRef(null)
@@ -1444,8 +1452,8 @@ export default function EditorImagem() {
   /* Pintura: roteia para a ferramenta */
   const aoPintar = (pt, comeco, ev) => {
     if (ferramenta === 'formas') return arrastarForma(pt, comeco, ev)
-    if (ferramenta === 'censurar') return modoCensura === 'pincel' ? pintarCensura(pt, comeco) : arrastarCensura(pt, comeco)
-    if (ferramenta === 'fundo') return pintarRetoque(pt, comeco)
+    if (censurando) return modoCensura === 'pincel' ? pintarCensura(pt, comeco) : arrastarCensura(pt, comeco)
+    if (naMascara) return pintarRetoque(pt, comeco)
     if (ferramenta === 'pincel') return pintarDesenho(pt, comeco, ev)
     // Apagar objeto: máscara vermelha (cada traço fica guardado, para desfazer).
     if (!pintura) return
@@ -1462,8 +1470,8 @@ export default function EditorImagem() {
   }
   const aoSoltarPintura = () => {
     if (ferramenta === 'formas') return soltarForma()
-    if (ferramenta === 'censurar') return modoCensura === 'pincel' ? soltarPincelCensura() : soltarCensura()
-    if (ferramenta === 'fundo') return soltarRetoque()
+    if (censurando) return modoCensura === 'pincel' ? soltarPincelCensura() : soltarCensura()
+    if (naMascara) return soltarRetoque()
     if (ferramenta === 'pincel') return soltarDesenho()
     if (ferramenta === 'apagar') {
       const t = pintura?.tracos.at(-1)
@@ -1651,10 +1659,10 @@ export default function EditorImagem() {
 
   const ocupado = aplicando || tarefaIa.fase === 'processando' || tarefaCamada.fase === 'processando'
   const estimado = estimativa && estimativa.chave === chaveEstimativa ? estimativa.blob : null
-  const pintando = ferramenta === 'apagar' || ferramenta === 'pincel' || ferramenta === 'formas' || ferramenta === 'censurar' || (ferramenta === 'fundo' && Boolean(fundoUi.pincel))
+  const pintando = ferramenta === 'apagar' || ferramenta === 'pincel' || ferramenta === 'formas' || (naMascara && Boolean(fundoUi.pincel))
   // Formas e censura em caixa: arrastar no vazio cria; clicar numa camada a seleciona (e move).
-  const camadasInterativas = !mao && !contaGotas && (ferramenta === 'formas' || (ferramenta === 'censurar' && modoCensura === 'caixa') || !pintando) && ferramenta !== 'recortar'
-  const pincelTela = ferramenta === 'censurar' ? { tamanho: modoCensura === 'pincel' ? pincelCensura.tamanho : 0 } : ferramenta === 'apagar' ? { tamanho: modoApagar === 'laco' ? 0 : tamanhoApagar } : ferramenta === 'pincel' ? { tamanho: tamanhoDoCursor(pincel) } : ferramenta === 'fundo' && fundoUi.pincel ? { tamanho: fundoUi.pincel === 'varinha' ? 0 : (fundoUi.tamanhoPincel ?? pincelFundoPadrao) } : null
+  const camadasInterativas = !mao && !contaGotas && (ferramenta === 'formas' || (censurando && modoCensura === 'caixa') || !pintando) && ferramenta !== 'recortar'
+  const pincelTela = censurando ? { tamanho: modoCensura === 'pincel' ? pincelCensura.tamanho : 0 } : ferramenta === 'apagar' ? { tamanho: modoApagar === 'laco' ? 0 : tamanhoApagar } : ferramenta === 'pincel' ? { tamanho: tamanhoDoCursor(pincel) } : naMascara && fundoUi.pincel ? { tamanho: fundoUi.pincel === 'varinha' ? 0 : (fundoUi.tamanhoPincel ?? pincelFundoPadrao) } : null
   const zoomPct = Math.round(escalaAtual * 100)
   const baseBloqueada = Boolean(p?.baseBloqueada)
   const ferramentaDaBase = FERRAMENTAS.find((f) => f.id === ferramenta)?.base
@@ -1770,68 +1778,46 @@ export default function EditorImagem() {
         if (!fundo.automatico) executarIa('fundo')
       }
       return (
-        <Painel
-          {...cab}
-          rodape={
+        <PainelFundo
+          cab={cab}
+          modo="desfocar"
+          principal={
             <>
-              <div className="grid grid-cols-2 gap-2">
-                <Botao
-                  variante="secundario"
-                  tamanho="p"
-                  icone="pincel"
-                  onClick={() => {
-                    definirTopico('fundo', 'retocar')
-                    escolher('fundo')
-                  }}
-                  disabled={!fundo.automatico || ocupado}
-                  title="Abre o Remover fundo, em Retocar: pincel e varinha para acertar o contorno"
-                  data-ajustar-contorno=""
-                >
-                  Ajustar contorno
+              {tarefaIa.fase === 'processando' ? (
+                <Progresso valor={tarefaIa.progresso} rotulo={tarefaIa.rotulo} aoCancelar={tarefaIa.cancelar} />
+              ) : desfocado ? (
+                <p className="flex items-center gap-2 rounded-lg border border-acento/40 bg-acento/10 p-2.5 text-sm text-tinta" data-fundo-desfocado="">
+                  <Icone nome="check" tamanho={16} className="shrink-0 text-acento" />
+                  Fundo desfocado. Sobrou ou faltou algo? Use Retocar.
+                </p>
+              ) : (
+                <Botao tamanho="g" icone="abertura" onClick={desfocar} disabled={ocupado} data-desfocar-fundo="">
+                  {fundo.automatico ? 'Usar o fundo desfocado' : 'Desfocar o fundo'}
                 </Botao>
-                <Botao variante="secundario" tamanho="p" icone="redefinir" onClick={restaurarFundo} disabled={!fundoAtivo || ocupado} data-tirar-desfoque="">
-                  Tirar o desfoque
-                </Botao>
-              </div>
-              <p className="text-xs text-fraca">Usa a mesma IA do Remover fundo: o que você retocar lá vale aqui.</p>
+              )}
+              {tarefaIa.fase === 'erro' ? <Aviso tom="erro">{tarefaIa.mensagem}</Aviso> : null}
+              <Bloqueavel ativo={desfocado}>
+                <Deslizante rotulo="Quanto desfocar" valor={fundo.desfoque} aoMudar={(v) => mudarFundo({ desfoque: v })} min={2} max={60} formatar={(v) => `${Math.round((v / 60) * 100)}%`} />
+              </Bloqueavel>
+              <p className="text-xs text-fraca">
+                {desfocado
+                  ? 'A pessoa (ou o objeto principal) fica nítida e o resto desfoca, como no modo retrato do celular.'
+                  : 'A IA reconhece a pessoa ou o objeto principal e desfoca o resto, como no modo retrato. Processado no seu aparelho.'}
+              </p>
             </>
           }
-        >
-          {tarefaIa.fase === 'processando' ? (
-            <Progresso valor={tarefaIa.progresso} rotulo={tarefaIa.rotulo} aoCancelar={tarefaIa.cancelar} />
-          ) : desfocado ? (
-            <p className="flex items-center gap-2 rounded-lg border border-acento/40 bg-acento/10 p-2.5 text-sm text-tinta" data-fundo-desfocado="">
-              <Icone nome="check" tamanho={16} className="shrink-0 text-acento" />
-              Fundo desfocado. Ajuste o quanto abaixo.
-            </p>
-          ) : (
-            <Botao tamanho="g" icone="abertura" onClick={desfocar} disabled={ocupado} data-desfocar-fundo="">
-              {fundo.automatico ? 'Usar o fundo desfocado' : 'Desfocar o fundo'}
-            </Botao>
-          )}
-          {tarefaIa.fase === 'erro' ? <Aviso tom="erro">{tarefaIa.mensagem}</Aviso> : null}
-          <Bloqueavel ativo={desfocado}>
-            <Deslizante rotulo="Quanto desfocar" valor={fundo.desfoque} aoMudar={(v) => mudarFundo({ desfoque: v })} min={2} max={60} formatar={(v) => `${Math.round((v / 60) * 100)}%`} />
-          </Bloqueavel>
-          <p className="text-xs text-fraca">
-            {desfocado
-              ? 'A pessoa (ou o objeto principal) fica nítida e o resto desfoca, como no modo retrato do celular.'
-              : 'A IA reconhece a pessoa ou o objeto principal e desfoca o resto, como no modo retrato. Processado no seu aparelho.'}
-          </p>
-        </Painel>
-      )
-    }
-    if (ferramenta === 'censurar') {
-      return (
-        <PainelCensura
-          cab={cab}
-          estilo={censuraSel ? { ...PADRAO_CENSURA, ...censuraSel } : modoCensura === 'pincel' && censuraPincelAlvo() ? { ...PADRAO_CENSURA, ...censuraPincelAlvo() } : { ...PADRAO_CENSURA, ...estiloCensura }}
-          mudarEstilo={mudarEstiloCensura}
-          pincel={pincelCensura}
-          mudarPincel={(d) => setPincelCensura((x) => ({ ...x, ...d }))}
-          selecionada={censuraSel}
-          aoMudarModo={() => setSelecionada(null)}
-          aoExcluir={() => censuraSel && acoesCamada.excluir(censuraSel.id)}
+          r={{ ...fundo, ...fundoUi, automatico: fundo.automatico }}
+          mudar={(d) => {
+            const ui = {}
+            const doc = {}
+            for (const [k, v] of Object.entries(d)) (k in FUNDO_UI ? ui : doc)[k] = v
+            if (Object.keys(ui).length) setFundoUi((x) => ({ ...x, ...ui }))
+            if (Object.keys(doc).length) mudarFundo(doc)
+          }}
+          restaurar={restaurarFundo}
+          desfazerTraco={desfazer}
+          tamanhoPadrao={pincelFundoPadrao}
+          tamanhoMax={Math.max(20, Math.round(Math.max(p.w, p.h) / 4))}
         />
       )
     }
@@ -2190,6 +2176,15 @@ export default function EditorImagem() {
           aoNovaCamada={adicionarDesenho}
           aoContaGotas={() => setContaGotas((x) => (x?.alvo === 'pincel' ? null : { alvo: 'pincel' }))}
           contaGotasAtivo={contaGotas?.alvo === 'pincel'}
+          censura={{
+            estilo: censuraSel ? { ...PADRAO_CENSURA, ...censuraSel } : modoCensura === 'pincel' && censuraPincelAlvo() ? { ...PADRAO_CENSURA, ...censuraPincelAlvo() } : { ...PADRAO_CENSURA, ...estiloCensura },
+            mudarEstilo: mudarEstiloCensura,
+            pincel: pincelCensura,
+            mudarPincel: (d) => setPincelCensura((x) => ({ ...x, ...d })),
+            selecionada: censuraSel,
+            aoMudarModo: () => setSelecionada(null),
+            aoExcluir: () => censuraSel && acoesCamada.excluir(censuraSel.id),
+          }}
         />
       )
     }

@@ -170,7 +170,7 @@ export function Tela({
   }, [])
 
   const maoAtiva = mao || espaco
-  const maoNoFundo = MAO_PADRAO.includes(ferramenta) || (ferramenta === 'fundo' && !pintando)
+  const maoNoFundo = MAO_PADRAO.includes(ferramenta) || ((ferramenta === 'fundo' || ferramenta === 'desfocar') && !pintando)
 
   /** Arrastar para mover a imagem (captura: vem antes das ferramentas). */
   const talvezMover = (e) => {

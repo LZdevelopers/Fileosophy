@@ -285,7 +285,7 @@ const SECOES = [
           o tamanho se acumulam sem perder qualidade (a foto é reamostrada uma vez só). Formato, qualidade e o tamanho estimado do arquivo aparecem ao baixar. <LinkFerramenta slug="imagem/editor">Abrir o editor de imagem</LinkFerramenta>.
         </p>
         <p>
-          As ferramentas ficam à esquerda, em grupos: <em>Foto</em> (Filtros, Efeitos, Recortar, Girar, Tamanho), <em>Retoque</em> (Remover fundo, Apagar objeto, Desfocar fundo, Censurar),
+          As ferramentas ficam à esquerda, em grupos: <em>Foto</em> (Filtros, Efeitos, Recortar, Girar, Tamanho), <em>Retoque</em> (Remover fundo, Desfocar fundo, Apagar objeto),
           <em> Criar</em> (Texto, Formas, Desenhar) e <em>Camadas</em>. À direita, as opções da ferramenta escolhida, separadas em botões de tópico: só um tópico
           aparece por vez (por exemplo, no texto: Texto, Contorno, Caixa, Posição e Aparência) e o editor lembra o último aberto. A ação principal (Aplicar, Apagar a
           seleção, Voltar à foto original) fica fixa embaixo do painel.
@@ -315,10 +315,11 @@ const SECOES = [
           </li>
           <li>
             <strong>Desfocar fundo</strong>: um clique e a IA acha a pessoa (ou o objeto principal) e desfoca o resto, como o modo retrato do celular; ajuste o quanto
-            desfocar. Usa a mesma IA do Remover fundo: <em>Ajustar contorno</em> abre os retoques dele, e <em>Tirar o desfoque</em> volta à foto.
+            desfocar. Para acertar o que a IA fez, <em>Retocar</em> tem a varinha e os pincéis <em>Desfocar</em> e <em>Nítido</em>, e <em>Borda</em> refina a transição
+            (difusão, contrair/expandir, limiar). É a mesma máscara do Remover fundo; <em>Tirar o desfoque</em> volta à foto.
           </li>
           <li>
-            <strong>Censurar</strong>: esconda um rosto, uma placa ou um nome. <em>Caixa</em>: arraste na imagem (retângulo, arredondado ou elipse) — depois dá para
+            <strong>Censurar</strong> (no Desenhar, tópico Censurar): esconda um rosto, uma placa ou um nome. <em>Caixa</em>: arraste na imagem (retângulo, arredondado ou elipse) — depois dá para
             mover, mudar o tamanho e girar. <em>Pincel</em>: pinte o que quer esconder (a borracha tira). Estilos: <em>Pixelado</em>, <em>Desfoque</em>, <em>Tarja</em>
             (cor sólida) e <em>Vidro fosco</em>, com intensidade. Cada censura é uma camada (aparece em Camadas) e entra no Ctrl+Z.
           </li>
