@@ -539,7 +539,7 @@ export default function EditorPdf() {
   const mudar = (d) => setP((x) => ({ ...x, ...(typeof d === 'function' ? d(x) : d) }))
   const vazio = p.fontes.length === 0 && p.paginas.length === 0
   useEmEdicao(!vazio)
-  const historico = useHistorico(p, setP, true)
+  const historico = useHistorico(p, setP, pPronto)
   const tarefa = useTarefaSalva()
 
   const [leituras, setLeituras] = useState({}) // id da fonte → { doc, tamanhos } | { erro }

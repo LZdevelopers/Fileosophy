@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { guardar, ler } from './rascunho'
+import { guardar, lerSeguro } from './rascunho'
 import { useTarefa } from './tarefa'
 
 /*
@@ -39,33 +39,47 @@ export function useSalvo(nome, inicial) {
   const carregado = useRef(!chave)
   const [pronto, setPronto] = useState(!chave)
   const mexeu = useRef(false)
+  const sujo = useRef(false) // a pessoa mudou algo que ainda não foi gravado
   const inicialRef = useRef(inicial)
 
   // A pessoa mexeu antes de o salvo chegar: o que ela fez vale mais.
   const setValor = useCallback((v) => {
     mexeu.current = true
+    sujo.current = true
     setValorBruto(v)
   }, [])
 
+  // Só grava o que a pessoa mudou: nunca regrava o padrão por cima do que estava salvo
+  // (por exemplo, se a leitura falhou com o banco ocupado).
   const gravar = useCallback(() => {
-    if (!chave || !carregado.current || ctx?.descartando?.current) return
+    if (!chave || !carregado.current || !sujo.current || ctx?.descartando?.current) return
+    sujo.current = false
     guardar(chave, { v: atual.current, quando: Date.now() })
   }, [chave, ctx])
 
   useEffect(() => {
     if (!chave) return undefined
     let vivo = true
-    ler(chave).then((salvo) => {
-      if (!vivo) return
-      carregado.current = true
-      setPronto(true)
-      // A pessoa mexeu enquanto o salvo era lido (banco lento): grava já o que ela fez.
-      if (mexeu.current) return gravar()
-      if (salvo && salvo.v !== undefined && !iguais(salvo.v, inicialRef.current)) {
-        setValorBruto(salvo.v)
-        ctx?.aoRecuperar?.(salvo.quando)
-      }
-    })
+    lerSeguro(chave)
+      .then((salvo) => {
+        if (!vivo) return
+        carregado.current = true
+        setPronto(true)
+        // A pessoa mexeu enquanto o salvo era lido (banco lento): grava já o que ela fez.
+        if (mexeu.current) return gravar()
+        if (salvo && salvo.v !== undefined && !iguais(salvo.v, inicialRef.current)) {
+          setValorBruto(salvo.v)
+          ctx?.aoRecuperar?.(salvo.quando)
+        }
+      })
+      .catch((e) => {
+        if (!vivo) return
+        // Não deu para ler: segue com o padrão, mas só grava se a pessoa mudar algo.
+        console.warn(`Não foi possível ler "${chave}":`, e)
+        carregado.current = true
+        setPronto(true)
+        if (mexeu.current) gravar()
+      })
     return () => {
       vivo = false
     }

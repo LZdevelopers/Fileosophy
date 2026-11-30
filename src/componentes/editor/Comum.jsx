@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Icone } from '../Icone'
+import { guardar, ler } from '../../nucleo/rascunho'
+import { usePrefixoSalvo } from '../../nucleo/salvo'
 
 /*
  * Peças comuns aos editores (áudio e vídeo): o mesmo padrão de tela, o mesmo
@@ -95,9 +97,42 @@ export function Velocidade({ valor, aoMudar }) {
  * Histórico para desfazer/refazer. Mudanças seguidas (arrastar um controle)
  * viram um passo só: o estado é registrado quando para de mudar por 350 ms.
  */
+/** Identidade de um estado para conferir se o histórico salvo é deste estado (arquivos pelo tamanho e tipo). */
+const assinaturaDe = (estado) => {
+  try {
+    return JSON.stringify(estado, (_, v) => (v instanceof Blob ? `blob:${v.size}:${v.type}:${v.name ?? ''}` : v))
+  } catch {
+    return null
+  }
+}
+/** Troca os arquivos iguais (mesmo tamanho, tipo e nome) pelos do estado atual: o histórico não duplica a foto no banco. */
+function unificarArquivos(valor, mapa) {
+  if (valor instanceof Blob) return mapa.get(`${valor.size}:${valor.type}:${valor.name ?? ''}`) ?? valor
+  if (Array.isArray(valor)) return valor.map((v) => unificarArquivos(v, mapa))
+  if (valor && typeof valor === 'object' && Object.getPrototypeOf(valor) === Object.prototype) return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, unificarArquivos(v, mapa)]))
+  return valor
+}
+function arquivosDe(valor, mapa = new Map()) {
+  if (valor instanceof Blob) mapa.set(`${valor.size}:${valor.type}:${valor.name ?? ''}`, valor)
+  else if (Array.isArray(valor)) valor.forEach((v) => arquivosDe(v, mapa))
+  else if (valor && typeof valor === 'object' && Object.getPrototypeOf(valor) === Object.prototype) Object.values(valor).forEach((v) => arquivosDe(v, mapa))
+  return mapa
+}
+const MAX_SALVO = 60
+
+/**
+ * Desfazer/refazer. Dentro de uma ferramenta (ou de um projeto em "Meus
+ * projetos"), o histórico fica salvo: sair (Salvar e sair, fechar a aba) e
+ * voltar continua desfazendo de onde parou.
+ */
 export function useHistorico(estado, definir, ativo) {
   const h = useRef({ base: null, passado: [], futuro: [], timer: 0, aplicando: false })
   const [, atualizar] = useState(0)
+  const prefixo = usePrefixoSalvo(null)
+  const chave = prefixo ? `${prefixo}historico` : null
+  const estadoRef = useRef(estado)
+  estadoRef.current = estado
+  const carregou = useRef(false) // já tentou trazer o histórico salvo (só depois disso ele é gravado)
 
   useEffect(() => {
     const x = h.current
@@ -123,6 +158,49 @@ export function useHistorico(estado, definir, ativo) {
     }, 350)
     return () => clearTimeout(x.timer)
   }, [estado, ativo])
+
+  // Ao abrir: traz o histórico salvo, se ele for deste mesmo estado.
+  useEffect(() => {
+    const x = h.current
+    if (!chave || !ativo || carregou.current || x.base === null) return
+    carregou.current = true
+    const base = x.base
+    const assinatura = assinaturaDe(base)
+    ler(chave).then((s) => {
+      if (!s || !assinatura || s.assinatura !== assinatura) return
+      if (h.current.base !== base || h.current.passado.length || h.current.futuro.length) return // já mexeu: o de agora vale
+      const mapa = arquivosDe(base)
+      h.current.passado = (s.passado ?? []).map((v) => unificarArquivos(v, mapa))
+      h.current.futuro = (s.futuro ?? []).map((v) => unificarArquivos(v, mapa))
+      atualizar((n) => n + 1)
+    })
+  }, [chave, ativo, estado])
+
+  // Ao sair (desmontar, esconder a aba): grava o histórico.
+  useEffect(() => {
+    if (!chave) return undefined
+    const gravar = () => {
+      const x = h.current
+      if (!carregou.current || x.base === null) return
+      let { passado, base, futuro } = x
+      const atual = estadoRef.current
+      if (atual !== base) {
+        // O que ainda esperava os 350 ms entra agora.
+        passado = [...passado, base]
+        base = atual
+        futuro = []
+      }
+      guardar(chave, { passado: passado.slice(-MAX_SALVO), futuro: futuro.slice(-MAX_SALVO), assinatura: assinaturaDe(base), quando: Date.now() })
+    }
+    const aoEsconder = () => document.visibilityState === 'hidden' && gravar()
+    document.addEventListener('visibilitychange', aoEsconder)
+    addEventListener('pagehide', gravar)
+    return () => {
+      document.removeEventListener('visibilitychange', aoEsconder)
+      removeEventListener('pagehide', gravar)
+      gravar()
+    }
+  }, [chave])
 
   /** Registra na hora o que ainda estava esperando os 350 ms. */
   const consolidar = () => {

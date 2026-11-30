@@ -212,6 +212,7 @@ const SECOES = [
             mesmo editor e continua editando uma cópia. O arquivo não passa por servidor nenhum.
           </li>
           <li>O nome começa como o do primeiro arquivo aberto. Um projeto criado e deixado sem arquivo some da lista.</li>
+          <li>O desfazer também fica salvo: reabriu o projeto, o Ctrl+Z continua voltando as últimas ações (até 60), e o Ctrl+Y refaz.</li>
           <li>Fica tudo neste navegador e neste aparelho, como o resto do site.</li>
         </ul>
       </>

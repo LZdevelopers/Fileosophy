@@ -24,6 +24,8 @@ function abrir() {
 /** Nunca deixa o editor esperando para sempre (banco travado, aba antiga segurando…). */
 const comPrazo = (promessa, ms = 4000) => Promise.race([promessa, new Promise((_, falha) => setTimeout(() => falha(new Error('IndexedDB demorou demais')), ms))])
 
+const acompanharOperar = (...args) => acompanhar(operar(...args))
+
 async function operar(modo, fn, ms = 4000) {
   const db = await comPrazo(abrir())
   try {
@@ -39,13 +41,49 @@ async function operar(modo, fn, ms = 4000) {
   }
 }
 
-export const guardar = (chave, valor) => operar('readwrite', (loja) => loja.put(valor, chave)).catch(() => {})
-export const ler = (chave) => operar('readonly', (loja) => loja.get(chave)).catch(() => undefined)
-export const apagar = (chave) => operar('readwrite', (loja) => loja.delete(chave)).catch(() => {})
+/*
+ * Gravações em andamento: abrir um projeto espera elas terminarem (sair de um
+ * projeto grava a foto inteira; ler logo em seguida não pode pegar o antigo).
+ */
+const emAndamento = new Set()
+const acompanhar = (promessa) => {
+  emAndamento.add(promessa)
+  promessa.finally(() => emAndamento.delete(promessa)).catch(() => {})
+  return promessa
+}
+/** Espera todas as gravações em andamento (até `ms`). */
+export async function esperarGravacoes(ms = 20000) {
+  const fim = Date.now() + ms
+  while (emAndamento.size && Date.now() < fim) await Promise.race([Promise.allSettled([...emAndamento]), new Promise((ok) => setTimeout(ok, Math.max(0, fim - Date.now())))])
+}
+
+export const guardar = (chave, valor) => acompanhar(operar('readwrite', (loja) => loja.put(valor, chave), 30000).catch(() => {}))
+export const apagar = (chave) => acompanhar(operar('readwrite', (loja) => loja.delete(chave), 30000).catch(() => {}))
+
+/**
+ * Lê uma chave. Com o banco ocupado (gravando uma foto grande), a leitura
+ * espera na fila: prazo longo e novas tentativas. Se mesmo assim falhar,
+ * REJEITA — quem lê não pode confundir "falhou" com "não tem nada salvo"
+ * (senão gravaria o vazio por cima do projeto).
+ */
+export async function lerSeguro(chave, tentativas = 3) {
+  let erro
+  for (let i = 0; i < tentativas; i += 1) {
+    try {
+      return await operar('readonly', (loja) => loja.get(chave), 20000)
+    } catch (e) {
+      erro = e
+      await new Promise((ok) => setTimeout(ok, 400 * (i + 1)))
+    }
+  }
+  throw erro
+}
+/** Como lerSeguro, mas falhar vira undefined (para quem só quer "se tiver, usa"). */
+export const ler = (chave) => lerSeguro(chave).catch(() => undefined)
 
 /** Apaga todas as chaves que começam com `prefixo` ("video:"). */
 export const apagarTudo = (prefixo) =>
-  operar('readwrite', (loja) => {
+  acompanharOperar('readwrite', (loja) => {
     const cursor = loja.openCursor()
     cursor.onsuccess = () => {
       const c = cursor.result
@@ -57,7 +95,7 @@ export const apagarTudo = (prefixo) =>
 
 /** Copia (ou move) todas as chaves de `de` para `para`, mantendo o resto do nome. */
 export const copiarTudo = (de, para, { mover = false } = {}) =>
-  operar('readwrite', (loja) => {
+  acompanharOperar('readwrite', (loja) => {
     const achados = []
     const cursor = loja.openCursor(IDBKeyRange.bound(de, `${de}\uffff`))
     cursor.onsuccess = () => {
@@ -94,7 +132,7 @@ export const lerTudo = (prefixo) =>
   ).catch(() => [])
 
 /** Grava vários [[chave, valor], …] de uma vez (tudo ou nada). */
-export const guardarVarios = (pares) => operar('readwrite', (loja) => pares.forEach(([chave, valor]) => loja.put(valor, chave)), 60000)
+export const guardarVarios = (pares) => acompanharOperar('readwrite', (loja) => pares.forEach(([chave, valor]) => loja.put(valor, chave)), 60000)
 
 /** "há 5 min", "há 2 h", "ontem"… para avisar de quando é o rascunho. */
 export function haQuanto(quando) {

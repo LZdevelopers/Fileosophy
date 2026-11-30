@@ -310,6 +310,8 @@ export function useProjetoSalvo({ pronto = true, vazio, versao, nome, gerar }) {
   gerarRef.current = gerar
   const inicial = useRef(null) // { versao } vista ao abrir: abrir não conta como mexer
   const pendente = useRef(null)
+  const ultima = useRef(0) // a prévia mais nova pedida: uma mais antiga que termine depois não vale
+  const teveConteudo = useRef(false) // só esvazia a prévia se a pessoa tirou o conteúdo (não se o editor abriu vazio)
   // Recebeu o primeiro arquivo: marca na hora (a prévia vem depois), para o projeto nunca ser tido como vazio.
   const informado = useRef(null)
   useEffect(() => {
@@ -321,8 +323,12 @@ export function useProjetoSalvo({ pronto = true, vazio, versao, nome, gerar }) {
     if (!projeto || !pronto) return undefined
     if (!inicial.current) inicial.current = { versao }
     const mexeu = !Object.is(versao, inicial.current.versao)
+    if (!vazio) teveConteudo.current = true
     const rodar = async () => {
       if (pendente.current === rodar) pendente.current = null
+      // Abriu vazio (projeto novo, ou não deu para ler o salvo): não mexe na lista.
+      if (vazio && !teveConteudo.current) return
+      const vez = (ultima.current += 1)
       let previa = vazio ? null : undefined
       if (!vazio) {
         try {
@@ -331,6 +337,7 @@ export function useProjetoSalvo({ pronto = true, vazio, versao, nome, gerar }) {
           console.warn('Prévia do projeto falhou:', e)
         }
       }
+      if (vez !== ultima.current) return // já tem uma prévia mais nova a caminho
       projeto.atualizar({ vazio, nome: nome || undefined, previa, ...(mexeu ? { mexido: Date.now() } : {}) })
     }
     pendente.current = rodar

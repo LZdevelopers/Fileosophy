@@ -9,7 +9,7 @@ import { ComponenteFerramenta } from '../ferramentas/carregador'
 import { ContextoEdicao } from '../nucleo/edicao'
 import { temEntrega } from '../nucleo/entrega'
 import { ContextoProjeto, NOME_PADRAO, atualizarProjeto, criarProjeto, descartarSeVazio, listarProjetos, ouvirProjetos, prefixoDoProjeto, renomearProjeto } from '../nucleo/projetos'
-import { apagarTudo } from '../nucleo/rascunho'
+import { apagarTudo, esperarGravacoes } from '../nucleo/rascunho'
 import { ContextoSalvo } from '../nucleo/salvo'
 import { registrarUso } from '../nucleo/preferencias'
 import { Link } from '../nucleo/roteador'
@@ -109,7 +109,9 @@ export function Ferramenta({ ferramenta }) {
   const comProjetos = Boolean(ferramenta.telaCheia)
   const [abertoEm, setAbertoEm] = useState(null) // { slug, id }
   const aberto = comProjetos && abertoEm?.slug === slug ? abertoEm.id : null
-  const abrirProjeto = (id) => {
+  const abrirProjeto = async (id) => {
+    // Saiu de um projeto agora há pouco? Espera a gravação terminar antes de ler (senão leria o antigo).
+    await esperarGravacoes()
     // Entra no histórico: o Voltar do navegador leva de volta à lista.
     history.pushState({ ...history.state, projeto: id }, '', location.href)
     setAbertoEm({ slug, id })
