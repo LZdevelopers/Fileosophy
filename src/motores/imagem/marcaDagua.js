@@ -1148,7 +1148,7 @@ function tirarPelasBordas(O, d, w, h, onde, tecnica, aMax) {
  * ou `forma` da grade). Devolve { canvas, furo (Uint8Array: o que a IA deve
  * preencher), resumo }.
  */
-function tirarNaArea(fonte, { onde = null, forma = null, tecnica = 'auto' }) {
+function tirarNaArea(fonte, { onde = null, forma = null, tecnica = 'auto', aMax = null }) {
   const w = fonte.width
   const h = fonte.height
   const total = w * h
@@ -1168,10 +1168,12 @@ function tirarNaArea(fonte, { onde = null, forma = null, tecnica = 'auto' }) {
     for (let j = 0; j < total; j += 1) if (forma[j] > 0.15) f0[j] = 1
     ondeBordas = dilatar(f0, w, h, Math.max(3, Math.round(raio * 1.5)))
   }
-  if (ondeBordas) {
+  // Só preencher (IA) com o pincel: basta saber onde está a marca, pelo método por partes.
+  // Numa caixa do detector (aMax dado), as bordas dão o formato exato até de marca fraca.
+  if (ondeBordas && (tecnica !== 'preencher' || aMax)) {
     // Com o pincel, só marca fraca/média: "forte" ali quase sempre é a foto (céu branco
     // "sobre" o rosa); a marca forte fica com o método por partes, que chama a IA
-    const r = tirarPelasBordas(O, d, w, h, ondeBordas, tecnica, onde ? 0.6 : 0.9)
+    const r = tirarPelasBordas(O, d, w, h, ondeBordas, tecnica, aMax ?? (onde ? 0.6 : 0.9))
     if (r) {
       const saida = novo(w, h)
       saida.getContext('2d').putImageData(img, 0, 0)
@@ -1345,7 +1347,7 @@ export function tirarMarca(fonte, W, H, { grade = null, mascara = null, tecnica 
       area.getContext('2d').drawImage(saida, x0, y0, cw, ch, 0, 0, cw, ch)
       const onde = new Uint8Array(cw * ch)
       for (let y = 0; y < ch; y += 1) for (let x = 0; x < cw; x += 1) if (grupo[(y + y0) * w + x + x0] === cx.id) onde[y * cw + x] = 1
-      const t = tirarNaArea(area, { onde, tecnica })
+      const t = tirarNaArea(area, { onde, tecnica, aMax: tecnica === 'preencher' ? 0.9 : null })
       // Só o que mudou dentro da área pintada volta para a foto (a folga é só contexto)
       const orig = area.getContext('2d').getImageData(0, 0, cw, ch)
       const nova = t.canvas.getContext('2d').getImageData(0, 0, cw, ch)
@@ -1358,4 +1360,95 @@ export function tirarMarca(fonte, W, H, { grade = null, mascara = null, tecnica 
     }
   }
   return { canvas: saida, preencher: temFuro ? furoCanvas : null, resumo }
+}
+
+/**
+ * Máscara do que a IA deve preencher a partir das caixas achadas pelo
+ * detector: dentro das caixas, só o formato da marca (o resto é a foto e fica
+ * como está). As caixas são vistas juntas (quase sempre é a mesma marca
+ * repetida: mais bordas, cor e opacidade mais certas). Caixa pequena em que o
+ * formato não aparece é preenchida inteira.
+ */
+export function mascaraDasMarcas(fonte, caixas) {
+  const W = fonte.width
+  const H = fonte.height
+  const onde = new Uint8Array(W * H)
+  const ret = caixas.map((c) => {
+    const f = Math.max(3, Math.round(Math.min(c.w, c.h) * 0.12))
+    const r = { x0: Math.max(0, Math.floor(c.x - f)), y0: Math.max(0, Math.floor(c.y - f)), x1: Math.min(W, Math.ceil(c.x + c.w + f)), y1: Math.min(H, Math.ceil(c.y + c.h + f)) }
+    for (let y = r.y0; y < r.y1; y += 1) onde.fill(1, y * W + r.x0, y * W + r.x1)
+    return r
+  })
+  let furo = null
+  try {
+    furo = tirarNaArea(fonte, { onde, tecnica: 'preencher', aMax: 0.9 }).furo
+  } catch (e) {
+    console.warn('Marca: formato não separado.', e)
+  }
+  const saida = novo(W, H)
+  const sctx = saida.getContext('2d')
+  if (furo) {
+    const im = sctx.createImageData(W, H)
+    for (let j = 0; j < furo.length; j += 1) if (furo[j]) im.data[j * 4 + 3] = 255
+    sctx.putImageData(im, 0, 0)
+  }
+  sctx.fillStyle = '#000'
+  for (const r of ret) {
+    const area = (r.x1 - r.x0) * (r.y1 - r.y0)
+    // Poucas marcas soltas (logo, assinatura) ou caixa bem pequena: o formato com uma folga
+    // larga (não sobra contorno). Muitas (marca em grade pela foto toda): só o formato.
+    if ((caixas.length <= 6 && area <= W * H * 0.05) || area <= W * H * 0.01) {
+      sctx.drawImage(formaFolgada(fonte, furo, W, r), r.x0, r.y0)
+      continue
+    }
+    if (area > W * H * 0.05) continue
+    // Média: se as bordas não acharam o formato, preenche a caixa toda
+    let n = 0
+    if (furo) for (let y = r.y0; y < r.y1; y += 2) for (let x = r.x0; x < r.x1; x += 2) n += furo[y * W + x]
+    if (n * 4 < area * 0.02) sctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0)
+  }
+  return saida
+}
+
+/**
+ * Dentro de uma caixa pequena: o que as bordas acharam somado ao que destoa
+ * do entorno, alargado (~1/5 da altura da caixa) para cobrir a marca inteira.
+ * Se quase nada aparecer, a caixa toda. Devolve um canvas do tamanho da caixa.
+ */
+function formaFolgada(fonte, furo, W, r) {
+  const bw = r.x1 - r.x0
+  const bh = r.y1 - r.y0
+  const m = new Uint8Array(bw * bh)
+  if (furo) for (let y = 0; y < bh; y += 1) for (let x = 0; x < bw; x += 1) m[y * bw + x] = furo[(y + r.y0) * W + x + r.x0]
+  // O que destoa do entorno, só nesta caixa (com margem de contexto)
+  const H = fonte.height
+  const mg = Math.round(raioPadrao(W, H) * 6 + 16)
+  const x0 = Math.max(0, r.x0 - mg)
+  const y0 = Math.max(0, r.y0 - mg)
+  const cw = Math.min(W, r.x1 + mg) - x0
+  const ch = Math.min(H, r.y1 + mg) - y0
+  const pedaco = novo(cw, ch)
+  pedaco.getContext('2d').drawImage(fonte, x0, y0, cw, ch, 0, 0, cw, ch)
+  const so = new Uint8Array(cw * ch)
+  for (let y = r.y0 - y0; y < r.y1 - y0; y += 1) so.fill(1, y * cw + (r.x0 - x0), y * cw + (r.x1 - x0))
+  try {
+    const f2 = tirarNaArea(pedaco, { onde: so, tecnica: 'preencher' }).furo
+    if (f2) for (let y = 0; y < bh; y += 1) for (let x = 0; x < bw; x += 1) if (f2[(y + r.y0 - y0) * cw + x + r.x0 - x0]) m[y * bw + x] = 1
+  } catch {
+    /* fica com o das bordas */
+  }
+  let n = 0
+  for (let j = 0; j < m.length; j += 1) n += m[j]
+  const saida = novo(bw, bh)
+  const sctx = saida.getContext('2d')
+  if (n < m.length * 0.03) {
+    sctx.fillStyle = '#000'
+    sctx.fillRect(0, 0, bw, bh)
+    return saida
+  }
+  const largo = dilatar(m, bw, bh, Math.max(3, Math.round(Math.min(bw, bh) * 0.2)))
+  const im = sctx.createImageData(bw, bh)
+  for (let j = 0; j < largo.length; j += 1) if (largo[j]) im.data[j * 4 + 3] = 255
+  sctx.putImageData(im, 0, 0)
+  return saida
 }

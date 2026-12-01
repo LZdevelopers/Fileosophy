@@ -319,13 +319,12 @@ const SECOES = [
             (difusão, contrair/expandir, limiar). É a mesma máscara do Remover fundo; <em>Tirar o desfoque</em> volta à foto.
           </li>
           <li>
-            <strong>Marca d'água</strong>: tira marcas semitransparentes de qualquer cor (texto, logo, formas coloridas) sem perder o que está embaixo — a foto
-            continua ali, só misturada com a cor da marca, e a conta ao contrário a devolve (diferente do Apagar objeto, que inventa um conteúdo novo). O site descobre a
-            cor e a opacidade de cada marca pelas bordas dela, que passam por cima de fundos diferentes. <em>Imagem inteira</em> procura sozinha as marcas repetidas em
-            grade (como nos bancos de imagem) e diz quantas achou; <em>Pincel</em>: pinte por cima das marcas, cobrindo cada uma inteira com uma folga (pode pintar
-            várias; cada área pintada é tratada à parte). Em <em>Como tirar</em>: <em>Automático</em> recupera as partes fracas e preenche com IA as quase opacas;
-            <em>Recuperar o que está embaixo</em> só faz a conta; <em>Preencher com IA</em> refaz tudo o que foi marcado (a IA é a mesma do Apagar objeto e é baixada uma vez, cerca de 37 MB).
-            Depois de remover, Ctrl+Z desfaz. Fotos pequenas ou muito comprimidas (como prints) podem deixar um contorno fraco. Use em fotos suas ou com permissão.
+            <strong>Marca d'água</strong>: <em>Automático</em> é um botão só: uma IA acha as marcas d'água da foto (logos, textos, assinaturas,
+            marcas repetidas pela imagem inteira), o editor separa o formato de cada uma e outra IA refaz só esse lugar. <em>Pincel</em>: pinte por cima do
+            que sobrar (pode pintar várias; não precisa ser exato). Ctrl+Z desfaz. Tudo roda no seu aparelho; na primeira vez baixa as IAs (cerca de 11 MB
+            para achar, do modelo Watermark-Detection-YOLO11, licença AGPL-3.0, e 37 MB para refazer, o mesmo do Apagar objeto). A IA que acha pode deixar
+            passar marcas muito diferentes das comuns (formas grandes e transparentes, faixas de texto) e às vezes confunde texto escrito por cima da
+            foto com marca: confira o resultado. Use em fotos suas ou com permissão.
           </li>
           <li>
             <strong>Censurar</strong> (no Desenhar, tópico Censurar): esconda um rosto, uma placa ou um nome. <em>Caixa</em>: arraste na imagem (retângulo, arredondado ou elipse) — depois dá para
