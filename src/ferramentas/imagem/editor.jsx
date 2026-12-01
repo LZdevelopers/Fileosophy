@@ -7,7 +7,7 @@ import { DESCRICAO_IMAGEM, EXTENSOES_IMAGEM, LIMITE_IMAGEM, ehSvg, rasterizarSvg
 import { NEUTRO, ehNeutro, renderizarAjustes } from '../../motores/imagem/ajustes'
 import { aplicarEfeito } from '../../motores/imagem/efeitos'
 import { PADRAO_FUNDO, comporFundo, corNoPonto, desenharTraco, mascaraCheia, mascaraRetocada, mostrarRemovido, refinarMascara } from '../../motores/imagem/fundo'
-import { apagarObjeto, detectarMarcas, preencherCaixas, preencherMascara, mascaraDoFundo, prepararModelo, prepararSelecao, selecionarObjeto } from '../../motores/imagem/ia'
+import { apagarObjeto, mascaraDoFundo, prepararModelo, prepararSelecao, selecionarObjeto } from '../../motores/imagem/ia'
 import { codificar } from '../../motores/imagem/nucleo'
 import { baixarBlob, extensaoDe, formatarBytes, semExtensao } from '../../nucleo/arquivos'
 import { useAlturaDaTela } from '../../nucleo/altura'
@@ -39,7 +39,6 @@ import {
 } from './_editor/documento'
 import { Bloqueavel, BotaoSegmentar, BotaoSegmentarCamada, Escolhas, Grupo, PainelCamada, PainelEfeitos, PainelFiltros, PainelFormas, PainelFundo, PainelPincel, ajustesDoFiltro } from './_editor/paineis'
 import { PADRAO_CENSURA, caixaDoArraste } from './_editor/censura'
-import { mascaraDasMarcas, tirarMarca } from '../../motores/imagem/marcaDagua'
 import { caixaDosCantos, cantosDaCaixa, cantosPx } from './_editor/perspectiva'
 import { PADRAO_PINCEL, iniciarTraco, tamanhoDoCursor } from './_editor/pinceis'
 import { Tela, ZOOM_MINIMO, zoomMaximo } from './_editor/Tela'
@@ -79,7 +78,6 @@ const GRUPOS = [
       { id: 'fundo', rotulo: 'Remover fundo', icone: 'borracha', base: true, dica: 'Tira o fundo e troca por cor, desfoque ou imagem.' },
       { id: 'desfocar', rotulo: 'Desfocar fundo', icone: 'abertura', base: true, dica: 'A IA acha a pessoa ou o objeto e desfoca o resto; dá para retocar.' },
       { id: 'apagar', rotulo: 'Apagar objeto', icone: 'magica', base: true, dica: 'Circule (ou pinte) o que quer tirar: o que estava atrás volta.' },
-      { id: 'marca', rotulo: "Marca d'água", icone: 'carimbo', base: true, dica: "Tira marcas d'água semitransparentes sem perder o que está embaixo." },
     ],
   },
   {
@@ -181,6 +179,7 @@ export default function EditorImagem() {
   // Tudo o que a pessoa escolheu nas ferramentas também fica salvo: saiu e voltou, está igual.
   const [ferramenta, setFerramenta] = useSalvo('ferramenta', 'filtros')
   useEffect(() => {
+    if (ferramenta === 'marca') return setFerramenta('filtros') // o removedor de marca d'água saiu
     if (ferramenta !== 'censurar') return
     setFerramenta('pincel')
     setTopicosSalvosRef.current?.((x) => ({ ...(x ?? {}), pincel: 'censura' }))
@@ -222,12 +221,6 @@ export default function EditorImagem() {
   const [estiloForma, setEstiloForma] = useSalvo('estiloForma', PADRAO_FORMA)
   const [estiloCensura, setEstiloCensura] = useSalvo('estiloCensura', PADRAO_CENSURA) // a próxima censura sai assim
   const [pincelCensura, setPincelCensura] = useSalvo('pincelCensura', { tamanho: 60, apagar: false })
-  // Marca d'água: imagem inteira (marcas repetidas) ou pincel; a prévia só vale com Aplicar
-  const [marcaUi, setMarcaUi] = useSalvo('marcaUi', { tamanho: 40, apagar: false })
-  const mascaraMarca = useRef(null) // { canvas (W×H), algo, ouvir }
-  const [versaoMascaraMarca, setVersaoMascaraMarca] = useState(0)
-  const [resumoMarca, setResumoMarca] = useState(null) // { n } (automático: marcas achadas e tiradas) | { pincel: true, nada? }
-  const tarefaMarca = useTarefa()
   const [formaNova, setFormaNova] = useState(null) // forma sendo arrastada (vira camada ao soltar)
   const tarefaIa = useTarefa()
   const tarefaCamada = useTarefa() // tirar o fundo de uma camada de imagem
@@ -337,10 +330,6 @@ export default function EditorImagem() {
 
   /** O que a tela mostra da base (com fundo trocado e ajustes) a partir de `fonte`. */
   const revelando = naMascara && fundoUi.pincel === 'recuperar'
-  // Marca d'água: pronto para remover (marcas achadas na imagem inteira, ou algo pintado com o pincel)
-  // Marca d'água: tópico Automático (um botão acha e tira todas) ou Pincel (o que sobrou)
-  const modoMarca = topicosSalvos?.marca === 'pincel' ? 'pincel' : 'auto'
-  const marcaPronta = Boolean(p) && ferramenta === 'marca' && (modoMarca === 'auto' || Boolean(mascaraMarca.current?.algo && versaoMascaraMarca))
   const comporPrevia = (fonte) => {
     const m = usarMascara ? mascaraFinal() : null
     let f = fonte
@@ -949,11 +938,6 @@ export default function EditorImagem() {
   const escolher = (id) => {
     // Só o tamanho digitado vale ao sair (ele já vale sozinho); recorte e endireitar só com Aplicar.
     if (id !== ferramenta && pendente() === 'tamanho') aplicarTamanho()
-    if (id !== ferramenta && ferramenta === 'marca') {
-      mascaraMarca.current = null
-      setVersaoMascaraMarca((v) => v + 1)
-    }
-    if (id === 'marca' && ferramenta !== 'marca') setResumoMarca(null)
     if (id !== ferramenta) {
       cancelarDeteccoes()
       cancelarRecorteIa()
@@ -1450,77 +1434,6 @@ export default function EditorImagem() {
     tr.e.arquivo = arquivo
     mudarCamada(tr.id, { arquivo })
   }
-  /* Marca d'água */
-  const limparMarca = () => {
-    mascaraMarca.current = null
-    setVersaoMascaraMarca((v) => v + 1)
-  }
-  const tracoMarca = useRef(null)
-  const pintarMarca = (pt, comeco) => {
-    if (comeco) {
-      let e = mascaraMarca.current
-      if (!e || e.canvas.width !== p.w || e.canvas.height !== p.h) {
-        e = { canvas: new OffscreenCanvas(p.w, p.h), algo: false, ouvir: null }
-        mascaraMarca.current = e
-        setVersaoMascaraMarca((v) => v + 1)
-      }
-      tracoMarca.current = { e, t: iniciarTraco({ ...PADRAO_PINCEL, tipo: marcaUi.apagar ? 'borracha' : 'pincel', cor: '#ff2d55', tamanho: marcaUi.tamanho, dureza: 100, opacidade: 100 }, e.canvas, 1) }
-    }
-    const tr = tracoMarca.current
-    if (!tr) return
-    tr.t.mover([pt.x, pt.y])
-    agendar(() => {
-      tr.t.compor()
-      tr.e.ouvir?.()
-    })
-  }
-  const soltarMarca = () => {
-    const tr = tracoMarca.current
-    tracoMarca.current = null
-    if (!tr) return
-    tr.t.compor()
-    tr.e.ouvir?.()
-    if (!marcaUi.apagar) tr.e.algo = true
-    setVersaoMascaraMarca((v) => v + 1)
-  }
-  const removerMarcaAgora = () => {
-    if (!bitmap || !marcaPronta) return
-    const pintada = modoMarca === 'pincel' ? mascaraMarca.current?.canvas : null
-    setResumoMarca(null)
-    tarefaMarca.executar(async ({ progresso, sinal }) => {
-      // Deixa a tela mostrar o andamento antes da conta pesada
-      await new Promise((ok) => setTimeout(ok, 30))
-      if (pintada) {
-        // Pincel: a IA refaz o que é marca dentro do que foi pintado
-        const r = tirarMarca(bitmap, p.w, p.h, { mascara: pintada, tecnica: 'preencher' })
-        progresso?.(0.05)
-        if (!r.preencher) {
-          setResumoMarca({ pincel: true, nada: true })
-          return true
-        }
-        const final = await preencherMascara(r.canvas, r.preencher, { progresso: (v) => progresso?.(0.05 + v * 0.95), sinal })
-        await comprometer(final)
-        mascaraMarca.current = null
-        setVersaoMascaraMarca((v) => v + 1)
-        setResumoMarca({ pincel: true })
-        return true
-      }
-      // Automático: o detector acha as marcas, o editor separa o formato e a IA refaz
-      const caixas = await detectarMarcas(bitmap, { progresso: (v) => progresso?.(v * 0.3), sinal })
-      if (!caixas.length) {
-        setResumoMarca({ n: 0 })
-        return true
-      }
-      progresso?.(0.31)
-      await new Promise((ok) => setTimeout(ok, 30))
-      const mascara = mascaraDasMarcas(bitmap, caixas)
-      const final = await preencherCaixas(bitmap, mascara, caixas, { progresso: (v) => progresso?.(0.33 + v * 0.67), sinal })
-      await comprometer(final)
-      setResumoMarca({ n: caixas.length })
-      return true
-    }, "Tirando as marcas d'água")
-  }
-
   /** Estilo da censura: muda a selecionada (ou a pintada que o pincel usa) e as próximas. */
   const mudarEstiloCensura = (d) => {
     setEstiloCensura((x) => ({ ...x, ...d }))
@@ -1542,7 +1455,6 @@ export default function EditorImagem() {
   const aoPintar = (pt, comeco, ev) => {
     if (ferramenta === 'formas') return arrastarForma(pt, comeco, ev)
     if (censurando) return modoCensura === 'pincel' ? pintarCensura(pt, comeco) : arrastarCensura(pt, comeco)
-    if (ferramenta === 'marca') return modoMarca === 'pincel' ? pintarMarca(pt, comeco) : undefined
     if (naMascara) return pintarRetoque(pt, comeco)
     if (ferramenta === 'pincel') return pintarDesenho(pt, comeco, ev)
     // Apagar objeto: máscara vermelha (cada traço fica guardado, para desfazer).
@@ -1561,7 +1473,6 @@ export default function EditorImagem() {
   const aoSoltarPintura = () => {
     if (ferramenta === 'formas') return soltarForma()
     if (censurando) return modoCensura === 'pincel' ? soltarPincelCensura() : soltarCensura()
-    if (ferramenta === 'marca') return modoMarca === 'pincel' ? soltarMarca() : undefined
     if (naMascara) return soltarRetoque()
     if (ferramenta === 'pincel') return soltarDesenho()
     if (ferramenta === 'apagar') {
@@ -1580,7 +1491,6 @@ export default function EditorImagem() {
    * apagar (que traz a seleção usada de volta) e o resto do projeto.
    */
   const desfazer = () => {
-    if (ferramenta === 'marca' && modoMarca === 'pincel' && mascaraMarca.current?.algo) return limparMarca()
     if (pendente()) return setRascunho(rascunhoInicial(ferramenta))
     if (ferramenta === 'apagar' && pintura?.tracos.length) return desfazerApagar()
     const apagado = ferramenta === 'apagar' ? pintura?.apagados?.at(-1) : null
@@ -1738,8 +1648,6 @@ export default function EditorImagem() {
       else if (detectandoRecorte) cancelarRecorteIa()
       else if (objetoRecorte) setObjetoRecorte(false)
       else if (distorcendo) setDistorcendo(null)
-      else if (ferramenta === 'marca' && tarefaMarca.fase === 'processando') tarefaMarca.cancelar()
-      else if (ferramenta === 'marca' && mascaraMarca.current?.algo) limparMarca()
       else if (pendente()) setRascunho(rascunhoInicial(ferramenta))
       else if (editandoCamada) setEditandoCamada(null)
       else setSelecionada(null)
@@ -1751,12 +1659,12 @@ export default function EditorImagem() {
     return () => removeEventListener('keydown', f)
   }, [])
 
-  const ocupado = aplicando || tarefaIa.fase === 'processando' || tarefaCamada.fase === 'processando' || tarefaMarca.fase === 'processando'
+  const ocupado = aplicando || tarefaIa.fase === 'processando' || tarefaCamada.fase === 'processando'
   const estimado = estimativa && estimativa.chave === chaveEstimativa ? estimativa.blob : null
-  const pintando = ferramenta === 'apagar' || ferramenta === 'pincel' || ferramenta === 'formas' || (ferramenta === 'marca' && modoMarca === 'pincel') || (naMascara && Boolean(fundoUi.pincel))
+  const pintando = ferramenta === 'apagar' || ferramenta === 'pincel' || ferramenta === 'formas' || (naMascara && Boolean(fundoUi.pincel))
   // Formas e censura em caixa: arrastar no vazio cria; clicar numa camada a seleciona (e move).
   const camadasInterativas = !mao && !contaGotas && (ferramenta === 'formas' || (censurando && modoCensura === 'caixa') || !pintando) && ferramenta !== 'recortar'
-  const pincelTela = ferramenta === 'marca' ? { tamanho: modoMarca === 'pincel' ? marcaUi.tamanho : 0 } : censurando ? { tamanho: modoCensura === 'pincel' ? pincelCensura.tamanho : 0 } : ferramenta === 'apagar' ? { tamanho: modoApagar === 'laco' ? 0 : tamanhoApagar } : ferramenta === 'pincel' ? { tamanho: tamanhoDoCursor(pincel) } : naMascara && fundoUi.pincel ? { tamanho: fundoUi.pincel === 'varinha' ? 0 : (fundoUi.tamanhoPincel ?? pincelFundoPadrao) } : null
+  const pincelTela = censurando ? { tamanho: modoCensura === 'pincel' ? pincelCensura.tamanho : 0 } : ferramenta === 'apagar' ? { tamanho: modoApagar === 'laco' ? 0 : tamanhoApagar } : ferramenta === 'pincel' ? { tamanho: tamanhoDoCursor(pincel) } : naMascara && fundoUi.pincel ? { tamanho: fundoUi.pincel === 'varinha' ? 0 : (fundoUi.tamanhoPincel ?? pincelFundoPadrao) } : null
   const zoomPct = Math.round(escalaAtual * 100)
   const baseBloqueada = Boolean(p?.baseBloqueada)
   const ferramentaDaBase = FERRAMENTAS.find((f) => f.id === ferramenta)?.base
@@ -1913,78 +1821,6 @@ export default function EditorImagem() {
           tamanhoPadrao={pincelFundoPadrao}
           tamanhoMax={Math.max(20, Math.round(Math.max(p.w, p.h) / 4))}
         />
-      )
-    }
-    if (ferramenta === 'marca') {
-      const itens = [
-        { id: 'auto', rotulo: 'Automático', icone: 'magica', titulo: "Achar e tirar todas as marcas d'água" },
-        { id: 'pincel', rotulo: 'Pincel', icone: 'pincel', titulo: 'Pintar por cima do que sobrou' },
-      ]
-      const t = topicoDe('marca', itens)
-      const mm = (d) => setMarcaUi((x) => ({ ...x, ...d }))
-      const r = resumoMarca
-      return (
-        <Painel
-          {...cab}
-          topicos={{ chave: 'marca', itens, valor: t, aoMudar: (v) => definirTopico('marca', v), rotulo: "Marca d'água" }}
-          rodape={
-            <>
-              {tarefaMarca.fase === 'processando' ? (
-                <Progresso valor={tarefaMarca.progresso} rotulo={tarefaMarca.rotulo} aoCancelar={tarefaMarca.cancelar} />
-              ) : (
-                <Botao tamanho="g" icone="magica" onClick={removerMarcaAgora} disabled={!marcaPronta || ocupado} data-remover-marca="">
-                  {t === 'pincel' ? 'Remover o que pintei' : "Remover marcas d'água"}
-                </Botao>
-              )}
-              {tarefaMarca.fase === 'erro' ? <Aviso tom="erro">{tarefaMarca.mensagem}</Aviso> : null}
-              <p className="text-xs text-fraca">Use em fotos suas ou com permissão: tirar a marca d'água de foto de outra pessoa pode violar direito autoral.</p>
-            </>
-          }
-        >
-          {t === 'auto' ? (
-            <>
-              <p className="text-sm text-suave">Um clique: a IA acha as marcas d'água (logos, textos, assinaturas, marcas repetidas pela foto) e refaz só o lugar delas.</p>
-              {r && !r.pincel && tarefaMarca.fase !== 'processando' ? (
-                r.n ? (
-                  <p className="flex items-start gap-2 rounded-lg border border-acento/40 bg-acento/10 p-2.5 text-sm text-tinta" data-resultado-marcas={r.n} data-resumo-marca="">
-                    <Icone nome="check" tamanho={16} className="mt-0.5 shrink-0 text-acento" />
-                    <span>
-                      Tiramos <strong>{r.n === 1 ? '1 marca' : `${r.n} marcas`}</strong>. Sobrou alguma? Use o <strong>Pincel</strong> e pinte por cima. Não gostou? Ctrl+Z.
-                    </span>
-                  </p>
-                ) : (
-                  <p className="rounded-lg border border-borda bg-superficie-2 p-2.5 text-sm text-suave" data-resultado-marcas="0" data-resumo-marca="">
-                    Não achamos marca d'água nesta foto. Se tiver alguma, use o <strong>Pincel</strong> e pinte por cima dela.
-                  </p>
-                )
-              ) : null}
-              <p className="text-xs text-fraca">Na primeira vez baixa a IA (cerca de 11 MB para achar e 37 MB para refazer, o mesmo do Apagar objeto). Tudo roda no seu aparelho.</p>
-            </>
-          ) : (
-            <>
-              <Escolhas
-                rotulo="Pintar ou apagar"
-                atributo="data-pincel-marca"
-                valor={marcaUi.apagar ? 'apagar' : 'pintar'}
-                aoMudar={(v) => mm({ apagar: v === 'apagar' })}
-                opcoes={[
-                  ['pintar', 'Pintar', 'pincel'],
-                  ['apagar', 'Borracha', 'borracha'],
-                ]}
-              />
-              <Deslizante rotulo="Tamanho do pincel" valor={marcaUi.tamanho} aoMudar={(v) => mm({ tamanho: v })} min={4} max={400} formatar={(v) => `${v} px`} />
-              <Botao variante="fantasma" tamanho="p" className="self-start" onClick={limparMarca} disabled={!mascaraMarca.current?.algo} data-limpar-marca="">
-                Limpar o que pintei
-              </Botao>
-              {r?.pincel && tarefaMarca.fase !== 'processando' ? (
-                <p className="text-xs text-suave" data-resumo-marca="">
-                  {r.nada ? 'Não achei marca na área pintada. Pinte bem por cima dela.' : 'Pronto. Sobrou algo? Pinte de novo. Não gostou? Ctrl+Z.'}
-                </p>
-              ) : null}
-              <p className="text-xs text-fraca">Pinte por cima das marcas que sobraram (pode pintar várias). Não precisa ser exato: a IA refaz só o que é marca.</p>
-            </>
-          )}
-        </Painel>
       )
     }
     if (ferramenta === 'girar' && rascunho) {
@@ -2551,8 +2387,7 @@ export default function EditorImagem() {
               aoMudarCamada={mudarCamada}
               camadasInterativas={camadasInterativas}
               aoClicarVazio={aoClicarVazio}
-              pintura={ferramenta === 'apagar' && !baseBloqueada ? pintura : ferramenta === 'marca' && modoMarca === 'pincel' && mascaraMarca.current ? mascaraMarca.current : null}
-              opacidadePintura={ferramenta === 'marca' ? 0.28 : 0.55}
+              pintura={ferramenta === 'apagar' && !baseBloqueada ? pintura : null}
               aoPintar={aoPintar}
               aoSoltarPintura={aoSoltarPintura}
               pincel={pincelTela}

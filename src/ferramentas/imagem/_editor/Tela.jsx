@@ -45,7 +45,6 @@ export function Tela({
   camadasInterativas,
   aoClicarVazio,
   pintura,
-  opacidadePintura = 0.55,
   aoPintar,
   aoSoltarPintura,
   pincel,
@@ -417,7 +416,7 @@ export function Tela({
           {guias?.h ? <div className="pointer-events-none absolute inset-x-0 top-1/2 z-30 h-px -translate-y-1/2 bg-[#ff3d8b]" /> : null}
 
           {/* Máscara do "apagar objeto" */}
-          {pintura ? <CanvasEspelho fonte={pintura} className="pointer-events-none absolute inset-0 size-full" estilo={{ opacity: opacidadePintura }} /> : null}
+          {pintura ? <CanvasEspelho fonte={pintura} className="pointer-events-none absolute inset-0 size-full opacity-55" /> : null}
           {pintando && pincel?.tamanho > 0 && !maoAtiva && !contaGotas ? <CursorPincel tamanho={pincel.tamanho * escala} /> : null}
 
           {/* Recorte */}
@@ -572,7 +571,7 @@ function CamadaDesenho({ cam, canvas }) {
 }
 
 /** Mostra um OffscreenCanvas (de pintura) num canvas da página, redesenhando a cada mudança. */
-function CanvasEspelho({ fonte, className, estilo }) {
+function CanvasEspelho({ fonte, className }) {
   const c = useRef(null)
   useEffect(() => {
     let quadro = 0
@@ -597,7 +596,7 @@ function CanvasEspelho({ fonte, className, estilo }) {
       fonte.ouvir = null
     }
   }, [fonte])
-  return <canvas ref={c} className={className} style={estilo} />
+  return <canvas ref={c} className={className} />
 }
 
 /**
