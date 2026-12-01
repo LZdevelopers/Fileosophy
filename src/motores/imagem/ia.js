@@ -139,7 +139,23 @@ let trabalhador = null
 const pendentes = new Map()
 let ultimoId = 0
 
+/*
+ * A memória do WebAssembly só cresce: depois de rodar um modelo, o worker fica
+ * com o pico (passa de 1 GB com o preenchimento) até ser encerrado. Então,
+ * parado por um tempo sem pedidos, ele é encerrado e a memória volta. O
+ * próximo uso reabre o modelo do cache do navegador (alguns segundos).
+ */
+const DESCANSO_MS = 45_000
+let descanso = 0
+function agendarDescanso() {
+  clearTimeout(descanso)
+  descanso = setTimeout(() => {
+    if (!pendentes.size && trabalhador) encerrar(new Reiniciado('descanso'))
+  }, DESCANSO_MS)
+}
+
 function obterWorker() {
+  clearTimeout(descanso)
   if (trabalhador) return trabalhador
   trabalhador = new Worker(new URL('./ia.worker.js', import.meta.url), { type: 'module' })
   trabalhador.onmessage = ({ data }) => pendentes.get(data.id)?.mensagem(data)
@@ -176,6 +192,7 @@ function pedir(msg, { sinal, aoProgresso, limites } = {}) {
       clearTimeout(relogio)
       pendentes.delete(id)
       sinal?.removeEventListener('abort', abortar)
+      agendarDescanso()
     }
     pendentes.set(id, {
       mensagem(m) {
