@@ -319,11 +319,13 @@ const SECOES = [
             (difusão, contrair/expandir, limiar). É a mesma máscara do Remover fundo; <em>Tirar o desfoque</em> volta à foto.
           </li>
           <li>
-            <strong>Marca d'água</strong>: tira marcas semitransparentes (texto ou logo claros ou escuros) sem perder o que está embaixo — a foto continua ali, só
-            clareada ou escurecida, e a conta ao contrário a devolve (diferente do Apagar objeto, que inventa um conteúdo novo). <em>Imagem inteira</em> procura sozinha as
-            marcas repetidas em grade (como nos bancos de imagem) e tira todas de uma vez; <em>Pincel</em> é para uma marca só: pinte por cima dela. Em <em>Ajustar</em>: cor da
-            marca (automática, branca ou preta), força e suavizar o contorno. A prévia aparece na hora (segure "Ver o antes" para comparar) e só vale com <em>Aplicar</em>.
-            Funciona melhor com marcas de opacidade baixa; partes quase opacas não têm o que recuperar (use o Apagar objeto nelas). Use em fotos suas ou com permissão.
+            <strong>Marca d'água</strong>: tira marcas semitransparentes de qualquer cor (texto, logo, formas coloridas) sem perder o que está embaixo — a foto
+            continua ali, só misturada com a cor da marca, e a conta ao contrário a devolve (diferente do Apagar objeto, que inventa um conteúdo novo). O site descobre a
+            cor e a opacidade de cada marca pelas bordas dela, que passam por cima de fundos diferentes. <em>Imagem inteira</em> procura sozinha as marcas repetidas em
+            grade (como nos bancos de imagem) e diz quantas achou; <em>Pincel</em>: pinte por cima das marcas, cobrindo cada uma inteira com uma folga (pode pintar
+            várias; cada área pintada é tratada à parte). Em <em>Como tirar</em>: <em>Automático</em> recupera as partes fracas e preenche com IA as quase opacas;
+            <em>Recuperar o que está embaixo</em> só faz a conta; <em>Preencher com IA</em> refaz tudo o que foi marcado (a IA é a mesma do Apagar objeto e é baixada uma vez, cerca de 37 MB).
+            Depois de remover, Ctrl+Z desfaz. Fotos pequenas ou muito comprimidas (como prints) podem deixar um contorno fraco. Use em fotos suas ou com permissão.
           </li>
           <li>
             <strong>Censurar</strong> (no Desenhar, tópico Censurar): esconda um rosto, uma placa ou um nome. <em>Caixa</em>: arraste na imagem (retângulo, arredondado ou elipse) — depois dá para

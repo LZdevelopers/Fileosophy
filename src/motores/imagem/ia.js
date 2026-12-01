@@ -379,6 +379,18 @@ export async function apagarObjeto(fonte, mascara, { progresso, sinal } = {}) {
   const qh = Math.min(lado, H)
   const q = { x: qx, y: qy, w: qw, h: qh }
 
+  const remendo = await preencherQuadro(fonte, mascara, q, { progresso, sinal })
+  const res = canvas(W, H)
+  const ctx = res.getContext('2d')
+  ctx.drawImage(fonte, 0, 0)
+  ctx.drawImage(remendo, qx, qy)
+  progresso?.(1)
+  return res
+}
+
+/** O LaMa num quadro q = { x, y, w, h } da imagem: devolve o remendo (só onde a máscara pede). */
+async function preencherQuadro(fonte, mascara, q, { progresso, sinal } = {}) {
+  const { x: qx, y: qy, w: qw, h: qh } = q
   const T = 512
   const imagem = tensorDaImagem(fonte, T, T, (v) => v, q)
   const mk = canvas(T, T)
@@ -417,12 +429,57 @@ export async function apagarObjeto(fonte, mascara, { progresso, sinal } = {}) {
   rctx.globalCompositeOperation = 'destination-in'
   rctx.filter = `blur(${Math.max(1, Math.round(qw / 400))}px)`
   rctx.drawImage(mascara, qx, qy, qw, qh, 0, 0, qw, qh)
+  return remendo
+}
 
+/**
+ * Preenche (LaMa) tudo o que a máscara marca, mesmo espalhado pela imagem
+ * inteira (marca d'água em grade): em blocos com sobreposição, cada um perto
+ * da resolução real — reduzir a foto toda a 512 px apagaria os detalhes.
+ * Só os blocos com algo para preencher passam pela IA.
+ */
+export async function preencherMascara(fonte, mascara, { progresso, sinal } = {}) {
+  const W = fonte.width
+  const H = fonte.height
+  const caixa = caixaPintada(mascara, W, H)
   const res = canvas(W, H)
   const ctx = res.getContext('2d')
   ctx.drawImage(fonte, 0, 0)
-  ctx.drawImage(remendo, qx, qy)
-  progresso?.(1)
+  if (!caixa) return res
+  // Máscara lida uma vez, para saber quais blocos têm o que preencher
+  const mc = canvas(W, H)
+  const mctx = mc.getContext('2d', { willReadFrequently: true })
+  mctx.drawImage(mascara, 0, 0, W, H)
+  const md = mctx.getImageData(0, 0, W, H).data
+  const L = Math.min(Math.max(W, H), Math.max(384, Math.min(1024, Math.round(Math.max(W, H) / 3))))
+  const passo = Math.max(64, Math.round(L * 0.7))
+  const blocos = []
+  for (let y = Math.max(0, caixa.y0 - L / 4); y < Math.min(H, caixa.y1 + 1); y += passo) {
+    for (let x = Math.max(0, caixa.x0 - L / 4); x < Math.min(W, caixa.x1 + 1); x += passo) {
+      const qx = Math.round(Math.min(x, Math.max(0, W - L)))
+      const qy = Math.round(Math.min(y, Math.max(0, H - L)))
+      const qw = Math.min(L, W)
+      const qh = Math.min(L, H)
+      // Tem furo no miolo do bloco? (a borda fica para o vizinho, que a vê com contexto)
+      let tem = false
+      const m0 = Math.round(L * 0.1)
+      for (let yy = qy + m0; yy < qy + qh - m0 && !tem; yy += 2) for (let xx = qx + m0; xx < qx + qw - m0; xx += 2) if (md[(yy * W + xx) * 4 + 3] > 0) {
+        tem = true
+        break
+      }
+      if (tem && !blocos.some((b) => b.x === qx && b.y === qy)) blocos.push({ x: qx, y: qy, w: qw, h: qh })
+    }
+  }
+  // Bloco que cobre a imagem inteira (foto pequena) ou nenhum achado pelo miolo: um quadro só em volta de tudo
+  if (!blocos.length) blocos.push({ x: Math.max(0, Math.min(caixa.x0, W - L)), y: Math.max(0, Math.min(caixa.y0, H - L)), w: Math.min(L, W), h: Math.min(L, H) })
+  for (let i = 0; i < blocos.length; i += 1) {
+    if (sinal?.aborted) throw new DOMException('Cancelado', 'AbortError')
+    const q = blocos[i]
+    // O primeiro bloco mostra o download do modelo (na primeira vez); depois, o andamento por bloco
+    const remendo = await preencherQuadro(res, mascara, q, { progresso: i === 0 ? (v) => progresso?.(v / blocos.length) : undefined, sinal })
+    ctx.drawImage(remendo, q.x, q.y)
+    progresso?.((i + 1) / blocos.length)
+  }
   return res
 }
 
