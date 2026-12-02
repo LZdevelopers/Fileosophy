@@ -340,6 +340,15 @@ export default [
       assert.equal(porNome['favicon.ico'].tipo, 'ico')
       assert.equal(porNome['apple-touch-icon.png'].largura, 180)
       assert.ok(porNome['site.webmanifest'])
+      assert.equal(porNome['android-chrome-maskable-512x512.png']?.largura, 512)
+      assert.ok(porNome['favicon-head.html'], 'falta o HTML com as tags')
+      // O .ico tem as 3 imagens (16, 32 e 48 px), cada uma um PNG
+      const ico = await t.js(`const a = [...document.querySelectorAll('section[aria-label=Resultado] a[download]')].find((x) => x.getAttribute('download') === 'favicon.ico')
+        const b = new Uint8Array(await (await fetch(a.href)).arrayBuffer()); const v = new DataView(b.buffer)
+        const n = v.getUint16(4, true); const lados = []; for (let i = 0; i < n; i += 1) lados.push(b[6 + i * 16] || 256)
+        const png = [...Array(n).keys()].every((i) => { const o = v.getUint32(6 + i * 16 + 12, true); return b[o] === 0x89 && b[o + 1] === 0x50 })
+        return { tipo: v.getUint16(2, true), lados, png }`)
+      assert.deepEqual(ico, { tipo: 1, lados: [16, 32, 48], png: true })
     },
   },
   {

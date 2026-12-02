@@ -44,6 +44,10 @@ import { PADRAO_CENSURA, caixaDoArraste } from './_editor/censura'
 import { caixaDosCantos, cantosDaCaixa, cantosPx } from './_editor/perspectiva'
 import { PADRAO_PINCEL, iniciarTraco, tamanhoDoCursor } from './_editor/pinceis'
 import { Tela, ZOOM_MINIMO, zoomMaximo } from './_editor/Tela'
+import { PreviaFavicon } from './_favicon/Previa'
+import { InicioFavicon, PADRAO_EXPORTAR, PainelBiblioteca, PainelExportar, PainelIcone } from './_favicon/paineis'
+import { ICONES, PADRAO_ICONE, camadaDeIcone, camadaDeTexto, camadaDoFundo, recolorirIcone } from './_favicon/biblioteca'
+import { LADO_DOC, gerarPacote, motivoSemSvg, svgDoDocumento } from './_favicon/motor'
 
 /*
  * Editor de imagem (organizado como os editores conhecidos — Photoshop
@@ -93,7 +97,26 @@ const GRUPOS = [
   },
   { id: 'organizar', rotulo: 'Organizar', itens: [{ id: 'camadas', rotulo: 'Camadas', icone: 'camadas', dica: 'Ordem, visibilidade e opções de cada camada.' }] },
 ]
-const FERRAMENTAS = GRUPOS.flatMap((g) => g.itens)
+/** Modo favicon (gerador de favicon): o mesmo editor, com as ferramentas de ícone. */
+const DO_EDITOR = Object.fromEntries(GRUPOS.flatMap((g) => g.itens).map((f) => [f.id, f]))
+const GRUPOS_FAVICON = [
+  {
+    id: 'favicon',
+    rotulo: 'Favicon',
+    itens: [
+      { id: 'icone', rotulo: 'Fundo', icone: 'retanguloArredondado', dica: 'Fundo do ícone: transparente, cor ou degradê; quadrado, arredondado ou círculo; borda.' },
+      { id: 'biblioteca', rotulo: 'Biblioteca', icone: 'galeria', dica: 'Ícones, modelos prontos, símbolos e paletas de cores.' },
+    ],
+  },
+  { id: 'criar', rotulo: 'Criar', itens: [DO_EDITOR.texto, DO_EDITOR.formas, DO_EDITOR.pincel] },
+  { id: 'ajustes', rotulo: 'Ajustes', itens: [DO_EDITOR.filtros, DO_EDITOR.efeitos] },
+  {
+    id: 'organizar',
+    rotulo: 'Organizar',
+    itens: [DO_EDITOR.camadas, { id: 'exportar', rotulo: 'Exportar', icone: 'baixar', dica: 'Gerar o favicon: ICO, PNG, SVG, Apple, Android, manifesto e o código.' }],
+  },
+]
+const FERRAMENTAS = [...GRUPOS, ...GRUPOS_FAVICON].flatMap((g) => g.itens).filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i)
 const NOME_FERRAMENTA = Object.fromEntries(FERRAMENTAS.map((f) => [f.id, f.rotulo]))
 const TITULO_PAINEL = { pincel: 'Desenhar' }
 const PROPORCOES = [
@@ -170,7 +193,8 @@ const corBaseDe = (formato) => (formato === 'jpg' ? 'jpg' : formato)
 /** Camadas que são uma máscara pintada do tamanho da imagem (desenho e censura com pincel). */
 const ehMascara = (c) => c?.tipo === 'desenho' || (c?.tipo === 'censura' && c.forma === 'pincel')
 
-export default function EditorImagem() {
+export default function EditorImagem({ modo = 'imagem' } = {}) {
+  const favicon = modo === 'favicon'
   const [p, setP, pPronto] = useSalvo('projeto', null) // { nome, base: Blob, geo, w, h, ajustes, filtro, personalizado, camadas, tipo, fundo, baseOculta, baseBloqueada }
   useEmEdicao(Boolean(p))
   const historico = useHistorico(p, setP, Boolean(p))
@@ -226,6 +250,12 @@ export default function EditorImagem() {
   const [formaNova, setFormaNova] = useState(null) // forma sendo arrastada (vira camada ao soltar)
   const tarefaIa = useTarefa()
   const tarefaCamada = useTarefa() // tirar o fundo de uma camada de imagem
+  // Favicon: opções da exportação, do próximo ícone da biblioteca, a mestre (prévia ao vivo) e o código gerado
+  const [exportarFav, setExportarFav] = useSalvo('faviconExportar', PADRAO_EXPORTAR)
+  const [opIcone, setOpIcone] = useSalvo('opIcone', PADRAO_ICONE)
+  const tarefaFav = useTarefa()
+  const [htmlFav, setHtmlFav] = useState('')
+  const [mestre, setMestre] = useState(null)
   const entrada = useRef(null)
   const entradaCamada = useRef(null)
   const raiz = useRef(null)
@@ -755,11 +785,36 @@ export default function EditorImagem() {
   }
   const [telaTransparente, setTelaTransparente] = useState(false)
 
+  /** Favicon: um quadrado transparente de LADO_DOC px com as camadas dadas. */
+  const comecarFavicon = async (camadasIniciais, ferramentaInicial = 'camadas') => {
+    const vazia = canvas(LADO_DOC, LADO_DOC)
+    vazia.getContext('2d') // sem contexto, o OffscreenCanvas não vira arquivo
+    const base = await vazia.convertToBlob({ type: 'image/png' })
+    comecar({ nome: 'favicon', base, w: LADO_DOC, h: LADO_DOC, ajustes: NEUTRO, filtro: null, camadas: camadasIniciais, tipo: 'png', favicon: true }, ferramentaInicial)
+  }
   const abrir = async (lista) => {
     const a = [...(lista ?? [])][0]
     if (!a) return
     setErro(null)
     if (a.size > LIMITE_IMAGEM) return setErro('Essa imagem passa do limite de 60 MB.')
+    if (favicon) {
+      try {
+        const svg = await ehSvg(a)
+        const arquivo = svg ? await paraBlob(await rasterizarSvg(a, 1, 1024)) : a
+        const b = await bitmapDe(arquivo)
+        // Inteira no quadro, com uma folga pequena (como a margem do gerador antigo)
+        const k = Math.min(0.88 / b.width, 0.88 / b.height) * Math.max(b.width, b.height)
+        const w = (b.width / Math.max(b.width, b.height)) * k
+        const h = (b.height / Math.max(b.width, b.height)) * k
+        const cam = { ...novaCamadaImagem(arquivo, b.width, b.height, LADO_DOC, LADO_DOC, semExtensao(a.name ?? '') || 'Imagem'), x: (1 - w) / 2, y: (1 - h) / 2, w, h }
+        await comecarFavicon([cam])
+        setSelecionada(cam.id)
+      } catch (e) {
+        console.error(e)
+        setErro('Não foi possível abrir essa imagem.')
+      }
+      return
+    }
     try {
       const fonte = (await ehSvg(a)) ? await rasterizarSvg(a, 2) : await createImageBitmap(a, { imageOrientation: 'from-image' })
       const c = canvas(fonte.width, fonte.height)
@@ -1701,6 +1756,73 @@ export default function EditorImagem() {
     const base = m ? comporFundo(bitmap, m, fundo, imagemFundo) : bitmap
     return renderizarDocumento({ base, ajustes: p.ajustes, efeitos: efeitosDe(p), camadas, W: p.w, H: p.h, desenhos: desenhos.current, baseOculta: p.baseOculta })
   }
+  // Favicon: a imagem-mestre (o arquivo de LADO_DOC px), refeita logo depois de cada mudança: a prévia ao vivo e o arquivo saem dela.
+  useEffect(() => {
+    if (!favicon || !p || !bitmap) return undefined
+    let vivo = true
+    const t = setTimeout(async () => {
+      try {
+        const cv = await final()
+        if (vivo) setMestre(cv)
+      } catch (e) {
+        console.warn('Prévia do favicon:', e)
+      }
+    }, 90)
+    return () => {
+      vivo = false
+      clearTimeout(t)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [favicon, p, bitmap, versaoDesenhos])
+  const camFundoIcone = favicon ? (camadas.find((c) => c.fundoIcone) ?? null) : null
+  const mudarFundoIcone = (cfg) =>
+    mudar((x) => {
+      const l = x.camadas ?? []
+      const atual = l.find((c) => c.fundoIcone)
+      if (!cfg) return { camadas: l.filter((c) => !c.fundoIcone) }
+      const nova = camadaDoFundo(cfg, atual?.id)
+      return { camadas: atual ? l.map((c) => (c.id === atual.id ? { ...nova, visivel: atual.visivel, bloqueada: atual.bloqueada, sombraCamada: atual.sombraCamada } : c)) : [nova, ...l] }
+    })
+  const iconeSel = camadaSel?.icone ? camadaSel : null
+  const ultimoIcone = useRef(0)
+  const mudarIconeSel = async (d) => {
+    if (!iconeSel) return
+    const n = (ultimoIcone.current += 1)
+    const r = await recolorirIcone(iconeSel, d)
+    if (n === ultimoIcone.current) mudarCamada(iconeSel.id, r)
+  }
+  const adicionarIcone = async (id) => {
+    const c = await camadaDeIcone(id, opIcone)
+    adicionarCamada(c, false)
+  }
+  const adicionarSimbolo = (txt) => {
+    const c = camadaDeTexto(txt, { cor: camFundoIcone ? '#ffffff' : '#111827', tamanho: [...txt].length > 1 ? 0.45 : 0.6 })
+    adicionarCamada(c, false)
+  }
+  const usarModelo = async (mod) => {
+    const novas = await mod.criar()
+    if (p) mudar({ camadas: novas })
+    else await comecarFavicon(novas)
+    setSelecionada(null)
+  }
+  const usarCor = (cor) => {
+    const c = camadaSel
+    if (!c) return mudarFundoIcone({ ...(camFundoIcone?.fundoIcone ?? {}), tipo: camFundoIcone?.fundoIcone?.tipo ?? 'cor', cor1: cor })
+    if (c.fundoIcone) return mudarFundoIcone({ ...c.fundoIcone, cor1: cor })
+    if (c.icone) return mudarIconeSel({ cor })
+    if (c.tipo === 'texto') return mudarCamada(c.id, { cor })
+    if (c.tipo === 'forma') return mudarCamada(c.id, c.estilo === 'ambos' ? { corPreenchimento: cor } : { cor })
+    return undefined
+  }
+  const gerarFavicon = () =>
+    tarefaFav.executar(async ({ progresso }) => {
+      const m = await final()
+      const svg = svgDoDocumento(camadas, { baseVisivel: false, icones: ICONES })
+      const { itens, html } = await gerarPacote(m, { ...PADRAO_EXPORTAR, ...exportarFav, svg }, progresso)
+      setHtmlFav(html)
+      return itens
+    }, 'Gerando os ícones')
+
   // "Meus projetos": nome e prévia (a imagem como sai no Baixar).
   useProjetoSalvo({
     pronto: pPronto && (!p || Boolean(bitmap)),
@@ -1866,11 +1988,29 @@ export default function EditorImagem() {
   const painelDaFerramenta = () => {
     if (!p) {
       return (
-        <Painel icone="imagem" titulo="Nenhuma imagem aberta" dica="Escolha uma imagem para começar.">
-          <p className="text-sm text-suave">Abra uma imagem para ver as opções.</p>
+        <Painel icone="imagem" titulo={favicon ? 'Novo favicon' : 'Nenhuma imagem aberta'} dica={favicon ? 'Comece por uma imagem, do zero ou por um modelo.' : 'Escolha uma imagem para começar.'}>
+          <p className="text-sm text-suave">{favicon ? 'Depois de começar, as ferramentas, as camadas e a prévia ao vivo aparecem aqui.' : 'Abra uma imagem para ver as opções.'}</p>
         </Painel>
       )
     }
+    if (ferramenta === 'icone') return <PainelIcone cab={cab} cfg={camFundoIcone?.fundoIcone ?? null} aoMudar={mudarFundoIcone} />
+    if (ferramenta === 'biblioteca')
+      return (
+        <PainelBiblioteca
+          cab={cab}
+          opIcone={opIcone}
+          setOpIcone={setOpIcone}
+          iconeSel={iconeSel}
+          aoMudarIcone={mudarIconeSel}
+          aoAdicionarIcone={adicionarIcone}
+          aoSimbolo={adicionarSimbolo}
+          aoModelo={usarModelo}
+          aoCor={usarCor}
+          alvoCor={camadaSel ? `a camada ${nomeDaCamada(camadaSel)}` : 'o fundo do ícone'}
+        />
+      )
+    if (ferramenta === 'exportar')
+      return <PainelExportar cab={cab} o={{ ...PADRAO_EXPORTAR, ...exportarFav }} mudarO={(d) => setExportarFav((x) => ({ ...x, ...d }))} gerar={gerarFavicon} tarefa={tarefaFav} html={htmlFav} motivoSvg={motivoSemSvg(camadas, { baseVisivel: false })} />
     if (ferramentaDaBase && baseBloqueada && !camAlvo) {
       return (
         <Painel {...cab}>
@@ -2414,8 +2554,8 @@ export default function EditorImagem() {
       <section aria-label="Imagem" className="cartao flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-5">
         <SeloCategoria categoria="imagem" icone="imagem" tamanho="p" />
         <div className="min-w-0 flex-1 basis-40">
-          {p ? <NomeEditavel key={p.nome} nome={p.nome} extensao={corBaseDe(p.tipo)} aoMudar={(n) => mudar({ nome: n })} rotulo="Renomear a imagem final" /> : <p className="text-sm font-semibold text-tinta">Nenhuma imagem aberta</p>}
-          <p className="text-xs text-fraca tabular-nums">{p ? `${p.w} × ${p.h} px${camadas.length ? ` · ${camadas.length} camada${camadas.length > 1 ? 's' : ''}` : ''}` : 'Escolha uma imagem para começar'}</p>
+          {p ? <NomeEditavel key={p.nome} nome={p.nome} extensao={corBaseDe(p.tipo)} aoMudar={(n) => mudar({ nome: n })} rotulo="Renomear a imagem final" /> : <p className="text-sm font-semibold text-tinta">{favicon ? 'Novo favicon' : 'Nenhuma imagem aberta'}</p>}
+          <p className="text-xs text-fraca tabular-nums">{p ? `${p.w} × ${p.h} px${camadas.length ? ` · ${camadas.length} camada${camadas.length > 1 ? 's' : ''}` : ''}` : favicon ? 'Use uma imagem, comece do zero ou escolha um modelo' : 'Escolha uma imagem para começar'}</p>
         </div>
         <input
           ref={entrada}
@@ -2483,9 +2623,22 @@ export default function EditorImagem() {
             <Icone nome="mao" tamanho={16} />
           </button>
         </div>
-        <Botao icone="baixar" onClick={abrirBaixar} disabled={!p || ocupado}>
-          Baixar
-        </Botao>
+        {favicon ? (
+          <Botao
+            icone="magica"
+            onClick={() => {
+              escolher('exportar')
+              gerarFavicon()
+            }}
+            disabled={!p || ocupado || tarefaFav.fase === 'processando'}
+          >
+            Gerar favicon
+          </Botao>
+        ) : (
+          <Botao icone="baixar" onClick={abrirBaixar} disabled={!p || ocupado}>
+            Baixar
+          </Botao>
+        )}
       </section>
 
       {erro ? (
@@ -2497,7 +2650,7 @@ export default function EditorImagem() {
       <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[4.75rem_minmax(0,1fr)_22rem]">
         {/* Ferramentas, em grupos (Foto · Retoque · Criar · Camadas) */}
         <nav aria-label="Ferramentas" className="cartao flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] lg:min-h-0 lg:flex-col lg:gap-0 lg:overflow-x-hidden lg:overflow-y-auto [&::-webkit-scrollbar]:hidden">
-          {GRUPOS.map((g, i) => (
+          {(favicon ? GRUPOS_FAVICON : GRUPOS).map((g, i) => (
             <div key={g.id} role="group" aria-label={g.rotulo} className={`flex shrink-0 gap-1 lg:flex-col lg:gap-0.5 ${i ? 'border-l border-borda pl-1 lg:mt-1.5 lg:border-t lg:border-l-0 lg:pt-1.5 lg:pl-0' : ''}`}>
               {g.itens.map((f) => {
                 const bloqueada = f.base && baseBloqueada
@@ -2574,6 +2727,8 @@ export default function EditorImagem() {
               amostrarCor={amostrarCor}
               baseOculta={Boolean(p.baseOculta)}
             />
+          ) : favicon ? (
+            <InicioFavicon aoArquivos={abrir} aoBranco={() => comecarFavicon([], 'icone')} aoModelo={usarModelo} extensoes={EXTENSOES_IMAGEM.map((e) => `.${e}`).join(',')} />
           ) : (
             <div className="flex min-h-[22rem] flex-1 flex-col gap-3">
               <label
@@ -2624,11 +2779,31 @@ export default function EditorImagem() {
               </div>
             </div>
           )}
+          {favicon && p ? <PreviaFavicon mestre={mestre} nome={exportarFav.nome} fundoApp={exportarFav.fundoApp ?? '#ffffff'} className="mt-3 shrink-0" /> : null}
         </div>
 
         {/* Direita: as opções da ferramenta (ou da camada que se está editando) */}
+        {/* (no favicon, a prévia ao vivo fica embaixo da tela, na coluna do meio) */}
         <ContextoTopicos.Provider value={ctxTopicos}>
           <aside className="cartao flex min-h-0 flex-col overflow-hidden" aria-label="Opções da ferramenta" data-painel-opcoes="">
+            {favicon && p && ferramenta !== 'camadas' ? (
+              <div className="flex shrink-0 flex-col border-b border-borda" data-camadas-favicon="">
+                <div className="flex items-center justify-between gap-2 px-3 pt-2">
+                  <span className="text-xs font-semibold tracking-wide text-fraca uppercase">Camadas</span>
+                  <MenuAdicionar aoAdicionar={adicionarDoMenu} />
+                </div>
+                <ListaCamadas
+                  className="max-h-40 p-2"
+                  camadas={camadas}
+                  selecionada={selecionada}
+                  aoSelecionar={setSelecionada}
+                  aoMudar={mudarCamada}
+                  aoReordenar={reordenar}
+                  base={null}
+                  aoEditarBase={() => {}}
+                />
+              </div>
+            ) : null}
             {camadaEditada ? painelDaCamada(camadaEditada, { voltar: { rotulo: NOME_FERRAMENTA[ferramenta], aoClicar: () => setEditandoCamada(null) } }) : painelDaFerramenta()}
             {aplicando ? <p className="shrink-0 border-t border-borda px-4 py-2 text-xs text-fraca">Aplicando…</p> : null}
           </aside>

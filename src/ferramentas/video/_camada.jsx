@@ -2,12 +2,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icone } from '../../componentes/Icone'
 import { rgbDaChave, tirarCor } from '../../motores/imagem/fundo'
 import { PADRAO_BLUR, PADRAO_CAMADA, blocosMosaico, estiloTexto } from './_projeto'
-import { caminhoForma, pinturaDa } from '../imagem/_editor/formas'
+import { caminhoForma, linhaDoGradiente, pinturaDa } from '../imagem/_editor/formas'
 import { conteudoDaCaixa } from '../imagem/_editor/censura'
 import { caixaDosCantos, cantosPx, matrix3d, moverCanto } from '../imagem/_editor/perspectiva'
 
 const IMA_CENTRO = 7 // px: distância para grudar no centro do vídeo
 
+/** Sombra da camada (editor de imagem) em CSS: mesmas medidas do canvas (o desfoque do canvas e o do drop-shadow são o mesmo raio). */
+const sombraCss = (s0, W, H) => {
+  const s = { cor: '#000000', opacidade: 0.45, desfoque: 0.03, x: 0, y: 0.02, ...s0 }
+  return `drop-shadow(${s.x * W}px ${s.y * H}px ${(s.desfoque * Math.max(W, H)) / 2}px ${hexRgba(s.cor, s.opacidade)})`
+}
 const hexRgba = (hex, a) => {
   const n = parseInt(String(hex).slice(1), 16)
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`
@@ -347,7 +352,7 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
           aoMenu?.(e)
         }}
         className={`absolute cursor-move ${sel ? '' : 'hover:outline-1 hover:outline-white/60'}`}
-        style={{ ...geometria, visibility: sempreVisivel ? 'visible' : 'hidden', mixBlendMode: c.mistura && c.mistura !== 'normal' ? c.mistura : mistura, opacity: sempreVisivel ? c.opacidade : undefined, pointerEvents: c.bloqueada ? 'none' : undefined }}
+        style={{ ...geometria, visibility: sempreVisivel ? 'visible' : 'hidden', mixBlendMode: c.mistura && c.mistura !== 'normal' ? c.mistura : mistura, opacity: sempreVisivel ? c.opacidade : undefined, pointerEvents: c.bloqueada ? 'none' : undefined, filter: c.sombraCamada ? sombraCss(c.sombraCamada, W, H) : undefined }}
         aria-label={`Camada: ${c.tipo}`}
         data-camada={c.id}
       >
@@ -437,11 +442,21 @@ function SvgForma({ c, L, A, esp, espelho }) {
   if (!(L > 0) || !(A > 0)) return null
   const { d, pontas } = caminhoForma(c, L, A, esp)
   const t = pinturaDa(c)
+  const idGrad = c.gradiente && t.preencher ? `grad-${c.id}` : null
+  const linha = idGrad ? linhaDoGradiente(c.anguloGradiente ?? 135, L, A) : null
   return (
     <svg width={L} height={A} viewBox={`0 0 ${L} ${A}`} className="pointer-events-none absolute inset-0 overflow-visible" style={{ transform: espelho }} aria-hidden="true">
+      {idGrad ? (
+        <defs>
+          <linearGradient id={idGrad} gradientUnits="userSpaceOnUse" x1={linha[0]} y1={linha[1]} x2={linha[2]} y2={linha[3]}>
+            <stop offset="0" stopColor={t.preencher} />
+            <stop offset="1" stopColor={c.corGradiente ?? '#ffffff'} />
+          </linearGradient>
+        </defs>
+      ) : null}
       <path
         d={d}
-        fill={t.preencher ?? 'none'}
+        fill={idGrad ? `url(#${idGrad})` : (t.preencher ?? 'none')}
         stroke={t.contornar ?? 'none'}
         strokeWidth={esp}
         strokeLinejoin={t.juncao}

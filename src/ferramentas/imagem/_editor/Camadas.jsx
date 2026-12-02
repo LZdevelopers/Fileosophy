@@ -232,34 +232,38 @@ export function ListaCamadas({ camadas, selecionada, aoSelecionar, aoMudar, aoRe
           </li>
         )
       })}
-      <li className="shrink-0">
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={aoEditarBase}
-          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), aoEditarBase())}
-          className="group flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-borda p-1 pr-1 hover:bg-superficie-2"
-          title="Imagem de fundo: filtros, recorte, tamanho, remover fundo…"
-          data-camada-base=""
-        >
-          <span className="w-[13px] shrink-0" />
-          <span className="xadrez grid size-9 shrink-0 place-items-center overflow-hidden rounded-md border border-borda">
-            {base.mini ? <Miniatura fonte={base.mini} className="size-full object-cover" /> : <Icone nome="imagem" tamanho={16} className="text-fraca" />}
-          </span>
-          <span className={`min-w-0 flex-1 ${base.oculta ? 'opacity-60' : ''}`}>
-            <span className={`block truncate text-sm font-semibold ${base.oculta ? 'text-fraca line-through' : 'text-tinta'}`}>Imagem de fundo</span>
-            <span className="block text-[0.6875rem] text-fraca">Foto{base.bloqueada ? ' · bloqueada' : ''}</span>
-          </span>
-          <BotaoLinha
-            rotulo={base.bloqueada ? 'Desbloquear a imagem de fundo' : 'Bloquear a imagem de fundo (ninguém mexe nela sem querer)'}
-            icone={base.bloqueada ? 'bloquear' : 'desbloquear'}
-            ativo={base.bloqueada}
-            onClick={() => aoMudarBase({ baseBloqueada: !base.bloqueada })}
-            data-bloquear-base=""
-          />
-          <BotaoLinha rotulo={base.oculta ? 'Mostrar a imagem de fundo' : 'Ocultar a imagem de fundo'} icone={base.oculta ? 'verNao' : 'ver'} ativo={!base.oculta} onClick={() => aoMudarBase({ baseOculta: !base.oculta })} data-ver-base="" />
-        </div>
-      </li>
+      {base ? (
+        <li className="shrink-0">
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={aoEditarBase}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), aoEditarBase())}
+            className="group flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-borda p-1 pr-1 hover:bg-superficie-2"
+            title="Imagem de fundo: filtros, recorte, tamanho, remover fundo…"
+            data-camada-base=""
+          >
+            <span className="w-[13px] shrink-0" />
+            <span className="xadrez grid size-9 shrink-0 place-items-center overflow-hidden rounded-md border border-borda">
+              {base.mini ? <Miniatura fonte={base.mini} className="size-full object-cover" /> : <Icone nome="imagem" tamanho={16} className="text-fraca" />}
+            </span>
+            <span className={`min-w-0 flex-1 ${base.oculta ? 'opacity-60' : ''}`}>
+              <span className={`block truncate text-sm font-semibold ${base.oculta ? 'text-fraca line-through' : 'text-tinta'}`}>Imagem de fundo</span>
+              <span className="block text-[0.6875rem] text-fraca">Foto{base.bloqueada ? ' · bloqueada' : ''}</span>
+            </span>
+            <BotaoLinha
+              rotulo={base.bloqueada ? 'Desbloquear a imagem de fundo' : 'Bloquear a imagem de fundo (ninguém mexe nela sem querer)'}
+              icone={base.bloqueada ? 'bloquear' : 'desbloquear'}
+              ativo={base.bloqueada}
+              onClick={() => aoMudarBase({ baseBloqueada: !base.bloqueada })}
+              data-bloquear-base=""
+            />
+            <BotaoLinha rotulo={base.oculta ? 'Mostrar a imagem de fundo' : 'Ocultar a imagem de fundo'} icone={base.oculta ? 'verNao' : 'ver'} ativo={!base.oculta} onClick={() => aoMudarBase({ baseOculta: !base.oculta })} data-ver-base="" />
+          </div>
+        </li>
+      ) : camadas.length ? null : (
+        <li className="px-2 py-3 text-center text-xs text-fraca" data-sem-camadas="">Nenhuma camada ainda: use a Biblioteca, Texto, Formas ou Desenhar.</li>
+      )}
     </ul>
   )
 }

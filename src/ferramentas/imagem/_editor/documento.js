@@ -42,6 +42,9 @@ export const MISTURAS = [
 ]
 const gco = (mistura) => (!mistura || mistura === 'normal' ? 'source-over' : mistura)
 
+/** Sombra da camada: cor, opacidade, desfoque e deslocamento (frações do quadro). */
+export const PADRAO_SOMBRA = { cor: '#000000', opacidade: 0.45, desfoque: 0.03, x: 0, y: 0.02 }
+
 export const PADRAO_CAMADA_IMAGEM = { ...PADRAO_CAMADA, opacidade: 1, mistura: 'normal', visivel: true, raio: 0 }
 
 export function novaCamadaTexto(x = 0.25, y = 0.42) {
@@ -180,6 +183,15 @@ export async function desenharCamada(ctx, bruta, W, H, desenhos, foto = null) {
   ctx.save()
   ctx.globalAlpha = c.opacidade ?? 1
   ctx.globalCompositeOperation = gco(c.mistura)
+  if (c.sombraCamada) {
+    // Sombra projetada da camada inteira (frações do quadro: igual na prévia e em qualquer tamanho)
+    const s = { ...PADRAO_SOMBRA, ...c.sombraCamada }
+    const n = parseInt(String(s.cor).slice(1), 16)
+    ctx.shadowColor = `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${s.opacidade})`
+    ctx.shadowBlur = s.desfoque * Math.max(W, H)
+    ctx.shadowOffsetX = s.x * W
+    ctx.shadowOffsetY = s.y * H
+  }
   if (c.tipo === 'censura') {
     desenharCensura(ctx, c, foto, W, H, desenhos?.get(c.id)?.canvas)
   } else if (c.tipo === 'desenho') {

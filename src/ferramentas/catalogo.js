@@ -256,11 +256,12 @@ const TODAS = [
   {
     slug: 'imagem/favicon',
     modulo: 'imagem/favicon',
+    telaCheia: true,
     nome: 'Criar favicon',
-    titulo: 'Gerador de favicon (ICO, PNG e Apple Touch)',
-    resumo: 'favicon.ico, ícones PNG e o código para o site.',
-    descricao: 'Gere favicon.ico, ícones PNG, apple-touch-icon e site.webmanifest a partir de uma imagem ou SVG, com o código HTML pronto.',
-    termos: ['favicon', 'ico', 'ícone', 'site', 'apple touch', 'manifest', 'pwa'],
+    titulo: 'Editor e gerador de favicon (ICO, PNG, SVG e Apple Touch)',
+    resumo: 'Crie o ícone do seu site, veja na aba do navegador e baixe tudo.',
+    descricao: 'Crie o favicon com camadas, ícones, letras, formas e desenho; veja ao vivo na aba, na busca e no celular; baixe ICO, PNG, SVG, Apple Touch, Android e o HTML.',
+    termos: ['favicon', 'ico', 'ícone', 'icone do site', 'site', 'apple touch', 'manifest', 'pwa', 'logo', 'aba do navegador', 'gerador de favicon', 'favicon generator'],
     icone: 'moldura',
   },
   {

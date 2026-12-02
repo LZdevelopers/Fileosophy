@@ -38,6 +38,9 @@ export const PADRAO_FORMA = {
   lados: 6,
   pontas: 5,
   tracejado: false,
+  gradiente: false, // preenchimento em degradê: da cor do preenchimento até corGradiente
+  corGradiente: '#7c3aed',
+  anguloGradiente: 135,
 }
 const CAMPOS_ESTILO = Object.keys(PADRAO_FORMA)
 export const estiloDa = (c) => Object.fromEntries(CAMPOS_ESTILO.map((k) => [k, c[k] ?? PADRAO_FORMA[k]]))
@@ -158,6 +161,15 @@ export function pinturaDa(c) {
   }
 }
 
+/** Pontas da linha do degradê (ângulo em graus, 0 = da esquerda para a direita), cobrindo a caixa L×A. */
+export function linhaDoGradiente(angulo, L, A) {
+  const a = (angulo * Math.PI) / 180
+  const dx = Math.cos(a)
+  const dy = Math.sin(a)
+  const meia = (Math.abs(L * dx) + Math.abs(A * dy)) / 2
+  return [L / 2 - dx * meia, A / 2 - dy * meia, L / 2 + dx * meia, A / 2 + dy * meia]
+}
+
 /** Desenha a forma no canvas, na caixa L×A a partir de (0, 0) do contexto atual. */
 export function desenharForma(ctx, c, L, A) {
   const esp = Math.max(0.5, c.espessura ?? PADRAO_FORMA.espessura)
@@ -166,7 +178,14 @@ export function desenharForma(ctx, c, L, A) {
   const caminho = new Path2D(d)
   ctx.save()
   if (t.preencher) {
-    ctx.fillStyle = t.preencher
+    if (c.gradiente) {
+      // Degradê: da cor do preenchimento até a segunda cor, no ângulo escolhido
+      const [x1, y1, x2, y2] = linhaDoGradiente(c.anguloGradiente ?? 135, L, A)
+      const g = ctx.createLinearGradient(x1, y1, x2, y2)
+      g.addColorStop(0, t.preencher)
+      g.addColorStop(1, c.corGradiente ?? '#ffffff')
+      ctx.fillStyle = g
+    } else ctx.fillStyle = t.preencher
     ctx.fill(caminho)
   }
   if (t.contornar) {

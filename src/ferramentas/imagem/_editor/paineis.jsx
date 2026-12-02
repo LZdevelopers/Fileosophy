@@ -5,7 +5,7 @@ import { AreaTexto, Aviso, Botao, Caixa, Deslizante, Progresso, Seletor } from '
 import { FILTROS, GRUPOS_FILTRO, NEUTRO, ehNeutro, misturarFiltro, renderizarAjustes } from '../../../motores/imagem/ajustes'
 import { MODELOS, modeloNoCache, tempoEstimado } from '../../../motores/imagem/ia'
 import { formatarBytes } from '../../../nucleo/arquivos'
-import { FONTES, MISTURAS, PADRAO_CAMADA_IMAGEM } from './documento'
+import { FONTES, MISTURAS, PADRAO_CAMADA_IMAGEM, PADRAO_SOMBRA } from './documento'
 import { ehLinha, estiloDa } from './formas'
 import { OPCOES_DO_PINCEL, PINCEIS, infoDo } from './pinceis'
 import { PADRAO_TEXTO } from '../../video/_projeto'
@@ -825,6 +825,27 @@ export function PainelPincel({ cab, pincel, mudar, camada, aoNovaCamada, aoConta
   )
 }
 
+/* ─── Sombra de qualquer camada ────────────────────────────────────────── */
+
+/** Liga e ajusta a sombra projetada de uma camada (null = sem sombra). */
+export function ControlesSombra({ s, mudar }) {
+  const v = { ...PADRAO_SOMBRA, ...s }
+  const m = (d) => mudar({ ...v, ...d })
+  const pct = (x) => `${x}%`
+  return (
+    <div className="flex flex-col gap-3" data-sombra-camada="">
+      <Caixa rotulo="Sombra" marcado={Boolean(s)} aoMudar={(on) => mudar(on ? { ...PADRAO_SOMBRA } : null)} />
+      <Bloqueavel ativo={Boolean(s)}>
+        <SeletorCor valor={v.cor} aoMudar={(cor) => m({ cor })} rotulo="Cor da sombra" />
+        <Deslizante rotulo="Opacidade da sombra" valor={Math.round(v.opacidade * 100)} aoMudar={(x) => m({ opacidade: x / 100 })} min={0} max={100} formatar={pct} />
+        <Deslizante rotulo="Desfoque" valor={Math.round(v.desfoque * 1000) / 10} aoMudar={(x) => m({ desfoque: x / 100 })} min={0} max={15} passo={0.5} formatar={pct} />
+        <Deslizante rotulo="Deslocar para o lado" valor={Math.round(v.x * 1000) / 10} aoMudar={(x) => m({ x: x / 100 })} min={-15} max={15} passo={0.5} formatar={pct} padrao={0} />
+        <Deslizante rotulo="Deslocar para baixo" valor={Math.round(v.y * 1000) / 10} aoMudar={(x) => m({ y: x / 100 })} min={-15} max={15} passo={0.5} formatar={pct} padrao={2} />
+      </Bloqueavel>
+    </div>
+  )
+}
+
 /* ─── Formas (cada forma é uma camada) ─────────────────────────────────── */
 
 /** Estilo de uma forma: usado no painel Formas e nas opções da camada. */
@@ -858,6 +879,13 @@ export function ControlesForma({ e, mudar }) {
       {e.forma === 'estrela' ? <Deslizante rotulo="Pontas" valor={e.pontas} aoMudar={(v) => mudar({ pontas: v })} min={3} max={12} /> : null}
       <Bloqueavel ativo={linha || e.estilo !== 'preenchido'}>
         <Caixa rotulo="Tracejado" marcado={e.tracejado} aoMudar={(v) => mudar({ tracejado: v })} />
+      </Bloqueavel>
+      <Bloqueavel ativo={!linha && e.estilo !== 'contorno'}>
+        <Caixa rotulo="Preenchimento em degradê" marcado={Boolean(e.gradiente)} aoMudar={(v) => mudar({ gradiente: v })} />
+        <Bloqueavel ativo={!linha && e.estilo !== 'contorno' && Boolean(e.gradiente)}>
+          <SeletorCor valor={e.corGradiente ?? '#7c3aed'} aoMudar={(v) => mudar({ corGradiente: v })} rotulo="Segunda cor do degradê" />
+          <Deslizante rotulo="Direção do degradê" valor={e.anguloGradiente ?? 135} aoMudar={(v) => mudar({ anguloGradiente: v })} min={0} max={360} passo={5} formatar={(v) => `${v}°`} />
+        </Bloqueavel>
       </Bloqueavel>
     </>
   )
@@ -1259,6 +1287,7 @@ export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado
           <Deslizante rotulo="Opacidade" valor={Math.round((c.opacidade ?? 1) * 100)} aoMudar={(v) => m({ opacidade: v / 100 })} min={0} max={100} formatar={(v) => `${v}%`} />
           <Seletor rotulo="Modo de mesclagem" valor={c.mistura ?? 'normal'} aoMudar={(v) => m({ mistura: v })} opcoes={MISTURAS} />
           {c.tipo === 'imagem' ? <Deslizante rotulo="Cantos arredondados" valor={Math.round((c.raio ?? 0) * 100)} aoMudar={(v) => m({ raio: v / 100 })} min={0} max={100} formatar={(v) => `${v}%`} /> : null}
+          <ControlesSombra s={c.sombraCamada} mudar={(sombraCamada) => m({ sombraCamada })} />
           {c.tipo === 'desenho' ? (
             <Botao variante="secundario" tamanho="p" icone="borracha" className="self-start" onClick={() => acoes.limparDesenho(c.id)}>
               Limpar o desenho

@@ -386,6 +386,48 @@ const SECOES = [
   },
   {
     grupo: 'Editores',
+    id: 'editor-favicon',
+    titulo: 'Editor de favicon',
+    palavras: 'favicon ícone do site ico png svg apple touch android manifest pwa aba navegador favoritos logo letra monograma degradê',
+    conteudo: (
+      <>
+        <p>
+          O gerador de favicon é o editor de imagem num quadrado de 512 px, com as ferramentas de ícone e uma <em>prévia ao vivo</em> embaixo da tela. Cada favicon é um
+          projeto em Meus projetos. Comece por uma imagem ou logo (ela vira uma camada que dá para recortar, mover e mudar o tamanho), do zero ou por um modelo
+          (letra no círculo, letra em degradê, monograma, ícone em degradê, com borda, emoji…). <LinkFerramenta slug="imagem/favicon">Abrir o editor de favicon</LinkFerramenta>.
+        </p>
+        <ul>
+          <li>
+            <strong>Fundo</strong>: transparente, cor ou degradê (com degradês prontos e a direção), em quadrado, arredondado ou círculo, com borda opcional. O fundo é
+            uma camada que fica sempre embaixo.
+          </li>
+          <li>
+            <strong>Biblioteca</strong>: mais de 100 ícones em categorias (com cor, espessura do traço e cheio/vazado; o ícone selecionado muda na hora), modelos
+            prontos, símbolos e emojis (entram como texto) e paletas de cores — clicar numa cor pinta a camada selecionada ou, sem seleção, o fundo.
+          </li>
+          <li>
+            Também valem todas as ferramentas do editor de imagem: <strong>Texto</strong> (fonte, peso, alinhamento, contorno e sombra), <strong>Formas</strong>
+            (agora com preenchimento em degradê), <strong>Desenhar</strong> (pincéis de vários tamanhos, opacidade, cor e borracha), Filtros, Efeitos e Camadas (mover,
+            girar, mudar o tamanho pelas alças, ordem, ocultar, bloquear, duplicar, opacidade). Em <em>Aparência</em>, qualquer camada pode ter <em>sombra</em>
+            (cor, opacidade, desfoque e deslocamento). Ctrl+Z desfaz e refaz tudo.
+          </li>
+          <li>
+            <strong>Prévia ao vivo</strong>: muda junto com cada traço, cor ou camada. <em>Navegador</em> (abas, endereço e favoritos, tema claro ou escuro),
+            <em> Busca e atalhos</em> (resultado de busca e atalhos da nova aba), <em>Celular</em> (tela inicial do iPhone ou do Android) e <em>Tamanhos</em> (16 a
+            128 px em tamanho real, sobre fundo claro e escuro, e o 16 e o 32 ampliados pixel a pixel, para ver o que some nos tamanhos pequenos). Os ícones da prévia
+            são os mesmos dos arquivos.
+          </li>
+          <li>
+            <strong>Exportar</strong> (ou o botão <em>Gerar favicon</em> no topo): favicon.ico (16, 32 e 48 px), PNG em 16, 32, 48, 64, 128, 180, 192 e 512 px e em
+            tamanhos personalizados, apple-touch-icon (180 px, com fundo), ícones do Android (192, 512 e o adaptável), site.webmanifest com o nome do site e a cor do tema,
+            favicon.svg quando o desenho é todo vetorial (só formas e ícones) e o arquivo favicon-head.html com as tags para o &lt;head&gt;. Baixe um por um ou tudo num ZIP.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    grupo: 'Editores',
     id: 'editor-pdf',
     titulo: 'Editor de PDF',
     palavras: 'unir juntar dividir extrair organizar assinar numerar marca d’água senha',
