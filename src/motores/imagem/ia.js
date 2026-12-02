@@ -449,6 +449,17 @@ async function preencherQuadro(fonte, mascara, q, { progresso, sinal } = {}) {
   return remendo
 }
 
+/* ─── Seleção inteligente (Segment Anything) ───────────────────────────── */
+
+/*
+ * A pessoa pinta por cima do que quer apagar; os pontos do traço viram o
+ * "clique" do SAM, que devolve o contorno do objeto inteiro. A leitura da
+ * imagem (encoder, alguns segundos) é feita uma vez por imagem e guardada;
+ * cada traço depois só roda o decodificador (décimos de segundo).
+ */
+const LADO_SAM = 1024
+const leituras = new WeakMap() // fonte → Promise<{ k, rw, rh, emb, pos }>
+
 /** Lê a imagem para a seleção (uma vez por imagem). Chame cedo para o primeiro traço já sair rápido. */
 export function prepararSelecao(fonte, { progresso, sinal } = {}) {
   if (!leituras.has(fonte)) {

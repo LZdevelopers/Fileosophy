@@ -233,6 +233,22 @@ export default [
     },
   },
   {
+    // Cada ferramenta ao abrir prepara coisas (IA, prévias): nenhuma pode derrubar o editor.
+    nome: 'imagem/editor: abre todas as ferramentas sem erro',
+    pagina: '/imagem/editor',
+    async executar(t) {
+      await abrirNoEditor(t, 640, 480)
+      const ids = await t.js("return [...document.querySelectorAll('main [data-ferramenta]')].map((b) => b.dataset.ferramenta)")
+      assert.ok(ids.length >= 10, `poucas ferramentas na barra: ${ids}`)
+      for (const id of ids) {
+        await t.js(`document.querySelector('main [data-ferramenta=${id}]').click()`)
+        await t.esperar(900)
+        const quebrou = await t.js('return /A ferramenta encontrou um erro/.test(document.body.innerText)')
+        assert.ok(!quebrou, `abrir a ferramenta "${id}" derrubou o editor`)
+      }
+    },
+  },
+  {
     nome: 'imagem/editor: remover fundo vale sem aplicar (no arquivo baixado) e desfaz até a foto original',
     pagina: '/imagem/editor',
     async executar(t) {
