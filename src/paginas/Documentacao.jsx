@@ -275,7 +275,7 @@ const SECOES = [
     grupo: 'Editores',
     id: 'editor-imagem',
     titulo: 'Editor de imagem',
-    palavras: 'efeitos lápis meio-tom pixel art glitch vhs duotone neon desfocar fundo modo retrato censurar censura pixelar tarja vidro fosco recortar girar endireitar redimensionar esticar filtros cores remover fundo máscara varinha chroma key conta-gotas apagar objeto seleção inteligente pincel borracha formas seta estrela texto camadas perspectiva distorcer inclinar bloquear colar mesclagem zoom',
+    palavras: 'composição montagem tela em branco separar camadas cinema teal laranja vintage retrô preto e branco tons divididos sombras realces vibração clareza desbotar pintura a óleo tilt-shift miniatura vazamento de luz desfoque de movimento efeitos lápis meio-tom pixel art glitch vhs duotone neon desfocar fundo modo retrato censurar censura pixelar tarja vidro fosco recortar girar endireitar redimensionar esticar filtros cores remover fundo máscara varinha chroma key conta-gotas apagar objeto seleção inteligente pincel borracha formas seta estrela texto camadas perspectiva distorcer inclinar bloquear colar mesclagem zoom',
     conteudo: (
       <>
         <p>
@@ -292,13 +292,18 @@ const SECOES = [
         </p>
         <ul>
           <li>
-            <strong>Filtros</strong> (tópicos Prontos e Personalizado): cada um com a prévia na sua própria foto e intensidade ajustável. <em>Personalizado</em> tem os ajustes à mão, em Luz, Cor e Detalhe — exposição, brilho, contraste, saturação, temperatura, matiz,
-            P&B, sépia, nitidez, desfoque e vinheta — e eles ficam guardados: dá para testar os outros filtros e voltar nele com um clique. Com um filtro
-            pronto escolhido, <em>Personalizado</em> começa dos valores dele, para você ajustar a partir do filtro (só neste projeto); <em>Redefinir</em> volta ao filtro como era.
+            <strong>Filtros</strong> (tópicos Prontos e Personalizado): mais de 40 filtros em grupos — Clássicos, Cinema (Teal &amp; Laranja, Blockbuster, Noite azul,
+            Matte, Bleach bypass), Vintage (anos 70, Polaroid, Cross process, anos 80), P&amp;B (Noir, Selênio, Prata, Alto contraste), Frios, Quentes, Dramáticos e
+            Suaves — cada um com a prévia na sua própria foto e intensidade ajustável. <em>Personalizado</em> tem os ajustes à mão em Luz (exposição, brilho, contraste,
+            sombras, realces, desbotar), Cor (temperatura, tonalidade verde/magenta, saturação, vibração, matiz, P&amp;B, sépia, negativo), Tons (uma cor nas sombras e outra
+            nos realces, como no cinema) e Detalhe (nitidez, clareza, desfoque, vinheta); duplo clique num controle volta ao zero. Os ajustes ficam guardados: dá para
+            testar os outros filtros e voltar neles. Com um filtro pronto escolhido, <em>Personalizado</em> começa dos valores dele (só neste projeto); <em>Redefinir</em>
+            volta ao filtro como era. Com uma <em>camada de imagem selecionada</em>, Filtros e Efeitos valem só nela (o painel avisa; <em>Usar na foto</em> volta para a foto).
           </li>
           <li>
-            <strong>Efeitos</strong>, um por vez, por cima do filtro, com a prévia na sua foto e intensidade: <em>Artísticos</em> (desenho a lápis, meio-tom, pixel art,
-            pôster, relevo), <em>Retrô</em> (grão de filme, VHS, glitch, aberração cromática) e <em>Luz e cor</em> (brilho suave, duotone, neon). Valem na tela e no arquivo baixado.
+            <strong>Efeitos</strong>: combine até quatro, por cima do filtro (valem na ordem em que foram ligados), cada um com a sua intensidade e a prévia na sua foto:
+            <em> Artísticos</em> (desenho a lápis, meio-tom, pixel art, pôster, relevo, pintura a óleo), <em>Retrô</em> (grão de filme, VHS, glitch, aberração cromática),
+            <em> Luz e cor</em> (brilho suave, duotone, neon, vazamento de luz) e <em>Lente</em> (desfoque de movimento, miniatura/tilt-shift). Valem na tela e no arquivo baixado.
           </li>
           <li>
             <strong>Recortar</strong> começa com a imagem inteira; arraste as alças ou escolha uma proporção e clique em <em>Aplicar</em> (ou Enter) — sair
@@ -312,6 +317,8 @@ const SECOES = [
             BiRefNet, no seu aparelho; na primeira vez baixa 190 MB, que ficam guardados). A <em>varinha mágica</em> subtrai ou adiciona com um clique a área de cor parecida
             (tolerância e contíguo), e os pincéis <em>Ocultar</em> e <em>Revelar</em> cuidam dos detalhes; Ctrl+Z desfaz o último retoque. O que sai da máscara some da tela;
             só com o Revelar ativo ele aparece apagadinho, para você ver onde pintar. Tudo vale na hora — dá para baixar direto, sair e voltar para mexer de novo; <em>Voltar à foto original</em> desfaz tudo. Para fundos de uma cor só (tela verde, branco, preto), o <em>chroma key</em> tira a cor escolhida (conta-gotas na imagem) com intensidade e suavidade. Refine a borda (contrair/expandir, difusão, limiar de opacidade) e escolha o plano de fundo: transparente, cor sólida, desfoque ou outra imagem.
+            <em> Separar em camadas</em>: a pessoa (ou o objeto) e o fundo novo viram camadas independentes — mova a pessoa sem mexer no fundo, aproxime, afaste ou
+            reposicione o fundo, gire e mude o tamanho de cada um, com filtros e efeitos próprios. A foto original fica guardada (oculta) e tudo volta com Ctrl+Z.
           </li>
           <li>
             <strong>Desfocar fundo</strong>: um clique e a IA acha a pessoa (ou o objeto principal) e desfoca o resto, como o modo retrato do celular; ajuste o quanto
@@ -346,7 +353,9 @@ const SECOES = [
             linha para mudar a ordem. <em>Adicionar</em> cria imagem, texto, desenho ou forma. No topo das opções da camada ficam duplicar, trazer para frente, enviar
             para trás e excluir; os tópicos dependem do tipo (texto: Texto, Contorno, Caixa, Posição, Aparência; imagem: Tamanho, Cor, Fundo, Posição, Aparência).
             Em qualquer ferramenta, clique numa camada na imagem para mover, mudar o tamanho ou girar; o lápis da barrinha embaixo dela abre as opções.
-            A imagem de fundo também pode ser ocultada ou bloqueada. <strong>Distorcer / perspectiva</strong> (imagem, texto e
+            A imagem de fundo também pode ser ocultada ou bloqueada, ou virar uma camada comum (<em>Transformar a foto em camada</em>: mover, girar, aproximar e
+            afastar a própria foto numa montagem). O que passa da borda do quadro aparece apagado na tela (não vai para o arquivo). Para montar do zero, a tela inicial
+            oferece uma <em>tela em branco</em> (quadrado, retrato 4:5, story, paisagem; fundo branco ou transparente). <strong>Distorcer / perspectiva</strong> (imagem, texto e
             forma): um ponto em cada canto para inclinar a camada e encaixar uma logo numa camiseta, parede ou tela (no modo Perspectiva, o canto vizinho anda junto;
             Shift alterna). Clique em Concluir, fora da camada ou Esc para voltar à seleção normal, que continua movendo, redimensionando e girando a camada distorcida. Nas
             imagens: caber/cobrir/tamanho original, recorte, correção de cor, <em>remover fundo</em> (tira o fundo da camada; o original fica guardado), chroma key

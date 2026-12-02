@@ -66,8 +66,8 @@ const GRUPOS = [
     id: 'foto',
     rotulo: 'Foto',
     itens: [
-      { id: 'filtros', rotulo: 'Filtros', icone: 'paleta', base: true, dica: 'Filtros prontos. Personalizado: luz, cor e detalhe à mão.' },
-      { id: 'efeitos', rotulo: 'Efeitos', icone: 'efeitos', base: true, dica: 'Lápis, meio-tom, glitch, VHS, brilho e mais, com intensidade.' },
+      { id: 'filtros', rotulo: 'Filtros', icone: 'paleta', base: true, dica: 'Cinema, vintage, P&B, frios, quentes e mais. Personalizado: luz, cor, tons e detalhe.' },
+      { id: 'efeitos', rotulo: 'Efeitos', icone: 'efeitos', base: true, dica: 'Combine até 4: óleo, grão, glitch, vazamento de luz, tilt-shift e mais.' },
       { id: 'recortar', rotulo: 'Recortar', icone: 'recortar', base: true, dica: 'Escolha a área que fica.' },
       { id: 'girar', rotulo: 'Girar', icone: 'girar', base: true, dica: 'Girar 90°, espelhar e endireitar.' },
       { id: 'tamanho', rotulo: 'Tamanho', icone: 'regua', base: true, dica: 'Redimensionar a imagem.' },
@@ -726,6 +726,35 @@ export default function EditorImagem() {
   }, [editandoCamada, camadaEditada, selecionada, camadaSel])
 
   /* ─── Abrir ────────────────────────────────────────────────────────── */
+  /** Começa o documento (uma imagem aberta ou uma tela em branco). */
+  const comecar = (novo, ferramentaInicial = 'filtros') => {
+    // Abrir outra também entra no Ctrl+Z (volta para a imagem anterior, com tudo o que tinha).
+    if (!p) historico.reiniciar()
+    setFerramenta(ferramentaInicial)
+    setVerAjustes(false)
+    setRascunho(null)
+    setPintura(null)
+    setPinturaSalva(null)
+    setSelecionada(null)
+    setEditandoCamada(null)
+    setFundoUi(FUNDO_UI)
+    setZoom('ajustar')
+    desenhos.current.clear()
+    setP(novo)
+  }
+  /** Tela em branco (para montar do zero): fundo branco ou transparente. */
+  const novaTela = async (w, h, transparente) => {
+    const c = canvas(w, h)
+    if (!transparente) {
+      const ctx = c.getContext('2d')
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, w, h)
+    }
+    const base = await c.convertToBlob({ type: 'image/png' })
+    comecar({ nome: 'composicao', base, w, h, ajustes: NEUTRO, filtro: null, camadas: [], tipo: 'png' }, 'camadas')
+  }
+  const [telaTransparente, setTelaTransparente] = useState(false)
+
   const abrir = async (lista) => {
     const a = [...(lista ?? [])][0]
     if (!a) return
@@ -736,20 +765,8 @@ export default function EditorImagem() {
       const c = canvas(fonte.width, fonte.height)
       c.getContext('2d').drawImage(fonte, 0, 0)
       const base = await c.convertToBlob({ type: 'image/png' })
-      // Abrir outra também entra no Ctrl+Z (volta para a imagem anterior, com tudo o que tinha).
-      if (!p) historico.reiniciar()
-      setFerramenta('filtros')
-      setVerAjustes(false)
-      setRascunho(null)
-      setPintura(null)
-      setPinturaSalva(null)
-      setSelecionada(null)
-      setEditandoCamada(null)
-      setFundoUi(FUNDO_UI)
-      setZoom('ajustar')
-      desenhos.current.clear()
       const ext = extensaoDe(a.name)
-      setP({ nome: `${semExtensao(a.name)}-editada`, base, w: c.width, h: c.height, ajustes: NEUTRO, filtro: null, camadas: [], tipo: ['jpg', 'jpeg'].includes(ext) ? 'jpg' : ['png', 'webp', 'avif'].includes(ext) ? ext : 'png' })
+      comecar({ nome: `${semExtensao(a.name)}-editada`, base, w: c.width, h: c.height, ajustes: NEUTRO, filtro: null, camadas: [], tipo: ['jpg', 'jpeg'].includes(ext) ? 'jpg' : ['png', 'webp', 'avif'].includes(ext) ? ext : 'png' })
     } catch (e) {
       console.error(e)
       setErro('Não foi possível abrir essa imagem.')
@@ -2558,19 +2575,54 @@ export default function EditorImagem() {
               baseOculta={Boolean(p.baseOculta)}
             />
           ) : (
-            <label
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault()
-                abrir(e.dataTransfer.files)
-              }}
-              className="flex min-h-[22rem] flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-[var(--radius-cartao)] border-2 border-dashed border-borda-forte bg-superficie-2 px-6 text-center hover:border-fraca"
-            >
-              <input type="file" accept={EXTENSOES_IMAGEM.map((e) => `.${e}`).join(',')} className="sr-only" onChange={(e) => abrir(e.target.files)} />
-              <SeloCategoria categoria="imagem" icone="imagem" tamanho="gg" />
-              <span className="font-display text-lg font-bold text-tinta">Escolha ou arraste uma imagem</span>
-              <span className="max-w-sm text-sm text-suave">{DESCRICAO_IMAGEM} · até 60 MB. Ajuste, recorte, remova o fundo, apague objetos, desenhe, escreva e monte camadas — tudo no seu aparelho.</span>
-            </label>
+            <div className="flex min-h-[22rem] flex-1 flex-col gap-3">
+              <label
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  abrir(e.dataTransfer.files)
+                }}
+                className="flex flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-[var(--radius-cartao)] border-2 border-dashed border-borda-forte bg-superficie-2 px-6 py-8 text-center hover:border-fraca"
+              >
+                <input type="file" accept={EXTENSOES_IMAGEM.map((e) => `.${e}`).join(',')} className="sr-only" onChange={(e) => abrir(e.target.files)} />
+                <SeloCategoria categoria="imagem" icone="imagem" tamanho="gg" />
+                <span className="font-display text-lg font-bold text-tinta">Escolha ou arraste uma imagem</span>
+                <span className="max-w-sm text-sm text-suave">{DESCRICAO_IMAGEM} · até 60 MB. Ajuste, recorte, remova o fundo, apague objetos, desenhe, escreva e monte camadas — tudo no seu aparelho.</span>
+              </label>
+              <div className="cartao flex flex-col gap-3 p-4" data-tela-em-branco="">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-tinta">Ou comece com uma tela em branco</p>
+                    <p className="text-xs text-fraca">Para montar do zero: adicione imagens, textos e formas como camadas.</p>
+                  </div>
+                  <Caixa rotulo="Fundo transparente" marcado={telaTransparente} aoMudar={setTelaTransparente} />
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {[
+                    ['Quadrado', 1080, 1080],
+                    ['Retrato 4:5', 1080, 1350],
+                    ['Story', 1080, 1920],
+                    ['Paisagem', 1920, 1080],
+                  ].map(([rot, w, h]) => (
+                    <button
+                      key={rot}
+                      type="button"
+                      onClick={() => novaTela(w, h, telaTransparente)}
+                      className="flex items-center gap-2.5 rounded-lg border border-borda p-2.5 text-left transition-colors hover:border-borda-forte hover:bg-superficie-2"
+                      data-nova-tela={`${w}x${h}`}
+                    >
+                      <span className={`shrink-0 rounded-sm border-2 border-fraca/60 ${telaTransparente ? 'xadrez' : 'bg-white'}`} style={{ width: (20 * w) / Math.max(w, h), height: (20 * h) / Math.max(w, h) }} />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold text-tinta">{rot}</span>
+                        <span className="block text-[0.6875rem] text-fraca tabular-nums">
+                          {w} × {h}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           )}
         </div>
 

@@ -181,7 +181,7 @@ export function PainelFiltros({ cab, reduzida, versao, filtro, personalizado, ao
         <ConteudoAjustes a={ajustes} mudar={mudarAjustes} base={baseDoFiltro} secao={secao} aoSecao={setSecao} />
       ) : (
         <>
-          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Grupos de filtros">
+          <div className="-mx-1 flex shrink-0 flex-wrap gap-1.5 px-1" role="tablist" aria-label="Grupos de filtros">
             {GRUPOS_FILTRO.map((g) => (
               <button
                 key={g.id}
@@ -333,7 +333,7 @@ export function PainelEfeitos({ cab, reduzida, versao, ajustes, efeitos, aoMudar
     >
       <AlvoDoAjuste alvo={alvo} />
       {lista.length ? (
-        <div className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie-2 p-2.5" data-efeitos-ligados={lista.length}>
+        <div className="flex shrink-0 flex-col gap-2 rounded-lg border border-borda bg-superficie-2 p-2.5" data-efeitos-ligados={lista.length}>
           <span className="text-xs font-semibold tracking-wide text-fraca uppercase">Ligados ({lista.length}/{MAX_EFEITOS})</span>
           {lista.map((e, i) => {
             const info = EFEITOS.find((x) => x.id === e.id)
