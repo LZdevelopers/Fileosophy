@@ -159,7 +159,8 @@ export function Segmentado({ rotulo, dica, valor, aoMudar, opcoes, className = '
   )
 }
 
-export function Deslizante({ rotulo, dica, valor, aoMudar, min = 0, max = 100, passo = 1, formatar = (v) => v, className }) {
+/** `padrao`: duplo clique no controle volta a esse valor. */
+export function Deslizante({ rotulo, dica, valor, aoMudar, min = 0, max = 100, passo = 1, formatar = (v) => v, className, padrao }) {
   const id = useId()
   const preenchido = `${((valor - min) / (max - min)) * 100}%`
   return (
@@ -172,6 +173,8 @@ export function Deslizante({ rotulo, dica, valor, aoMudar, min = 0, max = 100, p
         step={passo}
         value={valor}
         onChange={(e) => aoMudar(Number(e.target.value))}
+        onDoubleClick={padrao === undefined ? undefined : () => aoMudar(padrao)}
+        title={padrao === undefined ? undefined : 'Clique duas vezes para voltar ao padrão'}
         className="deslizante"
         style={{ '--preenchido': preenchido }}
       />

@@ -40,26 +40,34 @@ function arrastar(e, mover, fim) {
  * Imagem sem fundo branco/preto para a prévia (a exportação faz o mesmo
  * com o colorkey do ffmpeg). Devolve a URL da imagem tratada, ou null.
  */
-function useSemFundo(fonte, modo, tolerancia, corChave, suavidade = 0.08) {
+/** `tratar(canvas)`: outro tratamento da imagem (filtros e efeitos da camada); `chave` muda quando ele muda. */
+function useSemFundo(fonte, modo, tolerancia, corChave, suavidade = 0.08, tratar = null, chave = '') {
   const [url, setUrl] = useState(null)
   useEffect(() => {
-    if (!fonte?.arquivo || !modo) {
+    if (!fonte?.arquivo || (!modo && !tratar)) {
       setUrl(null)
       return undefined
     }
     let vivo = true
     let criada = null
     ;(async () => {
+      // Mexendo num controle: espera parar um instante antes de refazer
+      if (tratar) await new Promise((ok) => setTimeout(ok, 90))
+      if (!vivo) return
       const bmp = await createImageBitmap(fonte.arquivo)
       const lado = Math.min(1, 1600 / Math.max(bmp.width, bmp.height))
       const cv = new OffscreenCanvas(Math.round(bmp.width * lado), Math.round(bmp.height * lado))
       const ctx = cv.getContext('2d')
       ctx.drawImage(bmp, 0, 0, cv.width, cv.height)
       bmp.close()
-      const img = ctx.getImageData(0, 0, cv.width, cv.height)
-      tirarCor(img.data, rgbDaChave(modo, corChave), tolerancia, suavidade)
-      ctx.putImageData(img, 0, 0)
-      const blob = await cv.convertToBlob({ type: 'image/png' })
+      if (modo) {
+        const img = ctx.getImageData(0, 0, cv.width, cv.height)
+        tirarCor(img.data, rgbDaChave(modo, corChave), tolerancia, suavidade)
+        ctx.putImageData(img, 0, 0)
+      }
+      const pronto = tratar ? tratar(cv) : cv
+      if (!vivo) return
+      const blob = await pronto.convertToBlob({ type: 'image/png' })
       if (!vivo) return
       criada = URL.createObjectURL(blob)
       setUrl(criada)
@@ -68,7 +76,7 @@ function useSemFundo(fonte, modo, tolerancia, corChave, suavidade = 0.08) {
       vivo = false
       if (criada) URL.revokeObjectURL(criada)
     }
-  }, [fonte, modo, tolerancia, corChave, suavidade])
+  }, [fonte, modo, tolerancia, corChave, suavidade, chave]) // eslint-disable-line react-hooks/exhaustive-deps
   return url
 }
 
@@ -96,11 +104,12 @@ function ConteudoCensura({ c, foto, W, H, largura, altura }) {
   return <canvas ref={ref} className="pointer-events-none absolute inset-0 size-full" style={{ borderRadius: raio }} data-censura-caixa={c.estilo} />
 }
 
-export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVideo, aoSelecionar, aoMudar, aoMenu, aoGuias, sempreVisivel = false, escalaImagem = 1, editarCantos = false, foto = null }) {
+export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVideo, aoSelecionar, aoMudar, aoMenu, aoGuias, sempreVisivel = false, escalaImagem = 1, editarCantos = false, foto = null, tratarImagem = null }) {
   const c = { ...PADRAO_CAMADA, ...cam }
   const caixa = useRef(null)
   const [alturaTexto, setAlturaTexto] = useState(0)
-  const semFundoUrl = useSemFundo(c.tipo === 'imagem' ? fonte : null, c.semFundo, c.tolerancia, c.corChave, c.suavidade)
+  const tratar = c.tipo === 'imagem' && tratarImagem ? tratarImagem(c) : null
+  const semFundoUrl = useSemFundo(c.tipo === 'imagem' ? fonte : null, c.semFundo, c.tolerancia, c.corChave, c.suavidade, tratar, tratar ? JSON.stringify([c.ajustes, c.efeitos, c.efeito]) : '')
 
   // Altura do texto: depende da quebra de linhas, então é medida.
   useLayoutEffect(() => {

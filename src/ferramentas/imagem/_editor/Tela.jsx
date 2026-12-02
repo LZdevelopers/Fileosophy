@@ -37,6 +37,7 @@ export function Tela({
   setRascunho,
   camadas,
   fontes,
+  tratarImagem = null,
   desenhos,
   versaoDesenhos,
   selecionada,
@@ -378,6 +379,15 @@ export function Tela({
           style={{ width: FW, height: FH, cursor: maoAtiva || movendo ? undefined : contaGotas ? 'none' : cursor, ...(contaGotas ? { '--cursor-conta-gotas': 'none' } : {}) }}
           onPointerDown={aoApertarFolha}
         >
+          {/* Fora do quadro: o que passa da borda aparece apagado (não vai para o arquivo); as alças continuam por cima */}
+          {ferramenta !== 'girar' && ferramenta !== 'recortar' && ferramenta !== 'tamanho'
+            ? [
+                { left: -5000, top: -5000, width: FW + 10000, height: 5000 },
+                { left: -5000, top: FH, width: FW + 10000, height: 5000 },
+                { left: -5000, top: 0, width: 5000, height: FH },
+                { left: FW, top: 0, width: 5000, height: FH },
+              ].map((st, i) => <div key={i} className="pointer-events-none absolute z-[15] bg-superficie-2/85" style={st} data-fora-do-quadro="" />)
+            : null}
           <div className="absolute inset-0" style={{ transform: angulo ? `rotate(${angulo}deg)` : undefined }}>
             <canvas ref={visor} draggable={false} className="absolute inset-0 size-full" style={{ imageRendering: pixelado ? 'pixelated' : 'auto', opacity: baseOculta ? 0 : 1 }} aria-label="Imagem" />
 
@@ -404,6 +414,7 @@ export function Tela({
                     aoGuias={setGuias}
                     escalaImagem={escala}
                     foto={fonte}
+                    tratarImagem={tratarImagem}
                   />
                 ),
               )}

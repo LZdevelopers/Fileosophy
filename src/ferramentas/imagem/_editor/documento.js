@@ -8,8 +8,8 @@
  * (o que vai para o arquivo) e as operações de geometria (recortar, tamanho,
  * girar, espelhar, endireitar), que levam as camadas junto.
  */
-import { NEUTRO, renderizarAjustes } from '../../../motores/imagem/ajustes'
-import { aplicarEfeito } from '../../../motores/imagem/efeitos'
+import { NEUTRO, ehNeutro, renderizarAjustes } from '../../../motores/imagem/ajustes'
+import { aplicarEfeitos, efeitosDe } from '../../../motores/imagem/efeitos'
 import { desenharCensura } from './censura'
 import { rgbDaChave, tirarCor } from '../../../motores/imagem/fundo'
 import { FONTES, PADRAO_CAMADA, PADRAO_TEXTO, medirTexto, textoParaCanvas } from '../../video/_projeto'
@@ -114,6 +114,15 @@ export function bitmapDe(blob) {
   return bitmaps.get(blob)
 }
 
+/** A camada de imagem tem filtro/ajustes ou efeitos próprios? */
+export const temTratamento = (c) => c?.tipo === 'imagem' && ((c.ajustes && !ehNeutro(c.ajustes)) || efeitosDe(c).length > 0)
+
+/** Filtro/ajustes e efeitos da camada aplicados na imagem dela (a prévia e o arquivo usam a mesma conta). */
+export function tratarCamada(fonte, c) {
+  if (!temTratamento(c)) return fonte
+  return aplicarEfeitos(renderizarAjustes(fonte, c.ajustes ?? NEUTRO), efeitosDe(c))
+}
+
 /** Chroma key da camada: tira a cor (branco, preto ou a escolhida) — mesma conta da prévia. */
 function semFundo(bmp, c) {
   const cv = new OffscreenCanvas(bmp.width, bmp.height)
@@ -142,6 +151,7 @@ async function conteudoDaCamada(c, W, H) {
   }
   let fonte = await bitmapDe(c.arquivo)
   if (c.semFundo) fonte = semFundo(fonte, c)
+  fonte = tratarCamada(fonte, c)
   const L = c.w * W
   const A = c.h * H
   const cv = new OffscreenCanvas(Math.max(1, Math.round(L)), Math.max(1, Math.round(A)))
@@ -217,13 +227,13 @@ export async function desenharCamada(ctx, bruta, W, H, desenhos, foto = null) {
 }
 
 /** A imagem final no tamanho real: base com ajustes e as camadas por cima, na ordem. */
-/** A foto pronta: base com ajustes (filtro) e efeito. */
-export const fotoPronta = (base, ajustes, efeito) => aplicarEfeito(renderizarAjustes(base, ajustes ?? NEUTRO), efeito)
+/** A foto pronta: base com ajustes (filtro) e os efeitos, na ordem. */
+export const fotoPronta = (base, ajustes, efeitos) => aplicarEfeitos(renderizarAjustes(base, ajustes ?? NEUTRO), efeitos)
 
-export async function renderizarDocumento({ base, ajustes, efeito, camadas = [], W, H, desenhos, baseOculta = false }) {
+export async function renderizarDocumento({ base, ajustes, efeitos, camadas = [], W, H, desenhos, baseOculta = false }) {
   const cv = new OffscreenCanvas(W, H)
   const ctx = cv.getContext('2d')
-  const foto = fotoPronta(base, ajustes, efeito)
+  const foto = fotoPronta(base, ajustes, efeitos)
   if (!baseOculta) ctx.drawImage(foto, 0, 0, W, H)
   for (const c of camadas) await desenharCamada(ctx, c, W, H, desenhos, baseOculta ? null : foto)
   return cv

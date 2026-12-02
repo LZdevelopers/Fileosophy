@@ -192,6 +192,9 @@ export default [
     async executar(t) {
       await abrirNoEditor(t, 640, 480)
       await ferramenta(t, 'Filtros')
+      // Os filtros ficam por grupo: P&B no grupo P&B
+      await t.js("document.querySelector('main [data-grupo-filtro=pb]')?.click()")
+      await t.esperar?.(300)
       await t.js("document.querySelector('main [data-filtro=pb]').click()")
       await ferramenta(t, 'Texto')
       await t.js(`const c = document.querySelector('main canvas[aria-label=Imagem]'); const r = c.getBoundingClientRect()

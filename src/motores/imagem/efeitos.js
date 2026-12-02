@@ -14,6 +14,7 @@ export const EFEITOS = [
   { id: 'pixel', nome: 'Pixel art', grupo: 'artistico' },
   { id: 'posterizar', nome: 'Pôster', grupo: 'artistico' },
   { id: 'relevo', nome: 'Relevo', grupo: 'artistico' },
+  { id: 'oleo', nome: 'Pintura a óleo', grupo: 'artistico' },
   { id: 'grao', nome: 'Grão de filme', grupo: 'retro' },
   { id: 'vhs', nome: 'VHS', grupo: 'retro' },
   { id: 'glitch', nome: 'Glitch', grupo: 'retro' },
@@ -21,6 +22,9 @@ export const EFEITOS = [
   { id: 'brilho', nome: 'Brilho suave', grupo: 'luz' },
   { id: 'duotone', nome: 'Duotone', grupo: 'luz' },
   { id: 'neon', nome: 'Neon', grupo: 'luz' },
+  { id: 'vazamento', nome: 'Vazamento de luz', grupo: 'luz' },
+  { id: 'movimento', nome: 'Desfoque de movimento', grupo: 'lente' },
+  { id: 'miniatura', nome: 'Miniatura (tilt-shift)', grupo: 'lente' },
 ]
 export const INTENSIDADE_PADRAO = 0.7
 
@@ -350,7 +354,159 @@ function neon(f, k) {
   return misturar(f, c, k)
 }
 
-const FUNCOES = { grao, cromatica, glitch, posterizar, 'meio-tom': meioTom, pixel, lapis, relevo, brilho, duotone, vhs, neon }
+/** Volta a transparência da original (efeitos que pintam por cima não "vazam" para o vazio de um recorte). */
+function manterAlfa(c, f) {
+  const ctx = c.getContext('2d')
+  ctx.save()
+  ctx.globalCompositeOperation = 'destination-in'
+  ctx.drawImage(f, 0, 0)
+  ctx.restore()
+  return c
+}
+
+function movimento(f, k) {
+  // Desfoque de movimento na horizontal: média de cópias deslocadas
+  const W = f.width
+  const H = f.height
+  const comprimento = Math.max(2, Math.max(W, H) * 0.045 * k)
+  const n = Math.max(6, Math.min(28, Math.round(comprimento / 2)))
+  const c = novo(W, H)
+  const ctx = c.getContext('2d')
+  for (let i = 0; i < n; i += 1) {
+    const dx = -comprimento / 2 + (comprimento * i) / (n - 1)
+    ctx.globalAlpha = 1 / (i + 1)
+    ctx.drawImage(f, dx, 0)
+  }
+  return manterAlfa(c, f)
+}
+
+function miniatura(f, k) {
+  // Tilt-shift: faixa do meio nítida, em cima e embaixo desfocado, cores mais vivas
+  const W = f.width
+  const H = f.height
+  const borrada = desfocar(f, Math.max(2, Math.max(W, H) * 0.01 * (0.4 + k)))
+  const nitida = copia(f)
+  const nctx = nitida.getContext('2d')
+  const g = nctx.createLinearGradient(0, 0, 0, H)
+  const meia = 0.12 + 0.1 * (1 - k)
+  g.addColorStop(0, 'rgba(0,0,0,0)')
+  g.addColorStop(Math.max(0, 0.5 - meia * 2.2), 'rgba(0,0,0,0)')
+  g.addColorStop(0.5 - meia, 'rgba(0,0,0,1)')
+  g.addColorStop(0.5 + meia, 'rgba(0,0,0,1)')
+  g.addColorStop(Math.min(1, 0.5 + meia * 2.2), 'rgba(0,0,0,0)')
+  g.addColorStop(1, 'rgba(0,0,0,0)')
+  nctx.globalCompositeOperation = 'destination-in'
+  nctx.fillStyle = g
+  nctx.fillRect(0, 0, W, H)
+  const junta = copia(borrada)
+  junta.getContext('2d').drawImage(nitida, 0, 0)
+  const c = novo(W, H)
+  const ctx = c.getContext('2d')
+  ctx.filter = `saturate(${1 + 0.35 * k}) contrast(${1 + 0.08 * k})`
+  ctx.drawImage(junta, 0, 0)
+  return manterAlfa(c, f)
+}
+
+function vazamento(f, k) {
+  // Vazamento de luz: manchas quentes entrando pelos cantos, como em filme velado
+  const W = f.width
+  const H = f.height
+  const M = Math.max(W, H)
+  const c = copia(f)
+  const ctx = c.getContext('2d')
+  ctx.globalCompositeOperation = 'screen'
+  const mancha = (x, y, r, [cr, cg, cb]) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, `rgba(${cr},${cg},${cb},${0.85 * k})`)
+    g.addColorStop(0.45, `rgba(${cr},${cg},${cb},${0.35 * k})`)
+    g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`)
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, W, H)
+  }
+  mancha(W * 0.02, H * 0.25, M * 0.55, [255, 95, 40])
+  mancha(W * 0.98, H * 0.05, M * 0.45, [255, 190, 70])
+  mancha(W * 0.85, H * 1.02, M * 0.35, [255, 60, 120])
+  return manterAlfa(c, f)
+}
+
+function oleo(f, k) {
+  // Pintura a óleo (Kuwahara): cada ponto vira a média do canto mais "liso" da vizinhança.
+  // Somas acumuladas (integrais): o tempo não cresce com o tamanho do pincel.
+  const LADO = 1600
+  const W0 = f.width
+  const H0 = f.height
+  const red = Math.max(W0, H0) > LADO ? reduzir(f, (W0 * LADO) / Math.max(W0, H0), (H0 * LADO) / Math.max(W0, H0)) : copia(f)
+  const W = red.width
+  const H = red.height
+  const [ctx, img] = pixels(red)
+  const d = img.data
+  const r = Math.max(2, Math.round(Math.max(W, H) * 0.004 * (0.6 + 1.4 * k)))
+  const W1 = W + 1
+  const tam = W1 * (H + 1)
+  const soma = [new Float64Array(tam), new Float64Array(tam), new Float64Array(tam), new Float64Array(tam), new Float64Array(tam)]
+  for (let y = 0; y < H; y += 1) {
+    const acc = [0, 0, 0, 0, 0]
+    for (let x = 0; x < W; x += 1) {
+      const i = (y * W + x) * 4
+      const l = luz(d, i)
+      acc[0] += d[i]
+      acc[1] += d[i + 1]
+      acc[2] += d[i + 2]
+      acc[3] += l
+      acc[4] += l * l
+      const o = (y + 1) * W1 + x + 1
+      for (let q = 0; q < 5; q += 1) soma[q][o] = soma[q][o - W1] + acc[q]
+    }
+  }
+  const area = (q, x0, y0, x1, y1) => soma[q][y1 * W1 + x1] - soma[q][y0 * W1 + x1] - soma[q][y1 * W1 + x0] + soma[q][y0 * W1 + x0]
+  const saida = new Uint8ClampedArray(d)
+  const cantos = [
+    [-r, -r],
+    [0, -r],
+    [-r, 0],
+    [0, 0],
+  ]
+  for (let y = 0; y < H; y += 1) {
+    for (let x = 0; x < W; x += 1) {
+      let melhor = Infinity
+      let q0 = 0
+      let q1 = 0
+      let q2 = 0
+      for (const [ox, oy] of cantos) {
+        const x0 = Math.max(0, x + ox)
+        const y0 = Math.max(0, y + oy)
+        const x1 = Math.min(W, x + ox + r + 1)
+        const y1 = Math.min(H, y + oy + r + 1)
+        const n = (x1 - x0) * (y1 - y0)
+        if (n <= 0) continue
+        const m = area(3, x0, y0, x1, y1) / n
+        const variancia = area(4, x0, y0, x1, y1) / n - m * m
+        if (variancia < melhor) {
+          melhor = variancia
+          q0 = area(0, x0, y0, x1, y1) / n
+          q1 = area(1, x0, y0, x1, y1) / n
+          q2 = area(2, x0, y0, x1, y1) / n
+        }
+      }
+      const i = (y * W + x) * 4
+      saida[i] = q0
+      saida[i + 1] = q1
+      saida[i + 2] = q2
+    }
+  }
+  img.data.set(saida)
+  ctx.putImageData(img, 0, 0)
+  let pintado = red
+  if (W !== W0 || H !== H0) {
+    pintado = novo(W0, H0)
+    const pctx = pintado.getContext('2d')
+    pctx.imageSmoothingQuality = 'high'
+    pctx.drawImage(red, 0, 0, W0, H0)
+  }
+  return misturar(f, manterAlfa(pintado, f), Math.min(1, 0.55 + k))
+}
+
+const FUNCOES = { grao, cromatica, glitch, posterizar, 'meio-tom': meioTom, pixel, lapis, relevo, brilho, duotone, vhs, neon, oleo, vazamento, movimento, miniatura }
 
 /** Aplica o efeito `{ id, k }` (ou devolve a própria imagem, se não houver). */
 export function aplicarEfeito(fonte, efeito) {
@@ -362,4 +518,21 @@ export function aplicarEfeito(fonte, efeito) {
     console.warn('Efeito falhou:', e)
     return fonte
   }
+}
+
+/** Quantos efeitos podem ficar ligados juntos. */
+export const MAX_EFEITOS = 4
+
+/** A lista de efeitos de um documento ou camada (aceita o formato antigo, um efeito só). */
+export function efeitosDe(x) {
+  if (!x) return []
+  if (Array.isArray(x.efeitos)) return x.efeitos.filter((e) => e?.id)
+  return x.efeito?.id ? [x.efeito] : []
+}
+
+/** Aplica os efeitos um depois do outro, na ordem em que foram ligados. */
+export function aplicarEfeitos(fonte, lista) {
+  let atual = fonte
+  for (const e of lista ?? []) atual = aplicarEfeito(atual, e)
+  return atual
 }

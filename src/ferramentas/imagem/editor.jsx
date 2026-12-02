@@ -5,7 +5,7 @@ import { Icone } from '../../componentes/Icone'
 import { Aviso, Botao, Caixa, Deslizante, Entrada, Progresso, SeloCategoria, Seletor } from '../../componentes/ui'
 import { DESCRICAO_IMAGEM, EXTENSOES_IMAGEM, LIMITE_IMAGEM, ehSvg, rasterizarSvg } from '../../motores/imagem'
 import { NEUTRO, ehNeutro, renderizarAjustes } from '../../motores/imagem/ajustes'
-import { aplicarEfeito } from '../../motores/imagem/efeitos'
+import { aplicarEfeitos, efeitosDe } from '../../motores/imagem/efeitos'
 import { PADRAO_FUNDO, comporFundo, corNoPonto, desenharTraco, mascaraCheia, mascaraRetocada, mostrarRemovido, refinarMascara } from '../../motores/imagem/fundo'
 import { apagarObjeto, mascaraDoFundo, prepararModelo, prepararSelecao, selecionarObjeto } from '../../motores/imagem/ia'
 import { codificar } from '../../motores/imagem/nucleo'
@@ -15,7 +15,7 @@ import { useEmEdicao } from '../../nucleo/edicao'
 import { BotaoSalvarSair } from '../../componentes/editor/SalvarSair'
 import { useProjetoSalvo } from '../../nucleo/projetos'
 import { useSalvo } from '../../nucleo/salvo'
-import { useTarefa } from '../../nucleo/tarefa'
+import { ErroAmigavel, useTarefa } from '../../nucleo/tarefa'
 import { CorDeFundo } from './_comum'
 import { ListaCamadas, MenuAdicionar } from './_editor/Camadas'
 import { ContextoTopicos, Painel } from './_editor/painel'
@@ -33,11 +33,13 @@ import {
   novaCamadaTexto,
   novaId,
   renderizarDocumento,
+  temTratamento,
+  tratarCamada,
   transformarBase,
   transformarCamada,
   transformarDesenho,
 } from './_editor/documento'
-import { Bloqueavel, BotaoSegmentar, BotaoSegmentarCamada, Escolhas, Grupo, PainelCamada, PainelEfeitos, PainelFiltros, PainelFormas, PainelFundo, PainelPincel, ajustesDoFiltro } from './_editor/paineis'
+import { Bloqueavel, BotaoSegmentar, BotaoSegmentarCamada, Escolhas, Grupo, PainelCamada, PainelEfeitos, PainelFiltros, PainelFormas, PainelFundo, PainelPincel, ajustesDoFiltro, nomeDaCamada } from './_editor/paineis'
 import { PADRAO_CENSURA, caixaDoArraste } from './_editor/censura'
 import { caixaDosCantos, cantosDaCaixa, cantosPx } from './_editor/perspectiva'
 import { PADRAO_PINCEL, iniciarTraco, tamanhoDoCursor } from './_editor/pinceis'
@@ -230,6 +232,8 @@ export default function EditorImagem() {
 
   const mudar = useCallback((d) => setP((x) => (x ? { ...x, ...(typeof d === 'function' ? d(x) : d) } : x)), [setP])
   const camadas = useMemo(() => p?.camadas ?? [], [p?.camadas])
+  // Prévia de uma camada de imagem com os filtros e efeitos dela (null: sem tratamento)
+  const tratarNaTela = useCallback((c) => (temTratamento(c) ? (cv) => tratarCamada(cv, c) : null), [])
 
   // Projeto salvo pela versão antiga (textos soltos) → camadas.
   useEffect(() => {
@@ -267,6 +271,25 @@ export default function EditorImagem() {
     return { w: Math.max(1, Math.round(p.w / kx)), h: Math.max(1, Math.round(p.h / ky)) }
   }, [p?.w, p?.h, geoM, baseBitmap]) // eslint-disable-line react-hooks/exhaustive-deps
   const reduzida = useRef(null)
+  const [miniCamada, setMiniCamada] = useState(null) // { chave, canvas }: a camada de imagem que os Filtros/Efeitos estão tratando
+  const arquivoAlvo = (ferramenta === 'filtros' || ferramenta === 'efeitos') && selecionada ? p?.camadas?.find((c) => c.id === selecionada && c.tipo === 'imagem')?.arquivo : null
+  useEffect(() => {
+    if (!arquivoAlvo) return undefined
+    let vivo = true
+    createImageBitmap(arquivoAlvo).then((b) => {
+      if (!vivo) return
+      const k = Math.min(1, 600 / Math.max(b.width, b.height))
+      const c = canvas(b.width * k, b.height * k)
+      const ctx = c.getContext('2d')
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(b, 0, 0, c.width, c.height)
+      b.close()
+      setMiniCamada((m) => ({ chave: (m?.chave ?? 0) + 1, canvas: c }))
+    })
+    return () => {
+      vivo = false
+    }
+  }, [arquivoAlvo])
   const [versaoReduzida, setVersaoReduzida] = useState(0)
   useEffect(() => {
     if (!bitmap) return
@@ -338,9 +361,9 @@ export default function EditorImagem() {
       // O que saiu não aparece; só com o Revelar ativo ele fica apagadinho, para saber onde pintar.
       if (revelando) mostrarRemovido(f, fonte, m)
     }
-    return aplicarEfeito(renderizarAjustes(f, p?.ajustes ?? NEUTRO), p?.efeito)
+    return aplicarEfeitos(renderizarAjustes(f, p?.ajustes ?? NEUTRO), efeitosDe(p))
   }
-  const depsPrevia = [versaoReduzida, p?.ajustes, p?.efeito, mascaraRefinada, p?.fundo, naMascara, revelando, versaoRetoque, imagemFundo]
+  const depsPrevia = [versaoReduzida, p?.ajustes, p?.efeito, p?.efeitos, mascaraRefinada, p?.fundo, naMascara, revelando, versaoRetoque, imagemFundo]
   useEffect(() => {
     if (!reduzida.current) return undefined
     const rodar = () => {
@@ -553,6 +576,10 @@ export default function EditorImagem() {
   /** Caixa (px) que a camada ocupa no quadro. */
   const caixaDaCamada = (c) => (c.cantos ? caixaDosCantos(cantosPx(c.cantos, p.w, p.h)) : { x: c.x * p.w, y: c.y * p.h, w: c.w * p.w, h: alturaCamada(c, p.w, p.h) })
   const acoesCamada = {
+    filtrosDaCamada: (id) => {
+      setSelecionada(id)
+      escolher('filtros')
+    },
     ordem: (id, dir) =>
       mudar((x) => {
         const l = [...x.camadas]
@@ -1009,6 +1036,103 @@ export default function EditorImagem() {
       tipo === 'fundo' ? 'Removendo o fundo' : 'Preenchendo',
     )
   const restaurarFundo = () => mudar({ fundo: null })
+
+  /*
+   * Separar em camadas: a pessoa/objeto recortado vira uma camada de imagem e
+   * o fundo novo (outra imagem, cor ou a foto desfocada) vira outra, embaixo.
+   * Cada uma se move, gira e muda de tamanho sozinha. A foto original fica
+   * guardada na base (oculta) e tudo volta com um Ctrl+Z.
+   */
+  const [erroSeparar, setErroSeparar] = useState(null)
+  const separarEmCamadas = async () => {
+    if (!p || !bitmap || aplicando) return
+    const m = mascaraFinal()
+    if (!m) return
+    setAplicando(true)
+    setErroSeparar(null)
+    try {
+      await new Promise((ok) => setTimeout(ok, 30))
+      const W = p.w
+      const H = p.h
+      const tratamento = { ajustes: p.ajustes ?? NEUTRO, filtro: p.filtro ?? null, personalizado: p.personalizado ?? null, filtroBase: p.filtroBase ?? null, efeitos: efeitosDe(p) }
+      // 1. O recorte, só a parte que tem algo (a caixa em volta do que ficou)
+      const recorte = comporFundo(bitmap, m, { ...fundo, fundo: 'transparente' }, null)
+      const rctx = recorte.getContext('2d', { willReadFrequently: true })
+      const d = rctx.getImageData(0, 0, W, H).data
+      let [x0, y0, x1, y1] = [W, H, -1, -1]
+      for (let y = 0; y < H; y += 1) {
+        const linha = y * W * 4
+        for (let x = 0; x < W; x += 1) {
+          if (d[linha + x * 4 + 3] > 8) {
+            if (x < x0) x0 = x
+            if (x > x1) x1 = x
+            if (y < y0) y0 = y
+            if (y > y1) y1 = y
+          }
+        }
+      }
+      if (x1 < 0) throw new ErroAmigavel('Não sobrou nada da foto para virar camada. Remova o fundo primeiro.')
+      const bw = x1 - x0 + 1
+      const bh = y1 - y0 + 1
+      const corte = canvas(bw, bh)
+      corte.getContext('2d').drawImage(recorte, x0, y0, bw, bh, 0, 0, bw, bh)
+      const arquivoRecorte = await corte.convertToBlob({ type: 'image/png' })
+      const camRecorte = { ...novaCamadaImagem(arquivoRecorte, bw, bh, W, H, 'Recorte'), x: x0 / W, y: y0 / H, w: bw / W, h: bh / H, ...tratamento }
+      // 2. O fundo, como camada própria
+      let camFundo = null
+      if (fundo.fundo === 'imagem' && fundo.imagem && imagemFundo && !fundo.desfoqueImagem) {
+        // A imagem inteira (não só o pedaço que aparece): dá para afastar, aproximar e mover
+        const iw = imagemFundo.width
+        const ih = imagemFundo.height
+        const k = Math.max(W / iw, H / ih)
+        const w = (iw * k) / W
+        const h = (ih * k) / H
+        camFundo = { ...novaCamadaImagem(fundo.imagem, iw, ih, W, H, 'Fundo'), x: (1 - w) / 2, y: (1 - h) / 2, w, h, ...tratamento }
+      } else if (fundo.fundo === 'cor') {
+        camFundo = { id: novaId(), tipo: 'forma', nome: 'Fundo', ...PADRAO_FORMA, forma: 'retangulo', estilo: 'preenchido', corPreenchimento: fundo.cor, raio: 0, x: 0, y: 0, w: 1, h: 1, girar: 0, opacidade: 1, mistura: 'normal', visivel: true }
+      } else if (fundo.fundo === 'desfocado' || (fundo.fundo === 'imagem' && imagemFundo)) {
+        // Foto desfocada (ou imagem com desfoque): o fundo como aparece hoje, do tamanho do quadro
+        const vazia = canvas(W, H)
+        const so = comporFundo(bitmap, vazia, fundo, imagemFundo)
+        const arquivoFundo = await so.convertToBlob({ type: 'image/png' })
+        camFundo = { ...novaCamadaImagem(arquivoFundo, W, H, W, H, fundo.fundo === 'desfocado' ? 'Fundo desfocado' : 'Fundo'), x: 0, y: 0, w: 1, h: 1, ...tratamento }
+      }
+      mudar((x) => ({ camadas: [...(camFundo ? [camFundo] : []), camRecorte, ...(x.camadas ?? [])], baseOculta: true, fundo: null }))
+      escolher('camadas')
+      setSelecionada(camRecorte.id)
+      // O fundo cobre o quadro e passa dele: afasta o zoom para as alças dele ficarem à vista
+      const ext = Math.max(1, camFundo?.w ?? 1, camFundo?.h ?? 1)
+      if (ext > 1.001) setZoom(Math.max(ZOOM_MINIMO, (escalaAtual / ext) * 0.9))
+    } catch (e) {
+      console.error('Separar em camadas falhou:', e)
+      setErroSeparar(e instanceof ErroAmigavel ? e.message : 'Não foi possível separar agora. Tente de novo.')
+    } finally {
+      setAplicando(false)
+    }
+  }
+
+  /*
+   * A foto vira uma camada comum (mover, girar, mudar de tamanho, ordem), com os
+   * filtros e efeitos dela. A base fica oculta (volta em Camadas, no olho).
+   */
+  const fotoEmCamada = async () => {
+    if (!p || !bitmap || aplicando) return
+    setAplicando(true)
+    try {
+      await new Promise((ok) => setTimeout(ok, 30))
+      const semGeometria = !p.geo?.m && baseBitmap && baseBitmap.width === p.w && baseBitmap.height === p.h
+      const arquivo = semGeometria ? p.base : await (bitmap instanceof OffscreenCanvas ? bitmap : (() => {
+        const c = canvas(p.w, p.h)
+        c.getContext('2d').drawImage(bitmap, 0, 0)
+        return c
+      })()).convertToBlob({ type: 'image/png' })
+      const cam = { ...novaCamadaImagem(arquivo, p.w, p.h, p.w, p.h, 'Foto'), x: 0, y: 0, w: 1, h: 1, ajustes: p.ajustes ?? NEUTRO, filtro: p.filtro ?? null, personalizado: p.personalizado ?? null, filtroBase: p.filtroBase ?? null, efeitos: efeitosDe(p) }
+      mudar((x) => ({ camadas: [cam, ...(x.camadas ?? [])], baseOculta: true }))
+      setSelecionada(cam.id)
+    } finally {
+      setAplicando(false)
+    }
+  }
   // Deixa o modelo pronto em segundo plano ao abrir a ferramenta (se já foi baixado).
   useEffect(() => {
     if (!p || tarefaIa.fase === 'processando') return
@@ -1558,7 +1682,7 @@ export default function EditorImagem() {
   const final = () => {
     const m = fundoAtivo ? mascaraFinal() : null
     const base = m ? comporFundo(bitmap, m, fundo, imagemFundo) : bitmap
-    return renderizarDocumento({ base, ajustes: p.ajustes, efeito: p.efeito, camadas, W: p.w, H: p.h, desenhos: desenhos.current, baseOculta: p.baseOculta })
+    return renderizarDocumento({ base, ajustes: p.ajustes, efeitos: efeitosDe(p), camadas, W: p.w, H: p.h, desenhos: desenhos.current, baseOculta: p.baseOculta })
   }
   // "Meus projetos": nome e prévia (a imagem como sai no Baixar).
   useProjetoSalvo({
@@ -1668,6 +1792,11 @@ export default function EditorImagem() {
   const zoomPct = Math.round(escalaAtual * 100)
   const baseBloqueada = Boolean(p?.baseBloqueada)
   const ferramentaDaBase = FERRAMENTAS.find((f) => f.id === ferramenta)?.base
+  // Filtros e Efeitos valem na camada de imagem selecionada (como nos editores profissionais); sem ela, na foto.
+  const camAlvo = ferramenta === 'filtros' || ferramenta === 'efeitos' ? (camadas.find((c) => c.id === selecionada && c.tipo === 'imagem') ?? null) : null
+  const fa = camAlvo ?? p ?? {}
+  const mudarAlvo = (d) => (camAlvo ? mudarCamada(camAlvo.id, d) : mudar(d))
+  const alvoAjuste = camAlvo ? { camada: { nome: nomeDaCamada(camAlvo) }, aoUsarFoto: () => setSelecionada(null) } : null
 
   /* ─── Painéis ──────────────────────────────────────────────────────── */
   // Cada ferramenta: cabeçalho, botões de tópico (um aberto por vez), conteúdo e rodapé (painel.jsx).
@@ -1725,7 +1854,7 @@ export default function EditorImagem() {
         </Painel>
       )
     }
-    if (ferramentaDaBase && baseBloqueada) {
+    if (ferramentaDaBase && baseBloqueada && !camAlvo) {
       return (
         <Painel {...cab}>
           <p className="rounded-lg border border-borda bg-superficie-2 p-3 text-sm text-suave">A imagem de fundo está bloqueada. Desbloqueie em Camadas (o cadeado) para mexer nela.</p>
@@ -1736,42 +1865,43 @@ export default function EditorImagem() {
       )
     }
     if (ferramenta === 'filtros') {
-      const personalizadoSalvo = p.personalizado ?? (!p.filtro && !ehNeutro(p.ajustes) ? p.ajustes : null)
+      const personalizadoSalvo = fa.personalizado ?? (!fa.filtro && !ehNeutro(fa.ajustes) ? fa.ajustes : null)
       return (
         <PainelFiltros
           cab={cab}
-          reduzida={reduzida.current}
-          versao={versaoReduzida}
-          filtro={p.filtro?.id === 'personalizado' || (!p.filtro && !ehNeutro(p.ajustes)) ? { id: 'personalizado', k: 1 } : p.filtro}
+          reduzida={camAlvo ? miniCamada?.canvas : reduzida.current}
+          versao={camAlvo ? miniCamada?.chave : versaoReduzida}
+          filtro={fa.filtro?.id === 'personalizado' || (!fa.filtro && !ehNeutro(fa.ajustes)) ? { id: 'personalizado', k: 1 } : fa.filtro}
           personalizado={personalizadoSalvo}
-          aoEscolher={(id, k) => mudar({ ajustes: ajustesDoFiltro(id, k), filtro: id === 'original' ? null : { id, k } })}
+          aoEscolher={(id, k) => mudarAlvo({ ajustes: ajustesDoFiltro(id, k), filtro: id === 'original' ? null : { id, k } })}
           aoPersonalizar={() => {
-            const f = p.filtro
+            const f = fa.filtro
             if (f && f.id !== 'personalizado' && f.id !== 'original') {
               // Com um filtro pronto escolhido: o Personalizado começa dos valores dele (só neste projeto).
               const a = ajustesDoFiltro(f.id, f.k ?? 1)
-              mudar({ ajustes: a, filtro: { id: 'personalizado', k: 1 }, personalizado: a, filtroBase: { id: f.id, k: f.k ?? 1 } })
+              mudarAlvo({ ajustes: a, filtro: { id: 'personalizado', k: 1 }, personalizado: a, filtroBase: { id: f.id, k: f.k ?? 1 } })
             } else {
-              mudar({ ajustes: personalizadoSalvo ?? NEUTRO, filtro: personalizadoSalvo ? { id: 'personalizado', k: 1 } : null, personalizado: personalizadoSalvo, ...(personalizadoSalvo ? {} : { filtroBase: null }) })
+              mudarAlvo({ ajustes: personalizadoSalvo ?? NEUTRO, filtro: personalizadoSalvo ? { id: 'personalizado', k: 1 } : null, personalizado: personalizadoSalvo, ...(personalizadoSalvo ? {} : { filtroBase: null }) })
             }
             setVerAjustes(true)
           }}
-          filtroBase={p.filtroBase}
+          filtroBase={fa.filtroBase}
           aoRedefinir={() => {
-            const b = p.filtroBase
+            const b = fa.filtroBase
             const a = b ? ajustesDoFiltro(b.id, b.k) : NEUTRO
-            mudar({ ajustes: a, filtro: b ? { id: 'personalizado', k: 1 } : null, personalizado: b ? a : null })
+            mudarAlvo({ ajustes: a, filtro: b ? { id: 'personalizado', k: 1 } : null, personalizado: b ? a : null })
           }}
           verAjustes={verAjustes}
           aoVerAjustes={setVerAjustes}
-          ajustes={p.ajustes}
+          ajustes={fa.ajustes}
           // Mexer nos ajustes = o filtro "Personalizado" (fica guardado mesmo trocando de filtro).
-          mudarAjustes={(a) => mudar({ ajustes: a, filtro: ehNeutro(a) ? null : { id: 'personalizado', k: 1 }, personalizado: ehNeutro(a) ? null : a })}
+          alvo={alvoAjuste}
+          mudarAjustes={(a) => mudarAlvo({ ajustes: a, filtro: ehNeutro(a) ? null : { id: 'personalizado', k: 1 }, personalizado: ehNeutro(a) ? null : a })}
         />
       )
     }
     if (ferramenta === 'efeitos') {
-      return <PainelEfeitos cab={cab} reduzida={reduzida.current} versao={versaoReduzida} ajustes={p.ajustes} efeito={p.efeito} aoEscolher={(efeito) => mudar({ efeito })} />
+      return <PainelEfeitos cab={cab} reduzida={camAlvo ? miniCamada?.canvas : reduzida.current} versao={camAlvo ? miniCamada?.chave : versaoReduzida} ajustes={fa.ajustes} efeitos={efeitosDe(fa)} aoMudar={(efeitos) => mudarAlvo({ efeitos, efeito: null })} alvo={alvoAjuste} />
     }
     if (ferramenta === 'desfocar') {
       const desfocado = Boolean(fundo.automatico) && fundo.fundo === 'desfocado'
@@ -2073,6 +2203,15 @@ export default function EditorImagem() {
           segmentar={<BotaoSegmentar tarefa={tarefaIa} aoClicar={() => executarIa('fundo')} desativado={ocupado} feito={Boolean(fundo.automatico)} />}
           aoContaGotas={() => setContaGotas((x) => (x ? null : { alvo: 'fundo' }))}
           contaGotasAtivo={contaGotas?.alvo === 'fundo'}
+          separar={
+            <div className="flex flex-col gap-1.5 rounded-lg border border-borda bg-superficie-2 p-2.5">
+              <Botao variante="secundario" tamanho="p" icone="camadas" className="self-start" onClick={separarEmCamadas} disabled={!fundoAtivo || ocupado} data-separar-camadas="">
+                Separar em camadas
+              </Botao>
+              <p className="text-xs text-fraca">{fundoAtivo ? 'A pessoa (ou o objeto) e o fundo viram camadas: mova, gire e mude o tamanho de cada um sozinho.' : 'Depois de remover o fundo: a pessoa e o fundo viram camadas separadas.'}</p>
+              {erroSeparar ? <Aviso tom="erro">{erroSeparar}</Aviso> : null}
+            </div>
+          }
         />
       )
     }
@@ -2233,7 +2372,17 @@ export default function EditorImagem() {
           {camadaSel ? (
             painelDaCamada(camadaSel, { embutido: true })
           ) : (
-            <p className="border-t border-borda px-4 py-4 text-xs text-fraca">Clique numa camada (aqui ou na imagem) para ver as opções dela.</p>
+            <div className="flex flex-col gap-3 border-t border-borda px-4 py-4">
+              <p className="text-xs text-fraca">Clique numa camada (aqui ou na imagem) para ver as opções dela. Arraste para mover; as alças mudam o tamanho e giram.</p>
+              {!p.baseOculta ? (
+                <div className="flex flex-col gap-1.5">
+                  <Botao variante="secundario" tamanho="p" icone="camadas" className="self-start" onClick={fundoAtivo ? () => escolher('fundo') : fotoEmCamada} disabled={ocupado} data-foto-em-camada="">
+                    {fundoAtivo ? 'Separar a pessoa e o fundo' : 'Transformar a foto em camada'}
+                  </Botao>
+                  <p className="text-xs text-fraca">{fundoAtivo ? 'O fundo foi removido: separe em camadas no Remover fundo.' : 'Para mover, girar, aproximar ou afastar a própria foto (ex.: numa montagem).'}</p>
+                </div>
+              ) : null}
+            </div>
           )}
         </div>
       )
@@ -2380,6 +2529,7 @@ export default function EditorImagem() {
               setRascunho={setRascunho}
               camadas={formaNova ? [...camadas, formaNova] : camadas}
               fontes={fontes}
+              tratarImagem={tratarNaTela}
               desenhos={desenhos.current}
               versaoDesenhos={versaoDesenhos}
               selecionada={selecionada}

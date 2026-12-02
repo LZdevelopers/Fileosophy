@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { SeletorCor } from '../../../componentes/SeletorCor'
 import { Icone } from '../../../componentes/Icone'
 import { AreaTexto, Aviso, Botao, Caixa, Deslizante, Progresso, Seletor } from '../../../componentes/ui'
-import { FILTROS, NEUTRO, ehNeutro, misturarFiltro, renderizarAjustes } from '../../../motores/imagem/ajustes'
+import { FILTROS, GRUPOS_FILTRO, NEUTRO, ehNeutro, misturarFiltro, renderizarAjustes } from '../../../motores/imagem/ajustes'
 import { MODELOS, modeloNoCache, tempoEstimado } from '../../../motores/imagem/ia'
 import { formatarBytes } from '../../../nucleo/arquivos'
 import { FONTES, MISTURAS, PADRAO_CAMADA_IMAGEM } from './documento'
@@ -10,7 +10,7 @@ import { ehLinha, estiloDa } from './formas'
 import { OPCOES_DO_PINCEL, PINCEIS, infoDo } from './pinceis'
 import { PADRAO_TEXTO } from '../../video/_projeto'
 import { AcaoRapida, Painel, useTopico } from './painel'
-import { EFEITOS, INTENSIDADE_PADRAO, aplicarEfeito } from '../../../motores/imagem/efeitos'
+import { EFEITOS, INTENSIDADE_PADRAO, MAX_EFEITOS, aplicarEfeito } from '../../../motores/imagem/efeitos'
 import { ESTILOS_CENSURA, FORMAS_CENSURA } from './censura'
 
 /* ─── Peças ────────────────────────────────────────────────────────────── */
@@ -89,36 +89,67 @@ export function Miniatura({ fonte, className }) {
 
 const TOPICOS_FILTROS = [
   { id: 'prontos', rotulo: 'Prontos', icone: 'paleta', titulo: 'Filtros prontos' },
-  { id: 'personalizado', rotulo: 'Personalizado', icone: 'ajustar', titulo: 'Luz, cor e detalhe à mão' },
+  { id: 'personalizado', rotulo: 'Personalizado', icone: 'ajustar', titulo: 'Luz, cor, tons e detalhe à mão' },
 ]
 const SECOES_AJUSTES = [
   { id: 'luz', rotulo: 'Luz', icone: 'brilho' },
   { id: 'cor', rotulo: 'Cor', icone: 'gota' },
+  { id: 'tons', rotulo: 'Tons', icone: 'paleta' },
   { id: 'detalhe', rotulo: 'Detalhe', icone: 'brilhoUm' },
 ]
+const GRUPOS_TOPICO = GRUPOS_FILTRO.map((g) => ({ id: g.id, rotulo: g.nome }))
 
-/**
- * Filtros: "Prontos" (com a prévia de cada um na foto) e "Personalizado"
- * (os ajustes à mão, guardados à parte: trocar de filtro não os perde).
- */
-export function PainelFiltros({ cab, reduzida, versao, filtro, personalizado, aoEscolher, aoPersonalizar, verAjustes, aoVerAjustes, ajustes, mudarAjustes, filtroBase, aoRedefinir }) {
-  const mini = useMemo(() => {
+/** Uma imagem pequena (para as miniaturas de filtros e efeitos). */
+function useMini(reduzida, versao, lado) {
+  return useMemo(() => {
     if (!reduzida) return null
-    const k = Math.min(1, 180 / Math.max(reduzida.width, reduzida.height))
+    const k = Math.min(1, lado / Math.max(reduzida.width, reduzida.height))
     const c = new OffscreenCanvas(Math.max(1, Math.round(reduzida.width * k)), Math.max(1, Math.round(reduzida.height * k)))
     const ctx = c.getContext('2d')
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(reduzida, 0, 0, c.width, c.height)
     return c
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduzida, versao])
-  const miniaturas = useMemo(() => (mini ? Object.fromEntries(FILTROS.map((f) => [f.id, renderizarAjustes(mini, f.ajustes)])) : {}), [mini])
+  }, [reduzida, versao, lado])
+}
+
+/**
+ * Em quem o filtro/efeito vale: a foto (base) ou a camada de imagem selecionada.
+ * `alvo`: { camada?: { nome }, aoUsarFoto? }
+ */
+export function AlvoDoAjuste({ alvo }) {
+  if (!alvo?.camada) return null
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-acento/40 bg-acento/10 p-2 text-xs text-tinta" data-alvo-ajuste="camada">
+      <Icone nome="camadas" tamanho={14} className="shrink-0 text-acento" />
+      <span className="min-w-0 flex-1 truncate">
+        Aplicando na camada <strong>{alvo.camada.nome}</strong>
+      </span>
+      {alvo.aoUsarFoto ? (
+        <button type="button" onClick={alvo.aoUsarFoto} className="shrink-0 rounded-md px-1.5 py-0.5 font-semibold text-acento hover:bg-acento/15" data-alvo-foto="">
+          Usar na foto
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * Filtros: "Prontos" (por grupo, com a prévia de cada um na foto) e
+ * "Personalizado" (os ajustes à mão, guardados à parte: trocar de filtro não os perde).
+ */
+export function PainelFiltros({ cab, reduzida, versao, filtro, personalizado, aoEscolher, aoPersonalizar, verAjustes, aoVerAjustes, ajustes, mudarAjustes, filtroBase, aoRedefinir, alvo }) {
+  const mini = useMini(reduzida, versao, 180)
+  const [grupo, setGrupo] = useTopico('filtros-grupo', GRUPOS_TOPICO)
+  const doGrupo = useMemo(() => FILTROS.filter((f) => f.grupo === grupo), [grupo])
+  const miniaturas = useMemo(() => (mini ? Object.fromEntries(doGrupo.map((f) => [f.id, renderizarAjustes(mini, f.ajustes)])) : {}), [mini, doGrupo])
   const ativo = filtro?.id ?? null
   const intensidade = ativo === 'personalizado' ? 1 : (filtro?.k ?? 1)
   const selP = ativo === 'personalizado'
   const [secao, setSecao] = useTopico('filtros-ajustes', SECOES_AJUSTES)
   const topico = verAjustes ? 'personalizado' : 'prontos'
   const baseDoFiltro = filtroBase ? FILTROS.find((f) => f.id === filtroBase.id) : null
+  const nomeAtivo = ativo && ativo !== 'personalizado' ? FILTROS.find((f) => f.id === ativo)?.nome : null
   return (
     <Painel
       {...cab}
@@ -138,21 +169,49 @@ export function PainelFiltros({ cab, reduzida, versao, filtro, personalizado, ao
           >
             {baseDoFiltro ? `Redefinir (${baseDoFiltro.nome})` : 'Zerar ajustes'}
           </Botao>
-        ) : null
+        ) : (
+          <Botao variante="secundario" tamanho="p" icone="fechar" className="self-start" onClick={() => aoEscolher('original', 1)} disabled={!ativo || ativo === 'original'} data-sem-filtro="">
+            Tirar o filtro
+          </Botao>
+        )
       }
     >
+      <AlvoDoAjuste alvo={alvo} />
       {verAjustes ? (
         <ConteudoAjustes a={ajustes} mudar={mudarAjustes} base={baseDoFiltro} secao={secao} aoSecao={setSecao} />
       ) : (
         <>
+          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Grupos de filtros">
+            {GRUPOS_FILTRO.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                role="tab"
+                aria-selected={grupo === g.id}
+                data-grupo-filtro={g.id}
+                onClick={() => setGrupo(g.id)}
+                className={`h-7 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors ${grupo === g.id ? 'border-marca bg-marca text-sobre-marca' : 'border-borda text-suave hover:text-tinta'}`}
+              >
+                {g.nome}
+              </button>
+            ))}
+          </div>
           <Bloqueavel ativo={Boolean(ativo && ativo !== 'original' && !selP)}>
-            <Deslizante rotulo="Intensidade" valor={ativo && ativo !== 'original' && !selP ? Math.round(intensidade * 100) : 100} aoMudar={(v) => aoEscolher(ativo, v / 100)} min={0} max={100} formatar={(v) => `${v}%`} />
+            <Deslizante
+              rotulo={nomeAtivo ? `Intensidade · ${nomeAtivo}` : 'Intensidade'}
+              valor={ativo && ativo !== 'original' && !selP ? Math.round(intensidade * 100) : 100}
+              aoMudar={(v) => aoEscolher(ativo, v / 100)}
+              min={0}
+              max={100}
+              padrao={100}
+              formatar={(v) => `${v}%`}
+            />
           </Bloqueavel>
           <div className="grid grid-cols-2 gap-2">
-            {FILTROS.map((f) => {
+            {doGrupo.map((f) => {
               const sel = ativo === f.id || (!ativo && f.id === 'original')
               return (
-                <button key={f.id} type="button" aria-pressed={sel} data-filtro={f.id} onClick={() => aoEscolher(f.id, f.id === 'original' ? 1 : intensidade)} className={`group flex flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-colors ${sel ? 'border-acento bg-acento/10' : 'border-borda hover:border-borda-forte'}`}>
+                <button key={f.id} type="button" aria-pressed={sel} data-filtro={f.id} onClick={() => aoEscolher(f.id, f.id === 'original' ? 1 : selP ? 1 : intensidade)} className={`group flex flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-colors ${sel ? 'border-acento bg-acento/10' : 'border-borda hover:border-borda-forte'}`}>
                   <span className="xadrez block aspect-[4/3] w-full overflow-hidden rounded-md">
                     <Miniatura fonte={miniaturas[f.id]} className="size-full object-cover" />
                   </span>
@@ -162,7 +221,7 @@ export function PainelFiltros({ cab, reduzida, versao, filtro, personalizado, ao
             })}
           </div>
           <p className="text-xs text-fraca">
-            {personalizado ? 'Seus ajustes ficam guardados em Personalizado: pode testar os filtros e voltar neles quando quiser.' : 'Em Personalizado você mexe na luz, na cor e no detalhe à mão.'}
+            {personalizado ? 'Seus ajustes ficam guardados em Personalizado: pode testar os filtros e voltar neles quando quiser.' : 'Em Personalizado você mexe na luz, na cor, nos tons e no detalhe à mão (ou parte de um filtro pronto).'}
           </p>
         </>
       )}
@@ -173,13 +232,24 @@ export const ajustesDoFiltro = (id, k) => misturarFiltro((FILTROS.find((f) => f.
 
 /* ─── Ajustes (Personalizado) ──────────────────────────────────────────── */
 
+const corDoMatiz = (h) => `hsl(${h} 85% 55%)`
+
 function ConteudoAjustes({ a, mudar, base, secao, aoSecao }) {
-  const m = (k) => (v) => mudar({ ...a, [k]: v })
+  const aj = { ...NEUTRO, ...a }
+  const m = (k) => (v) => mudar({ ...aj, [k]: v })
   const sinal = (v) => `${v > 0 ? '+' : ''}${v}`
   const cem = (v) => sinal(v - 100)
+  const pct = (v) => `${v}%`
+  const matiz = (v) => (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="size-3 rounded-full ring-1 ring-black/20" style={{ background: corDoMatiz(v) }} />
+      {v}°
+    </span>
+  )
+  const D = (rotulo, k, extra) => <Deslizante key={k} rotulo={rotulo} valor={aj[k]} aoMudar={m(k)} padrao={NEUTRO[k]} {...extra} />
   return (
     <>
-      <Escolhas rotulo="Parte dos ajustes" atributo="data-secao-ajustes" valor={secao} aoMudar={aoSecao} colunas={3} opcoes={SECOES_AJUSTES.map((s) => [s.id, s.rotulo, s.icone])} />
+      <Escolhas rotulo="Parte dos ajustes" atributo="data-secao-ajustes" valor={secao} aoMudar={aoSecao} colunas={4} opcoes={SECOES_AJUSTES.map((s) => [s.id, s.rotulo])} />
       {base ? (
         <p className="rounded-lg border border-borda bg-superficie-2 p-2.5 text-xs text-suave">
           Personalizando o filtro <strong className="text-tinta">{base.nome}</strong>: os valores dele já estão aqui. Mexa à vontade; <em>Redefinir</em> volta ao filtro como era. Fica só neste projeto.
@@ -187,28 +257,44 @@ function ConteudoAjustes({ a, mudar, base, secao, aoSecao }) {
       ) : null}
       {secao === 'luz' ? (
         <>
-          <Deslizante rotulo="Exposição" valor={a.exposicao} aoMudar={m('exposicao')} min={-100} max={100} formatar={sinal} />
-          <Deslizante rotulo="Brilho" valor={a.brilho} aoMudar={m('brilho')} min={0} max={200} formatar={cem} />
-          <Deslizante rotulo="Contraste" valor={a.contraste} aoMudar={m('contraste')} min={0} max={200} formatar={cem} />
+          {D('Exposição', 'exposicao', { min: -100, max: 100, formatar: sinal })}
+          {D('Brilho', 'brilho', { min: 0, max: 200, formatar: cem })}
+          {D('Contraste', 'contraste', { min: 0, max: 200, formatar: cem })}
+          {D('Sombras', 'sombras', { min: -100, max: 100, formatar: sinal, dica: 'Clareia ou escurece só as partes escuras.' })}
+          {D('Realces', 'realces', { min: -100, max: 100, formatar: sinal, dica: 'Recupera (−) ou clareia (+) as partes claras.' })}
+          {D('Desbotar', 'desbotar', { formatar: pct, dica: 'Preto lavado, aspecto de filme.' })}
         </>
       ) : null}
       {secao === 'cor' ? (
         <>
-          <Deslizante rotulo="Saturação" valor={a.saturacao} aoMudar={m('saturacao')} min={0} max={200} formatar={cem} />
-          <Deslizante rotulo="Temperatura" valor={a.temperatura} aoMudar={m('temperatura')} min={-100} max={100} formatar={sinal} />
-          <Deslizante rotulo="Matiz" valor={a.matiz} aoMudar={m('matiz')} min={-180} max={180} formatar={(v) => `${v}°`} />
-          <Deslizante rotulo="Preto e branco" valor={a.cinza} aoMudar={m('cinza')} formatar={(v) => `${v}%`} />
-          <Deslizante rotulo="Sépia" valor={a.sepia} aoMudar={m('sepia')} formatar={(v) => `${v}%`} />
-          <Caixa rotulo="Inverter cores (negativo)" marcado={a.inverter} aoMudar={m('inverter')} />
+          {D('Temperatura', 'temperatura', { min: -100, max: 100, formatar: sinal })}
+          {D('Tonalidade', 'tonalidade', { min: -100, max: 100, formatar: sinal, dica: 'Verde (−) ou magenta (+).' })}
+          {D('Saturação', 'saturacao', { min: 0, max: 200, formatar: cem })}
+          {D('Vibração', 'vibracao', { min: -100, max: 100, formatar: sinal, dica: 'Aviva as cores apagadas sem exagerar as fortes.' })}
+          {D('Matiz', 'matiz', { min: -180, max: 180, formatar: (v) => `${v}°` })}
+          {D('Preto e branco', 'cinza', { formatar: pct })}
+          {D('Sépia', 'sepia', { formatar: pct })}
+          <Caixa rotulo="Inverter cores (negativo)" marcado={aj.inverter} aoMudar={m('inverter')} />
+        </>
+      ) : null}
+      {secao === 'tons' ? (
+        <>
+          <p className="text-xs text-fraca">Uma cor nas sombras e outra nos realces, como nos filmes (ex.: sombras azuladas e realces alaranjados).</p>
+          {D('Cor das sombras', 'sombrasMatiz', { min: 0, max: 360, formatar: matiz })}
+          {D('Força nas sombras', 'sombrasForca', { formatar: pct })}
+          {D('Cor dos realces', 'realcesMatiz', { min: 0, max: 360, formatar: matiz })}
+          {D('Força nos realces', 'realcesForca', { formatar: pct })}
         </>
       ) : null}
       {secao === 'detalhe' ? (
         <>
-          <Deslizante rotulo="Nitidez" valor={a.nitidez} aoMudar={m('nitidez')} formatar={(v) => `${v}%`} />
-          <Deslizante rotulo="Desfoque" valor={a.desfoque} aoMudar={m('desfoque')} min={0} max={20} passo={0.5} formatar={(v) => (v ? v.toLocaleString('pt-BR') : '0')} />
-          <Deslizante rotulo="Vinheta" valor={a.vinheta} aoMudar={m('vinheta')} formatar={(v) => `${v}%`} />
+          {D('Nitidez', 'nitidez', { formatar: pct })}
+          {D('Clareza', 'clareza', { min: -100, max: 100, formatar: sinal, dica: 'Contraste nos detalhes (−: pele e contornos mais suaves).' })}
+          {D('Desfoque', 'desfoque', { min: 0, max: 20, passo: 0.5, formatar: (v) => (v ? v.toLocaleString('pt-BR') : '0') })}
+          {D('Vinheta', 'vinheta', { formatar: pct })}
         </>
       ) : null}
+      <p className="text-xs text-fraca">Clique duas vezes num controle para voltar ao zero.</p>
     </>
   )
 }
@@ -216,63 +302,90 @@ function ConteudoAjustes({ a, mudar, base, secao, aoSecao }) {
 /* ─── Efeitos ──────────────────────────────────────────────────────────── */
 
 const TOPICOS_EFEITOS = [
-  { id: 'artistico', rotulo: 'Artísticos', icone: 'pincel', titulo: 'Lápis, meio-tom, pixel art, pôster, relevo' },
+  { id: 'artistico', rotulo: 'Artísticos', icone: 'pincel', titulo: 'Lápis, meio-tom, pixel art, pôster, relevo, óleo' },
   { id: 'retro', rotulo: 'Retrô', icone: 'filme', titulo: 'Grão de filme, VHS, glitch, aberração cromática' },
-  { id: 'luz', rotulo: 'Luz e cor', icone: 'brilho', titulo: 'Brilho suave, duotone, neon' },
+  { id: 'luz', rotulo: 'Luz e cor', icone: 'brilho', titulo: 'Brilho suave, duotone, neon, vazamento de luz' },
+  { id: 'lente', rotulo: 'Lente', icone: 'abertura', titulo: 'Desfoque de movimento, miniatura' },
 ]
 
-/** Efeitos: um por vez, com a prévia de cada um na própria foto e intensidade. */
-export function PainelEfeitos({ cab, reduzida, versao, ajustes, efeito, aoEscolher }) {
+/**
+ * Efeitos: vários ao mesmo tempo (aplicados na ordem em que foram ligados),
+ * cada um com a sua intensidade; a prévia de cada um na própria foto.
+ */
+export function PainelEfeitos({ cab, reduzida, versao, ajustes, efeitos, aoMudar, alvo }) {
   const [topico, setTopico] = useTopico('efeitos', TOPICOS_EFEITOS)
-  const mini = useMemo(() => {
-    if (!reduzida) return null
-    const k = Math.min(1, 200 / Math.max(reduzida.width, reduzida.height))
-    const c = new OffscreenCanvas(Math.max(1, Math.round(reduzida.width * k)), Math.max(1, Math.round(reduzida.height * k)))
-    const ctx = c.getContext('2d')
-    ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(reduzida, 0, 0, c.width, c.height)
-    return renderizarAjustes(c, ajustes ?? NEUTRO)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduzida, versao, ajustes])
+  const mini0 = useMini(reduzida, versao, 200)
+  const mini = useMemo(() => (mini0 ? renderizarAjustes(mini0, ajustes ?? NEUTRO) : null), [mini0, ajustes])
   const doTopico = EFEITOS.filter((e) => e.grupo === topico)
   const miniaturas = useMemo(() => (mini ? Object.fromEntries(doTopico.map((e) => [e.id, aplicarEfeito(mini, { id: e.id, k: INTENSIDADE_PADRAO })])) : {}), [mini, topico]) // eslint-disable-line react-hooks/exhaustive-deps
-  const ativo = efeito?.id ?? null
-  const k = efeito?.k ?? INTENSIDADE_PADRAO
+  const lista = efeitos ?? []
+  const cheio = lista.length >= MAX_EFEITOS
+  const alternar = (id) => (lista.some((e) => e.id === id) ? aoMudar(lista.filter((e) => e.id !== id)) : cheio ? undefined : aoMudar([...lista, { id, k: INTENSIDADE_PADRAO }]))
   return (
     <Painel
       {...cab}
       topicos={{ chave: 'efeitos', itens: TOPICOS_EFEITOS, valor: topico, aoMudar: setTopico, rotulo: 'Efeitos' }}
       rodape={
-        <Botao variante="secundario" tamanho="p" icone="fechar" className="self-start" onClick={() => aoEscolher(null)} disabled={!ativo} data-sem-efeito="">
-          Tirar o efeito
+        <Botao variante="secundario" tamanho="p" icone="fechar" className="self-start" onClick={() => aoMudar([])} disabled={!lista.length} data-sem-efeito="">
+          {lista.length > 1 ? 'Tirar todos os efeitos' : 'Tirar o efeito'}
         </Botao>
       }
     >
-      <Bloqueavel ativo={Boolean(ativo)}>
-        <Deslizante rotulo={ativo ? `Intensidade · ${EFEITOS.find((e) => e.id === ativo)?.nome}` : 'Intensidade'} valor={Math.round(k * 100)} aoMudar={(v) => aoEscolher({ id: ativo, k: v / 100 })} min={5} max={100} formatar={(v) => `${v}%`} />
-      </Bloqueavel>
+      <AlvoDoAjuste alvo={alvo} />
+      {lista.length ? (
+        <div className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie-2 p-2.5" data-efeitos-ligados={lista.length}>
+          <span className="text-xs font-semibold tracking-wide text-fraca uppercase">Ligados ({lista.length}/{MAX_EFEITOS})</span>
+          {lista.map((e, i) => {
+            const info = EFEITOS.find((x) => x.id === e.id)
+            return (
+              <div key={e.id} className="flex items-end gap-1.5" data-efeito-ligado={e.id}>
+                <Deslizante
+                  className="min-w-0 flex-1"
+                  rotulo={info?.nome ?? e.id}
+                  valor={Math.round((e.k ?? INTENSIDADE_PADRAO) * 100)}
+                  aoMudar={(v) => aoMudar(lista.map((x, j) => (j === i ? { ...x, k: v / 100 } : x)))}
+                  min={5}
+                  max={100}
+                  padrao={Math.round(INTENSIDADE_PADRAO * 100)}
+                  formatar={(v) => `${v}%`}
+                />
+                <button type="button" onClick={() => aoMudar(lista.filter((_, j) => j !== i))} className="mb-0.5 grid size-7 shrink-0 place-items-center rounded-md text-suave hover:bg-superficie-3 hover:text-tinta" aria-label={`Tirar ${info?.nome ?? ''}`} title="Tirar este efeito">
+                  <Icone nome="fechar" tamanho={14} />
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      ) : null}
       <div className="grid grid-cols-2 gap-2">
         {doTopico.map((e) => {
-          const sel = ativo === e.id
+          const sel = lista.some((x) => x.id === e.id)
+          const travado = !sel && cheio
           return (
             <button
               key={e.id}
               type="button"
               aria-pressed={sel}
+              disabled={travado}
               data-efeito={e.id}
-              onClick={() => aoEscolher(sel ? null : { id: e.id, k })}
-              title={sel ? 'Clique de novo para tirar' : e.nome}
-              className={`group flex flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-colors ${sel ? 'border-acento bg-acento/10' : 'border-borda hover:border-borda-forte'}`}
+              onClick={() => alternar(e.id)}
+              title={sel ? 'Clique de novo para tirar' : travado ? `No máximo ${MAX_EFEITOS} efeitos juntos` : e.nome}
+              className={`group flex flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-colors disabled:opacity-40 ${sel ? 'border-acento bg-acento/10' : 'border-borda hover:border-borda-forte'}`}
             >
-              <span className="xadrez block aspect-[4/3] w-full overflow-hidden rounded-md">
+              <span className="xadrez relative block aspect-[4/3] w-full overflow-hidden rounded-md">
                 <Miniatura fonte={miniaturas[e.id]} className="size-full object-cover" />
+                {sel ? (
+                  <span className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-acento text-white shadow">
+                    <Icone nome="check" tamanho={12} />
+                  </span>
+                ) : null}
               </span>
               <span className={`px-0.5 text-xs font-semibold ${sel ? 'text-tinta' : 'text-suave group-hover:text-tinta'}`}>{e.nome}</span>
             </button>
           )
         })}
       </div>
-      <p className="text-xs text-fraca">Um efeito por vez, por cima do filtro. Vale na tela e no arquivo baixado; Ctrl+Z desfaz.</p>
+      <p className="text-xs text-fraca">Combine até {MAX_EFEITOS} efeitos (valem na ordem em que foram ligados), por cima do filtro. Vale na tela e no arquivo baixado; Ctrl+Z desfaz.</p>
     </Painel>
   )
 }
@@ -408,7 +521,7 @@ const TOPICOS_DESFOCAR = [
  * Remover fundo e Desfocar fundo (`modo`): a mesma máscara e os mesmos retoques.
  * No Desfocar, o primeiro tópico (`principal`) é o botão da IA e o quanto desfocar.
  */
-export function PainelFundo({ cab, modo = 'remover', principal, r, mudar, restaurar, desfazerTraco, tamanhoPadrao, tamanhoMax, carregandoImagem, segmentar, aoContaGotas, contaGotasAtivo }) {
+export function PainelFundo({ cab, modo = 'remover', principal, r, mudar, restaurar, desfazerTraco, tamanhoPadrao, tamanhoMax, carregandoImagem, segmentar, aoContaGotas, contaGotasAtivo, separar = null }) {
   const sinal = (v) => `${v > 0 ? '+' : ''}${v}`
   const tracos = r.tracos?.length ?? 0
   const entradaImagem = useRef(null)
@@ -438,6 +551,7 @@ export function PainelFundo({ cab, modo = 'remover', principal, r, mudar, restau
       topicos={{ chave: desfocar ? 'desfocar' : 'fundo', itens, valor: topico, aoMudar: trocar, rotulo: cab?.titulo }}
       rodape={
         <>
+          {desfocar ? null : separar}
           <Botao variante="secundario" tamanho="p" icone="redefinir" onClick={restaurar} disabled={!alterado} data-restaurar-fundo="" {...(desfocar ? { 'data-tirar-desfoque': '' } : {})}>
             {desfocar ? 'Tirar o desfoque' : 'Voltar à foto original'}
           </Botao>
@@ -1022,6 +1136,11 @@ export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado
           <Deslizante rotulo="Brilho" valor={Math.round(aj.brilho * 100)} aoMudar={(v) => m({ ajuste: { ...aj, brilho: v / 100 } })} min={-50} max={50} formatar={(v) => `${v > 0 ? '+' : ''}${v}`} />
           <Deslizante rotulo="Contraste" valor={Math.round(aj.contraste * 100)} aoMudar={(v) => m({ ajuste: { ...aj, contraste: v / 100 } })} min={50} max={150} formatar={(v) => `${v}%`} />
           <Deslizante rotulo="Saturação" valor={Math.round(aj.saturacao * 100)} aoMudar={(v) => m({ ajuste: { ...aj, saturacao: v / 100 } })} min={0} max={200} formatar={(v) => (v ? `${v}%` : 'P&B')} />
+          {acoes.filtrosDaCamada ? (
+            <Botao variante="secundario" tamanho="p" icone="paleta" className="self-start" onClick={() => acoes.filtrosDaCamada(c.id)} data-filtros-camada="">
+              Filtros e efeitos nesta camada
+            </Botao>
+          ) : null}
         </>
       ) : null}
       {c.tipo === 'imagem' && topico === 'fundo' ? (
