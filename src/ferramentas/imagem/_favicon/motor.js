@@ -12,13 +12,13 @@ export const TAMANHOS_FAVICON = [16, 32, 48, 64, 128, 180, 192, 512]
 /** Para que serve cada tamanho (dica no painel). */
 export const USO_TAMANHO = {
   16: 'aba do navegador',
-  32: 'aba em tela de alta densidade, barra de tarefas',
-  48: 'atalho do Windows, ICO',
-  64: 'ICO grande, atalhos',
-  128: 'Chrome Web Store, atalhos grandes',
-  180: 'iPhone e iPad (Apple Touch)',
-  192: 'Android (tela inicial)',
-  512: 'Android (abertura do app), PWA',
+  32: 'aba em telas nítidas',
+  48: 'atalho do Windows',
+  64: 'atalhos, ICO grande',
+  128: 'atalhos grandes',
+  180: 'iPhone e iPad',
+  192: 'Android',
+  512: 'Android e PWA',
 }
 
 const novo = (w, h) => new OffscreenCanvas(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)))

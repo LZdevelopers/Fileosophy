@@ -1820,6 +1820,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
       const svg = svgDoDocumento(camadas, { baseVisivel: false, icones: ICONES })
       const { itens, html } = await gerarPacote(m, { ...PADRAO_EXPORTAR, ...exportarFav, svg }, progresso)
       setHtmlFav(html)
+      definirTopico('fav-exportar', 'arquivos')
       return itens
     }, 'Gerando os ícones')
 
@@ -2519,7 +2520,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
             aoSelecionar={setSelecionada}
             aoMudar={mudarCamada}
             aoReordenar={reordenar}
-            base={{ oculta: Boolean(p.baseOculta), bloqueada: baseBloqueada, mini: reduzida.current }}
+            base={favicon ? null : { oculta: Boolean(p.baseOculta), bloqueada: baseBloqueada, mini: reduzida.current }}
             aoMudarBase={(d) => mudar(d)}
             aoEditarBase={() => {
               setSelecionada(null)
@@ -2531,7 +2532,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
           ) : (
             <div className="flex flex-col gap-3 border-t border-borda px-4 py-4">
               <p className="text-xs text-fraca">Clique numa camada (aqui ou na imagem) para ver as opções dela. Arraste para mover; as alças mudam o tamanho e giram.</p>
-              {!p.baseOculta ? (
+              {!p.baseOculta && !favicon ? (
                 <div className="flex flex-col gap-1.5">
                   <Botao variante="secundario" tamanho="p" icone="camadas" className="self-start" onClick={fundoAtivo ? () => escolher('fundo') : fotoEmCamada} disabled={ocupado} data-foto-em-camada="">
                     {fundoAtivo ? 'Separar a pessoa e o fundo' : 'Transformar a foto em camada'}
@@ -2786,24 +2787,6 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
         {/* (no favicon, a prévia ao vivo fica embaixo da tela, na coluna do meio) */}
         <ContextoTopicos.Provider value={ctxTopicos}>
           <aside className="cartao flex min-h-0 flex-col overflow-hidden" aria-label="Opções da ferramenta" data-painel-opcoes="">
-            {favicon && p && ferramenta !== 'camadas' ? (
-              <div className="flex shrink-0 flex-col border-b border-borda" data-camadas-favicon="">
-                <div className="flex items-center justify-between gap-2 px-3 pt-2">
-                  <span className="text-xs font-semibold tracking-wide text-fraca uppercase">Camadas</span>
-                  <MenuAdicionar aoAdicionar={adicionarDoMenu} />
-                </div>
-                <ListaCamadas
-                  className="max-h-40 p-2"
-                  camadas={camadas}
-                  selecionada={selecionada}
-                  aoSelecionar={setSelecionada}
-                  aoMudar={mudarCamada}
-                  aoReordenar={reordenar}
-                  base={null}
-                  aoEditarBase={() => {}}
-                />
-              </div>
-            ) : null}
             {camadaEditada ? painelDaCamada(camadaEditada, { voltar: { rotulo: NOME_FERRAMENTA[ferramenta], aoClicar: () => setEditandoCamada(null) } }) : painelDaFerramenta()}
             {aplicando ? <p className="shrink-0 border-t border-borda px-4 py-2 text-xs text-fraca">Aplicando…</p> : null}
           </aside>

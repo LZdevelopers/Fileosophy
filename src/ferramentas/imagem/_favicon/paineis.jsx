@@ -6,62 +6,97 @@ import { Aviso, Botao, Caixa, Deslizante, Entrada, Progresso } from '../../../co
 import { Resultados } from '../../../componentes/ferramenta/Resultados'
 import { renderizarDocumento } from '../_editor/documento'
 import { Painel, useTopico } from '../_editor/painel'
-import { Bloqueavel, Escolhas, Miniatura } from '../_editor/paineis'
+import { Bloqueavel, Escolhas, Grupo, Miniatura } from '../_editor/paineis'
 import { CATEGORIAS_ICONES } from './icones'
 import { DEGRADES, MODELOS, PADRAO_FUNDO_ICONE, PALETAS, SIMBOLOS } from './biblioteca'
 import { LADO_DOC, TAMANHOS_FAVICON, USO_TAMANHO, svgDoIcone } from './motor'
 
-/* ─── Ícone: o fundo ────────────────────────────────────────────────────── */
+/* ─── Fundo do ícone ────────────────────────────────────────────────────── */
+
+const TOPICOS_FUNDO_FAV = [
+  { id: 'cor', rotulo: 'Cor', icone: 'paleta', titulo: 'Transparente, cor sólida ou degradê' },
+  { id: 'forma', rotulo: 'Forma', icone: 'formas', titulo: 'Quadrado, arredondado ou círculo' },
+  { id: 'borda', rotulo: 'Borda', icone: 'circulo', titulo: 'Contorno em volta do fundo' },
+]
 
 export function PainelIcone({ cab, cfg, aoMudar }) {
+  const [topico, setTopico] = useTopico('fav-fundo', TOPICOS_FUNDO_FAV)
   const c = { ...PADRAO_FUNDO_ICONE, ...cfg }
   const tipo = cfg ? c.tipo : 'transparente'
   const m = (d) => aoMudar({ ...c, ...d })
   return (
-    <Painel {...cab}>
-      <Escolhas
-        rotulo="Fundo do ícone"
-        atributo="data-fundo-icone"
-        valor={tipo}
-        aoMudar={(v) => (v === 'transparente' ? aoMudar(null) : m({ tipo: v }))}
-        colunas={3}
-        opcoes={[
-          ['transparente', 'Transparente'],
-          ['cor', 'Cor'],
-          ['degrade', 'Degradê'],
-        ]}
-      />
-      <Bloqueavel ativo={Boolean(cfg)}>
-        <Escolhas
-          rotulo="Forma do fundo"
-          atributo="data-forma-fundo"
-          valor={c.forma}
-          aoMudar={(v) => m({ forma: v })}
-          colunas={3}
-          opcoes={[
-            ['quadrado', 'Quadrado', 'retangulo'],
-            ['arredondado', 'Arredondado', 'retanguloArredondado'],
-            ['circulo', 'Círculo', 'circulo'],
-          ]}
-        />
-        {c.forma === 'arredondado' ? <Deslizante rotulo="Arredondamento" valor={c.raio} aoMudar={(v) => m({ raio: v })} min={0} max={100} formatar={(v) => `${v}%`} /> : null}
-        <SeletorCor valor={c.cor1} aoMudar={(v) => m({ cor1: v })} rotulo={tipo === 'degrade' ? 'Cor inicial' : 'Cor do fundo'} />
-        <Bloqueavel ativo={tipo === 'degrade'}>
-          <SeletorCor valor={c.cor2} aoMudar={(v) => m({ cor2: v })} rotulo="Cor final" />
-          <Deslizante rotulo="Direção" valor={c.angulo} aoMudar={(v) => m({ angulo: v })} min={0} max={360} passo={5} formatar={(v) => `${v}°`} />
-          <div className="flex flex-wrap gap-1.5" aria-label="Degradês prontos">
-            {DEGRADES.map(([a, b]) => (
-              <button key={a + b} type="button" onClick={() => m({ tipo: 'degrade', cor1: a, cor2: b })} className="size-8 rounded-md border border-borda" style={{ background: `linear-gradient(135deg, ${a}, ${b})` }} title={`${a} → ${b}`} aria-label={`Degradê ${a} para ${b}`} data-degrade-pronto="" />
-            ))}
-          </div>
+    <Painel
+      {...cab}
+      topicos={{ chave: 'fav-fundo', itens: TOPICOS_FUNDO_FAV, valor: topico, aoMudar: setTopico, rotulo: 'Fundo do ícone' }}
+      rodape={
+        <>
+          <Botao variante="secundario" tamanho="p" icone="fechar" className="self-start" onClick={() => aoMudar(null)} disabled={!cfg} data-sem-fundo="">
+            Deixar sem fundo
+          </Botao>
+          <p className="text-xs text-fraca">O fundo é a camada “Fundo do ícone”, sempre embaixo. Sem fundo, o desenho fica direto sobre a aba do navegador.</p>
+        </>
+      }
+    >
+      {topico === 'cor' ? (
+        <>
+          <Escolhas
+            rotulo="Tipo de fundo"
+            atributo="data-fundo-icone"
+            valor={tipo}
+            aoMudar={(v) => (v === 'transparente' ? aoMudar(null) : m({ tipo: v }))}
+            colunas={3}
+            opcoes={[
+              ['transparente', 'Nenhum'],
+              ['cor', 'Cor'],
+              ['degrade', 'Degradê'],
+            ]}
+          />
+          <Bloqueavel ativo={Boolean(cfg)}>
+            <SeletorCor valor={c.cor1} aoMudar={(v) => m({ cor1: v })} rotulo={tipo === 'degrade' ? 'Cor inicial' : 'Cor do fundo'} />
+          </Bloqueavel>
+          <Bloqueavel ativo={tipo === 'degrade'}>
+            <SeletorCor valor={c.cor2} aoMudar={(v) => m({ cor2: v })} rotulo="Cor final" />
+            <Deslizante rotulo="Direção do degradê" valor={c.angulo} aoMudar={(v) => m({ angulo: v })} min={0} max={360} passo={5} formatar={(v) => `${v}°`} />
+          </Bloqueavel>
+          <Grupo titulo="Degradês prontos">
+            <div className="grid grid-cols-8 gap-1.5">
+              {DEGRADES.map(([a, b]) => (
+                <button key={a + b} type="button" onClick={() => m({ tipo: 'degrade', cor1: a, cor2: b })} className="aspect-square rounded-md border border-borda transition-transform hover:scale-105" style={{ background: `linear-gradient(135deg, ${a}, ${b})` }} title={`${a} → ${b}`} aria-label={`Degradê ${a} para ${b}`} data-degrade-pronto="" />
+              ))}
+            </div>
+          </Grupo>
+        </>
+      ) : null}
+      {topico === 'forma' ? (
+        <Bloqueavel ativo={Boolean(cfg)}>
+          <Escolhas
+            rotulo="Forma do fundo"
+            atributo="data-forma-fundo"
+            valor={c.forma}
+            aoMudar={(v) => m({ forma: v })}
+            colunas={3}
+            empilhado
+            opcoes={[
+              ['quadrado', 'Quadrado', 'retangulo'],
+              ['arredondado', 'Arredondado', 'retanguloArredondado'],
+              ['circulo', 'Círculo', 'circulo'],
+            ]}
+          />
+          <Bloqueavel ativo={c.forma === 'arredondado'}>
+            <Deslizante rotulo="Arredondamento" valor={c.raio} aoMudar={(v) => m({ raio: v })} min={0} max={100} formatar={(v) => `${v}%`} />
+          </Bloqueavel>
+          {!cfg ? <p className="text-xs text-fraca">Escolha uma cor ou um degradê em Cor para o fundo aparecer.</p> : null}
         </Bloqueavel>
-        <Caixa rotulo="Borda" marcado={c.borda} aoMudar={(v) => m({ borda: v })} />
-        <Bloqueavel ativo={c.borda}>
-          <SeletorCor valor={c.corBorda} aoMudar={(v) => m({ corBorda: v })} rotulo="Cor da borda" />
-          <Deslizante rotulo="Espessura da borda" valor={c.espBorda} aoMudar={(v) => m({ espBorda: v })} min={2} max={80} formatar={(v) => `${Math.round((v / LADO_DOC) * 100)}%`} />
+      ) : null}
+      {topico === 'borda' ? (
+        <Bloqueavel ativo={Boolean(cfg)}>
+          <Caixa rotulo="Borda em volta do fundo" marcado={c.borda} aoMudar={(v) => m({ borda: v })} />
+          <Bloqueavel ativo={c.borda}>
+            <SeletorCor valor={c.corBorda} aoMudar={(v) => m({ corBorda: v })} rotulo="Cor da borda" />
+            <Deslizante rotulo="Espessura da borda" valor={c.espBorda} aoMudar={(v) => m({ espBorda: v })} min={2} max={80} formatar={(v) => `${Math.round((v / LADO_DOC) * 100)}%`} />
+          </Bloqueavel>
         </Bloqueavel>
-      </Bloqueavel>
-      <p className="text-xs text-fraca">O fundo é uma camada (“Fundo do ícone”): fica sempre embaixo e dá para mudar aqui a qualquer momento. Transparente: o ícone some no fundo da aba.</p>
+      ) : null}
     </Painel>
   )
 }
@@ -70,6 +105,7 @@ export function PainelIcone({ cab, cfg, aoMudar }) {
 
 const TOPICOS_BIBLIOTECA = [
   { id: 'icones', rotulo: 'Ícones', icone: 'estrela', titulo: 'Ícones prontos' },
+  { id: 'estilo', rotulo: 'Estilo', icone: 'caneta', titulo: 'Cor, traço e preenchimento do ícone' },
   { id: 'modelos', rotulo: 'Modelos', icone: 'galeria', titulo: 'Favicons prontos para personalizar' },
   { id: 'simbolos', rotulo: 'Símbolos', icone: 'hash', titulo: 'Símbolos e emojis' },
   { id: 'cores', rotulo: 'Cores', icone: 'paleta', titulo: 'Paletas de cores' },
@@ -114,21 +150,11 @@ export function PainelBiblioteca({ cab, opIcone, setOpIcone, iconeSel, aoMudarIc
     <Painel {...cab} topicos={{ chave: 'fav-biblioteca', itens: TOPICOS_BIBLIOTECA, valor: topico, aoMudar: setTopico, rotulo: 'Biblioteca' }}>
       {topico === 'icones' ? (
         <>
-          {iconeSel ? (
-            <p className="rounded-lg border border-acento/40 bg-acento/10 p-2 text-xs text-tinta" data-icone-selecionado="">
-              Mudando o ícone selecionado (<strong>{iconeSel.icone.id}</strong>). Clique num ícone abaixo para adicionar outro.
-            </p>
-          ) : null}
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
-            <SeletorCor valor={op.cor} aoMudar={(v) => mudarOp({ cor: v })} rotulo="Cor do ícone" />
-            <Caixa rotulo="Cheio" marcado={op.preenchido} aoMudar={(v) => mudarOp({ preenchido: v })} />
-          </div>
-          <Deslizante rotulo="Espessura do traço" valor={op.espessura} aoMudar={(v) => mudarOp({ espessura: v })} min={0.5} max={3.5} passo={0.25} formatar={(v) => v.toLocaleString('pt-BR')} />
-          <Entrada rotulo="Procurar (em inglês: star, heart, code…)" valor={busca} aoMudar={setBusca} placeholder="star" />
+          <Entrada rotulo="Procurar" valor={busca} aoMudar={setBusca} placeholder="Em inglês: star, heart, code…" aria-label="Procurar ícone" />
           {!busca ? (
-            <div className="flex shrink-0 flex-wrap gap-1.5">
+            <div className="flex shrink-0 flex-wrap gap-1.5" role="tablist" aria-label="Categorias de ícones">
               {CATEGORIAS_ICONES.map((c) => (
-                <button key={c.id} type="button" onClick={() => setCat(c.id)} aria-pressed={cat === c.id} data-categoria-icone={c.id} className={`h-7 rounded-full border px-2.5 text-xs font-semibold transition-colors ${cat === c.id ? 'border-marca bg-marca text-sobre-marca' : 'border-borda text-suave hover:text-tinta'}`}>
+                <button key={c.id} type="button" role="tab" onClick={() => setCat(c.id)} aria-selected={cat === c.id} data-categoria-icone={c.id} className={`h-7 rounded-full border px-2.5 text-xs font-semibold transition-colors ${cat === c.id ? 'border-marca bg-marca text-sobre-marca' : 'border-borda text-suave hover:text-tinta'}`}>
                   {c.rotulo}
                 </button>
               ))}
@@ -144,11 +170,28 @@ export function PainelBiblioteca({ cab, opIcone, setOpIcone, iconeSel, aoMudarIc
                 onClick={() => aoAdicionarIcone(i.id)}
                 data-icone-biblioteca={i.id}
                 className="grid aspect-square place-items-center rounded-lg border border-borda text-tinta transition-colors hover:border-acento hover:bg-acento/10 [&>svg]:size-6"
-                dangerouslySetInnerHTML={{ __html: svgDoIcone(i.dados, { cor: 'currentColor', espessura: op.espessura, preenchido: op.preenchido }) }}
+                dangerouslySetInnerHTML={{ __html: svgDoIcone(i.dados, { cor: 'currentColor', espessura: opIcone.espessura, preenchido: opIcone.preenchido }) }}
               />
             ))}
           </div>
           {!icones.length ? <p className="text-xs text-fraca">Nenhum ícone com esse nome.</p> : null}
+          <p className="text-xs text-fraca">Clique para adicionar. Cor e traço ficam em <em>Estilo</em>.</p>
+        </>
+      ) : null}
+      {topico === 'estilo' ? (
+        <>
+          <p className={`rounded-lg border p-2.5 text-xs ${iconeSel ? 'border-acento/40 bg-acento/10 text-tinta' : 'border-borda text-suave'}`} data-icone-selecionado={iconeSel ? '' : undefined}>
+            {iconeSel ? (
+              <>
+                Mudando o ícone selecionado: <strong>{iconeSel.icone.id}</strong>.
+              </>
+            ) : (
+              'Nenhum ícone selecionado: estas escolhas valem para os próximos ícones que você adicionar.'
+            )}
+          </p>
+          <SeletorCor valor={op.cor} aoMudar={(v) => mudarOp({ cor: v })} rotulo="Cor do ícone" />
+          <Deslizante rotulo="Espessura do traço" valor={op.espessura} aoMudar={(v) => mudarOp({ espessura: v })} min={0.5} max={3.5} passo={0.25} padrao={2} formatar={(v) => v.toLocaleString('pt-BR')} />
+          <Caixa rotulo="Ícone cheio (preenchido)" marcado={op.preenchido} aoMudar={(v) => mudarOp({ preenchido: v })} />
         </>
       ) : null}
       {topico === 'modelos' ? (
@@ -201,96 +244,126 @@ export function PainelBiblioteca({ cab, opIcone, setOpIcone, iconeSel, aoMudarIc
 
 export const PADRAO_EXPORTAR = { lados: [16, 32, 48, 180, 192, 512], extras: [], nome: '', curto: '', tema: '#ffffff', fundoApp: '#ffffff' }
 
+const TOPICOS_EXPORTAR = [
+  { id: 'tamanhos', rotulo: 'Tamanhos', icone: 'regua', titulo: 'Quais tamanhos gerar' },
+  { id: 'site', rotulo: 'Site', icone: 'globo', titulo: 'Nome, cores e celular' },
+  { id: 'arquivos', rotulo: 'Arquivos', icone: 'pacote', titulo: 'Os arquivos gerados e o código' },
+]
+
 export function PainelExportar({ cab, o, mudarO, gerar, tarefa, html, motivoSvg }) {
+  const [topico, setTopico] = useTopico('fav-exportar', TOPICOS_EXPORTAR)
   const [extra, setExtra] = useState('')
   const [copiado, setCopiado] = useState(false)
   const processando = tarefa.fase === 'processando'
+  const pronto = tarefa.fase === 'pronto' && tarefa.resultado
   const alternar = (l) => mudarO({ lados: o.lados.includes(l) ? o.lados.filter((x) => x !== l) : [...o.lados, l].sort((a, b) => a - b) })
+  const adicionarExtra = () => {
+    const n = Number(extra)
+    if (n >= 8 && n <= 2048 && !o.extras.includes(n)) mudarO({ extras: [...o.extras, n].sort((a, b) => a - b) })
+    setExtra('')
+  }
   return (
     <Painel
       {...cab}
+      topicos={{ chave: 'fav-exportar', itens: TOPICOS_EXPORTAR, valor: topico, aoMudar: setTopico, rotulo: 'Exportar' }}
       rodape={
-        processando ? (
-          <Progresso valor={tarefa.progresso} rotulo={tarefa.rotulo} aoCancelar={tarefa.cancelar} />
-        ) : (
-          <Botao tamanho="g" icone="magica" onClick={gerar} data-gerar-favicon="">
-            Gerar favicon
-          </Botao>
-        )
+        <>
+          {processando ? (
+            <Progresso valor={tarefa.progresso} rotulo={tarefa.rotulo} aoCancelar={tarefa.cancelar} />
+          ) : (
+            <Botao tamanho="g" icone="magica" onClick={gerar} data-gerar-favicon="">
+              {pronto ? 'Gerar de novo' : 'Gerar favicon'}
+            </Botao>
+          )}
+          {tarefa.fase === 'erro' ? <Aviso tom="erro">{tarefa.mensagem}</Aviso> : null}
+          <p className="text-xs text-fraca" data-svg-favicon={motivoSvg ? 'nao' : 'sim'}>
+            {motivoSvg ? `Sem favicon.svg: ${motivoSvg}. ICO e PNG saem iguais à prévia.` : 'Inclui favicon.svg (vetorial, nítido em qualquer tamanho).'}
+          </p>
+        </>
       }
     >
-      {tarefa.fase === 'erro' ? <Aviso tom="erro">{tarefa.mensagem}</Aviso> : null}
-      {tarefa.fase === 'pronto' && tarefa.resultado ? (
-        <div className="-mx-4 flex flex-col gap-3" data-favicon-pronto="">
-          <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} nomeZip="favicon.zip" aoAjustar={tarefa.reiniciar} rotuloNovo="Gerar de novo" />
-          <section className="mx-4 flex flex-col gap-2 rounded-lg border border-borda p-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-tinta">Cole no &lt;head&gt; do site</h3>
-              <Botao
-                variante="secundario"
-                tamanho="p"
-                icone={copiado ? 'check' : 'copiar'}
-                onClick={async () => {
-                  await navigator.clipboard.writeText(html)
-                  setCopiado(true)
-                  setTimeout(() => setCopiado(false), 1500)
-                }}
-              >
-                {copiado ? 'Copiado' : 'Copiar'}
+      {topico === 'tamanhos' ? (
+        <>
+          <div className="flex flex-col divide-y divide-borda rounded-lg border border-borda" role="group" aria-label="Tamanhos">
+            {TAMANHOS_FAVICON.map((l) => {
+              const fixo = l <= 48
+              return (
+                <label key={l} className={`flex items-center gap-2.5 px-2.5 py-2 text-sm ${fixo ? '' : 'cursor-pointer hover:bg-superficie-2'}`} data-tamanho-favicon={l}>
+                  <input type="checkbox" checked={fixo || o.lados.includes(l)} disabled={fixo} onChange={() => alternar(l)} className="size-4 shrink-0 accent-[var(--color-marca)]" />
+                  <span className="w-[4.5rem] shrink-0 font-semibold text-tinta tabular-nums">
+                    {l} × {l}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-xs text-fraca" title={USO_TAMANHO[l]}>
+                    {USO_TAMANHO[l]}
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+          <p className="text-xs text-fraca">16, 32 e 48 px vão sempre: ficam dentro do favicon.ico.</p>
+          <Grupo titulo="Tamanho personalizado">
+            <div className="flex items-end gap-2">
+              <Entrada valor={extra} aoMudar={(v) => setExtra(v.replace(/\D/g, '').slice(0, 4))} onKeyDown={(e) => e.key === 'Enter' && adicionarExtra()} placeholder="96" inputMode="numeric" sufixo="px" className="flex-1" aria-label="Tamanho personalizado em pixels" />
+              <Botao variante="secundario" tamanho="p" icone="mais" onClick={adicionarExtra} disabled={!(Number(extra) >= 8 && Number(extra) <= 2048)} data-adicionar-tamanho="">
+                Adicionar
               </Botao>
             </div>
-            <pre className="overflow-x-auto rounded-md bg-fundo-suave p-2.5 font-mono text-[11px] leading-relaxed text-texto">{html}</pre>
-            <p className="text-xs text-fraca">Coloque os arquivos na raiz do site (a mesma pasta do index.html). O ZIP já traz estas linhas em favicon-head.html.</p>
-          </section>
-        </div>
+            {o.extras.length ? (
+              <div className="flex flex-wrap gap-1.5">
+                {o.extras.map((l) => (
+                  <button key={l} type="button" onClick={() => mudarO({ extras: o.extras.filter((x) => x !== l) })} className="flex h-7 items-center gap-1 rounded-full border border-borda px-2.5 text-xs font-semibold text-suave hover:text-tinta" title="Tirar este tamanho">
+                    {l} px <Icone nome="fechar" tamanho={11} />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-fraca">De 8 a 2048 px, além dos de cima.</p>
+            )}
+          </Grupo>
+        </>
       ) : null}
-      <div className={processando ? 'pointer-events-none flex flex-col gap-4 opacity-60' : 'flex flex-col gap-4'}>
-        <div className="flex flex-col gap-1.5" role="group" aria-label="Tamanhos">
-          <span className="text-xs font-semibold tracking-wide text-fraca uppercase">Tamanhos</span>
-          {TAMANHOS_FAVICON.map((l) => (
-            <label key={l} className="flex cursor-pointer items-center gap-2 text-sm" data-tamanho-favicon={l}>
-              <input type="checkbox" checked={o.lados.includes(l) || l <= 48} disabled={l <= 48} onChange={() => alternar(l)} className="size-4 accent-[var(--color-marca)]" />
-              <span className="w-16 font-semibold text-tinta tabular-nums">
-                {l} × {l}
-              </span>
-              <span className="truncate text-xs text-fraca">{USO_TAMANHO[l]}</span>
-            </label>
-          ))}
-          <p className="text-xs text-fraca">16, 32 e 48 px vão sempre (estão dentro do favicon.ico).</p>
-        </div>
-        <div className="flex items-end gap-2">
-          <Entrada rotulo="Tamanho personalizado (px)" valor={extra} aoMudar={(v) => setExtra(v.replace(/\D/g, '').slice(0, 4))} placeholder="96" inputMode="numeric" />
-          <Botao
-            variante="secundario"
-            tamanho="p"
-            onClick={() => {
-              const n = Number(extra)
-              if (n >= 8 && n <= 2048 && !o.extras.includes(n)) mudarO({ extras: [...o.extras, n].sort((a, b) => a - b) })
-              setExtra('')
-            }}
-            disabled={!(Number(extra) >= 8 && Number(extra) <= 2048)}
-            data-adicionar-tamanho=""
-          >
-            Adicionar
-          </Botao>
-        </div>
-        {o.extras.length ? (
-          <div className="flex flex-wrap gap-1.5">
-            {o.extras.map((l) => (
-              <button key={l} type="button" onClick={() => mudarO({ extras: o.extras.filter((x) => x !== l) })} className="flex h-7 items-center gap-1 rounded-full border border-borda px-2.5 text-xs font-semibold text-suave hover:text-tinta" title="Tirar">
-                {l} px <Icone nome="fechar" tamanho={11} />
-              </button>
-            ))}
+      {topico === 'site' ? (
+        <>
+          <Entrada rotulo="Nome do site" valor={o.nome} aoMudar={(v) => mudarO({ nome: v })} placeholder="Meu site" maxLength={60} dica="Aparece na aba da prévia e no manifesto." />
+          <Entrada rotulo="Nome curto" valor={o.curto} aoMudar={(v) => mudarO({ curto: v })} placeholder="Até 12 letras" maxLength={12} dica="Embaixo do ícone na tela inicial do celular." />
+          <SeletorCor valor={o.fundoApp} aoMudar={(v) => mudarO({ fundoApp: v })} rotulo="Fundo no iPhone e no Android" />
+          <p className="-mt-2 text-xs text-fraca">Onde o ícone é transparente, o celular mostra esta cor (veja na prévia, em Celular).</p>
+          <SeletorCor valor={o.tema} aoMudar={(v) => mudarO({ tema: v })} rotulo="Cor do tema" />
+          <p className="-mt-2 text-xs text-fraca">A cor da barra do navegador no celular.</p>
+        </>
+      ) : null}
+      {topico === 'arquivos' ? (
+        pronto ? (
+          <div className="-mx-4 flex flex-col gap-3" data-favicon-pronto="">
+            <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} nomeZip="favicon.zip" />
+            <section className="mx-4 flex flex-col gap-2 rounded-lg border border-borda p-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-tinta">Cole no &lt;head&gt; do site</h3>
+                <Botao
+                  variante="secundario"
+                  tamanho="p"
+                  icone={copiado ? 'check' : 'copiar'}
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(html)
+                    setCopiado(true)
+                    setTimeout(() => setCopiado(false), 1500)
+                  }}
+                >
+                  {copiado ? 'Copiado' : 'Copiar'}
+                </Botao>
+              </div>
+              <pre className="overflow-x-auto rounded-md bg-fundo-suave p-2.5 font-mono text-[11px] leading-relaxed text-texto">{html}</pre>
+              <p className="text-xs text-fraca">Coloque os arquivos na raiz do site (a mesma pasta do index.html). O ZIP já traz estas linhas em favicon-head.html.</p>
+            </section>
           </div>
-        ) : null}
-        <Entrada rotulo="Nome do site" valor={o.nome} aoMudar={(v) => mudarO({ nome: v })} placeholder="Meu site" maxLength={60} />
-        <Entrada rotulo="Nome curto (tela inicial)" valor={o.curto} aoMudar={(v) => mudarO({ curto: v })} placeholder="Até 12 letras" maxLength={12} />
-        <SeletorCor valor={o.fundoApp} aoMudar={(v) => mudarO({ fundoApp: v })} rotulo="Fundo no iPhone e no Android (onde for transparente)" />
-        <SeletorCor valor={o.tema} aoMudar={(v) => mudarO({ tema: v })} rotulo="Cor do tema (barra do navegador no celular)" />
-        <p className={`rounded-lg border p-2.5 text-xs ${motivoSvg ? 'border-borda text-fraca' : 'border-acento/40 bg-acento/10 text-tinta'}`} data-svg-favicon={motivoSvg ? 'nao' : 'sim'}>
-          {motivoSvg ? `Sem favicon.svg: ${motivoSvg}. Os PNG e o ICO saem iguais à prévia.` : 'Inclui favicon.svg (vetorial: fica nítido em qualquer tamanho).'}
-        </p>
-      </div>
+        ) : (
+          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-borda px-4 py-8 text-center">
+            <Icone nome="pacote" tamanho={24} className="text-fraca" />
+            <p className="text-sm font-semibold text-tinta">Nada gerado ainda</p>
+            <p className="text-xs text-fraca">Clique em Gerar favicon: os arquivos, o ZIP e o código para o site aparecem aqui.</p>
+          </div>
+        )
+      ) : null}
     </Painel>
   )
 }

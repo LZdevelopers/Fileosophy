@@ -86,9 +86,11 @@ function ListaResultados({ chave, itens, aoReiniciar, aoAjustar, duracao, rotulo
               Ajustar e refazer
             </Botao>
           ) : null}
-          <Botao variante="secundario" tamanho="p" icone="refazer" onClick={aoReiniciar}>
-            {rotuloNovo}
-          </Botao>
+          {aoReiniciar ? (
+            <Botao variante="secundario" tamanho="p" icone="refazer" onClick={aoReiniciar}>
+              {rotuloNovo}
+            </Botao>
+          ) : null}
         </div>
       </header>
 
