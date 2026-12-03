@@ -302,7 +302,7 @@ export const estiloTexto = (bruto, alturaQuadro) => {
   const contorno = c.contorno ?? !c.fundo
   return {
     tamanho,
-    padding: tamanho * 0.3,
+    padding: tamanho * (c.respiro ?? 0.3), // folga em volta (fração do tamanho da letra)
     linha: tamanho * 1.2,
     peso: c.negrito ? 700 : 500,
     estilo: c.italico ? 'italic' : 'normal',

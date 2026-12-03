@@ -3,7 +3,7 @@
  * camadas de ícone (lucide, viram imagem nítida de 1024 px e guardam o
  * desenho para recolorir e para o SVG), modelos, símbolos e paletas.
  */
-import { novaCamadaImagem, novaCamadaTexto, novaId } from '../_editor/documento'
+import { larguraDoTexto, novaCamadaImagem, novaCamadaTexto, novaId } from '../_editor/documento'
 import { PADRAO_FORMA } from '../_editor/formas'
 import { CATEGORIAS_ICONES } from './icones'
 import { LADO_DOC, rasterizarSvgTexto, svgDoIcone } from './motor'
@@ -94,8 +94,9 @@ export const SIMBOLOS = ['★', '♥', '✓', '⚡', '☀', '♪', '✿', '∞',
 /** Texto centrado ocupando o quadro (letra, monograma, símbolo). */
 export function camadaDeTexto(texto, { cor = '#ffffff', tamanho = 0.6, fonte = 'jakarta', negrito = true } = {}) {
   const linhas = 1
-  const altura = (linhas * 1.2 + 0.6) * tamanho // a caixa do texto (linha + respiro em cima e embaixo)
-  return {
+  const respiro = 0.04
+  const altura = (linhas * 1.2 + respiro * 2) * tamanho // a caixa do texto (linha + a folga em cima e embaixo)
+  const c = {
     ...novaCamadaTexto(0, 0.5 - altura / 2 + tamanho * 0.02),
     nome: texto,
     texto,
@@ -106,7 +107,12 @@ export function camadaDeTexto(texto, { cor = '#ffffff', tamanho = 0.6, fonte = '
     negrito,
     contorno: false,
     alinhar: 'centro',
+    autoLargura: true, // a caixa abraça o texto e o centro fica onde está ao escrever mais
+    respiro, // caixa do tamanho da letra: clicar perto não pega o texto sem querer
+    encaixarNoQuadro: true, // escrevendo mais, a letra diminui para caber no ícone (e volta ao apagar)
   }
+  const w = larguraDoTexto(c, LADO_DOC, LADO_DOC).linha
+  return { ...c, w, x: 0.5 - w / 2 }
 }
 
 /* ─── Modelos ───────────────────────────────────────────────────────────── */

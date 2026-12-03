@@ -12,7 +12,7 @@ import { NEUTRO, ehNeutro, renderizarAjustes } from '../../../motores/imagem/aju
 import { aplicarEfeitos, efeitosDe } from '../../../motores/imagem/efeitos'
 import { desenharCensura } from './censura'
 import { rgbDaChave, tirarCor } from '../../../motores/imagem/fundo'
-import { FONTES, PADRAO_CAMADA, PADRAO_TEXTO, medirTexto, textoParaCanvas } from '../../video/_projeto'
+import { FONTES, PADRAO_CAMADA, PADRAO_TEXTO, estiloTexto, medirTexto, textoParaCanvas } from '../../video/_projeto'
 import { desenharForma } from './formas'
 import { cantosPx, desenharDistorcido, expandirCantos } from './perspectiva'
 
@@ -101,6 +101,55 @@ export function migrar(p) {
   }))
   const { textos, ...resto } = p
   return { ...resto, camadas }
+}
+
+/**
+ * Quanto de largura (fração do quadro) o texto precisa: `linha`, a da linha mais
+ * longa (caixa justa, sem quebrar); `palavra`, a da palavra mais longa (menos
+ * que isso a palavra vazaria da caixa e a seleção ficaria menor que o texto).
+ */
+export function larguraDoTexto(c, W, H) {
+  const e = estiloTexto(c, H)
+  const ctx = new OffscreenCanvas(1, 1).getContext('2d')
+  ctx.font = `${e.estilo} ${e.peso} ${e.tamanho}px ${e.familia}`
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${e.espacamento}px`
+  const medir = (t) => ctx.measureText(t).width
+  const linhas = (e.texto || ' ').split('\n')
+  // Folga: o respiro dos lados, o contorno e um tanto para a tela (CSS) não quebrar onde o canvas não quebra
+  const folga = e.padding * 2 + e.contorno * 2 + e.tamanho * 0.12
+  return {
+    linha: (Math.max(1, ...linhas.map(medir)) + folga) / W,
+    palavra: (Math.max(1, ...linhas.flatMap((l) => l.split(/\s+/)).map(medir)) + folga) / W,
+  }
+}
+
+const CAMPOS_DO_TEXTO = ['texto', 'tamanho', 'fonte', 'negrito', 'italico', 'maiusculas', 'espacamento', 'contorno', 'espessuraContorno', 'fundo']
+
+/**
+ * Depois de mudar uma camada de texto (`d` = o que mudou): a caixa acompanha o
+ * texto. Nunca fica mais estreita que a maior palavra; com `autoLargura`, fica
+ * do tamanho exato da linha mais longa e o centro não sai do lugar (letra
+ * centrada numa forma continua centrada ao escrever mais). Puxar a lateral à
+ * mão desliga a largura automática.
+ */
+export function ajustarCaixaTexto(antes, depois, d, W, H) {
+  if (depois.tipo !== 'texto' || depois.cantos) return depois
+  const conteudo = CAMPOS_DO_TEXTO.some((k) => k in d && d[k] !== antes[k])
+  const larguraNaMao = 'w' in d && !('tamanho' in d) && !conteudo
+  let c = larguraNaMao && depois.autoLargura ? { ...depois, autoLargura: false } : depois
+  if (!conteudo && !larguraNaMao) return c
+  if (c.encaixarNoQuadro && conteudo) {
+    // O tamanho que a pessoa escolheu (base) vale enquanto couber em 90% do ícone; passando disso, a letra diminui
+    const base = 'tamanho' in d ? c.tamanho : (c.tamanhoBase ?? antes.tamanho)
+    const linha = larguraDoTexto({ ...c, tamanho: base }, W, H).linha
+    c = { ...c, tamanhoBase: base, tamanho: linha > 0.9 && !('tamanho' in d) ? Math.max(0.05, (base * 0.9) / linha) : base }
+  }
+  const m = larguraDoTexto(c, W, H)
+  const w = c.autoLargura ? m.linha : Math.max(c.w, m.palavra)
+  const arrastando = 'x' in d || 'y' in d
+  if (Math.abs(w - c.w) > 1e-4) c = { ...c, w, x: arrastando ? c.x : c.x + (c.w - w) / 2 }
+  if (conteudo && !arrastando && c.autoLargura) c = { ...c, y: c.y + (alturaCamada(antes, W, H) - alturaCamada(c, W, H)) / 2 / H }
+  return c
 }
 
 /** Altura (px) que a camada ocupa no quadro W×H. */

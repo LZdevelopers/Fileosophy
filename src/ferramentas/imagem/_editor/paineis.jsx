@@ -737,17 +737,19 @@ export const TOPICOS_PINCEL = [
   { id: 'censura', rotulo: 'Censurar', icone: 'censura', titulo: 'Pixelar, desfocar ou cobrir uma parte da imagem' },
 ]
 
-export function PainelPincel({ cab, pincel, mudar, camada, aoNovaCamada, aoContaGotas, contaGotasAtivo, censura }) {
+export function PainelPincel({ cab, pincel, mudar, camada, aoNovaCamada, aoContaGotas, contaGotasAtivo, censura: censura0, semCensura = false }) {
+  const censura = semCensura ? null : censura0
+  const itensPincel = semCensura ? TOPICOS_PINCEL.filter((t) => t.id !== 'censura') : TOPICOS_PINCEL
   const usa = OPCOES_DO_PINCEL[pincel.tipo] ?? []
   const info = infoDo(pincel.tipo)
   const borracha = pincel.tipo === 'borracha'
-  const [topico, setTopico] = useTopico('pincel', TOPICOS_PINCEL)
+  const [topico, setTopico] = useTopico('pincel', itensPincel)
   return (
     <Painel
       {...cab}
       topicos={{
         chave: 'pincel',
-        itens: TOPICOS_PINCEL,
+        itens: itensPincel,
         valor: topico,
         aoMudar: (t) => {
           if (t !== topico && (t === 'censura' || topico === 'censura')) censura?.aoMudarModo?.()
@@ -1243,7 +1245,7 @@ export function PainelCamada({ camada: bruta, mudar, acoes, focarTexto, aoFocado
             </div>
             {c.cantos ? <p className="-mt-1 text-xs text-fraca">Distorcida: gire pela alça redonda em cima da camada, na imagem.</p> : null}
           </Grupo>
-          {c.tipo === 'censura' ? null : (
+          {c.tipo === 'censura' || !acoes.distorcer ? null : (
           <Grupo titulo="Perspectiva e distorção">
             {distorcendo ? (
               <Botao tamanho="p" icone="check" className="self-start" onClick={acoes.concluirDistorcao} data-concluir-distorcao="">

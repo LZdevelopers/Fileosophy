@@ -9,7 +9,7 @@ import { Painel, useTopico } from '../_editor/painel'
 import { Bloqueavel, Escolhas, Grupo, Miniatura } from '../_editor/paineis'
 import { CATEGORIAS_ICONES } from './icones'
 import { DEGRADES, MODELOS, PADRAO_FUNDO_ICONE, PALETAS, SIMBOLOS } from './biblioteca'
-import { LADO_DOC, TAMANHOS_FAVICON, USO_TAMANHO, svgDoIcone, tamanhoDe } from './motor'
+import { LADO_DOC, TAMANHOS_FAVICON, USO_TAMANHO, analisarFavicon, svgDoIcone, tamanhoDe } from './motor'
 
 /* ─── Fundo do ícone ────────────────────────────────────────────────────── */
 
@@ -107,7 +107,7 @@ const TOPICOS_BIBLIOTECA = [
   { id: 'icones', rotulo: 'Ícones', icone: 'estrela', titulo: 'Ícones prontos' },
   { id: 'estilo', rotulo: 'Estilo', icone: 'caneta', titulo: 'Cor, traço e preenchimento do ícone' },
   { id: 'modelos', rotulo: 'Modelos', icone: 'galeria', titulo: 'Favicons prontos para personalizar' },
-  { id: 'simbolos', rotulo: 'Símbolos', icone: 'hash', titulo: 'Símbolos e emojis' },
+  { id: 'letras', rotulo: 'Letras', icone: 'tipo', titulo: 'Letras, monogramas, símbolos e emojis' },
   { id: 'cores', rotulo: 'Cores', icone: 'paleta', titulo: 'Paletas de cores' },
 ]
 
@@ -134,7 +134,9 @@ function useMiniaturasModelos(ativo) {
   return minis
 }
 
-export function PainelBiblioteca({ cab, opIcone, setOpIcone, iconeSel, aoMudarIcone, aoAdicionarIcone, aoSimbolo, aoModelo, aoCor, alvoCor }) {
+export function PainelBiblioteca({ cab, opIcone, setOpIcone, iconeSel, aoMudarIcone, aoAdicionarIcone, aoSimbolo, aoLetras, aoModelo, aoCor, alvoCor }) {
+  const [letras, setLetras] = useState('AB')
+  const [fonteLetras, setFonteLetras] = useState('jakarta')
   const [topico, setTopico] = useTopico('fav-biblioteca', TOPICOS_BIBLIOTECA)
   const [cat, setCat] = useState(CATEGORIAS_ICONES[0].id)
   const [busca, setBusca] = useState('')
@@ -207,16 +209,37 @@ export function PainelBiblioteca({ cab, opIcone, setOpIcone, iconeSel, aoMudarIc
           </div>
         </>
       ) : null}
-      {topico === 'simbolos' ? (
+      {topico === 'letras' ? (
         <>
-          <p className="text-xs text-fraca">Entra como texto: dá para mudar cor, fonte, contorno e sombra depois.</p>
-          <div className="grid grid-cols-6 gap-1.5">
-            {SIMBOLOS.map((s) => (
-              <button key={s} type="button" onClick={() => aoSimbolo(s)} data-simbolo={s} className="grid aspect-square place-items-center rounded-lg border border-borda text-xl text-tinta transition-colors hover:border-acento hover:bg-acento/10">
-                {s}
-              </button>
-            ))}
-          </div>
+          <Entrada rotulo="Letras" valor={letras} aoMudar={(v) => setLetras(v.slice(0, 4))} placeholder="AB" maxLength={4} dica="Uma letra, um monograma ou uma sigla (até 4)." />
+          <Escolhas
+            rotulo="Estilo da letra"
+            atributo="data-fonte-letras"
+            valor={fonteLetras}
+            aoMudar={setFonteLetras}
+            colunas={3}
+            opcoes={[
+              ['jakarta', 'Moderna'],
+              ['inter', 'Simples'],
+              ['georgia', 'Clássica'],
+              ['impact', 'Forte'],
+              ['courier', 'Máquina'],
+              ['comic', 'Divertida'],
+            ]}
+          />
+          <Botao icone="mais" onClick={() => letras.trim() && aoLetras(letras.trim(), fonteLetras)} disabled={!letras.trim()} data-adicionar-letras="">
+            Adicionar no centro
+          </Botao>
+          <Grupo titulo="Símbolos e emojis">
+            <div className="grid grid-cols-6 gap-1.5">
+              {SIMBOLOS.map((sb) => (
+                <button key={sb} type="button" onClick={() => aoSimbolo(sb)} data-simbolo={sb} className="grid aspect-square place-items-center rounded-lg border border-borda text-xl text-tinta transition-colors hover:border-acento hover:bg-acento/10">
+                  {sb}
+                </button>
+              ))}
+            </div>
+          </Grupo>
+          <p className="text-xs text-fraca">Entram como texto, já centrados: mude cor, fonte, contorno e sombra na camada (o lápis em cima dela).</p>
         </>
       ) : null}
       {topico === 'cores' ? (
@@ -235,6 +258,116 @@ export function PainelBiblioteca({ cab, opIcone, setOpIcone, iconeSel, aoMudarIc
             </div>
           ))}
         </>
+      ) : null}
+    </Painel>
+  )
+}
+
+/* ─── Revisar: guias, encaixe e legibilidade ────────────────────────────── */
+
+const TOPICOS_REVISAR = [
+  { id: 'guias', rotulo: 'Guias', icone: 'encaixar', titulo: 'Áreas seguras e encaixe do desenho' },
+  { id: 'legibilidade', rotulo: 'Legibilidade', icone: 'ver', titulo: 'Contraste nas abas e tamanho do desenho' },
+]
+
+export const GUIAS_FAVICON = [
+  ['nenhuma', 'Nenhuma'],
+  ['circulo', 'Android (círculo)'],
+  ['ios', 'iPhone (cantos)'],
+  ['margem', 'Margem de 10%'],
+]
+
+const veredito = (r) => (r >= 3 ? { tom: 'bom', texto: 'Bem visível' } : r >= 1.6 ? { tom: 'medio', texto: 'Pouco contraste' } : { tom: 'ruim', texto: 'Quase some' })
+const corTom = { bom: 'text-sucesso', medio: 'text-alerta', ruim: 'text-perigo' }
+
+function AbaDeTeste({ mestre, escura, razaoContraste }) {
+  const v = veredito(razaoContraste)
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-borda p-3" data-teste-aba={escura ? 'escura' : 'clara'}>
+      <span className="text-xs font-semibold text-suave">{escura ? 'Aba escura' : 'Aba clara'}</span>
+      <span className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[11px]" style={{ background: escura ? '#35363a' : '#ffffff', color: escura ? '#e8eaed' : '#202124' }}>
+        <MiniFavicon mestre={mestre} lado={16} />
+        Meu site
+      </span>
+      <span className={`text-xs font-semibold ${corTom[v.tom]}`}>
+        {v.texto} <span className="font-normal text-fraca tabular-nums">· {razaoContraste.toLocaleString('pt-BR')}:1</span>
+      </span>
+    </div>
+  )
+}
+
+export function PainelRevisar({ cab, mestre, guia, aoGuia, aoCentralizar, aoEncaixar, temDesenho }) {
+  const [topico, setTopico] = useTopico('fav-revisar', TOPICOS_REVISAR)
+  const a = useMemo(() => analisarFavicon(mestre), [mestre])
+  const dicas = []
+  if (a) {
+    if (a.claro < 1.6) dicas.push('Na aba clara o desenho quase some: use um fundo (ferramenta Fundo) ou cores mais escuras.')
+    if (a.escuro < 1.6) dicas.push('Na aba escura o desenho quase some: use um fundo ou cores mais claras.')
+    if (a.cobertura < 0.2) dicas.push('O desenho ocupa pouco do quadrado: em 16 px vira poucos pixels. Use “Encaixar na área segura”.')
+  }
+  return (
+    <Painel {...cab} topicos={{ chave: 'fav-revisar', itens: TOPICOS_REVISAR, valor: topico, aoMudar: setTopico, rotulo: 'Revisar' }}>
+      {topico === 'guias' ? (
+        <>
+          <Escolhas rotulo="Guia na tela" atributo="data-guia-favicon" valor={guia} aoMudar={aoGuia} opcoes={GUIAS_FAVICON} />
+          <p className="text-xs text-fraca">
+            {guia === 'circulo'
+              ? 'O Android recorta o ícone em círculo (e outras formas): o importante deve ficar dentro do círculo tracejado.'
+              : guia === 'ios'
+                ? 'O iPhone arredonda os cantos assim: nada importante nos cantos.'
+                : guia === 'margem'
+                  ? 'Uma margem de 10% em volta deixa o ícone respirar nas abas e nos atalhos.'
+                  : 'Mostra na tela onde o desenho fica seguro em cada lugar (a guia não vai para o arquivo).'}
+          </p>
+          <Grupo titulo="Ajustar o desenho">
+            <div className="grid grid-cols-2 gap-2">
+              <Botao variante="secundario" tamanho="p" icone="centroH" onClick={aoCentralizar} data-centralizar-tudo="">
+                Centralizar tudo
+              </Botao>
+              <Botao variante="secundario" tamanho="p" icone="encaixar" onClick={aoEncaixar} data-encaixar-tudo="">
+                Encaixar na área
+              </Botao>
+            </div>
+            <p className="text-xs text-fraca">Move (e, no encaixe, aumenta ou diminui) textos, ícones, imagens e formas juntos, até caber nos 80% do meio. O fundo do ícone{temDesenho ? ' e os desenhos à mão ficam' : ' fica'} onde está.</p>
+          </Grupo>
+        </>
+      ) : null}
+      {topico === 'legibilidade' ? (
+        a ? (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <AbaDeTeste mestre={mestre} razaoContraste={a.claro} />
+              <AbaDeTeste mestre={mestre} escura razaoContraste={a.escuro} />
+            </div>
+            <div className="flex flex-col gap-1.5 rounded-xl border border-borda p-3" data-ocupacao={Math.round(a.cobertura * 100)}>
+              <span className="flex items-center justify-between text-xs font-semibold text-suave">
+                Quanto do quadrado o desenho ocupa (16 px)
+                <span className="text-tinta tabular-nums">{Math.round(a.cobertura * 100)}%</span>
+              </span>
+              <span className="h-2 overflow-hidden rounded-full bg-superficie-2">
+                <span className={`block h-full rounded-full ${a.cobertura < 0.2 ? 'bg-alerta' : 'bg-sucesso'}`} style={{ width: `${Math.min(100, a.cobertura * 100)}%` }} />
+              </span>
+            </div>
+            {dicas.length ? (
+              <ul className="flex flex-col gap-1.5" data-dicas-favicon="">
+                {dicas.map((d) => (
+                  <li key={d} className="flex gap-2 rounded-lg bg-alerta/10 p-2.5 text-xs text-tinta">
+                    <Icone nome="alerta" tamanho={14} className="mt-0.5 shrink-0 text-alerta" />
+                    {d}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="flex items-center gap-2 rounded-lg bg-sucesso/10 p-2.5 text-xs text-tinta" data-dicas-favicon="ok">
+                <Icone nome="check" tamanho={14} className="shrink-0 text-sucesso" />
+                Bom: visível nas duas abas e com bom tamanho.
+              </p>
+            )}
+            <p className="text-xs text-fraca">Para ver todos os tamanhos lado a lado, use a prévia em Tamanhos.</p>
+          </>
+        ) : (
+          <p className="text-xs text-fraca">Desenhe algo para ver a análise.</p>
+        )
       ) : null}
     </Painel>
   )

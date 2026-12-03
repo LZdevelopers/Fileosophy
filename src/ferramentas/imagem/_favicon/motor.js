@@ -235,3 +235,40 @@ export async function gerarPacote(mestre, o, progresso) {
   passo()
   return { itens, html }
 }
+
+/* ─── Legibilidade (ferramenta Revisar) ─────────────────────────────────── */
+
+const luminancia = ([r, g, b]) => {
+  const c = (v) => {
+    const x = v / 255
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b)
+}
+const razao = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+
+/**
+ * Como o favicon se sai pequeno: quanto do quadrado de 16 px ele ocupa e o
+ * contraste (WCAG) da cor média do desenho com a aba clara e a escura.
+ */
+export function analisarFavicon(mestre) {
+  if (!mestre) return null
+  const ler = (lado) => tamanhoDe(mestre, lado).getContext('2d', { willReadFrequently: true }).getImageData(0, 0, lado, lado).data
+  const d16 = ler(16)
+  let cheios = 0
+  for (let i = 3; i < d16.length; i += 4) if (d16[i] > 128) cheios += 1
+  const d32 = ler(32)
+  const contraste = (fundo) => {
+    const soma = [0, 0, 0]
+    let n = 0
+    for (let i = 0; i < d32.length; i += 4) {
+      const a = d32[i + 3] / 255
+      if (a < 0.3) continue
+      for (let k = 0; k < 3; k += 1) soma[k] += d32[i + k] * a + fundo[k] * (1 - a)
+      n += 1
+    }
+    if (!n) return 1
+    return Math.round(razao(luminancia(soma.map((v) => v / n)), luminancia(fundo)) * 10) / 10
+  }
+  return { cobertura: cheios / 256, claro: contraste([255, 255, 255]), escuro: contraste([53, 54, 58]) }
+}

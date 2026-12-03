@@ -339,13 +339,15 @@ const SECOES = [
           </li>
           <li>
             <strong>Formas</strong>: retângulo, arredondado, elipse, triângulo, losango, polígono, estrela, coração, balão de fala, linha, seta e seta dupla — arraste na
-            imagem e a forma nasce selecionada (mova, mude o tamanho, gire, troque cor e estilo depois). Preenchida, contorno ou as duas, com tracejado; Shift deixa regular
+            imagem e a forma nasce selecionada (mova, mude o tamanho, gire, troque cor e estilo depois). Com a ferramenta Formas aberta, arrastar em cima de outra
+            camada desenha uma forma nova (não pega a de baixo); um clique sem arrastar seleciona a camada. Preenchida, contorno ou as duas, com tracejado; Shift deixa regular
             ou trava a linha em 45°. <strong>Desenhar</strong>: pincel (com dureza), lápis, marca-texto, aerógrafo e caligrafia numa <em>camada de desenho</em>, com <em>Pegar a cor da imagem</em> (conta-gotas: uma bola em volta do mouse mostra a cor e o código dela antes do clique); a
             <strong> borracha</strong> apaga só o desenho, nunca a foto.
           </li>
           <li>
             <strong>Texto</strong>: clique na imagem (ou em “Adicionar texto”). As mesmas opções do editor de vídeo: fonte, tamanho, cor, negrito, itálico, maiúsculas,
-            alinhamento, espaçamento, contorno, sombra e caixa de fundo; arraste para mover, as alças mudam o tamanho e giram.
+            alinhamento, espaçamento, contorno, sombra e caixa de fundo; arraste para mover, as alças mudam o tamanho e giram. A caixa acompanha o texto: escrevendo
+            mais, ela cresce e nunca fica menor que a letra.
           </li>
           <li>
             <strong>Camadas</strong>: a ferramenta Camadas mostra a lista (com rolagem própria) e, embaixo, as opções da camada escolhida. Cada linha tem a miniatura,
@@ -403,13 +405,22 @@ const SECOES = [
           </li>
           <li>
             <strong>Biblioteca</strong>: mais de 100 ícones em categorias (com cor, espessura do traço e cheio/vazado; o ícone selecionado muda na hora), modelos
-            prontos, símbolos e emojis (entram como texto) e paletas de cores — clicar numa cor pinta a camada selecionada ou, sem seleção, o fundo.
+            prontos, <em>Letras</em> (uma letra, monograma ou sigla de até 4, em seis estilos, já centrada no ícone), símbolos e emojis (entram como texto) e paletas de
+            cores — clicar numa cor pinta a camada selecionada ou, sem seleção, o fundo.
           </li>
           <li>
-            Também valem todas as ferramentas do editor de imagem: <strong>Texto</strong> (fonte, peso, alinhamento, contorno e sombra), <strong>Formas</strong>
-            (agora com preenchimento em degradê), <strong>Desenhar</strong> (pincéis de vários tamanhos, opacidade, cor e borracha), Filtros, Efeitos e Camadas (mover,
-            girar, mudar o tamanho pelas alças, ordem, ocultar, bloquear, duplicar, opacidade). Em <em>Aparência</em>, qualquer camada pode ter <em>sombra</em>
-            (cor, opacidade, desfoque e deslocamento). Ctrl+Z desfaz e refaz tudo.
+            Do editor de imagem ficam só as ferramentas que servem para um ícone: <strong>Texto</strong> (fonte, peso, alinhamento, contorno e sombra; a caixa abraça
+            o texto e o centro não sai do lugar ao escrever mais, e um texto comprido diminui sozinho para caber no ícone, voltando ao tamanho ao apagar),
+            <strong> Formas</strong> (com preenchimento em degradê; arrastar em cima do fundo ou de outra forma desenha uma nova, um clique seleciona),
+            <strong> Desenhar</strong> (pincéis de vários tamanhos, opacidade, cor e borracha) e Camadas (mover, girar, mudar o tamanho pelas alças, ordem, ocultar,
+            bloquear, duplicar, opacidade). Em <em>Aparência</em>, qualquer camada pode ter <em>sombra</em> (cor, opacidade, desfoque e deslocamento). Ctrl+Z desfaz e
+            refaz tudo.
+          </li>
+          <li>
+            <strong>Revisar</strong>: <em>Guias</em> mostra na tela a área segura do Android (círculo), os cantos do iPhone ou uma margem de 10% (a guia não vai para o
+            arquivo), com <em>Centralizar tudo</em> e <em>Encaixar na área</em> (move e muda o tamanho do desenho todo para caber nos 80% do meio).
+            <em> Legibilidade</em> mostra o ícone numa aba clara e numa escura com o contraste de cada uma e quanto do quadrado o desenho ocupa em 16 px, com dicas
+            quando algo some.
           </li>
           <li>
             <strong>Prévia ao vivo</strong>: muda junto com cada traço, cor ou camada. <em>Navegador</em> (abas, endereço e favoritos, tema claro ou escuro),
@@ -418,7 +429,7 @@ const SECOES = [
             são os mesmos dos arquivos.
           </li>
           <li>
-            <strong>Exportar</strong> (ou o botão <em>Gerar favicon</em> no topo): favicon.ico (16, 32 e 48 px), PNG em 16, 32, 48, 64, 128, 180, 192 e 512 px e em
+            <strong>Exportar</strong> (o botão no topo abre uma janela onde se escolhe o que gerar): favicon.ico (16, 32 e 48 px), PNG em 16, 32, 48, 64, 128, 180, 192 e 512 px e em
             tamanhos personalizados, apple-touch-icon (180 px, com fundo), ícones do Android (192, 512 e o adaptável), site.webmanifest com o nome do site e a cor do tema,
             favicon.svg quando o desenho é todo vetorial (só formas e ícones) e o arquivo favicon-head.html com as tags para o &lt;head&gt;. Baixe um por um ou tudo num ZIP.
           </li>

@@ -22,6 +22,7 @@ import { ContextoTopicos, Painel } from './_editor/painel'
 import { FORMAS, PADRAO_FORMA, estiloDa, formaDoArraste } from './_editor/formas'
 import {
   GEOMETRIA,
+  ajustarCaixaTexto,
   alturaCamada,
   bitmapDe,
   caixaGirada,
@@ -45,7 +46,7 @@ import { caixaDosCantos, cantosDaCaixa, cantosPx } from './_editor/perspectiva'
 import { PADRAO_PINCEL, iniciarTraco, tamanhoDoCursor } from './_editor/pinceis'
 import { Tela, ZOOM_MINIMO, zoomMaximo } from './_editor/Tela'
 import { PreviaFavicon } from './_favicon/Previa'
-import { DialogoExportarFavicon, InicioFavicon, PADRAO_EXPORTAR, PainelBiblioteca, PainelIcone } from './_favicon/paineis'
+import { DialogoExportarFavicon, InicioFavicon, PADRAO_EXPORTAR, PainelBiblioteca, PainelIcone, PainelRevisar } from './_favicon/paineis'
 import { ICONES, PADRAO_ICONE, camadaDeIcone, camadaDeTexto, camadaDoFundo, recolorirIcone } from './_favicon/biblioteca'
 import { LADO_DOC, gerarPacote, motivoSemSvg, svgDoDocumento } from './_favicon/motor'
 
@@ -109,11 +110,10 @@ const GRUPOS_FAVICON = [
     ],
   },
   { id: 'criar', rotulo: 'Criar', itens: [DO_EDITOR.texto, DO_EDITOR.formas, DO_EDITOR.pincel] },
-  { id: 'ajustes', rotulo: 'Ajustes', itens: [DO_EDITOR.filtros, DO_EDITOR.efeitos] },
   {
     id: 'organizar',
     rotulo: 'Organizar',
-    itens: [DO_EDITOR.camadas],
+    itens: [DO_EDITOR.camadas, { id: 'revisar', rotulo: 'Revisar', icone: 'ver', dica: 'Guias das áreas seguras, centralizar e encaixar tudo, e se o ícone fica visível nas abas.' }],
   },
 ]
 const FERRAMENTAS = [...GRUPOS, ...GRUPOS_FAVICON].flatMap((g) => g.itens).filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i)
@@ -207,6 +207,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
   useEffect(() => {
     if (ferramenta === 'marca') return setFerramenta('filtros') // o removedor de marca d'água saiu
     if (ferramenta === 'exportar') return setFerramenta('camadas') // exportar do favicon virou a janela do botão Exportar
+    if (modo === 'favicon' && (ferramenta === 'filtros' || ferramenta === 'efeitos')) return setFerramenta('camadas') // não fazem sentido num favicon
     if (ferramenta !== 'censurar') return
     setFerramenta('pincel')
     setTopicosSalvosRef.current?.((x) => ({ ...(x ?? {}), pincel: 'censura' }))
@@ -257,6 +258,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
   const tarefaFav = useTarefa()
   const [htmlFav, setHtmlFav] = useState('')
   const [mestre, setMestre] = useState(null)
+  const [guiaFav, setGuiaFav] = useSalvo('guiaFavicon', 'nenhuma')
   const [exportandoFav, setExportandoFav] = useState(false) // janela de exportar aberta
   const entrada = useRef(null)
   const entradaCamada = useRef(null)
@@ -479,13 +481,22 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
     }
   }, [camadas, p?.w, p?.h, Boolean(p)]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const mudarCamada = useCallback((id, d) => mudar((x) => ({ camadas: (x.camadas ?? []).map((c) => (c.id === id ? { ...c, ...d } : c)) })), [mudar])
+  // Texto: a caixa acompanha o que está escrito (ver ajustarCaixaTexto)
+  const mudarCamada = useCallback((id, d) => mudar((x) => ({ camadas: (x.camadas ?? []).map((c) => (c.id === id ? ajustarCaixaTexto(c, { ...c, ...d }, d, x.w, x.h) : c)) })), [mudar])
   const adicionarCamada = (c, editar = true) => {
     mudar((x) => ({ camadas: [...(x.camadas ?? []), c] }))
     setSelecionada(c.id)
     if (editar) setEditandoCamada(c.id)
   }
   const adicionarTexto = (x, y) => {
+    if (favicon) {
+      const t = camadaDeTexto('Texto', { tamanho: 0.2, cor: camadas.some((k) => k.fundoIcone) ? '#ffffff' : '#111827' })
+      const h = alturaCamada(t, LADO_DOC, LADO_DOC) / LADO_DOC
+      const c = { ...t, x: Math.min(1 - t.w, Math.max(0, (x ?? 0.5) - t.w / 2)), y: Math.min(1 - h, Math.max(0, (y ?? 0.5) - h / 2)) }
+      adicionarCamada(c)
+      setFocarTexto(c.id)
+      return
+    }
     const c = novaCamadaTexto(x ?? 0.25, y ?? 0.45)
     adicionarCamada(c)
     setFocarTexto(c.id)
@@ -608,7 +619,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
   /** Caixa (px) que a camada ocupa no quadro. */
   const caixaDaCamada = (c) => (c.cantos ? caixaDosCantos(cantosPx(c.cantos, p.w, p.h)) : { x: c.x * p.w, y: c.y * p.h, w: c.w * p.w, h: alturaCamada(c, p.w, p.h) })
   const acoesCamada = {
-    filtrosDaCamada: (id) => {
+    filtrosDaCamada: favicon ? undefined : (id) => {
       setSelecionada(id)
       escolher('filtros')
     },
@@ -662,7 +673,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
       mudarCamada(c.id, deslocarCamada(c, 0, p.h / 2 - (b.y + b.h / 2)))
     },
     /** Liga a distorção: os cantos começam onde a camada está (com o giro dela). */
-    distorcer: () => {
+    distorcer: favicon ? undefined : () => {
       const c = camadas.find((x) => x.id === idNoPainel)
       if (!c) return
       if (!c.cantos) {
@@ -1557,14 +1568,26 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
     formaAtual.current = formaDoArraste(estiloForma, a, [pt.x, pt.y], p.w, p.h, ev?.shiftKey)
     setFormaNova(formaAtual.current)
   }
+  /** A camada de cima que está no ponto (px do quadro), para o clique simples nas Formas. */
+  const camadaNoPonto = (x, y) =>
+    [...camadas].reverse().find((c) => {
+      if (c.visivel === false || c.bloqueada || (favicon && c.fundoIcone) || ehMascara(c)) return false
+      const b = caixaDaCamada(c)
+      const a = (-(c.cantos ? 0 : (c.girar ?? 0)) * Math.PI) / 180
+      const dx = x - (b.x + b.w / 2)
+      const dy = y - (b.y + b.h / 2)
+      return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= b.w / 2 && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= b.h / 2
+    }) ?? null
   const soltarForma = () => {
+    const ini = inicioForma.current
     inicioForma.current = null
     const c = formaAtual.current
     formaAtual.current = null
     setFormaNova(null)
     if (!c) {
-      // Só um clique: tira a seleção.
-      setSelecionada(null)
+      // Só um clique (sem arrastar): seleciona o que está ali; no vazio, tira a seleção.
+      const alvo = ini ? camadaNoPonto(ini[0], ini[1]) : null
+      setSelecionada(alvo?.id ?? null)
       setEditandoCamada(null)
       return
     }
@@ -1572,7 +1595,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
   }
   /* Censurar: caixa (arraste na imagem) ou pincel (pinta a máscara de uma camada de censura). */
   const modoCensura = topicosSalvos?.censurar === 'pincel' ? 'pincel' : 'caixa'
-  const censurando = ferramenta === 'pincel' && topicosSalvos?.pincel === 'censura'
+  const censurando = !favicon && ferramenta === 'pincel' && topicosSalvos?.pincel === 'censura'
   const censuraSel = camadaSel?.tipo === 'censura' ? camadaSel : null
   const censuraPincelAlvo = () => (censuraSel?.forma === 'pincel' ? censuraSel : ([...camadas].reverse().find((c) => c.tipo === 'censura' && c.forma === 'pincel' && c.visivel !== false) ?? null))
   const inicioCensura = useRef(null)
@@ -1801,6 +1824,27 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
     const c = camadaDeTexto(txt, { cor: camFundoIcone ? '#ffffff' : '#111827', tamanho: [...txt].length > 1 ? 0.45 : 0.6 })
     adicionarCamada(c, false)
   }
+  const adicionarLetras = (txt, fonte) => {
+    const n = [...txt].length
+    const c = camadaDeTexto(txt, { fonte, tamanho: n <= 1 ? 0.6 : n === 2 ? 0.42 : n === 3 ? 0.32 : 0.26, cor: camFundoIcone ? '#ffffff' : '#111827' })
+    adicionarCamada(c, false)
+  }
+  /** Centraliza (e, no encaixe, ajusta o tamanho para caber nos 80% do meio) textos, ícones, imagens e formas juntos. */
+  const ajustarTudo = (encaixar) =>
+    mudar((x) => {
+      const W = x.w
+      const H = x.h
+      const alvo = (x.camadas ?? []).filter((c) => !c.fundoIcone && c.visivel !== false && !ehMascara(c))
+      if (!alvo.length) return {}
+      const caixas = alvo.map(caixaDaCamada)
+      const x0 = Math.min(...caixas.map((b) => b.x))
+      const y0 = Math.min(...caixas.map((b) => b.y))
+      const x1 = Math.max(...caixas.map((b) => b.x + b.w))
+      const y1 = Math.max(...caixas.map((b) => b.y + b.h))
+      const k = encaixar ? Math.min((W * 0.8) / Math.max(1, x1 - x0), (H * 0.8) / Math.max(1, y1 - y0)) : 1
+      const m = [k, 0, 0, k, W / 2 - ((x0 + x1) / 2) * k, H / 2 - ((y0 + y1) / 2) * k]
+      return { camadas: x.camadas.map((c) => (alvo.includes(c) ? transformarCamada(c, { m, W2: W, H2: H }, W, H) : c)) }
+    })
   const usarModelo = async (mod) => {
     const novas = await mod.criar()
     if (p) mudar({ camadas: novas })
@@ -1996,6 +2040,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
       )
     }
     if (ferramenta === 'icone') return <PainelIcone cab={cab} cfg={camFundoIcone?.fundoIcone ?? null} aoMudar={mudarFundoIcone} />
+    if (ferramenta === 'revisar') return <PainelRevisar cab={cab} mestre={mestre} guia={guiaFav} aoGuia={setGuiaFav} aoCentralizar={() => ajustarTudo(false)} aoEncaixar={() => ajustarTudo(true)} temDesenho={camadas.some((c) => c.tipo === 'desenho')} />
     if (ferramenta === 'biblioteca')
       return (
         <PainelBiblioteca
@@ -2006,6 +2051,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
           aoMudarIcone={mudarIconeSel}
           aoAdicionarIcone={adicionarIcone}
           aoSimbolo={adicionarSimbolo}
+          aoLetras={adicionarLetras}
           aoModelo={usarModelo}
           aoCor={usarCor}
           alvoCor={camadaSel ? `a camada ${nomeDaCamada(camadaSel)}` : 'o fundo do ícone'}
@@ -2474,6 +2520,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
           aoNovaCamada={adicionarDesenho}
           aoContaGotas={() => setContaGotas((x) => (x?.alvo === 'pincel' ? null : { alvo: 'pincel' }))}
           contaGotasAtivo={contaGotas?.alvo === 'pincel'}
+          semCensura={favicon}
           censura={{
             estilo: censuraSel ? { ...PADRAO_CENSURA, ...censuraSel } : modoCensura === 'pincel' && censuraPincelAlvo() ? { ...PADRAO_CENSURA, ...censuraPincelAlvo() } : { ...PADRAO_CENSURA, ...estiloCensura },
             mudarEstilo: mudarEstiloCensura,
@@ -2546,6 +2593,17 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
     }
     return null
   }
+
+  /*
+   * O que responde ao clique na tela: com a ferramenta Formas, arrastar em cima
+   * de outra forma (ou do fundo) desenha uma forma nova — só a selecionada
+   * continua com alças. No favicon, o fundo do ícone (camada inteira) não é
+   * pego sem querer: escolha-o em Camadas ou mude-o em Fundo.
+   */
+  const camadasNaTela = (formaNova ? [...camadas, formaNova] : camadas).map((c) => {
+    const travar = (ferramenta === 'formas' && (c.id !== selecionada || c.tipo !== 'forma')) || (favicon && c.fundoIcone && c.id !== selecionada)
+    return travar && !c.bloqueada ? { ...c, bloqueada: true } : c
+  })
 
   /* ─── Tela ─────────────────────────────────────────────────────────── */
   return (
@@ -2699,7 +2757,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
               ferramenta={baseBloqueada && ferramentaDaBase ? 'filtros' : ferramenta}
               rascunho={baseBloqueada && ferramentaDaBase ? null : rascunho}
               setRascunho={setRascunho}
-              camadas={formaNova ? [...camadas, formaNova] : camadas}
+              camadas={camadasNaTela}
               fontes={fontes}
               tratarImagem={tratarNaTela}
               desenhos={desenhos.current}
@@ -2728,6 +2786,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
               aoContaGotas={aoContaGotas}
               amostrarCor={amostrarCor}
               baseOculta={Boolean(p.baseOculta)}
+              guia={favicon ? guiaFav : 'nenhuma'}
             />
           ) : favicon ? (
             <InicioFavicon aoArquivos={abrir} aoBranco={() => comecarFavicon([], 'icone')} aoModelo={usarModelo} extensoes={EXTENSOES_IMAGEM.map((e) => `.${e}`).join(',')} />
