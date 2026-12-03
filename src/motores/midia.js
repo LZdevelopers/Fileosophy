@@ -283,7 +283,7 @@ export const FORMATOS_AUDIO = {
  * Processa áudio com o ffmpeg. `filtros` é a cadeia -af (opcional);
  * `entradaExtra` para juntar/mixar. Devolve Blob.
  */
-export async function processarAudio(arquivo, { formato, bitrate = 192, filtros, inicio, fim, canais, taxa, metadados }, { progresso, sinal }, duracaoEsperada) {
+export async function processarAudio(arquivo, { formato, bitrate = 192, filtros, inicio, fim, canais, taxa, metadados, codec }, { progresso, sinal }, duracaoEsperada) {
   const destino = FORMATOS_AUDIO[formato]
   const entrada = `entrada.${extensaoDe(arquivo.name) || 'bin'}`
   const args = []
@@ -296,6 +296,8 @@ export async function processarAudio(arquivo, { formato, bitrate = 192, filtros,
   if (taxa) args.push('-ar', String(taxa))
   for (const [k, v] of Object.entries(metadados ?? {})) args.push('-metadata', `${k}=${v}`)
   args.push(...destino.args(bitrate))
+  // Codec trocado (ex.: WAV de 24 bits): o último -c:a vale.
+  if (codec) args.push('-c:a', codec)
   const dados = await executarFfmpeg({
     entradas: [{ nome: entrada, dados: arquivo }],
     args,

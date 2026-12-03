@@ -13,10 +13,85 @@ const usar = (chave) => {
 const perto = (valor, esperado, folga, rotulo) => assert.ok(Math.abs(valor - esperado) <= folga, `${rotulo}: ${valor} (esperado ~${esperado})`)
 const bytes = (t, i = 0) => t.js(`return await __t.bytes(${i})`)
 const temTrilhaDeAudio = (b) => Buffer.from(b).includes('soun')
-/** Editor de áudio: abre o arquivo e espera a duração aparecer. */
-async function abrirEditorAudio(t, codigoArquivo, duracaoTexto) {
-  await t.js(`__t.enviar([${codigoArquivo}])`)
-  await t.aguardar(`document.querySelector('main audio') && document.querySelector('main').innerText.includes('${duracaoTexto}')`, 20000)
+/* ─── Editor de áudio ──────────────────────────────────────────────────────
+ * Os cenários conferem o ARQUIVO exportado (duração, frequência por
+ * cruzamentos de zero, níveis por meio segundo, pico), não só a tela.
+ */
+/** Espera o motor do editor, envia os arquivos e espera `clipes` clipes no projeto. */
+async function abrirEditorAudio(t, codigoArquivos, clipes = 1) {
+  await t.aguardar("document.querySelector('[data-editor-audio][data-pronto]')", 30000)
+  await t.js(`__t.enviar([${codigoArquivos}], '#entrada-audio-editor')`)
+  await t.aguardar(`document.querySelector('[data-editor-audio][data-pronto]') && ${TOPO_AUDIO}.includes(' ${clipes} clipe')`, 30000)
+}
+const TOPO_AUDIO = "(document.querySelector('main section[aria-label=Áudio] p.truncate')?.textContent ?? '')"
+/** Duração do projeto (s), lida do topo ("0:04.0 · 1 faixa · 1 clipe"). */
+const duracaoAudio = async (t) => {
+  const [m, s] = (await t.js(`return ${TOPO_AUDIO}`)).split(' ')[0].split(':')
+  return Number(m) * 60 + Number(s)
+}
+const ferramentaAudio = (t, id) => t.js(`document.querySelector('main [data-ferramenta="${id}"]').click()`)
+/** Tópico do painel (abas do topo do painel direito). */
+const topicoAudio = (t, rotulo) => t.js(`[...document.querySelectorAll('main aside [role=tab]')].find((b) => b.textContent.trim().startsWith(${JSON.stringify(rotulo)})).click()`)
+/** Botão do painel direito pelo texto exato (o tópico pode ter o mesmo nome). */
+const acaoAudio = (t, texto) => t.js(`const b = [...document.querySelectorAll('main aside button')].filter((x) => x.textContent.trim() === ${JSON.stringify(texto)} && !x.disabled).pop(); if (!b) throw new Error('sem botão ${texto}'); b.click()`)
+const teclaAudio = (t, key, { ctrl = false, shift = false } = {}) => t.js(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, ctrlKey: ${ctrl}, shiftKey: ${shift}, bubbles: true }))`)
+/** Campo de texto/numérico (aplica ao sair do campo). `seletor` acha o <input>. */
+const preencher = (t, seletor, valor) =>
+  t.js(`const el = ${seletor}; if (!el) throw new Error('campo não encontrado'); el.focus()
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ${JSON.stringify(String(valor))})
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    // Sem foco de janela (navegador de teste), blur() não dispara o evento: dispara à mão.
+    el.dispatchEvent(new FocusEvent('focusout', { bubbles: true })); el.blur()`)
+/** Campo de tempo (m:ss.s) pelo rótulo, dentro de `onde`. */
+const campoTempoAudio = (t, rotulo, valor, onde = 'main') => preencher(t, `[...document.querySelectorAll('${onde} label')].find((l) => l.firstChild?.textContent?.trim() === ${JSON.stringify(rotulo)})?.querySelector('input')`, valor)
+/** Abre o modal de baixar, escolhe o formato, aplica `extra` (código na página) e espera o arquivo. */
+async function baixarAudio(t, formatoRotulo = 'WAV', extra = '') {
+  await t.clicar('Baixar')
+  await t.aguardar("document.querySelector('dialog[open] [data-confirmar-baixar]')", 5000)
+  await t.js(`[...document.querySelectorAll('dialog[open] [role=radio]')].find((b) => b.textContent.startsWith(${JSON.stringify(formatoRotulo)})).click()`)
+  if (extra) await t.js(extra)
+  await t.esperar(100)
+  await t.confirmarBaixar()
+  await t.aguardarResultado(120000)
+}
+/** Mede o resultado: duração, taxa do WAV, canais, frequência (meio do arquivo), pico e nível por 0,5 s (canal E e D). */
+const medirAudio = (t) =>
+  t.js(`const a = document.querySelectorAll('section[aria-label=Resultado] a[download]')[0]
+    const blob = await (await fetch(a.href)).blob()
+    const cab = new DataView(await blob.slice(0, 44).arrayBuffer())
+    const taxaWav = cab.getUint32(0) === 0x52494646 ? cab.getUint32(24, true) : null
+    const buf = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await blob.arrayBuffer())
+    const L = buf.getChannelData(0); const R = buf.getChannelData(buf.numberOfChannels - 1); const n = L.length
+    const meio = L.subarray(Math.floor(n * 0.3), Math.floor(n * 0.7))
+    let cruz = 0; for (let k = 1; k < meio.length; k += 1) if ((meio[k - 1] < 0) !== (meio[k] < 0)) cruz += 1
+    let pico = 0; for (let k = 0; k < n; k += 1) pico = Math.max(pico, Math.abs(L[k]), Math.abs(R[k]))
+    const nivel = (d, a0, a1) => { const i0 = Math.floor(a0 * 44100); const i1 = Math.min(n, Math.floor(a1 * 44100)); let s = 0; for (let k = i0; k < i1; k += 1) s += d[k] * d[k]; return Math.round(100 * 10 * Math.log10(s / Math.max(1, i1 - i0) + 1e-12)) / 100 }
+    const segs = (d) => Array.from({ length: Math.ceil(buf.duration * 2) }, (_, k) => nivel(d, k / 2, k / 2 + 0.5))
+    return { nome: a.getAttribute('download'), duracao: buf.duration, taxaWav, canais: buf.numberOfChannels, hz: cruz / 2 / (meio.length / 44100), picoDb: 20 * Math.log10(pico + 1e-12), seg: segs(L), segR: segs(R) }`)
+/** Bateria sintética (bumbo, caixa e chimbal em colcheias) num WAV: window.__bateria(bpm, segundos, soRuido). */
+const BATERIA = String.raw`window.__bateria = (bpm, seg, soRuido = false) => {
+  const taxa = 44100, n = Math.round(seg * taxa), x = new Float32Array(n)
+  let s = 9; const rnd = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (((t ^ (t >>> 14)) >>> 0) / 4294967296) * 2 - 1 }
+  const add = (t0, f, d) => { const i0 = Math.round(t0 * taxa); for (let i = 0; i < d * taxa && i0 + i < n; i += 1) x[i0 + i] += f(i / taxa) }
+  if (soRuido) for (let i = 0; i < n; i += 1) x[i] = rnd() * 0.3
+  else for (let t = 0, k = 0; t < seg; t += 60 / bpm, k += 1) {
+    if (k % 2 === 0) add(t, (u) => Math.sin(2 * Math.PI * (50 + 100 * Math.exp(-u * 30)) * u) * Math.exp(-u * 12) * 0.8, 0.5)
+    else add(t, (u) => (rnd() * 0.5 + Math.sin(2 * Math.PI * 200 * u) * 0.3) * Math.exp(-u * 20), 0.3)
+    add(t, (u) => rnd() * 0.25 * Math.exp(-u * 60), 0.1); add(t + 30 / bpm, (u) => rnd() * 0.25 * Math.exp(-u * 60), 0.1)
+  }
+  const buf = new ArrayBuffer(44 + n * 2); const v = new DataView(buf)
+  const txt = (o, z) => [...z].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)))
+  txt(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); txt(8, 'WAVE'); txt(12, 'fmt ')
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, taxa, true)
+  v.setUint32(28, taxa * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); txt(36, 'data'); v.setUint32(40, n * 2, true)
+  for (let i = 0; i < n; i += 1) v.setInt16(44 + i * 2, Math.max(-32767, Math.min(32767, Math.round(x[i] * 20000))), true)
+  return new File([new Blob([buf], { type: 'audio/wav' })], soRuido ? 'ruido.wav' : 'batida ' + bpm + '.wav', { type: 'audio/wav' })
+}`
+/** BPM Finder: envia a bateria (ou ruído) e espera a primeira análise. */
+async function abrirBpm(t, bpm, segundos, soRuido = false) {
+  await t.js(BATERIA)
+  await t.js(`__t.enviar([__bateria(${bpm}, ${segundos}, ${soRuido})], 'main input[type=file]')`)
+  await t.aguardar("document.querySelector('[data-bpm-finder][data-pronto]') && document.querySelector('[data-resultado-bpm], [data-bpm-finder] [role=status]')", 60000)
 }
 
 /** Escolhe a opção `valor` no <select> da página que tem essa opção. */
@@ -807,55 +882,6 @@ export default [
     },
   },
   {
-    nome: 'audio/editor: remover silêncio deixa 1 s de som',
-    pagina: '/audio/editor',
-    async executar(t) {
-      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 1.5, hz: 0 }, { s: 1, hz: 440 }, { s: 1.5, hz: 0 }]), 'fala.wav')`, '0:04.0')
-      await t.js(`[...document.querySelectorAll('main label')].find((l) => l.textContent.trim().startsWith('Remover silêncio')).click()`)
-      await t.clicar('Baixar')
-      await t.confirmarBaixar()
-      await t.aguardarResultado(120000)
-      perto((await t.js('return await __t.midia()')).duracao, 1, 0.25, 'duração sem silêncio')
-    },
-  },
-  {
-    nome: 'audio/editor: velocidade 2× mantendo o tom',
-    pagina: '/audio/editor',
-    async executar(t) {
-      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 4, hz: 440 }]), 'aula.wav')`, '0:04.0')
-      await t.js("__t.digitar('Velocidade', '2')")
-      await t.clicar('Baixar')
-      await t.confirmarBaixar()
-      await t.aguardarResultado(120000)
-      perto((await t.js('return await __t.midia()')).duracao, 2, 0.2, 'duração a 2×')
-    },
-  },
-  {
-    nome: 'audio/editor: velocidade 2× com o tom junto (arquivo 48 kHz)',
-    pagina: '/audio/editor',
-    async executar(t) {
-      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 4, hz: 440 }], 48000), 'tom48.wav')`, '0:04.0')
-      await t.js("__t.digitar('Velocidade', '2')")
-      await t.js("[...document.querySelectorAll('main label')].find((l) => l.textContent.trim() === 'Mudar tom').click()")
-      await t.clicar('Baixar')
-      await t.confirmarBaixar()
-      await t.aguardarResultado(120000)
-      perto((await t.js('return await __t.midia()')).duracao, 2, 0.2, 'duração a 2× com tom')
-    },
-  },
-  {
-    nome: 'audio/editor: normalizar o volume',
-    pagina: '/audio/editor',
-    async executar(t) {
-      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 2, hz: 440 }]), 'baixo.wav')`, '0:02.0')
-      await t.clicar('Normalizar')
-      await t.clicar('Baixar')
-      await t.confirmarBaixar()
-      await t.aguardarResultado(120000)
-      perto((await t.js('return await __t.midia()')).duracao, 2, 0.2, 'duração')
-    },
-  },
-  {
     nome: 'audio/juntar: 2 + 1 s com 1 s de pausa = 4 s',
     pagina: '/audio/juntar-dividir',
     async executar(t) {
@@ -867,105 +893,169 @@ export default [
     },
   },
   {
-    nome: 'audio/editor: player próprio, prévia ao vivo, loop e desfazer',
+    nome: 'audio/editor: remover silêncio deixa 1 s de som',
     pagina: '/audio/editor',
     async executar(t) {
-      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 1, hz: 0 }, { s: 2, hz: 440 }, { s: 1, hz: 0 }]), 'voz.wav')`, '0:04.0')
-      await t.aguardar("document.querySelector('main canvas')", 10000)
-      assert.equal(await t.js("return document.querySelector('main audio').controls"), false, 'não deveria usar o player do navegador')
-      const duracaoNoPlayer = () => t.js("return document.querySelector('main section[aria-label=Player] [title=\"Duração do áudio final\"]').textContent.replace('/', '').trim()")
-      // "Mudar tom" só aparece com a velocidade alterada.
-      assert.equal(await t.js("return [...document.querySelectorAll('main label')].some((l) => l.textContent.trim() === 'Mudar tom')"), false)
-      // Velocidade livre (digitada): vai para o player e muda a duração mostrada.
-      await t.js("__t.digitar('Velocidade', '1,5')")
-      assert.deepEqual(await t.js("const a = document.querySelector('main audio'); return [a.playbackRate, a.preservesPitch]"), [1.5, true])
-      assert.equal(await duracaoNoPlayer(), '0:02.7', '4 s a 1,5× = 2,7 s')
-      await t.js("[...document.querySelectorAll('main label')].find((l) => l.textContent.trim() === 'Mudar tom').click()")
-      assert.equal(await t.js("return document.querySelector('main audio').preservesPitch"), false)
-      // Silêncio: some 1 s de cada ponta → 2 s a 1,5× = 1,3 s.
-      await t.esperar(450)
-      await t.js("[...document.querySelectorAll('main label')].find((l) => l.textContent.startsWith('Remover silêncio')).click()")
-      await t.aguardar("document.querySelector('main').innerText.includes('de silêncio a menos')", 5000)
-      assert.equal(await duracaoNoPlayer(), '0:01.3')
-      // Repetir: o trecho final tem 1,3 s; depois de 2,2 s ainda está tocando (voltou ao início).
-      await t.js("document.querySelector('main button[aria-label=\"Repetir o trecho\"]').click()")
-      await t.js("document.querySelector('main button[aria-label=Tocar]').click()")
-      await t.esperar(2200)
-      const tocando = await t.js("const a = document.querySelector('main audio'); return [a.paused, a.currentTime]")
-      assert.equal(tocando[0], false, 'com repetir ligado deveria continuar tocando')
-      assert.ok(tocando[1] >= 1 && tocando[1] <= 3, `deveria estar dentro do trecho com som (tempo ${tocando[1]})`)
-      await t.js("document.querySelector('main button[aria-label=Pausar]').click()")
-      await t.esperar(100)
-      assert.equal(await t.js("return document.querySelector('main audio').paused"), true)
-      // Ctrl+Z desfaz a remoção de silêncio; Ctrl+Shift+Z refaz.
-      await t.esperar(450)
-      const tecla = (shift) => t.js(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ${shift ? "'Z'" : "'z'"}, ctrlKey: true, shiftKey: ${shift}, bubbles: true }))`)
-      await tecla(false)
-      await t.aguardar(`!document.querySelector('main').innerText.includes('de silêncio a menos')`, 3000)
-      assert.equal(await duracaoNoPlayer(), '0:02.7')
-      await tecla(true)
-      await t.aguardar(`document.querySelector('main').innerText.includes('de silêncio a menos')`, 3000)
-      // Redefinir tudo: volta ao original.
-      await t.clicar('Redefinir tudo')
-      await t.aguardar("document.querySelector('main audio').playbackRate === 1", 3000)
-      assert.equal(await duracaoNoPlayer(), '0:04.0')
+      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 1.5, hz: 0 }, { s: 1, hz: 440 }, { s: 1.5, hz: 0 }]), 'fala.wav')`)
+      perto(await duracaoAudio(t), 4, 0.05, 'duração aberta')
+      await topicoAudio(t, 'Silêncio')
+      await acaoAudio(t, 'Remover silêncio')
+      await t.aguardar(`${TOPO_AUDIO}.startsWith('0:01.0')`, 5000)
+      await baixarAudio(t, 'WAV')
+      const m = await medirAudio(t)
+      perto(m.duracao, 1, 0.1, 'duração sem silêncio')
+      perto(m.hz, 440, 10, 'frequência')
     },
   },
   {
-    nome: 'audio/editor: aparece antes do arquivo e junta vários áudios',
+    nome: 'audio/editor: velocidade 2× mantendo o tom',
     pagina: '/audio/editor',
     async executar(t) {
-      // Antes de escolher: o editor (player e ajustes) já está na tela.
-      assert.ok(await t.js("return Boolean(document.querySelector('main section[aria-label=Player] button[aria-label=Tocar]') && document.querySelector('main section[aria-label=Ajustes]'))"), 'o editor deveria aparecer vazio')
-      await t.js(`__t.enviar([__t.arquivo(__t.wav([{ s: 2, hz: 440 }]), 'parte 2.wav'), __t.arquivo(__t.wav([{ s: 1, hz: 660 }]), 'parte 1.wav')])`)
-      await t.aguardar("document.querySelector('main canvas') && document.querySelector('main').innerText.includes('2 áudios em sequência')", 20000)
-      // Ordem natural pelo nome: "parte 1" primeiro.
-      assert.equal(await t.js("return document.querySelector('main ol[aria-label=\"Ordem dos áudios\"] li').textContent.includes('parte 1.wav')"), true)
-      await t.aguardar("document.querySelector('[title=\"Duração do áudio final\"]').textContent.includes('0:03.0')", 5000)
-      await t.clicar('Baixar')
-      await t.confirmarBaixar()
-      await t.aguardarResultado(120000)
-      perto((await t.js('return await __t.midia()')).duracao, 3, 0.15, 'duração dos dois juntos')
+      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 4, hz: 440 }]), 'aula.wav')`)
+      await ferramentaAudio(t, 'tempo')
+      await acaoAudio(t, '2×')
+      await t.aguardar(`${TOPO_AUDIO}.startsWith('0:02.0')`, 5000)
+      await baixarAudio(t, 'WAV')
+      const m = await medirAudio(t)
+      perto(m.duracao, 2, 0.1, 'duração a 2×')
+      perto(m.hz, 440, 12, 'o tom deveria continuar o mesmo')
     },
   },
   {
-    nome: 'audio/editor: cortar trecho com fade',
+    nome: 'audio/editor: velocidade 2× com o tom junto (arquivo 48 kHz, WAV a 48 kHz)',
     pagina: '/audio/editor',
     async executar(t) {
-      await t.js(`__t.enviar([__t.arquivo(__t.wav([{ s: 5, hz: 440 }]), 'musica.wav')])`)
-      await t.aguardar('document.querySelector("main audio") && document.querySelector("main").innerText.includes("0:05.0")', 20000)
-      await t.js(`const a = document.querySelector('main audio'); a.currentTime = 1; await new Promise((ok) => a.addEventListener('timeupdate', ok, { once: true }))`)
-      await t.clicar('Início aqui')
-      await t.js(`const a = document.querySelector('main audio'); a.currentTime = 3; await new Promise((ok) => a.addEventListener('timeupdate', ok, { once: true }))`)
-      await t.clicar('Fim aqui')
-      await t.clicar('Baixar')
-      await t.confirmarBaixar()
-      await t.aguardarResultado(120000)
-      perto((await t.js('return await __t.midia()')).duracao, 2, 0.2, 'duração do trecho')
+      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 4, hz: 440 }], 48000), 'tom48.wav')`)
+      await ferramentaAudio(t, 'tempo')
+      await t.js("[...document.querySelectorAll('main aside label')].find((l) => l.textContent.trim().startsWith('Tom acompanha a velocidade')).click()")
+      await acaoAudio(t, '2×')
+      await t.aguardar(`${TOPO_AUDIO}.startsWith('0:02.0')`, 5000)
+      await baixarAudio(t, 'WAV', `const s = document.querySelector('dialog[open] [data-taxa]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '48000'); s.dispatchEvent(new Event('change', { bubbles: true }))`)
+      const m = await medirAudio(t)
+      assert.equal(m.taxaWav, 48000, 'taxa do WAV')
+      perto(m.duracao, 2, 0.1, 'duração a 2×')
+      perto(m.hz, 880, 20, 'efeito fita: o tom sobe uma oitava')
+    },
+  },
+  {
+    nome: 'audio/editor: tom +12 semitons sem mudar a duração',
+    pagina: '/audio/editor',
+    async executar(t) {
+      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 3, hz: 440 }]), 'voz.wav')`)
+      await ferramentaAudio(t, 'tempo')
+      await preencher(t, "document.querySelector('main aside input[aria-label=Semitons]')", '12')
+      await t.esperar(400)
+      await baixarAudio(t, 'WAV')
+      const m = await medirAudio(t)
+      perto(m.duracao, 3, 0.1, 'duração')
+      perto(m.hz, 880, 20, 'uma oitava acima')
+    },
+  },
+  {
+    nome: 'audio/editor: normalizar o pico em −1 dB',
+    pagina: '/audio/editor',
+    async executar(t) {
+      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 2, hz: 440 }]), 'baixo.wav')`)
+      await ferramentaAudio(t, 'volume')
+      await topicoAudio(t, 'Normalizar')
+      await acaoAudio(t, 'Normalizar')
+      // A medição é assíncrona (worker): espera o ganho chegar ao projeto.
+      await t.esperar(1500)
+      await baixarAudio(t, 'WAV')
+      const m = await medirAudio(t)
+      perto(m.picoDb, -1, 0.3, 'pico')
+      perto(m.duracao, 2, 0.1, 'duração')
+    },
+  },
+  {
+    nome: 'audio/editor: tocar, repetir, desfazer e refazer',
+    pagina: '/audio/editor',
+    async executar(t) {
+      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 1, hz: 0 }, { s: 2, hz: 440 }, { s: 1, hz: 0 }]), 'voz.wav')`)
+      // Tocar: o relógio anda; pausar para.
+      await t.js("document.querySelector('main [data-tocar]').click()")
+      await t.esperar(800)
+      const relogio = () => t.js("const [m, s] = document.querySelector('main [data-relogio]').textContent.split('/')[0].trim().split(':'); return Number(m) * 60 + Number(s)")
+      assert.ok((await relogio()) > 0.3, 'o relógio deveria andar tocando')
+      assert.equal(await t.js("return document.querySelector('main [data-tocar]').getAttribute('aria-label')"), 'Pausar')
+      await t.js("document.querySelector('main [data-tocar]').click()")
+      // Repetir: depois do fim (4 s) continua tocando, de novo do começo.
+      await t.js("document.querySelector('main [data-repetir]').click()")
+      await t.js("document.querySelector('main [data-tocar]').click()")
+      await t.esperar(4800)
+      assert.equal(await t.js("return document.querySelector('main [data-tocar]').getAttribute('aria-label')"), 'Pausar', 'com repetir deveria continuar tocando')
+      assert.ok((await relogio()) < 3, 'deveria ter voltado ao começo')
+      await t.js("document.querySelector('main [data-tocar]').click()")
+      // Tirar o silêncio (4 → 2 s); Ctrl+Z desfaz, Ctrl+Y refaz.
+      await topicoAudio(t, 'Silêncio')
+      await acaoAudio(t, 'Remover silêncio')
+      await t.aguardar(`${TOPO_AUDIO}.startsWith('0:02.0')`, 5000)
+      await t.esperar(450)
+      await teclaAudio(t, 'z', { ctrl: true })
+      await t.aguardar(`${TOPO_AUDIO}.startsWith('0:04.0')`, 3000)
+      await teclaAudio(t, 'y', { ctrl: true })
+      await t.aguardar(`${TOPO_AUDIO}.startsWith('0:02.0')`, 3000)
+    },
+  },
+  {
+    nome: 'audio/editor: aparece antes do arquivo e junta vários áudios (ordem natural)',
+    pagina: '/audio/editor',
+    async executar(t) {
+      await t.aguardar("document.querySelector('[data-editor-audio][data-pronto]')", 30000)
+      assert.ok(await t.js("return Boolean(document.querySelector('main [data-soltar-audio]') && document.querySelector('main [data-ferramenta=editar]'))"), 'o editor deveria aparecer vazio')
+      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 3, hz: 440 }]), 'parte 2.wav'), __t.arquivo(__t.wav([{ s: 1, hz: 660 }]), 'parte 1.wav')`, 2)
+      perto(await duracaoAudio(t), 4, 0.05, 'duração em sequência')
+      await topicoAudio(t, 'Juntar')
+      const ordem = await t.js("return [...document.querySelectorAll('main ol[aria-label=\"Ordem dos clipes\"] li')].map((li) => li.textContent)")
+      assert.ok(ordem.length === 2 && ordem[0].includes('parte 1') && ordem[1].includes('parte 2'), `“parte 1” deveria vir primeiro: ${ordem.join(' | ')}`)
+      await baixarAudio(t, 'WAV')
+      const m = await medirAudio(t)
+      perto(m.duracao, 4, 0.1, 'duração dos dois juntos')
+      // 1 s de 660 Hz e depois 3 s de 440 Hz: o meio do arquivo (1,2–2,8 s) é 440.
+      perto(m.hz, 440, 15, 'a parte 2 depois da parte 1')
+    },
+  },
+  {
+    nome: 'audio/editor: manter só um trecho e fade de entrada',
+    pagina: '/audio/editor',
+    async executar(t) {
+      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 5, hz: 440 }]), 'musica.wav')`)
+      // Seleção de 1 a 3 s pelos campos Início/Fim da barra do player.
+      await campoTempoAudio(t, 'Fim', '0:03.0')
+      await campoTempoAudio(t, 'Início', '0:01.0')
+      await t.aguardar("document.querySelector('main').innerText.includes('selecionados')", 3000)
+      await acaoAudio(t, 'Manter só')
+      await t.aguardar(`${TOPO_AUDIO}.startsWith('0:02.0')`, 5000)
+      await ferramentaAudio(t, 'volume')
+      await topicoAudio(t, 'Clipe')
+      await preencher(t, "document.querySelector('main aside input[aria-label=\"Fade in\"]')", '0.5')
+      await t.esperar(450)
+      await baixarAudio(t, 'WAV')
+      const m = await medirAudio(t)
+      perto(m.duracao, 2, 0.1, 'duração do trecho')
+      assert.ok(m.seg[0] < m.seg[2] - 2, `o começo deveria estar mais baixo (fade): ${m.seg.join(', ')}`)
     },
   },
   {
     nome: 'audio/editor: nome e formato só no modal de baixar',
     pagina: '/audio/editor',
     async executar(t) {
-      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 2, hz: 440 }]), 'aula.wav')`, '0:02.0')
-      // Na tela não há mais seletor de formato nem de kbps; o nome é clicável.
-      assert.equal(await t.js("return document.querySelectorAll('main section[aria-label=Player] select').length"), 0, 'seletores de formato deveriam ter saído da tela')
-      assert.match(await t.js("return document.querySelector('main [data-renomear]')?.textContent.trim()"), /^aula-editado.(wav|mp3)$/)
-      // Renomear clicando no nome (Enter confirma).
-      await t.js("document.querySelector('main [data-renomear]').click()")
+      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 2, hz: 440 }]), 'aula.wav')`)
+      // Na tela não há seletor de formato; o nome é clicável.
+      await t.js("document.querySelector('main button[title^=\"Renomear o áudio final\"]').click()")
       await t.js(`const i = document.querySelector('main input[aria-label="Nome do arquivo"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'minha aula'); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))`)
-      await t.aguardar("document.querySelector('main [data-renomear]')?.textContent.trim() .startsWith('minha aula.')", 3000)
-      // No modal: o nome já vem trocado; escolhe MP3 a 128 kbps.
+      await t.aguardar("document.querySelector('main button[title^=\"Renomear o áudio final\"]')?.textContent.trim().startsWith('minha aula')", 3000)
       await t.clicar('Baixar')
       await t.aguardar("document.querySelector('dialog[open] input[aria-label=\"Nome do arquivo\"]')?.value === 'minha aula'", 5000)
       await t.js("[...document.querySelectorAll('dialog[open] [role=radio]')].find((b) => b.textContent.startsWith('MP3')).click()")
       const estimativa = () => t.js("return document.querySelector('dialog[open] [data-estimativa]')?.textContent ?? ''")
-      const com320 = (await t.js("[...document.querySelectorAll('dialog[open] [role=radio]')].find((b) => b.textContent.startsWith('320 kbps')).click()"), await t.esperar(100), await estimativa())
+      await t.js("[...document.querySelectorAll('dialog[open] [role=radio]')].find((b) => b.textContent.startsWith('320 kbps')).click()")
+      await t.esperar(100)
+      const com320 = await estimativa()
       await t.js("[...document.querySelectorAll('dialog[open] [role=radio]')].find((b) => b.textContent.startsWith('128 kbps')).click()")
       await t.esperar(100)
       const com128 = await estimativa()
-      assert.match(com128, /Tamanho estimado: ~\d/, 'deveria mostrar o tamanho estimado')
+      assert.match(com128, /~\d/, 'deveria mostrar o tamanho estimado')
       assert.notEqual(com128, com320, 'a estimativa deveria mudar com a qualidade')
       await t.confirmarBaixar()
       await t.aguardarResultado(120000)
@@ -975,16 +1065,192 @@ export default [
     },
   },
   {
+    nome: 'audio/editor: exporta OGG e FLAC mono, com o volume final em −16 LUFS',
+    pagina: '/audio/editor',
+    async executar(t) {
+      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 2, hz: 440 }]), 'aula.wav')`)
+      const mono = `[...document.querySelectorAll('dialog[open] [role=radio]')].find((b) => b.textContent.trim() === 'Mono').click()
+        const n = document.querySelector('dialog[open] [data-normalizar]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(n, '-16'); n.dispatchEvent(new Event('change', { bubbles: true }))`
+      for (const [rotulo, ext] of [
+        ['OGG', 'ogg'],
+        ['FLAC', 'flac'],
+      ]) {
+        await baixarAudio(t, rotulo, mono)
+        const m = await medirAudio(t)
+        assert.ok(m.nome.endsWith(`.${ext}`), m.nome)
+        perto(m.duracao, 2, 0.15, `duração do ${rotulo}`)
+        perto(m.hz, 440, 12, `frequência do ${rotulo}`)
+        // Tom puro a −16 LUFS: RMS por volta de −16 dB (a curva K quase não mexe em 440 Hz).
+        perto(m.seg[1], -16, 1.5, `volume final do ${rotulo}`)
+        await t.clicar('Ajustar e refazer')
+        await t.aguardar("document.querySelector('[data-editor-audio][data-pronto]')", 10000)
+      }
+    },
+  },
+  {
+    nome: 'audio/editor: preset de voz, cadeia de efeitos no mestre e EQ de graves',
+    pagina: '/audio/editor',
+    async executar(t) {
+      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 1, hz: 220 }, { s: 1, hz: 880 }]), 'tons.wav')`)
+      // EQ "Graves fortes" na faixa: 220 Hz sobe, 880 Hz quase não muda.
+      await ferramentaAudio(t, 'eq')
+      await t.js("[...document.querySelectorAll('main aside [role=radio]')].find((b) => b.textContent.trim() === 'Faixa').click()")
+      await t.js("document.querySelector('main [data-preset-eq=graves]').click()")
+      await t.esperar(450)
+      await baixarAudio(t, 'WAV')
+      let m = await medirAudio(t)
+      assert.ok(m.seg[1] > -11.7 + 1.5, `220 Hz deveria subir: ${m.seg.join(', ')}`)
+      perto(m.seg[3], -11.7, 1, '880 Hz')
+      await t.clicar('Ajustar e refazer')
+      await t.aguardar("document.querySelector('[data-editor-audio][data-pronto]')", 10000)
+      // Mestre: reverb + compressor; o compressor sobe na cadeia.
+      await ferramentaAudio(t, 'efeitos')
+      await t.js("[...document.querySelectorAll('main aside [role=radio]')].find((b) => b.textContent.trim() === 'Tudo').click()")
+      await t.js("document.querySelector('main [data-adicionar-efeito=reverb]').click()")
+      await t.esperar(300)
+      await topicoAudio(t, 'EQ e dinâmica')
+      await t.js("document.querySelector('main [data-adicionar-efeito=compressor]').click()")
+      await t.esperar(300)
+      await topicoAudio(t, 'Cadeia')
+      const ordem = () => t.js("return [...document.querySelectorAll('main [data-cadeia] [data-efeito]')].map((e) => e.dataset.efeito).join(' → ')")
+      assert.equal(await ordem(), 'reverb → compressor')
+      await t.js("[...document.querySelectorAll('main [data-cadeia] [data-efeito=compressor] button')].find((b) => b.getAttribute('aria-label')?.startsWith('Subir')).click()")
+      await t.aguardar("[...document.querySelectorAll('main [data-cadeia] [data-efeito]')].map((e) => e.dataset.efeito).join() === 'compressor,reverb'", 3000)
+      // Preset de voz Robô no clipe (troca a cadeia do clipe).
+      await ferramentaAudio(t, 'voz')
+      await t.js("[...document.querySelectorAll('main aside [role=radio]')].find((b) => b.textContent.trim() === 'Clipe').click()")
+      await t.js("document.querySelector('main [data-preset-voz=robo]').click()")
+      await t.esperar(600)
+      await t.js("const b = document.querySelector('main [data-tocar]'); if (b.getAttribute('aria-label') === 'Pausar') b.click()")
+      await baixarAudio(t, 'WAV')
+      m = await medirAudio(t)
+      // A cauda do reverb passa do fim (2 s) e o som não some.
+      assert.ok(m.duracao > 2.2, `a cauda do reverb deveria entrar: ${m.duracao}`)
+      assert.ok(Math.max(...m.seg) > -40, 'deveria ter som')
+    },
+  },
+  {
+    nome: 'audio/editor: duas faixas, mudo, solo e balanço no arquivo final',
+    pagina: '/audio/editor',
+    async executar(t) {
+      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 3, hz: 440 }]), 'musica.wav')`)
+      // Soltar um arquivo abaixo da última faixa cria uma faixa nova.
+      await t.js(`const dt = new DataTransfer(); dt.items.add(__t.arquivo(__t.wav([{ s: 2, hz: 660 }]), 'voz.wav'))
+        const alvo = document.querySelector('main [data-faixas]'); const r = alvo.getBoundingClientRect()
+        alvo.closest('.overflow-y-auto').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: r.left + 2, clientY: r.top + 140, bubbles: true }))`)
+      await t.aguardar(`${TOPO_AUDIO}.includes('2 faixas') && ${TOPO_AUDIO}.includes('2 clipes')`, 30000)
+      // O clipe novo começa em 0 s (campo "Começa em" do tópico Clipe).
+      await topicoAudio(t, 'Clipe')
+      await campoTempoAudio(t, 'Começa em', '0:00.0', 'main aside')
+      await t.aguardar(`${TOPO_AUDIO}.startsWith('0:03.0')`, 5000)
+      await baixarAudio(t, 'WAV')
+      let m = await medirAudio(t)
+      assert.ok(m.seg[1] > -11.7 + 1.5, `as duas faixas somadas: ${m.seg.join(', ')}`)
+      await t.clicar('Ajustar e refazer')
+      await t.aguardar("document.querySelector('[data-editor-audio][data-pronto]')", 10000)
+      // Faixa 1 muda: só a voz (2 s) e depois silêncio.
+      await t.js("document.querySelector('main [data-mudo]').click()")
+      await t.esperar(400)
+      await baixarAudio(t, 'WAV')
+      m = await medirAudio(t)
+      assert.ok(m.seg[1] > -14 && m.seg[5] < -60, `só a faixa 2: ${m.seg.join(', ')}`)
+      await t.clicar('Ajustar e refazer')
+      await t.aguardar("document.querySelector('[data-editor-audio][data-pronto]')", 10000)
+      await t.js("document.querySelector('main [data-mudo]').click()")
+      // Solo na faixa 2 com o balanço todo à esquerda (Mixer).
+      await ferramentaAudio(t, 'faixas')
+      await preencher(t, "[...document.querySelectorAll('main aside input[aria-label=\"Balanço (E ↔ D)\"]')][1]", '-100')
+      await t.js("[...document.querySelectorAll('main [data-solo]')][1].click()")
+      await t.esperar(400)
+      await baixarAudio(t, 'WAV')
+      m = await medirAudio(t)
+      assert.ok(m.seg[1] > -14 && m.segR[1] < -60, `solo à esquerda: E ${m.seg[1]} / D ${m.segR[1]}`)
+    },
+  },
+  {
+    nome: 'audio/editor: grava do microfone numa faixa nova',
+    pagina: '/audio/editor',
+    async executar(t) {
+      await t.aguardar("document.querySelector('[data-editor-audio][data-pronto]')", 30000)
+      await ferramentaAudio(t, 'gravar')
+      await t.clicar('Ativar o microfone')
+      await t.aguardar("document.querySelector('main [data-gravar]') && !document.querySelector('main [data-gravar]').disabled", 15000)
+      await t.js("document.querySelector('main [data-gravar]').click()")
+      // O microfone falso do navegador de teste às vezes demora a mandar som: espera o contador.
+      await t.aguardar("/0:01\\.[5-9]/.test(document.querySelector('main aside').innerText)", 15000)
+      await t.js("document.querySelector('main [data-parar-gravacao]').click()")
+      await t.aguardar(`${TOPO_AUDIO}.includes('1 clipe')`, 15000)
+      perto(await duracaoAudio(t), 1.7, 0.5, 'duração gravada')
+      await t.esperar(400)
+      await baixarAudio(t, 'WAV')
+      const m = await medirAudio(t)
+      assert.ok(Math.max(...m.seg) > -50, `a gravação deveria ter som (bipe do microfone falso): ${m.seg.join(', ')}`)
+    },
+  },
+  {
     nome: 'audio/editor: recupera a edição ao voltar para a página',
     pagina: '/audio/editor',
     async executar(t) {
-      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 4, hz: 440 }]), 'aula.wav')`, '0:04.0')
-      await t.js("__t.digitar('Velocidade', '2')")
+      await abrirEditorAudio(t, `__t.arquivo(__t.wav([{ s: 4, hz: 440 }]), 'aula.wav')`)
+      await ferramentaAudio(t, 'tempo')
+      await acaoAudio(t, '2×')
+      await t.aguardar(`${TOPO_AUDIO}.startsWith('0:02.0')`, 5000)
       await t.esperar(1200)
       await t.navegar('/audio/editor')
-      await t.aguardar("document.querySelector('main canvas')", 30000)
-      await t.aguardar("document.querySelector('[title=\"Duração do áudio final\"]')?.textContent.includes('0:02.0')", 10000)
-      assert.equal(await t.js("return document.querySelector('main audio').playbackRate"), 2)
+      await t.aguardar(`document.querySelector('[data-editor-audio][data-pronto]') && ${TOPO_AUDIO}.startsWith('0:02.0')`, 30000)
+      // O histórico também volta: Ctrl+Z desfaz a velocidade.
+      await teclaAudio(t, 'z', { ctrl: true })
+      await t.aguardar(`${TOPO_AUDIO}.startsWith('0:04.0')`, 3000)
+    },
+  },
+  {
+    nome: 'audio/bpm: acha 128 BPM numa bateria, com confiança alta, metade e dobro',
+    pagina: '/audio/bpm',
+    async executar(t) {
+      await abrirBpm(t, 128, 30)
+      assert.equal(await t.js("return document.querySelector('main [data-bpm]').textContent.trim()"), '128')
+      assert.ok(Number(await t.js("return document.querySelector('main [data-confianca]').dataset.confianca")) >= 70, 'confiança deveria ser alta')
+      assert.match(await t.js("return document.querySelector('main [data-alternativa=metade]').textContent"), /^64 BPM/)
+      // Escolher a metade muda o andamento mostrado; voltar desfaz.
+      await t.js("document.querySelector('main [data-alternativa=metade]').click()")
+      await t.aguardar("document.querySelector('main [data-bpm]').textContent.trim() === '64'", 2000)
+      await t.clicar('Voltar para 128')
+      await t.aguardar("document.querySelector('main [data-bpm]').textContent.trim() === '128'", 2000)
+    },
+  },
+  {
+    nome: 'audio/bpm: analisa só o trecho escolhido',
+    pagina: '/audio/bpm',
+    async executar(t) {
+      await abrirBpm(t, 100, 40)
+      await campoTempoAudio(t, 'Fim', '0:25.0', 'main [data-bpm-finder]')
+      await campoTempoAudio(t, 'Início', '0:10.0', 'main [data-bpm-finder]')
+      await t.aguardar("document.querySelector('main [data-analisar]').textContent.includes('Analisar o trecho')", 3000)
+      await t.js("document.querySelector('main [data-analisar]').click()")
+      await t.aguardar("document.querySelector('[data-bpm-finder][data-pronto]') && document.querySelector('main [data-resultado-bpm]').innerText.includes('Medido em 0:15')", 20000)
+      assert.equal(await t.js("return document.querySelector('main [data-bpm]').textContent.trim()"), '100')
+    },
+  },
+  {
+    nome: 'audio/bpm: ruído sem batida sai como “sem andamento claro”',
+    pagina: '/audio/bpm',
+    async executar(t) {
+      await abrirBpm(t, 0, 20, true)
+      assert.ok(await t.js("return Boolean(document.querySelector('main [data-sem-andamento]'))"), 'deveria dizer que não há andamento claro')
+      assert.ok(Number(await t.js("return document.querySelector('main [data-confianca]').dataset.confianca")) < 45, 'confiança deveria ser baixa')
+    },
+  },
+  {
+    nome: 'audio/bpm: toque no ritmo (tecla T) mede o andamento',
+    pagina: '/audio/bpm',
+    async executar(t) {
+      await abrirBpm(t, 120, 20)
+      for (let k = 0; k < 8; k += 1) {
+        await t.js("dispatchEvent(new KeyboardEvent('keydown', { key: 't', bubbles: true }))")
+        await t.esperar(500)
+      }
+      const bpm = Number((await t.js("return document.querySelector('main [data-bpm-toque]').textContent")).replace(',', '.').replace(/[^\d.]/g, ''))
+      perto(bpm, 120, 8, 'BPM do toque')
     },
   },
   // ─── Áudio: ferramentas novas ─────────────────────────────────────────────
@@ -1011,7 +1277,7 @@ export default [
       perto(r[1], 1.8, 0.5, 'duração sem a pausa')
       // "Editar" leva a gravação para o editor de áudio.
       await t.clicar('Editar')
-      await t.aguardar("location.pathname === '/audio/editor' && document.querySelector('main canvas')", 20000)
+      await t.aguardar(`location.pathname === '/audio/editor' && document.querySelector('[data-editor-audio][data-pronto]') && ${TOPO_AUDIO}.includes('1 clipe')`, 30000)
     },
   },
   {
