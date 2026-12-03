@@ -45,7 +45,7 @@ import { caixaDosCantos, cantosDaCaixa, cantosPx } from './_editor/perspectiva'
 import { PADRAO_PINCEL, iniciarTraco, tamanhoDoCursor } from './_editor/pinceis'
 import { Tela, ZOOM_MINIMO, zoomMaximo } from './_editor/Tela'
 import { PreviaFavicon } from './_favicon/Previa'
-import { InicioFavicon, PADRAO_EXPORTAR, PainelBiblioteca, PainelExportar, PainelIcone } from './_favicon/paineis'
+import { DialogoExportarFavicon, InicioFavicon, PADRAO_EXPORTAR, PainelBiblioteca, PainelIcone } from './_favicon/paineis'
 import { ICONES, PADRAO_ICONE, camadaDeIcone, camadaDeTexto, camadaDoFundo, recolorirIcone } from './_favicon/biblioteca'
 import { LADO_DOC, gerarPacote, motivoSemSvg, svgDoDocumento } from './_favicon/motor'
 
@@ -113,7 +113,7 @@ const GRUPOS_FAVICON = [
   {
     id: 'organizar',
     rotulo: 'Organizar',
-    itens: [DO_EDITOR.camadas, { id: 'exportar', rotulo: 'Exportar', icone: 'baixar', dica: 'Gerar o favicon: ICO, PNG, SVG, Apple, Android, manifesto e o código.' }],
+    itens: [DO_EDITOR.camadas],
   },
 ]
 const FERRAMENTAS = [...GRUPOS, ...GRUPOS_FAVICON].flatMap((g) => g.itens).filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i)
@@ -206,6 +206,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
   const [ferramenta, setFerramenta] = useSalvo('ferramenta', 'filtros')
   useEffect(() => {
     if (ferramenta === 'marca') return setFerramenta('filtros') // o removedor de marca d'água saiu
+    if (ferramenta === 'exportar') return setFerramenta('camadas') // exportar do favicon virou a janela do botão Exportar
     if (ferramenta !== 'censurar') return
     setFerramenta('pincel')
     setTopicosSalvosRef.current?.((x) => ({ ...(x ?? {}), pincel: 'censura' }))
@@ -256,6 +257,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
   const tarefaFav = useTarefa()
   const [htmlFav, setHtmlFav] = useState('')
   const [mestre, setMestre] = useState(null)
+  const [exportandoFav, setExportandoFav] = useState(false) // janela de exportar aberta
   const entrada = useRef(null)
   const entradaCamada = useRef(null)
   const raiz = useRef(null)
@@ -1820,7 +1822,6 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
       const svg = svgDoDocumento(camadas, { baseVisivel: false, icones: ICONES })
       const { itens, html } = await gerarPacote(m, { ...PADRAO_EXPORTAR, ...exportarFav, svg }, progresso)
       setHtmlFav(html)
-      definirTopico('fav-exportar', 'arquivos')
       return itens
     }, 'Gerando os ícones')
 
@@ -2010,8 +2011,6 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
           alvoCor={camadaSel ? `a camada ${nomeDaCamada(camadaSel)}` : 'o fundo do ícone'}
         />
       )
-    if (ferramenta === 'exportar')
-      return <PainelExportar cab={cab} o={{ ...PADRAO_EXPORTAR, ...exportarFav }} mudarO={(d) => setExportarFav((x) => ({ ...x, ...d }))} gerar={gerarFavicon} tarefa={tarefaFav} html={htmlFav} motivoSvg={motivoSemSvg(camadas, { baseVisivel: false })} />
     if (ferramentaDaBase && baseBloqueada && !camAlvo) {
       return (
         <Painel {...cab}>
@@ -2626,14 +2625,16 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
         </div>
         {favicon ? (
           <Botao
-            icone="magica"
+            icone="baixar"
             onClick={() => {
-              escolher('exportar')
-              gerarFavicon()
+              // Abre nas opções (o resultado anterior pode não valer mais: o desenho mudou)
+              if (tarefaFav.fase !== 'processando') tarefaFav.reiniciar()
+              setExportandoFav(true)
             }}
-            disabled={!p || ocupado || tarefaFav.fase === 'processando'}
+            disabled={!p || ocupado}
+            data-exportar-favicon=""
           >
-            Gerar favicon
+            Exportar
           </Botao>
         ) : (
           <Botao icone="baixar" onClick={abrirBaixar} disabled={!p || ocupado}>
@@ -2792,6 +2793,20 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
           </aside>
         </ContextoTopicos.Provider>
       </div>
+
+      {favicon ? (
+        <DialogoExportarFavicon
+          aberto={exportandoFav}
+          aoFechar={() => setExportandoFav(false)}
+          o={{ ...PADRAO_EXPORTAR, ...exportarFav }}
+          mudarO={(d) => setExportarFav((x) => ({ ...x, ...(typeof d === 'function' ? d({ ...PADRAO_EXPORTAR, ...x }) : d) }))}
+          gerar={gerarFavicon}
+          tarefa={tarefaFav}
+          html={htmlFav}
+          motivoSvg={motivoSemSvg(camadas, { baseVisivel: false })}
+          mestre={mestre}
+        />
+      ) : null}
 
       {/* Baixar: nome, formato, qualidade e o tamanho estimado */}
       <DialogoBaixar

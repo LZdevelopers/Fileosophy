@@ -1,5 +1,5 @@
 /* Painéis do modo favicon: Ícone (fundo), Biblioteca (ícones, modelos, símbolos, cores) e Exportar. */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icone } from '../../../componentes/Icone'
 import { SeletorCor } from '../../../componentes/SeletorCor'
 import { Aviso, Botao, Caixa, Deslizante, Entrada, Progresso } from '../../../componentes/ui'
@@ -9,7 +9,7 @@ import { Painel, useTopico } from '../_editor/painel'
 import { Bloqueavel, Escolhas, Grupo, Miniatura } from '../_editor/paineis'
 import { CATEGORIAS_ICONES } from './icones'
 import { DEGRADES, MODELOS, PADRAO_FUNDO_ICONE, PALETAS, SIMBOLOS } from './biblioteca'
-import { LADO_DOC, TAMANHOS_FAVICON, USO_TAMANHO, svgDoIcone } from './motor'
+import { LADO_DOC, TAMANHOS_FAVICON, USO_TAMANHO, svgDoIcone, tamanhoDe } from './motor'
 
 /* ─── Fundo do ícone ────────────────────────────────────────────────────── */
 
@@ -240,131 +240,212 @@ export function PainelBiblioteca({ cab, opIcone, setOpIcone, iconeSel, aoMudarIc
   )
 }
 
-/* ─── Exportar ──────────────────────────────────────────────────────────── */
+/* ─── Exportar (janela, como o Baixar dos outros editores) ─────────────── */
 
 export const PADRAO_EXPORTAR = { lados: [16, 32, 48, 180, 192, 512], extras: [], nome: '', curto: '', tema: '#ffffff', fundoApp: '#ffffff' }
 
-const TOPICOS_EXPORTAR = [
-  { id: 'tamanhos', rotulo: 'Tamanhos', icone: 'regua', titulo: 'Quais tamanhos gerar' },
-  { id: 'site', rotulo: 'Site', icone: 'globo', titulo: 'Nome, cores e celular' },
-  { id: 'arquivos', rotulo: 'Arquivos', icone: 'pacote', titulo: 'Os arquivos gerados e o código' },
-]
+const cartao = (ativo) =>
+  `flex flex-col items-start gap-0.5 rounded-xl border-2 px-3 py-2 text-left transition-colors disabled:cursor-not-allowed ${ativo ? 'border-acento bg-acento-suave' : 'border-borda bg-superficie hover:border-borda-forte'}`
 
-export function PainelExportar({ cab, o, mudarO, gerar, tarefa, html, motivoSvg }) {
-  const [topico, setTopico] = useTopico('fav-exportar', TOPICOS_EXPORTAR)
+/** O favicon pequeno (da mestre, com a mesma redução do arquivo) para o topo da janela. */
+function MiniFavicon({ mestre, lado }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !mestre) return
+    el.width = lado
+    el.height = lado
+    const ctx = el.getContext('2d')
+    ctx.clearRect(0, 0, lado, lado)
+    ctx.drawImage(tamanhoDe(mestre, lado), 0, 0)
+  }, [mestre, lado])
+  return <canvas ref={ref} style={{ width: lado, height: lado }} aria-hidden="true" />
+}
+
+/** O que vai sair, com as opções atuais (para a lista e o resumo). */
+function arquivosPrevistos(o, svg) {
+  const pngs = [...new Set([16, 32, ...o.lados.filter((l) => l <= 128), ...o.extras])].sort((a, b) => a - b)
+  const android = o.lados.includes(192) || o.lados.includes(512)
+  return [
+    svg ? 'favicon.svg' : null,
+    'favicon.ico (16, 32 e 48 px)',
+    `${pngs.length} PNG (${pngs.join(', ')} px)`,
+    o.lados.includes(180) ? 'apple-touch-icon.png (180 px)' : null,
+    android ? `Android: ${[o.lados.includes(192) ? '192' : null, o.lados.includes(512) ? '512' : null].filter(Boolean).join(' e ')} px + ícone adaptável` : null,
+    android ? 'site.webmanifest' : null,
+    'favicon-head.html (as tags do <head>)',
+  ].filter(Boolean)
+}
+
+export function DialogoExportarFavicon({ aberto, aoFechar, o, mudarO, gerar, tarefa, html, motivoSvg, mestre }) {
+  const dialogo = useRef(null)
   const [extra, setExtra] = useState('')
   const [copiado, setCopiado] = useState(false)
+  useEffect(() => {
+    const d = dialogo.current
+    if (aberto && !d.open) d.showModal()
+    else if (!aberto && d.open) d.close()
+  }, [aberto])
   const processando = tarefa.fase === 'processando'
   const pronto = tarefa.fase === 'pronto' && tarefa.resultado
-  const alternar = (l) => mudarO({ lados: o.lados.includes(l) ? o.lados.filter((x) => x !== l) : [...o.lados, l].sort((a, b) => a - b) })
+  // Sempre a partir do valor atual (dois cliques seguidos não se atropelam)
+  const alternar = (l) => mudarO((x) => ({ lados: x.lados.includes(l) ? x.lados.filter((k) => k !== l) : [...x.lados, l].sort((a, b) => a - b) }))
   const adicionarExtra = () => {
     const n = Number(extra)
-    if (n >= 8 && n <= 2048 && !o.extras.includes(n)) mudarO({ extras: [...o.extras, n].sort((a, b) => a - b) })
+    if (n >= 8 && n <= 2048) mudarO((x) => (x.extras.includes(n) ? {} : { extras: [...x.extras, n].sort((a, b) => a - b) }))
     setExtra('')
   }
+  const previstos = arquivosPrevistos(o, !motivoSvg)
   return (
-    <Painel
-      {...cab}
-      topicos={{ chave: 'fav-exportar', itens: TOPICOS_EXPORTAR, valor: topico, aoMudar: setTopico, rotulo: 'Exportar' }}
-      rodape={
-        <>
-          {processando ? (
-            <Progresso valor={tarefa.progresso} rotulo={tarefa.rotulo} aoCancelar={tarefa.cancelar} />
-          ) : (
-            <Botao tamanho="g" icone="magica" onClick={gerar} data-gerar-favicon="">
-              {pronto ? 'Gerar de novo' : 'Gerar favicon'}
-            </Botao>
-          )}
-          {tarefa.fase === 'erro' ? <Aviso tom="erro">{tarefa.mensagem}</Aviso> : null}
-          <p className="text-xs text-fraca" data-svg-favicon={motivoSvg ? 'nao' : 'sim'}>
-            {motivoSvg ? `Sem favicon.svg: ${motivoSvg}. ICO e PNG saem iguais à prévia.` : 'Inclui favicon.svg (vetorial, nítido em qualquer tamanho).'}
-          </p>
-        </>
-      }
+    <dialog
+      ref={dialogo}
+      onClose={aoFechar}
+      aria-labelledby="titulo-exportar-favicon"
+      data-dialogo-favicon=""
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-2xl border border-borda bg-superficie p-0 text-texto shadow-[var(--shadow-flutuante)] backdrop:bg-sobreposicao"
     >
-      {topico === 'tamanhos' ? (
-        <>
-          <div className="flex flex-col divide-y divide-borda rounded-lg border border-borda" role="group" aria-label="Tamanhos">
-            {TAMANHOS_FAVICON.map((l) => {
-              const fixo = l <= 48
-              return (
-                <label key={l} className={`flex items-center gap-2.5 px-2.5 py-2 text-sm ${fixo ? '' : 'cursor-pointer hover:bg-superficie-2'}`} data-tamanho-favicon={l}>
-                  <input type="checkbox" checked={fixo || o.lados.includes(l)} disabled={fixo} onChange={() => alternar(l)} className="size-4 shrink-0 accent-[var(--color-marca)]" />
-                  <span className="w-[4.5rem] shrink-0 font-semibold text-tinta tabular-nums">
-                    {l} × {l}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-xs text-fraca" title={USO_TAMANHO[l]}>
-                    {USO_TAMANHO[l]}
-                  </span>
-                </label>
-              )
-            })}
+      {aberto ? (
+        <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
+          <div className="flex items-center gap-3 border-b border-borda px-5 py-4">
+            <span className="flex items-end gap-2" aria-hidden="true">
+              {[16, 32, 48].map((l) => (
+                <span key={l} className="xadrez grid place-items-center rounded p-0.5">
+                  <MiniFavicon mestre={mestre} lado={l} />
+                </span>
+              ))}
+            </span>
+            <h2 id="titulo-exportar-favicon" className="flex-1 text-lg">
+              {pronto ? 'Favicon pronto' : 'Exportar favicon'}
+            </h2>
+            <button type="button" onClick={aoFechar} aria-label="Fechar" className="grid size-9 place-items-center rounded-full text-suave hover:bg-superficie-2 hover:text-tinta">
+              <Icone nome="fechar" tamanho={18} />
+            </button>
           </div>
-          <p className="text-xs text-fraca">16, 32 e 48 px vão sempre: ficam dentro do favicon.ico.</p>
-          <Grupo titulo="Tamanho personalizado">
-            <div className="flex items-end gap-2">
-              <Entrada valor={extra} aoMudar={(v) => setExtra(v.replace(/\D/g, '').slice(0, 4))} onKeyDown={(e) => e.key === 'Enter' && adicionarExtra()} placeholder="96" inputMode="numeric" sufixo="px" className="flex-1" aria-label="Tamanho personalizado em pixels" />
-              <Botao variante="secundario" tamanho="p" icone="mais" onClick={adicionarExtra} disabled={!(Number(extra) >= 8 && Number(extra) <= 2048)} data-adicionar-tamanho="">
-                Adicionar
-              </Botao>
-            </div>
-            {o.extras.length ? (
-              <div className="flex flex-wrap gap-1.5">
-                {o.extras.map((l) => (
-                  <button key={l} type="button" onClick={() => mudarO({ extras: o.extras.filter((x) => x !== l) })} className="flex h-7 items-center gap-1 rounded-full border border-borda px-2.5 text-xs font-semibold text-suave hover:text-tinta" title="Tirar este tamanho">
-                    {l} px <Icone nome="fechar" tamanho={11} />
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-fraca">De 8 a 2048 px, além dos de cima.</p>
-            )}
-          </Grupo>
-        </>
-      ) : null}
-      {topico === 'site' ? (
-        <>
-          <Entrada rotulo="Nome do site" valor={o.nome} aoMudar={(v) => mudarO({ nome: v })} placeholder="Meu site" maxLength={60} dica="Aparece na aba da prévia e no manifesto." />
-          <Entrada rotulo="Nome curto" valor={o.curto} aoMudar={(v) => mudarO({ curto: v })} placeholder="Até 12 letras" maxLength={12} dica="Embaixo do ícone na tela inicial do celular." />
-          <SeletorCor valor={o.fundoApp} aoMudar={(v) => mudarO({ fundoApp: v })} rotulo="Fundo no iPhone e no Android" />
-          <p className="-mt-2 text-xs text-fraca">Onde o ícone é transparente, o celular mostra esta cor (veja na prévia, em Celular).</p>
-          <SeletorCor valor={o.tema} aoMudar={(v) => mudarO({ tema: v })} rotulo="Cor do tema" />
-          <p className="-mt-2 text-xs text-fraca">A cor da barra do navegador no celular.</p>
-        </>
-      ) : null}
-      {topico === 'arquivos' ? (
-        pronto ? (
-          <div className="-mx-4 flex flex-col gap-3" data-favicon-pronto="">
-            <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} nomeZip="favicon.zip" />
-            <section className="mx-4 flex flex-col gap-2 rounded-lg border border-borda p-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-tinta">Cole no &lt;head&gt; do site</h3>
-                <Botao
-                  variante="secundario"
-                  tamanho="p"
-                  icone={copiado ? 'check' : 'copiar'}
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(html)
-                    setCopiado(true)
-                    setTimeout(() => setCopiado(false), 1500)
-                  }}
-                >
-                  {copiado ? 'Copiado' : 'Copiar'}
+
+          <div className="rolagem-fina flex flex-1 flex-col gap-6 overflow-y-auto px-5 py-5">
+            {tarefa.fase === 'erro' ? <Aviso tom="erro">{tarefa.mensagem}</Aviso> : null}
+            {processando ? <Progresso valor={tarefa.progresso} rotulo={tarefa.rotulo} aoCancelar={tarefa.cancelar} /> : null}
+            {pronto ? (
+              <>
+                <div className="shrink-0">
+                  <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} nomeZip="favicon.zip" />
+                </div>
+                <section className="flex shrink-0 flex-col gap-2 rounded-xl border border-borda p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-tinta">Cole no &lt;head&gt; do site</h3>
+                    <Botao
+                      variante="secundario"
+                      tamanho="p"
+                      icone={copiado ? 'check' : 'copiar'}
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(html)
+                        setCopiado(true)
+                        setTimeout(() => setCopiado(false), 1500)
+                      }}
+                    >
+                      {copiado ? 'Copiado' : 'Copiar'}
+                    </Botao>
+                  </div>
+                  <pre className="overflow-x-auto rounded-md bg-fundo-suave p-3 font-mono text-xs leading-relaxed text-texto">{html}</pre>
+                  <p className="text-xs text-fraca">Coloque os arquivos na raiz do site (a mesma pasta do index.html). O ZIP já traz estas linhas em favicon-head.html.</p>
+                </section>
+              </>
+            ) : null}
+            {!pronto && !processando ? (
+              <>
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-2 text-[0.8125rem] font-semibold text-tinta">Tamanhos</legend>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Tamanhos">
+                    {TAMANHOS_FAVICON.map((l) => {
+                      const fixo = l <= 48
+                      const ativo = fixo || o.lados.includes(l)
+                      return (
+                        <button key={l} type="button" aria-pressed={ativo} disabled={fixo} onClick={() => alternar(l)} className={cartao(ativo)} data-tamanho-favicon={l} title={fixo ? 'Vai sempre: está dentro do favicon.ico' : USO_TAMANHO[l]}>
+                          <span className="flex w-full items-center justify-between gap-1 text-sm font-bold text-tinta tabular-nums">
+                            {l} × {l}
+                            {ativo ? <Icone nome="check" tamanho={14} className="text-acento" /> : null}
+                          </span>
+                          <span className="text-xs text-fraca">{fixo ? `${USO_TAMANHO[l]} · no .ico` : USO_TAMANHO[l]}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-suave">Outro tamanho:</span>
+                    <span className="flex h-9 w-28 items-center rounded-lg border border-borda-forte bg-superficie focus-within:border-acento">
+                      <input
+                        value={extra}
+                        onChange={(e) => setExtra(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), adicionarExtra())}
+                        placeholder="96"
+                        inputMode="numeric"
+                        aria-label="Tamanho personalizado em pixels"
+                        className="h-full min-w-0 flex-1 bg-transparent px-3 text-sm text-tinta focus:outline-none"
+                      />
+                      <span className="pr-3 text-xs text-fraca">px</span>
+                    </span>
+                    <Botao variante="secundario" tamanho="p" icone="mais" onClick={adicionarExtra} disabled={!(Number(extra) >= 8 && Number(extra) <= 2048)} data-adicionar-tamanho="">
+                      Adicionar
+                    </Botao>
+                    {o.extras.map((l) => (
+                      <button key={l} type="button" onClick={() => mudarO({ extras: o.extras.filter((x) => x !== l) })} className="flex h-7 items-center gap-1 rounded-full border border-borda px-2.5 text-xs font-semibold text-suave hover:text-tinta" title="Tirar este tamanho">
+                        {l} px <Icone nome="fechar" tamanho={11} />
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <fieldset className="grid gap-4 sm:grid-cols-2">
+                  <legend className="mb-2 text-[0.8125rem] font-semibold text-tinta">Site</legend>
+                  <Entrada rotulo="Nome do site" valor={o.nome} aoMudar={(v) => mudarO({ nome: v })} placeholder="Meu site" maxLength={60} />
+                  <Entrada rotulo="Nome curto (celular)" valor={o.curto} aoMudar={(v) => mudarO({ curto: v })} placeholder="Até 12 letras" maxLength={12} />
+                  <SeletorCor valor={o.fundoApp} aoMudar={(v) => mudarO({ fundoApp: v })} rotulo="Fundo no iPhone e Android" />
+                  <SeletorCor valor={o.tema} aoMudar={(v) => mudarO({ tema: v })} rotulo="Cor do tema" />
+                  <p className="text-xs text-fraca sm:col-span-2">O fundo aparece onde o ícone é transparente no celular (veja na prévia, em Celular). A cor do tema pinta a barra do navegador no celular.</p>
+                </fieldset>
+
+                <section className="flex flex-col gap-2 rounded-xl border border-borda bg-fundo-suave p-4" data-arquivos-previstos="">
+                  <h3 className="text-[0.8125rem] font-semibold text-tinta">Vai junto no ZIP</h3>
+                  <ul className="grid gap-1 text-xs text-suave sm:grid-cols-2">
+                    {previstos.map((p) => (
+                      <li key={p} className="flex items-center gap-1.5">
+                        <Icone nome="check" tamanho={12} className="shrink-0 text-acento" />
+                        {p}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-xs text-fraca" data-svg-favicon={motivoSvg ? 'nao' : 'sim'}>
+                    {motivoSvg ? `Sem favicon.svg: ${motivoSvg}. ICO e PNG saem iguais à prévia.` : 'Com favicon.svg: o desenho é todo vetorial (nítido em qualquer tamanho).'}
+                  </p>
+                </section>
+              </>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 border-t border-borda bg-fundo-suave px-5 py-4">
+            {pronto ? (
+              <>
+                <p className="min-w-0 flex-1 text-xs text-fraca">Baixe tudo no ZIP ou um arquivo por vez.</p>
+                <Botao variante="secundario" icone="voltar" onClick={tarefa.reiniciar} data-voltar-opcoes="">
+                  Mudar opções
                 </Botao>
-              </div>
-              <pre className="overflow-x-auto rounded-md bg-fundo-suave p-2.5 font-mono text-[11px] leading-relaxed text-texto">{html}</pre>
-              <p className="text-xs text-fraca">Coloque os arquivos na raiz do site (a mesma pasta do index.html). O ZIP já traz estas linhas em favicon-head.html.</p>
-            </section>
+                <Botao onClick={aoFechar}>Concluir</Botao>
+              </>
+            ) : (
+              <>
+                <p className="min-w-0 flex-1 text-xs text-fraca">Os arquivos saem iguais à prévia.</p>
+                <Botao variante="secundario" onClick={aoFechar}>
+                  Cancelar
+                </Botao>
+                <Botao icone="magica" onClick={gerar} disabled={processando} data-gerar-favicon="">
+                  Gerar favicon
+                </Botao>
+              </>
+            )}
           </div>
-        ) : (
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-borda px-4 py-8 text-center">
-            <Icone nome="pacote" tamanho={24} className="text-fraca" />
-            <p className="text-sm font-semibold text-tinta">Nada gerado ainda</p>
-            <p className="text-xs text-fraca">Clique em Gerar favicon: os arquivos, o ZIP e o código para o site aparecem aqui.</p>
-          </div>
-        )
+        </div>
       ) : null}
-    </Painel>
+    </dialog>
   )
 }
 

@@ -334,6 +334,8 @@ export default [
     pagina: '/imagem/favicon',
     async executar(t) {
       await t.js(`__t.enviar(${png(512, 512, true)})`)
+      // Exportar (no topo) abre a janela com as opções; Gerar favicon gera
+      await t.clicar('Exportar')
       await t.clicar('Gerar favicon')
       await t.aguardarResultado()
       const porNome = Object.fromEntries((await t.js('return await __t.resultados()')).map((r) => [r.nome, r]))
