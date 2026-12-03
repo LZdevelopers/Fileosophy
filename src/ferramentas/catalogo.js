@@ -260,7 +260,7 @@ const TODAS = [
     nome: 'Criar favicon',
     titulo: 'Editor e gerador de favicon (ICO, PNG, SVG e Apple Touch)',
     resumo: 'Crie o ícone do seu site, veja na aba do navegador e baixe tudo.',
-    descricao: 'Crie o favicon com camadas, ícones, letras, formas e desenho; veja ao vivo na aba, na busca e no celular; baixe ICO, PNG, SVG, Apple Touch, Android e o HTML.',
+    descricao: 'Crie o favicon com a sua logo: tire o fundo com um clique, encaixe no ícone e veja ao vivo na aba e no celular. Baixe ICO, PNG, SVG, Apple Touch, Android e o HTML.',
     termos: ['favicon', 'ico', 'ícone', 'icone do site', 'site', 'apple touch', 'manifest', 'pwa', 'logo', 'aba do navegador', 'gerador de favicon', 'favicon generator'],
     icone: 'moldura',
   },

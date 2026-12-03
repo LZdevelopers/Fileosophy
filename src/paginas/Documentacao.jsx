@@ -395,17 +395,24 @@ const SECOES = [
       <>
         <p>
           O gerador de favicon é o editor de imagem num quadrado de 512 px, com as ferramentas de ícone e uma <em>prévia ao vivo</em> embaixo da tela. Cada favicon é um
-          projeto em Meus projetos. Comece por uma imagem ou logo (ela vira uma camada que dá para recortar, mover e mudar o tamanho), do zero ou por um modelo
-          (letra no círculo, letra em degradê, monograma, ícone em degradê, com borda, emoji…). <LinkFerramenta slug="imagem/favicon">Abrir o editor de favicon</LinkFerramenta>.
+          projeto em Meus projetos. O jeito principal é enviar a sua logo; quem não tem logo pode começar do zero com letras, ícones e formas.{' '}
+          <LinkFerramenta slug="imagem/favicon">Abrir o editor de favicon</LinkFerramenta>.
         </p>
         <ul>
+          <li>
+            <strong>Logo</strong>: a logo enviada abre nesta ferramenta, que diz como é o fundo dela. <em>Tirar o fundo</em> apaga um fundo de uma cor só (branco,
+            preto ou outra) com um clique, sem IA: some só a cor que encosta na borda, então os brancos de dentro da logo ficam (ou saem também, com a opção dos
+            buracos); a tolerância refaz na hora. Para fotos e fundos com degradê há o <em>Remover fundo com IA</em>. Depois de tirar o fundo, as sobras
+            transparentes são aparadas sem a logo sair do lugar, e <em>Voltar ao original</em> desfaz. Em <em>Encaixe</em>, a logo inteira fica centrada e do maior
+            tamanho que cabe com a margem escolhida. <em>Trocar a logo</em> põe outra no lugar.
+          </li>
           <li>
             <strong>Fundo</strong>: transparente, cor ou degradê (com degradês prontos e a direção), em quadrado, arredondado ou círculo, com borda opcional. O fundo é
             uma camada que fica sempre embaixo.
           </li>
           <li>
-            <strong>Biblioteca</strong>: mais de 100 ícones em categorias (com cor, espessura do traço e cheio/vazado; o ícone selecionado muda na hora), modelos
-            prontos, <em>Letras</em> (uma letra, monograma ou sigla de até 4, em seis estilos, já centrada no ícone), símbolos e emojis (entram como texto) e paletas de
+            <strong>Biblioteca</strong>: mais de 100 ícones em categorias (com cor, espessura do traço e cheio/vazado; o ícone selecionado muda na hora),
+            <em> Letras</em> (uma letra, monograma ou sigla de até 4, em seis estilos, já centrada no ícone), símbolos e emojis (entram como texto) e paletas de
             cores — clicar numa cor pinta a camada selecionada ou, sem seleção, o fundo.
           </li>
           <li>
@@ -417,15 +424,9 @@ const SECOES = [
             refaz tudo.
           </li>
           <li>
-            <strong>Revisar</strong>: <em>Guias</em> mostra na tela a área segura do Android (círculo), os cantos do iPhone ou uma margem de 10% (a guia não vai para o
-            arquivo), com <em>Centralizar tudo</em> e <em>Encaixar na área</em> (move e muda o tamanho do desenho todo para caber nos 80% do meio).
-            <em> Legibilidade</em> mostra o ícone numa aba clara e numa escura com o contraste de cada uma e quanto do quadrado o desenho ocupa em 16 px, com dicas
-            quando algo some.
-          </li>
-          <li>
             <strong>Prévia ao vivo</strong>: muda junto com cada traço, cor ou camada. <em>Navegador</em> (abas, endereço e favoritos, tema claro ou escuro),
             <em> Busca e atalhos</em> (resultado de busca e atalhos da nova aba), <em>Celular</em> (tela inicial do iPhone ou do Android) e <em>Tamanhos</em> (16 a
-            128 px em tamanho real, sobre fundo claro e escuro, e o 16 e o 32 ampliados pixel a pixel, para ver o que some nos tamanhos pequenos). Os ícones da prévia
+            128 px em tamanho real, sobre fundo claro e escuro, e o 16 e o 32 ampliados pixel a pixel, para ver o que some nos tamanhos pequenos, e se o ícone aparece bem em abas claras e escuras). Os ícones da prévia
             são os mesmos dos arquivos.
           </li>
           <li>

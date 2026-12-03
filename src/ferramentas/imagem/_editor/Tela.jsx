@@ -64,7 +64,6 @@ export function Tela({
   aoEditarCamada,
   aoExcluirCamada,
   baseOculta = false,
-  guia = 'nenhuma',
 }) {
   const area = useRef(null)
   const deslocado = useRef(null)
@@ -389,14 +388,6 @@ export function Tela({
                 { left: FW, top: 0, width: 5000, height: FH },
               ].map((st, i) => <div key={i} className="pointer-events-none absolute z-[15] bg-superficie-2/85" style={st} data-fora-do-quadro="" />)
             : null}
-          {/* Favicon: guia da área segura (não vai para o arquivo) */}
-          {guia !== 'nenhuma' ? (
-            <div
-              className={`pointer-events-none absolute z-[16] border-2 border-dashed border-acento/90 ${guia === 'circulo' ? 'inset-[10%] rounded-full' : guia === 'margem' ? 'inset-[10%]' : 'inset-0'}`}
-              style={guia === 'ios' ? { borderRadius: '22.37%' } : undefined}
-              data-guia-tela={guia}
-            />
-          ) : null}
           <div className="absolute inset-0" style={{ transform: angulo ? `rotate(${angulo}deg)` : undefined }}>
             <canvas ref={visor} draggable={false} className="absolute inset-0 size-full" style={{ imageRendering: pixelado ? 'pixelated' : 'auto', opacity: baseOculta ? 0 : 1 }} aria-label="Imagem" />
 

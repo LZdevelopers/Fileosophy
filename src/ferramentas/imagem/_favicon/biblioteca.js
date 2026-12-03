@@ -114,18 +114,3 @@ export function camadaDeTexto(texto, { cor = '#ffffff', tamanho = 0.6, fonte = '
   const w = larguraDoTexto(c, LADO_DOC, LADO_DOC).linha
   return { ...c, w, x: 0.5 - w / 2 }
 }
-
-/* ─── Modelos ───────────────────────────────────────────────────────────── */
-
-const fundo = (cfg) => camadaDoFundo(cfg)
-
-export const MODELOS = [
-  { id: 'letra-circulo', nome: 'Letra no círculo', criar: async () => [fundo({ tipo: 'cor', forma: 'circulo', cor1: '#4f46e5' }), camadaDeTexto('A')] },
-  { id: 'letra-degrade', nome: 'Letra em degradê', criar: async () => [fundo({ tipo: 'degrade', forma: 'arredondado', cor1: '#f97316', cor2: '#db2777', raio: 45 }), camadaDeTexto('B')] },
-  { id: 'monograma', nome: 'Monograma', criar: async () => [fundo({ tipo: 'cor', forma: 'quadrado', cor1: '#0f172a' }), camadaDeTexto('AB', { tamanho: 0.42, fonte: 'georgia' })] },
-  { id: 'icone-degrade', nome: 'Ícone em degradê', criar: async () => [fundo({ tipo: 'degrade', forma: 'arredondado', cor1: '#06b6d4', cor2: '#3b82f6', raio: 45 }), await camadaDeIcone('rocket', { cor: '#ffffff', espessura: 2 })] },
-  { id: 'icone-circulo', nome: 'Ícone no círculo', criar: async () => [fundo({ tipo: 'cor', forma: 'circulo', cor1: '#16a34a' }), await camadaDeIcone('leaf', { cor: '#ffffff', espessura: 2.2 }, { x: 0.22, y: 0.22, w: 0.56 })] },
-  { id: 'contorno', nome: 'Com borda', criar: async () => [fundo({ tipo: 'cor', forma: 'circulo', cor1: '#ffffff', borda: true, corBorda: '#e11d48', espBorda: 28 }), await camadaDeIcone('heart', { cor: '#e11d48', preenchido: true }, { x: 0.24, y: 0.25, w: 0.52 })] },
-  { id: 'escuro', nome: 'Código escuro', criar: async () => [fundo({ tipo: 'cor', forma: 'arredondado', cor1: '#0f172a', raio: 30 }), await camadaDeIcone('code', { cor: '#22d3ee', espessura: 2.4 })] },
-  { id: 'emoji', nome: 'Emoji', criar: async () => [camadaDeTexto('🚀', { tamanho: 0.62 })] },
-]

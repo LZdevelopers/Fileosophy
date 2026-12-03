@@ -46,7 +46,8 @@ import { caixaDosCantos, cantosDaCaixa, cantosPx } from './_editor/perspectiva'
 import { PADRAO_PINCEL, iniciarTraco, tamanhoDoCursor } from './_editor/pinceis'
 import { Tela, ZOOM_MINIMO, zoomMaximo } from './_editor/Tela'
 import { PreviaFavicon } from './_favicon/Previa'
-import { DialogoExportarFavicon, InicioFavicon, PADRAO_EXPORTAR, PainelBiblioteca, PainelIcone, PainelRevisar } from './_favicon/paineis'
+import { DialogoExportarFavicon, InicioFavicon, PADRAO_EXPORTAR, PainelBiblioteca, PainelIcone, PainelLogo } from './_favicon/paineis'
+import { analisarFundo, apararSobras, caixaDoPedaco, caixaEncaixada, pedacoInverso, tirarFundoLiso } from './_favicon/logo'
 import { ICONES, PADRAO_ICONE, camadaDeIcone, camadaDeTexto, camadaDoFundo, recolorirIcone } from './_favicon/biblioteca'
 import { LADO_DOC, gerarPacote, motivoSemSvg, svgDoDocumento } from './_favicon/motor'
 
@@ -105,15 +106,16 @@ const GRUPOS_FAVICON = [
     id: 'favicon',
     rotulo: 'Favicon',
     itens: [
+      { id: 'logo', rotulo: 'Logo', icone: 'imagemMais', dica: 'Sua logo: tirar o fundo (branco ou outra cor sai com um clique) e encaixar no ícone.' },
       { id: 'icone', rotulo: 'Fundo', icone: 'retanguloArredondado', dica: 'Fundo do ícone: transparente, cor ou degradê; quadrado, arredondado ou círculo; borda.' },
-      { id: 'biblioteca', rotulo: 'Biblioteca', icone: 'galeria', dica: 'Ícones, modelos prontos, símbolos e paletas de cores.' },
+      { id: 'biblioteca', rotulo: 'Biblioteca', icone: 'galeria', dica: 'Ícones, letras, símbolos e paletas de cores.' },
     ],
   },
   { id: 'criar', rotulo: 'Criar', itens: [DO_EDITOR.texto, DO_EDITOR.formas, DO_EDITOR.pincel] },
   {
     id: 'organizar',
     rotulo: 'Organizar',
-    itens: [DO_EDITOR.camadas, { id: 'revisar', rotulo: 'Revisar', icone: 'ver', dica: 'Guias das áreas seguras, centralizar e encaixar tudo, e se o ícone fica visível nas abas.' }],
+    itens: [DO_EDITOR.camadas],
   },
 ]
 const FERRAMENTAS = [...GRUPOS, ...GRUPOS_FAVICON].flatMap((g) => g.itens).filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i)
@@ -206,7 +208,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
   const [ferramenta, setFerramenta] = useSalvo('ferramenta', 'filtros')
   useEffect(() => {
     if (ferramenta === 'marca') return setFerramenta('filtros') // o removedor de marca d'água saiu
-    if (ferramenta === 'exportar') return setFerramenta('camadas') // exportar do favicon virou a janela do botão Exportar
+    if (ferramenta === 'exportar' || ferramenta === 'revisar') return setFerramenta('camadas') // exportar virou a janela do botão Exportar; o Revisar saiu (revisa-se na prévia ao vivo)
     if (modo === 'favicon' && (ferramenta === 'filtros' || ferramenta === 'efeitos')) return setFerramenta('camadas') // não fazem sentido num favicon
     if (ferramenta !== 'censurar') return
     setFerramenta('pincel')
@@ -258,7 +260,8 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
   const tarefaFav = useTarefa()
   const [htmlFav, setHtmlFav] = useState('')
   const [mestre, setMestre] = useState(null)
-  const [guiaFav, setGuiaFav] = useSalvo('guiaFavicon', 'nenhuma')
+  const [margemLogo, setMargemLogo] = useSalvo('margemLogo', 0.06)
+  const [analiseLogo, setAnaliseLogo] = useState(null) // como é o fundo da logo (ferramenta Logo)
   const [exportandoFav, setExportandoFav] = useState(false) // janela de exportar aberta
   const entrada = useRef(null)
   const entradaCamada = useRef(null)
@@ -618,6 +621,16 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
   const deslocarCamada = (c, dx, dy) => (c.cantos ? { cantos: c.cantos.map(([x, y]) => [x + dx / p.w, y + dy / p.h]) } : { x: c.x + dx / p.w, y: c.y + dy / p.h })
   /** Caixa (px) que a camada ocupa no quadro. */
   const caixaDaCamada = (c) => (c.cantos ? caixaDosCantos(cantosPx(c.cantos, p.w, p.h)) : { x: c.x * p.w, y: c.y * p.h, w: c.w * p.w, h: alturaCamada(c, p.w, p.h) })
+  /**
+   * Troca o arquivo de uma camada de imagem por uma versão tratada do ORIGINAL (sem fundo).
+   * sub: o pedaço do original que o novo arquivo mostra (as sobras transparentes aparadas);
+   * a caixa muda para a logo ficar exatamente no mesmo lugar da tela.
+   */
+  const trocarArquivoCamada = (c, arquivo, sub, extra = {}) => {
+    const cheio = c.aparado ? caixaDoPedaco(c, pedacoInverso(c.aparado), p.w, p.h) : { x: c.x, y: c.y, w: c.w, h: c.h }
+    const caixa = sub ? caixaDoPedaco({ ...c, ...cheio }, sub, p.w, p.h) : cheio
+    mudarCamada(c.id, { arquivo, arquivoOriginal: c.arquivoOriginal ?? c.arquivo, aparado: sub, ...caixa, ...extra })
+  }
   const acoesCamada = {
     filtrosDaCamada: favicon ? undefined : (id) => {
       setSelecionada(id)
@@ -701,13 +714,22 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
         if (!c?.arquivo) return false
         const bmp = await bitmapDe(c.arquivoOriginal ?? c.arquivo) // de novo: parte do original
         const mascara = await mascaraDoFundo(bmp, { modo: 'fundo', progresso, sinal })
-        const arquivo = await comporFundo(bmp, mascara, { ...PADRAO_FUNDO, fundo: 'transparente' }).convertToBlob({ type: 'image/png' })
-        mudarCamada(id, { arquivo, arquivoOriginal: c.arquivoOriginal ?? c.arquivo })
+        const composto = comporFundo(bmp, mascara, { ...PADRAO_FUNDO, fundo: 'transparente' })
+        if (favicon && !c.recorte && !c.cantos) {
+          // No favicon, a logo sem fundo fica aparada (sem sobra transparente em volta)
+          const r = await apararSobras(composto)
+          if (!r) throw new Error('A IA não achou nada nesta imagem para manter.')
+          trocarArquivoCamada(c, r.arquivo, r.sub, { fundoLiso: null })
+          return true
+        }
+        trocarArquivoCamada(c, await composto.convertToBlob({ type: 'image/png' }), null, { fundoLiso: null })
         return true
       }, 'Removendo o fundo'),
     restaurarOriginal: (id) => {
       const c = camadas.find((x) => x.id === id)
-      if (c?.arquivoOriginal) mudarCamada(id, { arquivo: c.arquivoOriginal, arquivoOriginal: null })
+      if (!c?.arquivoOriginal) return
+      const cheio = c.aparado ? caixaDoPedaco(c, pedacoInverso(c.aparado), p.w, p.h) : {}
+      mudarCamada(id, { arquivo: c.arquivoOriginal, arquivoOriginal: null, aparado: null, fundoLiso: null, ...cheio })
     },
     contaGotas: (id) => setContaGotas(id ? { alvo: 'camada', id } : null),
     // Imagem: caber, cobrir ou tamanho original (mantendo a proporção da imagem recortada).
@@ -820,7 +842,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
         const w = (b.width / Math.max(b.width, b.height)) * k
         const h = (b.height / Math.max(b.width, b.height)) * k
         const cam = { ...novaCamadaImagem(arquivo, b.width, b.height, LADO_DOC, LADO_DOC, semExtensao(a.name ?? '') || 'Imagem'), x: (1 - w) / 2, y: (1 - h) / 2, w, h }
-        await comecarFavicon([cam])
+        await comecarFavicon([cam], 'logo')
         setSelecionada(cam.id)
       } catch (e) {
         console.error(e)
@@ -1829,28 +1851,62 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
     const c = camadaDeTexto(txt, { fonte, tamanho: n <= 1 ? 0.6 : n === 2 ? 0.42 : n === 3 ? 0.32 : 0.26, cor: camFundoIcone ? '#ffffff' : '#111827' })
     adicionarCamada(c, false)
   }
-  /** Centraliza (e, no encaixe, ajusta o tamanho para caber nos 80% do meio) textos, ícones, imagens e formas juntos. */
-  const ajustarTudo = (encaixar) =>
-    mudar((x) => {
-      const W = x.w
-      const H = x.h
-      const alvo = (x.camadas ?? []).filter((c) => !c.fundoIcone && c.visivel !== false && !ehMascara(c))
-      if (!alvo.length) return {}
-      const caixas = alvo.map(caixaDaCamada)
-      const x0 = Math.min(...caixas.map((b) => b.x))
-      const y0 = Math.min(...caixas.map((b) => b.y))
-      const x1 = Math.max(...caixas.map((b) => b.x + b.w))
-      const y1 = Math.max(...caixas.map((b) => b.y + b.h))
-      const k = encaixar ? Math.min((W * 0.8) / Math.max(1, x1 - x0), (H * 0.8) / Math.max(1, y1 - y0)) : 1
-      const m = [k, 0, 0, k, W / 2 - ((x0 + x1) / 2) * k, H / 2 - ((y0 + y1) / 2) * k]
-      return { camadas: x.camadas.map((c) => (alvo.includes(c) ? transformarCamada(c, { m, W2: W, H2: H }, W, H) : c)) }
-    })
-  const usarModelo = async (mod) => {
-    const novas = await mod.criar()
-    if (p) mudar({ camadas: novas })
-    else await comecarFavicon(novas)
-    setSelecionada(null)
+  /* Ferramenta Logo: a camada de imagem escolhida ou, sem escolha, a de cima */
+  const logoAlvo = favicon ? (camadaSel?.tipo === 'imagem' ? camadaSel : ([...camadas].reverse().find((c) => c.tipo === 'imagem') ?? null)) : null
+  const camadasAgora = useRef(camadas)
+  camadasAgora.current = camadas
+  const pedidoLiso = useRef(0)
+  /** Tira o fundo liso da logo (a partir do original). false: a logo inteira sumiria. */
+  const tirarFundoLisoLogo = async (cfg) => {
+    const pedido = ++pedidoLiso.current
+    const c = camadasAgora.current.find((x) => x.id === logoAlvo?.id)
+    if (!c?.arquivo) return true
+    const aparar = !c.recorte && !c.cantos
+    const r = await tirarFundoLiso(await bitmapDe(c.arquivoOriginal ?? c.arquivo), cfg, aparar)
+    if (pedido !== pedidoLiso.current) return true // veio outro pedido depois (a tolerância mudou)
+    if (!r) return false
+    trocarArquivoCamada(camadasAgora.current.find((x) => x.id === c.id) ?? c, r.arquivo, aparar ? r.sub : null, { fundoLiso: { ...cfg } })
+    return true
   }
+  const encaixarLogo = (m) => {
+    setMargemLogo(m)
+    if (logoAlvo) mudarCamada(logoAlvo.id, caixaEncaixada(logoAlvo, m, p.w, p.h))
+  }
+  const enviarLogo = async (lista, trocar) => {
+    const a = [...(lista ?? [])][0]
+    if (!a) return
+    try {
+      const arquivo = (await ehSvg(a)) ? await paraBlob(await rasterizarSvg(a, 1, 1024)) : a
+      const b = await bitmapDe(arquivo)
+      const forma = { w: b.width / Math.max(b.width, b.height), h: b.height / Math.max(b.width, b.height) }
+      const caixa = caixaEncaixada(forma, margemLogo, p.w, p.h)
+      const nome = semExtensao(a.name ?? '') || 'Logo'
+      if (trocar && logoAlvo) {
+        mudarCamada(logoAlvo.id, { arquivo, arquivoOriginal: null, aparado: null, fundoLiso: null, semFundo: null, recorte: null, cantos: null, nome, ...caixa })
+        setSelecionada(logoAlvo.id)
+      } else adicionarCamada({ ...novaCamadaImagem(arquivo, b.width, b.height, p.w, p.h, nome), ...caixa }, false)
+    } catch {
+      setErro('Não foi possível abrir essa imagem.')
+    }
+  }
+  const arquivoDaLogo = logoAlvo?.arquivoOriginal ?? logoAlvo?.arquivo ?? null
+  const arquivoAtualLogo = logoAlvo?.arquivo ?? null
+  useEffect(() => {
+    if (!favicon || ferramenta !== 'logo' || !arquivoAtualLogo) return setAnaliseLogo(null)
+    let vivo = true
+    setAnaliseLogo(null)
+    // Já sem fundo: diz isso; senão, como é o fundo do original
+    Promise.all([bitmapDe(arquivoAtualLogo), arquivoDaLogo !== arquivoAtualLogo ? bitmapDe(arquivoDaLogo) : null])
+      .then(([agora, antes]) => {
+        if (!vivo) return
+        const a = analisarFundo(agora)
+        setAnaliseLogo(a.transparente || !antes ? a : analisarFundo(antes))
+      })
+      .catch(() => {})
+    return () => {
+      vivo = false
+    }
+  }, [favicon, ferramenta, arquivoDaLogo, arquivoAtualLogo])
   const usarCor = (cor) => {
     const c = camadaSel
     if (!c) return mudarFundoIcone({ ...(camFundoIcone?.fundoIcone ?? {}), tipo: camFundoIcone?.fundoIcone?.tipo ?? 'cor', cor1: cor })
@@ -2034,13 +2090,32 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
   const painelDaFerramenta = () => {
     if (!p) {
       return (
-        <Painel icone="imagem" titulo={favicon ? 'Novo favicon' : 'Nenhuma imagem aberta'} dica={favicon ? 'Comece por uma imagem, do zero ou por um modelo.' : 'Escolha uma imagem para começar.'}>
+        <Painel icone="imagem" titulo={favicon ? 'Novo favicon' : 'Nenhuma imagem aberta'} dica={favicon ? 'Envie sua logo ou comece do zero.' : 'Escolha uma imagem para começar.'}>
           <p className="text-sm text-suave">{favicon ? 'Depois de começar, as ferramentas, as camadas e a prévia ao vivo aparecem aqui.' : 'Abra uma imagem para ver as opções.'}</p>
         </Painel>
       )
     }
+    if (ferramenta === 'logo')
+      return (
+        <PainelLogo
+          key={logoAlvo?.id ?? 'sem-logo'}
+          cab={cab}
+          logo={logoAlvo}
+          analise={analiseLogo}
+          extensoes={EXTENSOES_IMAGEM.map((e) => `.${e}`).join(',')}
+          aoEnviar={(l) => enviarLogo(l, false)}
+          aoTrocar={(l) => enviarLogo(l, true)}
+          aoTirarLiso={tirarFundoLisoLogo}
+          aoIa={() => logoAlvo && acoesCamada.segmentar(logoAlvo.id)}
+          aoRestaurar={() => logoAlvo && acoesCamada.restaurarOriginal(logoAlvo.id)}
+          tarefa={tarefaCamada}
+          ocupado={ocupado}
+          margem={margemLogo}
+          aoMargem={encaixarLogo}
+          aoCentralizar={() => logoAlvo && mudarCamada(logoAlvo.id, { x: (1 - logoAlvo.w) / 2, y: (1 - logoAlvo.h) / 2 })}
+        />
+      )
     if (ferramenta === 'icone') return <PainelIcone cab={cab} cfg={camFundoIcone?.fundoIcone ?? null} aoMudar={mudarFundoIcone} />
-    if (ferramenta === 'revisar') return <PainelRevisar cab={cab} mestre={mestre} guia={guiaFav} aoGuia={setGuiaFav} aoCentralizar={() => ajustarTudo(false)} aoEncaixar={() => ajustarTudo(true)} temDesenho={camadas.some((c) => c.tipo === 'desenho')} />
     if (ferramenta === 'biblioteca')
       return (
         <PainelBiblioteca
@@ -2052,7 +2127,6 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
           aoAdicionarIcone={adicionarIcone}
           aoSimbolo={adicionarSimbolo}
           aoLetras={adicionarLetras}
-          aoModelo={usarModelo}
           aoCor={usarCor}
           alvoCor={camadaSel ? `a camada ${nomeDaCamada(camadaSel)}` : 'o fundo do ícone'}
         />
@@ -2613,7 +2687,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
         <SeloCategoria categoria="imagem" icone="imagem" tamanho="p" />
         <div className="min-w-0 flex-1 basis-40">
           {p ? <NomeEditavel key={p.nome} nome={p.nome} extensao={corBaseDe(p.tipo)} aoMudar={(n) => mudar({ nome: n })} rotulo="Renomear a imagem final" /> : <p className="text-sm font-semibold text-tinta">{favicon ? 'Novo favicon' : 'Nenhuma imagem aberta'}</p>}
-          <p className="text-xs text-fraca tabular-nums">{p ? `${p.w} × ${p.h} px${camadas.length ? ` · ${camadas.length} camada${camadas.length > 1 ? 's' : ''}` : ''}` : favicon ? 'Use uma imagem, comece do zero ou escolha um modelo' : 'Escolha uma imagem para começar'}</p>
+          <p className="text-xs text-fraca tabular-nums">{p ? `${p.w} × ${p.h} px${camadas.length ? ` · ${camadas.length} camada${camadas.length > 1 ? 's' : ''}` : ''}` : favicon ? 'Envie sua logo ou comece do zero' : 'Escolha uma imagem para começar'}</p>
         </div>
         <input
           ref={entrada}
@@ -2786,10 +2860,9 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
               aoContaGotas={aoContaGotas}
               amostrarCor={amostrarCor}
               baseOculta={Boolean(p.baseOculta)}
-              guia={favicon ? guiaFav : 'nenhuma'}
             />
           ) : favicon ? (
-            <InicioFavicon aoArquivos={abrir} aoBranco={() => comecarFavicon([], 'icone')} aoModelo={usarModelo} extensoes={EXTENSOES_IMAGEM.map((e) => `.${e}`).join(',')} />
+            <InicioFavicon aoArquivos={abrir} aoBranco={() => comecarFavicon([], 'icone')} extensoes={EXTENSOES_IMAGEM.map((e) => `.${e}`).join(',')} />
           ) : (
             <div className="flex min-h-[22rem] flex-1 flex-col gap-3">
               <label
