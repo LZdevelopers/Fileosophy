@@ -100,41 +100,94 @@ const escolher = (t, valor) =>
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, ${JSON.stringify(valor)})
     s.dispatchEvent(new Event('change', { bubbles: true }))`)
 
-/** Editor de vídeo: abre os arquivos como clipes e espera aparecerem na linha do tempo. */
-async function abrirNoEditor(t, extra = '', n = 1) {
-  await t.js(`__t.enviar([${usar('mp4')}${extra}], 'main input[aria-label="Escolher clipes"]')`)
-  await t.aguardar(`document.querySelectorAll('main [aria-label^="Clipe "]').length === ${n}`, 30000)
+/* ─── Editor de vídeo ──────────────────────────────────────────────────────
+ * Os cenários conferem a PRÉVIA (pixels do canvas do player) e o ARQUIVO
+ * exportado (duração, tamanho, pixels de um quadro decodificado).
+ */
+/** Envia arquivos (código JS que gera File) e espera `n` clipes na trilha principal. */
+async function abrirNoEditor(t, extra = '', n = 1, base = null) {
+  await t.js(`__t.enviar([${base ?? usar('mp4')}${extra}], 'main input[data-entrada-arquivos]')`)
+  await t.aguardar(`document.querySelectorAll('main [data-linha-do-tempo] [aria-label^="Clipe "]').length === ${n}`, 30000)
 }
-/** Campo de tempo (aplica ao sair do campo). */
-const campoTempo = (t, rotulo, valor, n = 0) =>
-  t.js(`const l = [...document.querySelectorAll('main aside label')].filter((x) => x.firstChild?.textContent?.trim() === ${JSON.stringify(rotulo)})[${n}]
-    const el = l.querySelector('input'); el.focus()
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ${JSON.stringify(valor)})
-    el.dispatchEvent(new Event('input', { bubbles: true }))
-    // Sem foco de janela (navegador de teste), blur() não dispara o evento: dispara à mão.
-    el.dispatchEvent(new FocusEvent('focusout', { bubbles: true })); el.blur()`)
-/** Campo numérico do recorte (em %). */
-const campoRecorte = (t, rotulo, valor) =>
-  t.js(`const el = document.querySelector('main input[aria-label="${rotulo} do crop em %"]')
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '${valor}')
-    el.dispatchEvent(new Event('input', { bubbles: true }))`)
-/** Exportar vídeo: abre o modal e confirma (com mudanças opcionais nos campos antes). */
+const clipes = (t) => t.js(`return document.querySelectorAll('main [data-linha-do-tempo] [aria-label^="Clipe "]').length`)
+const seg = (txt) => {
+  const [m, s] = String(txt).trim().split(':')
+  return Number(m) * 60 + Number(s)
+}
+const duracaoVideo = async (t) => seg(await t.js("return document.querySelector('main [data-duracao]').textContent"))
+const relogio = async (t) => seg(await t.js("return document.querySelector('main [data-relogio]').textContent"))
+const tecla = (t, key, extra = '') => t.js(`dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, code: ${JSON.stringify(key === ' ' ? 'Space' : '')}, bubbles: true${extra} }))`)
+/** Leva o cursor ao segundo `s` (Home + setas de 1 s). */
+async function irPara(t, s) {
+  await tecla(t, 'Home')
+  for (let i = 0; i < s; i += 1) await tecla(t, 'ArrowRight')
+  await t.esperar(250)
+}
+async function ferramenta(t, id) {
+  await t.js(`document.querySelector('main [data-ferramenta="${id}"]').click()`)
+  await t.aguardar(`document.querySelector('main [data-ferramenta="${id}"]').getAttribute('aria-pressed') === 'true'`, 3000)
+}
+const topico = async (t, id) => {
+  await t.js(`document.querySelector('main aside [data-topico="${id}"]').click()`)
+  await t.aguardar(`document.querySelector('main aside [data-topico="${id}"]')?.getAttribute('aria-selected') === 'true'`, 3000)
+}
+/** Botão de opção (role=radio) do painel, pelo começo do texto. */
+const opcao = (t, texto, onde = 'main aside') =>
+  t.js(`const b = [...document.querySelectorAll('${onde} [role=radio]')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(texto)}))
+    if (!b) throw new Error('opção não encontrada: ' + ${JSON.stringify(texto)}); b.click()`)
+/** Caixa de marcar do painel, pelo rótulo. */
+const marcar = (t, rotulo) =>
+  t.js(`const l = [...document.querySelectorAll('main aside label')].find((x) => x.firstChild?.textContent?.trim() === ${JSON.stringify(rotulo)})
+    if (!l) throw new Error('caixa não encontrada: ' + ${JSON.stringify(rotulo)}); document.getElementById(l.htmlFor).click()`)
+/** Exporta pelo botão do topo: abre a janela, muda o que precisar e confirma. */
 async function exportarVideo(t, antes) {
-  await t.clicar('Exportar vídeo')
-  await t.aguardar("document.querySelector('main dialog[open] [data-exportar]')", 5000)
+  await t.js("document.querySelector('main [data-abrir-exportar]').click()")
+  await t.aguardar("document.querySelector('dialog[open] [data-exportar]') && !document.querySelector('dialog[open] [data-exportar]').disabled", 20000)
   if (antes) await antes()
-  await t.js("document.querySelector('main dialog[open] [data-exportar]').click()")
+  await t.aguardar("!document.querySelector('dialog[open] [data-exportar]').disabled", 20000)
+  await t.js("document.querySelector('dialog[open] [data-exportar]').click()")
 }
-/** Opção (cartão) dentro do modal de exportar. */
-const opcaoModal = (t, texto) => t.js(`[...document.querySelectorAll('main dialog[open] [role=radio]')].find((b) => b.textContent.trim().startsWith(${JSON.stringify(texto)})).click()`)
-/** Arrasta um elemento da linha do tempo na horizontal (eventos de ponteiro, passo a passo). */
-const arrastarX = (t, seletor, dx, { soltar = true } = {}) =>
-  t.js(`const el = document.querySelector(${JSON.stringify(seletor)}); const r = el.getBoundingClientRect(); const x0 = r.left + r.width / 2
-    const ev = (tipo, x) => el.dispatchEvent(new PointerEvent(tipo, { bubbles: true, button: 0, clientX: x, clientY: r.top + r.height / 2, pointerId: 1 }))
-    ev('pointerdown', x0); for (let i = 1; i <= 8; i += 1) ev('pointermove', x0 + (${dx} * i) / 8)
-    ${soltar ? 'ev("pointerup", x0 + ' + dx + ')' : ''}`)
-/** Aba do painel de propriedades. */
-const aba = (t, nome) => t.js(`[...document.querySelectorAll('main aside [role=radio]')].find((b) => b.textContent.trim() === '${nome}').click()`)
+/** Pixel [r, g, b] da prévia (canvas do player), em frações da imagem. */
+const pixelPrevia = (t, fx, fy) =>
+  t.js(`const c = document.querySelector('main canvas[data-previa]'); const x = c.getContext('2d')
+    return [...x.getImageData(Math.floor(c.width * ${fx}), Math.floor(c.height * ${fy}), 1, 1).data].slice(0, 3)`)
+/** Pixel [r, g, b] do arquivo exportado no segundo `s`, em frações da imagem. */
+/**
+ * Código (na página) que deixa no canvas c (contexto x) o quadro do segundo s do arquivo exportado.
+ * Logo depois do "seeked" o navegador às vezes ainda não pintou o quadro inteiro:
+ * desenha de novo até duas leituras seguidas darem iguais.
+ */
+const QUADRO_DO_ARQUIVO = (s) => `const a = document.querySelector('section[aria-label=Resultado] a[download]')
+    const v = document.createElement('video'); v.muted = true; v.src = a.href
+    await new Promise((ok, falha) => { v.onloadeddata = ok; v.onerror = falha }); v.currentTime = ${s}; await new Promise((ok) => (v.onseeked = ok))
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext('2d', { willReadFrequently: true })
+    let antes = ''
+    for (let i = 0; i < 10; i += 1) {
+      await new Promise((ok) => setTimeout(ok, 60)); x.drawImage(v, 0, 0)
+      const agora = String(x.getImageData(0, 0, c.width, c.height).data.filter((_, k) => k % 4099 === 0))
+      if (agora === antes) break
+      antes = agora
+    }`
+const pixelArquivo = (t, s, fx, fy) =>
+  t.js(`${QUADRO_DO_ARQUIVO(s)}
+    return [...x.getImageData(Math.floor(c.width * ${fx}), Math.floor(c.height * ${fy}), 1, 1).data].slice(0, 3)`)
+/** Posição horizontal (0–1) do trecho mais branco da linha fy no quadro do segundo `s` do arquivo. */
+const brancoNaLinha = (t, s, fy) =>
+  t.js(`${QUADRO_DO_ARQUIVO(s)}
+    const d = x.getImageData(0, Math.floor(c.height * ${fy}), c.width, 1).data; let melhor = -1; let soma = 0; let n = 0
+    for (let i = 0; i < c.width; i += 1) { const m = Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); if (m > 200) { soma += i; n += 1 } if (m > melhor) melhor = m }
+    return n ? soma / n / c.width : -1`)
+const parecido = (a, b, folga, rotulo) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) <= folga), `${rotulo}: ${a} × ${b}`)
+const cinza = (px, rotulo) => assert.ok(Math.max(...px) - Math.min(...px) <= 8, `${rotulo} deveria ser cinza: ${px}`)
+/** PNG 640×360 verde (chroma) com um quadrado vermelho no meio. */
+const PNG_VERDE = `await (async () => { const c = document.createElement('canvas'); c.width = 640; c.height = 360; const x = c.getContext('2d')
+  x.fillStyle = '#00ff00'; x.fillRect(0, 0, 640, 360); x.fillStyle = '#ff0000'; x.fillRect(220, 100, 200, 160)
+  return __t.arquivo(await new Promise((ok) => c.toBlob(ok, 'image/png')), 'verde.png') })()`
+/** Rótulos cortados (texto maior que o botão) dentro de `onde`. */
+const rotulosCortados = (t, onde) =>
+  t.js(`return [...document.querySelectorAll('${onde} button, ${onde} [role=tab], ${onde} [role=radio], ${onde} label')]
+    .filter((e) => e.offsetParent && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).whiteSpace === 'nowrap' && !e.querySelector('.truncate') && !e.classList.contains('truncate'))
+    .map((e) => e.textContent.trim().slice(0, 40))`)
 
 export default [
   // ─── Vídeo ────────────────────────────────────────────────────────────────
@@ -185,333 +238,278 @@ export default [
     },
   },
   {
-    nome: 'video/editor: aparece vazio, junta 2 vídeos e corta um trecho',
+    nome: 'video/editor: aparece vazio, junta 2 vídeos, divide, desfaz, duplica, corta (Q) e exporta MP4',
     pagina: '/video/editor',
     async executar(t) {
-      assert.ok(await t.js("return Boolean(document.querySelector('main section[aria-label=Player] button[aria-label=Tocar]') && document.querySelector('main aside[aria-label=Propriedades]'))"), 'o editor deveria aparecer antes do arquivo')
-      await abrirNoEditor(t, `, __t.arquivo(await __t.gravarVideo(2, 640, 360), 'zz-segunda.webm')`, 2)
-      await t.aguardar("document.querySelector('main').innerText.includes('2 clipes em sequência')", 5000)
-      // Clipe 1 (3 s): usa só de 0:01 a 0:02.5 → 1,5 s + 2 s do segundo.
-      await t.js("document.querySelector('main [aria-label^=\"Clipe 1\"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))")
-      await aba(t, 'Clipe')
-      await campoTempo(t, 'De', '0:01')
-      await campoTempo(t, 'Até', '0:02.5')
-      await t.aguardar("document.querySelector('[title=\"Duração do vídeo final\"]').textContent.includes('0:03.5')", 5000)
+      assert.ok(await t.js("return Boolean(document.querySelector('main [data-vazio]'))"), 'deveria abrir vazio, pedindo arquivos')
+      await abrirNoEditor(t, `, new File([${usar('mp4')}], 'segundo.mp4', { type: 'video/mp4' })`, 2)
+      perto(await duracaoVideo(t), 6, 0.3, 'dois vídeos de 3 s')
+      // S divide no cursor; Ctrl+Z desfaz; Ctrl+Y refaz.
+      await irPara(t, 1)
+      await tecla(t, 's')
+      await t.aguardar("document.querySelectorAll('main [data-linha-do-tempo] [aria-label^=\"Clipe \"]').length === 3", 3000)
+      perto(await duracaoVideo(t), 6, 0.3, 'dividir não muda a duração')
+      await tecla(t, 'z', ', ctrlKey: true')
+      await t.aguardar("document.querySelectorAll('main [data-linha-do-tempo] [aria-label^=\"Clipe \"]').length === 2", 3000)
+      await tecla(t, 'y', ', ctrlKey: true')
+      await t.aguardar("document.querySelectorAll('main [data-linha-do-tempo] [aria-label^=\"Clipe \"]').length === 3", 3000)
+      // Seleciona o clipe da direita da divisão e duplica (Ctrl+D).
+      await t.js("const c = document.querySelectorAll('main [data-linha-do-tempo] [aria-label^=\"Clipe \"]')[1]; c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 4 })); c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 4 }))")
+      await tecla(t, 'd', ', ctrlKey: true')
+      await t.aguardar("document.querySelectorAll('main [data-linha-do-tempo] [aria-label^=\"Clipe \"]').length === 4", 3000)
+      perto(await duracaoVideo(t), 8, 0.3, 'o clipe duplicado (2 s) soma')
+      await tecla(t, 'z', ', ctrlKey: true')
+      await t.aguardar("document.querySelectorAll('main [data-linha-do-tempo] [aria-label^=\"Clipe \"]').length === 3", 3000)
+      // Q: do começo do clipe (em 1 s) até o cursor (2 s) sai.
+      await irPara(t, 2)
+      await tecla(t, 'q')
+      await t.esperar(250)
+      perto(await duracaoVideo(t), 5, 0.15, 'Q corta 1 s')
       await exportarVideo(t)
       await t.aguardarResultado(300000)
-      const m = await t.js('return await __t.midia()')
-      perto(m.duracao, 3.5, 0.4, 'duração dos dois clipes')
-      assert.deepEqual([m.largura, m.altura], [640, 360])
-    },
-  },
-  {
-    nome: 'video/editor: recorte livre e velocidade 2×',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t)
-      await t.clicar('Crop')
-      await t.aguardar("document.querySelector('main [aria-label=\"Área do recorte\"]')", 5000)
-      await campoRecorte(t, 'Esquerda', 25)
-      await campoRecorte(t, 'Largura', 50)
-      await campoRecorte(t, 'Topo', 0)
-      await campoRecorte(t, 'Altura', 100)
-      await t.clicar('Aplicar crop')
-      await aba(t, 'Clipe')
-      await t.js("__t.digitar('Velocidade', '2')")
-      await t.aguardar("document.querySelector('[title=\"Duração do vídeo final\"]').textContent.includes('0:01.5')", 5000)
-      await exportarVideo(t)
-      await t.aguardarResultado(300000)
-      const m = await t.js('return await __t.midia()')
-      assert.deepEqual([m.largura, m.altura], [320, 360], 'recorte de metade da largura')
-      perto(m.duracao, 1.5, 0.35, 'duração a 2×')
-    },
-  },
-  {
-    nome: 'video/editor: texto, imagem, desfoque e música',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t)
-      await t.clicar('Texto')
-      await t.js("__t.digitar('Texto', 'Olá, mundo')")
-      await t.clicar('Blur')
-      await t.js(`__t.enviar([__t.arquivo(await __t.imagem(200, 100), 'logo.png')], 'main input[aria-label="Escolher camada"]')`)
-      await t.js(`__t.enviar([__t.arquivo(__t.wav([{ s: 2, hz: 660 }]), 'musica.wav')], 'main input[aria-label="Escolher musica"]')`)
-      await t.aguardar("document.querySelectorAll('main [aria-label^=\"Camada \"][role=button]').length === 3 && document.querySelector('main').innerText.includes('musica.wav')", 20000)
-      await exportarVideo(t)
-      await t.aguardarResultado(300000)
+      const [r] = await t.js('return await __t.resultados()')
+      assert.equal(r.tipo, 'mp4')
       const m = await t.js('return await __t.midia()')
       assert.deepEqual([m.largura, m.altura], [640, 360])
-      perto(m.duracao, 3, 0.5, 'duração')
-      assert.ok(temTrilhaDeAudio(await bytes(t)), 'sem trilha de áudio')
+      perto(m.duracao, 5, 0.25, 'duração do arquivo')
+      assert.ok(temTrilhaDeAudio(await bytes(t)), 'o MP4 deveria ter áudio')
     },
   },
   {
-    nome: 'video/editor: camada girada, espelhada, sem fundo e com entrada suave',
+    nome: 'video/editor: todas as ferramentas e tópicos abrem, e nenhum rótulo fica cortado',
     pagina: '/video/editor',
     async executar(t) {
       await abrirNoEditor(t)
-      // Logo com fundo branco (um círculo vermelho num quadrado branco).
-      await t.js(`const c = document.createElement('canvas'); c.width = 200; c.height = 200; const x = c.getContext('2d')
-        x.fillStyle = '#fff'; x.fillRect(0, 0, 200, 200); x.fillStyle = '#e11d48'; x.beginPath(); x.arc(100, 100, 70, 0, 7); x.fill()
-        const b = await new Promise((ok) => c.toBlob(ok, 'image/png'))
-        __t.enviar([new File([b], 'logo-branco.png', { type: 'image/png' })], 'main input[aria-label="Escolher camada"]')`)
-      await t.aguardar("document.querySelector('main [aria-label^=\"Camada Imagem\"][role=button]')", 10000)
-      await t.js("document.querySelector('main [aria-label^=\"Camada Imagem\"][role=button]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))")
-      await aba(t, 'Camada')
-      await t.js("__t.digitar('Rotação', '30')")
-      await t.js("document.querySelector('main button[aria-label=\"Flip horizontal\"]').click()")
-      await t.clicar('Branco')
-      await t.js("__t.digitar('Fade in', '0.5')")
-      // Na prévia: a camada gira e o fundo branco some.
-      await t.aguardar("document.querySelector('main [aria-label=\"Camada: imagem\"]')?.style.transform.includes('rotate(30deg)')", 5000)
-      await t.aguardar("document.querySelector('main [aria-label=\"Camada: imagem\"] img')?.src.startsWith('blob:')", 5000)
+      const ids = await t.js("return [...document.querySelectorAll('main [data-ferramenta]')].map((b) => b.dataset.ferramenta)")
+      assert.deepEqual(ids, ['midia', 'cortar', 'transformar', 'velocidade', 'transicoes', 'ajustes', 'filtros', 'efeitos', 'fundo', 'texto', 'elementos', 'audio', 'camadas'])
+      assert.ok(!(await t.js("return [...document.querySelectorAll('main [data-ferramenta]')].some((b) => b.textContent.trim() === 'Exportar')")), 'Exportar é botão do topo, não ferramenta')
+      const cortados = []
+      for (const id of ids) {
+        await ferramenta(t, id)
+        await t.esperar(120)
+        const tops = await t.js("return [...document.querySelectorAll('main aside [data-topico]')].map((b) => b.dataset.topico)")
+        for (const tp of tops.length ? tops : [null]) {
+          if (tp) await topico(t, tp)
+          await t.esperar(80)
+          for (const r of await rotulosCortados(t, 'main aside')) cortados.push(`${id}/${tp}: ${r}`)
+        }
+      }
+      for (const r of await rotulosCortados(t, 'main nav')) cortados.push(`trilho: ${r}`)
+      for (const r of await rotulosCortados(t, 'main [data-controles-player]')) cortados.push(`player: ${r}`)
+      // Janela de exportar: formatos sem suporte aparecem travados com o motivo.
+      await t.js("document.querySelector('main [data-abrir-exportar]').click()")
+      await t.aguardar("document.querySelector('dialog[open] [data-exportar]')", 5000)
+      for (const r of await rotulosCortados(t, 'dialog[open]')) cortados.push(`exportar: ${r}`)
+      const travados = await t.js("return [...document.querySelectorAll('dialog[open] [data-formato]')].filter((b) => b.disabled && !b.title).map((b) => b.dataset.formato)")
+      assert.deepEqual(travados, [], 'formato travado sem explicar o motivo')
+      assert.deepEqual(cortados, [], `rótulos cortados: ${cortados.join(' · ')}`)
+    },
+  },
+  {
+    nome: 'video/editor: velocidade 2× ao contrário e curva (prévia e exportação)',
+    pagina: '/video/editor',
+    async executar(t) {
+      await abrirNoEditor(t)
+      await ferramenta(t, 'velocidade')
+      await opcao(t, '2×')
+      await t.esperar(200)
+      perto(await duracaoVideo(t), 1.5, 0.1, '2× deixa a metade')
+      await marcar(t, 'Ao contrário (reverso)')
       await exportarVideo(t)
       await t.aguardarResultado(300000)
       const m = await t.js('return await __t.midia()')
-      assert.deepEqual([m.largura, m.altura], [640, 360])
-      perto(m.duracao, 3, 0.5, 'duração')
+      perto(m.duracao, 1.5, 0.2, 'duração do arquivo')
+      // O quadradinho branco do vídeo de teste anda da esquerda para a direita: ao contrário, começa à direita.
+      const x = await brancoNaLinha(t, 0.4, 0.96)
+      assert.ok(x > 0.6, `ao contrário, o começo deveria mostrar o fim do vídeo (quadradinho à direita): x = ${x}`)
+      // Curva: a duração mostrada é a do arquivo.
+      await t.js("[...document.querySelectorAll('section[aria-label=Resultado] button')].find((b) => /Voltar|Ajustar|editar/i.test(b.textContent))?.click()")
+      await t.aguardar("document.querySelector('main [data-ferramenta]')", 10000)
+      await ferramenta(t, 'velocidade')
+      await topico(t, 'curva')
+      await t.js("[...document.querySelectorAll('main aside button[aria-pressed]')][0].click()")
+      await t.esperar(300)
+      const mostrada = await duracaoVideo(t)
+      assert.ok(Math.abs(mostrada - 3) > 0.2, `a curva deveria mudar a duração (${mostrada})`)
+      await exportarVideo(t)
+      await t.aguardarResultado(300000)
+      perto((await t.js('return await __t.midia()')).duracao, mostrada, 0.2, 'arquivo com curva')
     },
   },
   {
-    nome: 'video/editor: imagem como clipe pelo +, reordenada para o início',
+    nome: 'video/editor: ajuste P&B no clipe — a prévia e o arquivo saem cinza',
     pagina: '/video/editor',
     async executar(t) {
       await abrirNoEditor(t)
-      // O + da trilha abre o seletor de clipes (vídeo, imagem ou GIF).
-      assert.ok(await t.js("return Boolean(document.querySelector('main button[aria-label=\"Adicionar vídeo, imagem ou GIF\"]'))"), 'falta o + na trilha')
-      await t.js(`__t.enviar([__t.arquivo(await __t.imagem(640, 360), 'foto.png')], 'main input[aria-label="Escolher clipes"]')`)
-      await t.aguardar("document.querySelectorAll('main [aria-label^=\"Clipe \"]').length === 2", 15000)
-      await t.aguardar("document.querySelector('[title=\"Duração do vídeo final\"]').textContent.includes('0:06')", 5000)
-      // Arrasta a imagem (clipe 2) para antes do vídeo.
-      await t.js(`const el = document.querySelector('main [aria-label^="Clipe 2"]'); const r = el.getBoundingClientRect(); const trilha = el.parentElement.getBoundingClientRect()
-        const ev = (tipo, x) => el.dispatchEvent(new PointerEvent(tipo, { bubbles: true, button: 0, clientX: x, clientY: r.top + 5, pointerId: 1 }))
-        ev('pointerdown', r.left + r.width / 2); ev('pointermove', r.left + r.width / 2 - 20); ev('pointermove', trilha.left + 4); ev('pointerup', trilha.left + 4)`)
-      await t.aguardar("document.querySelector('main [aria-label^=\"Clipe 1\"]').getAttribute('aria-label').includes('foto.png')", 5000)
+      await ferramenta(t, 'ajustes')
+      await t.js("document.querySelector('main aside [data-secao-ajustes=\"cor\"]').click()")
+      await t.js("__t.digitar('Saturação', '0')")
+      await irPara(t, 1)
+      await t.esperar(400)
+      cinza(await pixelPrevia(t, 0.5, 0.2), 'a prévia')
+      await exportarVideo(t)
+      await t.aguardarResultado(300000)
+      cinza(await pixelArquivo(t, 1, 0.5, 0.2), 'o arquivo')
+    },
+  },
+  {
+    nome: 'video/editor: texto e forma nas trilhas — o quadro exportado é igual à prévia; trilha escondida some',
+    pagina: '/video/editor',
+    async executar(t) {
+      await abrirNoEditor(t)
+      await ferramenta(t, 'texto')
+      await t.js("document.querySelector('main aside [data-estilo-texto]').click()")
+      await t.aguardar("document.querySelector('main [data-linha-do-tempo] [aria-label^=\"Texto:\"]')", 3000)
+      await ferramenta(t, 'elementos')
+      await t.js("document.querySelector('main aside [data-forma]').click()")
+      await t.aguardar("document.querySelectorAll('main [data-linha-do-tempo] [data-item]').length >= 2", 3000)
+      assert.ok((await t.js("return document.querySelectorAll('main [data-cabecalho-trilha]').length")) >= 3, 'texto e forma em trilhas próprias (+ a principal)')
+      await irPara(t, 1)
+      await t.esperar(500)
+      const previa = await pixelPrevia(t, 0.5, 0.5)
+      await exportarVideo(t)
+      await t.aguardarResultado(300000)
+      parecido(await pixelArquivo(t, 1, 0.5, 0.5), previa, 30, 'o centro do arquivo (forma) igual ao da prévia')
+      // Esconder a trilha da forma: a prévia volta a mostrar o vídeo no centro.
+      await t.js("[...document.querySelectorAll('section[aria-label=Resultado] button')].find((b) => /Voltar|Ajustar|editar/i.test(b.textContent))?.click()")
+      await t.aguardar("document.querySelector('main [data-ferramenta]')", 10000)
+      await t.js("const cab = [...document.querySelectorAll('main [data-cabecalho-trilha]')].find((c) => /Gráfico|Forma|Elemento/i.test(c.textContent)); cab.querySelector('button[aria-label^=\"Esconder\"], button[title^=\"Esconder\"]').click()")
+      await irPara(t, 1)
+      await t.esperar(500)
+      const escondida = await pixelPrevia(t, 0.5, 0.5)
+      assert.ok(escondida.some((v, i) => Math.abs(v - previa[i]) > 40), `com a trilha escondida a forma some: ${escondida} × ${previa}`)
+    },
+  },
+  {
+    nome: 'video/editor: chroma key tira o verde e põe uma cor (prévia e exportação)',
+    pagina: '/video/editor',
+    async executar(t) {
+      await abrirNoEditor(t, '', 1, PNG_VERDE)
+      await ferramenta(t, 'fundo')
+      await t.js("[...document.querySelectorAll('main aside button')].find((b) => b.textContent.trim() === 'Verde').click()")
+      await topico(t, 'novo')
+      await t.js("document.querySelector('main aside [data-fundo-novo=\"cor\"]').click()")
+      await t.aguardar("document.querySelector('main aside [data-chave-ativa=\"sim\"]')", 3000)
+      await irPara(t, 1)
+      await t.esperar(500)
+      const canto = await pixelPrevia(t, 0.05, 0.05)
+      const meio = await pixelPrevia(t, 0.5, 0.5)
+      assert.ok(!(canto[1] > 200 && canto[0] < 80), `o verde deveria sumir na prévia: ${canto}`)
+      assert.ok(meio[0] > 200 && meio[1] < 60, `o vermelho fica: ${meio}`)
+      await exportarVideo(t)
+      await t.aguardarResultado(300000)
+      parecido(await pixelArquivo(t, 1, 0.05, 0.05), canto, 30, 'o fundo novo no arquivo')
+      const meioArq = await pixelArquivo(t, 1, 0.5, 0.5)
+      assert.ok(meioArq[0] > 200 && meioArq[1] < 60, `o vermelho fica no arquivo: ${meioArq}`)
+    },
+  },
+  {
+    nome: 'video/editor: recorte só vale com Aplicar (1:1 vira 360 × 360)',
+    pagina: '/video/editor',
+    async executar(t) {
+      await abrirNoEditor(t)
+      const tamanho = () => t.js("return document.querySelector('main section[aria-label=Arquivo]').innerText.match(/(\\d+) × (\\d+) px/).slice(1).join('x')")
+      assert.equal(await tamanho(), '640x360')
+      await ferramenta(t, 'transformar')
+      await topico(t, 'recortar')
+      await t.aguardar("document.querySelector('main [data-recorte]')", 3000)
+      await opcao(t, '1:1')
+      await t.esperar(150)
+      // Sair da ferramenta sem Aplicar: nada muda.
+      await ferramenta(t, 'cortar')
+      await t.esperar(200)
+      assert.equal(await tamanho(), '640x360', 'o recorte não aplicado não pode valer')
+      await ferramenta(t, 'transformar')
+      await topico(t, 'recortar')
+      await opcao(t, '1:1')
+      await t.js("document.querySelector('main aside [data-aplicar-recorte]').click()")
+      await t.aguardar("document.querySelector('main section[aria-label=Arquivo]').innerText.includes('360 × 360')", 3000)
       await exportarVideo(t)
       await t.aguardarResultado(300000)
       const m = await t.js('return await __t.midia()')
-      assert.deepEqual([m.largura, m.altura], [640, 360])
-      perto(m.duracao, 6, 0.5, 'imagem (3 s) + vídeo (3 s)')
+      assert.deepEqual([m.largura, m.altura], [360, 360])
     },
   },
   {
-    nome: 'video/editor: texto com fonte, itálico, stroke e sombra; blur pixelate em elipse',
+    nome: 'video/editor: transição entre clipes encurta o vídeo e o arquivo tem a mesma duração',
     pagina: '/video/editor',
     async executar(t) {
-      await abrirNoEditor(t)
-      await t.clicar('Texto')
-      await t.js("__t.digitar('Texto', 'Fonte nova')")
-      await t.js(`const s = [...document.querySelectorAll('main aside label')].find((l) => l.firstChild?.textContent?.trim() === 'Fonte').querySelector('select')
-        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'georgia'); s.dispatchEvent(new Event('change', { bubbles: true }))`)
-      await t.js("document.querySelector('main aside button[aria-label=\"Itálico\"]').click()")
-      await t.js("document.querySelector('main aside button[aria-label=\"Caixa alta (maiúsculas)\"]').click()")
-      await t.js("[...document.querySelectorAll('main aside label')].find((l) => l.textContent.trim().startsWith('Drop shadow')).click()")
-      await t.aguardar("(() => { const e = document.querySelector('main [aria-label=\"Camada: texto\"] div'); return e && e.style.fontFamily.includes('Georgia') && e.style.fontStyle === 'italic' && e.textContent.includes('FONTE NOVA') })()", 5000)
-      await t.clicar('Blur')
-      await t.clicar('Pixelate')
-      await t.clicar('Elipse')
-      await t.js("__t.digitar('Intensidade', '80')")
-      await t.aguardar("document.querySelector('main [aria-label=\"Camada: desfoque\"] div')?.style.borderRadius === '50%'", 5000)
+      await abrirNoEditor(t, `, new File([${usar('mp4')}], 'segundo.mp4', { type: 'video/mp4' })`, 2)
+      await ferramenta(t, 'transicoes')
+      await t.js("document.querySelector('main aside [data-tipo-transicao=\"crossfade\"]').click()")
+      await t.esperar(250)
+      const mostrada = await duracaoVideo(t)
+      assert.ok(mostrada < 5.95 && mostrada > 4, `a transição sobrepõe os clipes: ${mostrada}`)
+      assert.ok(await t.js("return Boolean(document.querySelector('main [data-transicao]'))"), 'a junção mostra a transição na linha do tempo')
       await exportarVideo(t)
       await t.aguardarResultado(300000)
-      const m = await t.js('return await __t.midia()')
-      assert.deepEqual([m.largura, m.altura], [640, 360])
-      perto(m.duracao, 3, 0.5, 'duração')
+      perto((await t.js('return await __t.midia()')).duracao, mostrada, 0.2, 'duração do arquivo')
     },
   },
   {
-    nome: 'video/editor: aba Áudio (noise reduction, LUFS, fades, trilha com ducking) e exportar só o áudio',
+    nome: 'video/editor: música entra numa trilha de som e "só o som" sai em MP3',
     pagina: '/video/editor',
     async executar(t) {
-      await abrirNoEditor(t)
-      await aba(t, 'Áudio')
-      await t.clicar('Média')
-      await t.clicar('-14 LUFS')
-      await t.aguardar("[...document.querySelectorAll('main aside label')].some((l) => l.textContent.trim().startsWith('Voice enhance'))", 10000)
-      await t.js("[...document.querySelectorAll('main aside label')].find((l) => l.textContent.trim().startsWith('Voice enhance')).click()")
-      await t.js("__t.digitar('Fade in do áudio', '1')")
-      await t.js(`__t.enviar([__t.arquivo(__t.wav([{ s: 2, hz: 660 }]), 'trilha.wav')], 'main input[aria-label="Escolher musica"]')`)
-      await t.aguardar("document.querySelector('main').innerText.includes('trilha.wav')", 15000)
-      await t.aguardar("[...document.querySelectorAll('main aside label')].some((l) => l.textContent.trim().startsWith('Ducking'))", 10000)
-      await t.js("[...document.querySelectorAll('main aside label')].find((l) => l.textContent.trim().startsWith('Ducking')).click()")
-      await t.js("__t.digitar('Fade out da trilha', '1')")
-      await t.clicar('Exportar só o áudio')
+      await abrirNoEditor(t, `, __t.arquivo(__t.wav([{ s: 3, hz: 330 }]), 'musica.wav')`)
+      await t.aguardar("document.querySelector('main [data-linha-do-tempo] [aria-label^=\"Áudio:\"], main [data-linha-do-tempo] [aria-label^=\"Música:\"], main [data-linha-do-tempo] [aria-label^=\"Som:\"]')", 5000)
+      await ferramenta(t, 'audio')
+      await topico(t, 'geral')
+      await t.clicar('Baixar só o som')
       await t.aguardarResultado(300000)
       const [r] = await t.js('return await __t.resultados()')
       assert.equal(r.tipo, 'mp3')
+      perto((await t.js('return await __t.midia()')).duracao, 3, 0.3, 'duração do MP3')
+    },
+  },
+  {
+    nome: 'video/editor: exportar WebM em tamanho personalizado a 24 fps e GIF',
+    pagina: '/video/editor',
+    async executar(t) {
+      await abrirNoEditor(t)
+      await exportarVideo(t, async () => {
+        await t.js("document.querySelector('dialog[open] [data-formato=\"webm\"]').click()")
+        await opcao(t, 'Personalizada', 'dialog[open]')
+        await t.js(`for (const [r, v] of [['Largura', '320'], ['Altura', '180']]) { const i = document.querySelector('dialog[open] input[aria-label^="' + r + '"]')
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v); i.dispatchEvent(new Event('input', { bubbles: true })) }`)
+        await opcao(t, '24', 'dialog[open]')
+        await t.esperar(800)
+      })
+      await t.aguardarResultado(300000)
+      const [r] = await t.js('return await __t.resultados()')
+      assert.equal(r.tipo, 'webm')
       const m = await t.js('return await __t.midia()')
-      perto(m.duracao, 3, 0.5, 'duração do áudio')
-    },
-  },
-  {
-    nome: 'video/editor: modal de exportar — renomear, qualidade com tamanho estimado e GIF',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t)
-      // Renomear pelo nome no topo do editor.
-      await t.js("document.querySelector('main button[aria-label^=\"Renomear o arquivo\"]').click()")
-      await t.aguardar("document.querySelector('main input[aria-label=\"Nome do arquivo\"]')", 3000)
-      await t.js(`const el = document.querySelector('main input[aria-label="Nome do arquivo"]')
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, 'Minha viagem')
-        el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new FocusEvent('focusout', { bubbles: true })); el.blur()`)
-      await t.aguardar("document.querySelector('main button[aria-label=\"Renomear o arquivo: Minha viagem\"]')", 3000)
-      // Os seletores de formato/resolução saíram do topo.
-      assert.ok(!(await t.js("return Boolean(document.querySelector('main select[title=\"Formato do vídeo final\"]'))")), 'o formato deveria estar só no modal')
+      assert.deepEqual([m.largura, m.altura], [320, 180])
+      perto(m.duracao, 3, 0.3, 'duração do WebM')
+      assert.ok(Buffer.from(await bytes(t)).includes('A_OPUS'), 'o WebM deveria ter som em Opus')
+      await t.js("[...document.querySelectorAll('section[aria-label=Resultado] button')].find((b) => /Voltar|Ajustar|editar/i.test(b.textContent))?.click()")
+      await t.aguardar("document.querySelector('main [data-abrir-exportar]')", 10000)
+      await exportarVideo(t, () => t.js("document.querySelector('dialog[open] [data-formato=\"gif\"]').click()"))
+      await t.aguardarResultado(300000)
+      const [g] = await t.js('return await __t.resultados()')
+      assert.equal(g.tipo, 'gif')
+      // MKV com Vorbis (codec de áudio escolhido na janela).
+      await t.js("[...document.querySelectorAll('section[aria-label=Resultado] button')].find((b) => /Ajustar/.test(b.textContent)).click()")
+      await t.aguardar("document.querySelector('main [data-abrir-exportar]')", 10000)
       await exportarVideo(t, async () => {
-        assert.equal(await t.js("return document.querySelector('main dialog[open] input[aria-label=\"Nome do arquivo\"]').value"), 'Minha viagem')
-        // Cada qualidade mostra o tamanho estimado; máxima > mínima.
-        const mb = (txt) => Number(txt.replace(/[^\d,]/g, '').replace(',', '.')) * (txt.includes('KB') ? 1 / 1024 : 1)
-        const tamanhos = await t.js("return [...document.querySelectorAll('main dialog[open] [role=radio]')].filter((b) => /^(Máxima|Mínima)/.test(b.textContent.trim())).map((b) => b.textContent)")
-        assert.ok(mb(tamanhos[0].split('~')[1]) > mb(tamanhos[1].split('~')[1]), `estimativas: ${tamanhos}`)
-        await opcaoModal(t, 'GIF')
-        await t.aguardar("document.querySelector('main dialog[open] [data-exportar]').textContent.includes('GIF')", 3000)
+        await t.js("document.querySelector('dialog[open] [data-formato=\"mkv\"]').click()")
+        await t.esperar(300)
+        await t.js(`const s = document.querySelector('dialog[open] select[data-codec-audio]')
+          Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'vorbis'); s.dispatchEvent(new Event('change', { bubbles: true }))`)
       })
       await t.aguardarResultado(300000)
-      const [r] = await t.js('return await __t.resultados()')
-      assert.equal(r.tipo, 'gif')
-      assert.equal(r.nome, 'Minha viagem.gif')
-      assert.equal(r.largura, 480)
+      assert.ok(Buffer.from(await bytes(t)).includes('A_VORBIS'), 'o MKV deveria ter som em Vorbis')
     },
   },
   {
-    nome: 'video/editor: exportar com tamanho exato (MB) em MKV',
+    nome: 'video/editor: congelar quadro (+2 s) e salvar o quadro em PNG',
     pagina: '/video/editor',
     async executar(t) {
       await abrirNoEditor(t)
-      await exportarVideo(t, async () => {
-        await opcaoModal(t, 'MKV')
-        await t.js(`const el = document.querySelector('main dialog[open] input[aria-label="Tamanho do arquivo em MB"]'); el.focus()
-          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '1')
-          el.dispatchEvent(new Event('input', { bubbles: true }))`)
-        await t.aguardar("document.querySelector('main dialog[open] [data-estimativa]').textContent.includes('1 MB') || document.querySelector('main dialog[open] [data-estimativa]').textContent.includes('KB')", 3000)
-      })
-      await t.aguardarResultado(300000)
-      const [r] = await t.js('return await __t.resultados()')
-      assert.ok(r.nome.endsWith('-editado.mkv'), r.nome)
-      assert.ok(r.tamanho < 1.3 * 1024 * 1024, `deveria caber em ~1 MB: ${r.tamanho}`)
-    },
-  },
-  {
-    nome: 'video/editor: timeline — aparar o começo e voltar não sai da tela; zoom',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t)
-      const inicio = 'main [aria-label^="Clipe 1"] [aria-label="Aparar o início"]'
-      const duracao = () => t.js("return document.querySelector('[title=\"Duração do vídeo final\"]').textContent")
-      const original = await duracao()
-      await arrastarX(t, inicio, 120)
-      assert.notEqual(await duracao(), original, 'o trim deveria encurtar o clipe')
-      // Voltando: a borda fica embaixo do mouse desde o começo do arrasto…
-      const bordaSegue = await t.js(`const h = document.querySelector(${JSON.stringify(inicio)}); const r = h.getBoundingClientRect(); const x0 = r.left + r.width / 2
-        h.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: x0, clientY: r.top + 5, pointerId: 1 }))
-        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
-        h.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, button: 0, clientX: x0 - 6, clientY: r.top + 5, pointerId: 1 }))
-        // Dá até 10 quadros para a tela acompanhar (com a máquina ocupada, o React pode levar mais de 2).
-        let dif = Infinity
-        for (let i = 0; i < 10 && dif >= 4; i += 1) {
-          await new Promise((ok) => requestAnimationFrame(ok))
-          const r2 = h.getBoundingClientRect()
-          dif = Math.abs(r2.left + r2.width / 2 - (x0 - 6))
-        }
-        window.__x0 = x0
-        return dif`)
-      assert.ok(bordaSegue < 4, `a borda deveria seguir o mouse (diferença de ${bordaSegue}px)`)
-      // …e com o mouse muito além da borda (outro monitor), ela para na beirada e a linha rola sozinha.
-      await t.js(`const h = document.querySelector(${JSON.stringify(inicio)}); h.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, button: 0, clientX: -900, clientY: 10, pointerId: 1 }))`)
-      await t.esperar(1500)
-      const dentro = await t.js(`const clipe = document.querySelector('main [aria-label^="Clipe 1"]').getBoundingClientRect()
-        const vista = document.querySelector('main [aria-label="Zoom da linha do tempo"]').closest('div.flex.flex-col').querySelector('.overflow-auto').getBoundingClientRect()
-        return clipe.left >= vista.left + 96 - 2 && clipe.left <= vista.left + 96 + 30`)
-      await t.js(`const el = document.querySelector(${JSON.stringify(inicio)}); el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, clientX: -900, pointerId: 1 }))`)
-      assert.ok(dentro, 'a borda deveria ficar na beirada visível da linha do tempo')
-      assert.equal(await duracao(), original, 'voltando, o clipe deveria ficar inteiro de novo')
-      // Etiqueta do trecho escondido: um clique traz tudo de volta.
-      await arrastarX(t, inicio, 100)
-      assert.notEqual(await duracao(), original)
-      await t.js("document.querySelector('main button[aria-label^=\"Restaurar o começo\"]').click()")
-      await t.aguardar(`document.querySelector('[title="Duração do vídeo final"]').textContent === ${JSON.stringify(original)}`, 3000)
-      // Zoom: aumenta a largura do clipe; "Ajustar" volta a caber tudo.
-      const larg = () => t.js("return document.querySelector('main [aria-label^=\"Clipe 1\"]').getBoundingClientRect().width")
-      const antes = await larg()
-      await t.js("document.querySelector('main button[aria-label=\"Aumentar zoom\"]').click()")
-      await t.esperar(150)
-      assert.ok((await larg()) > antes * 1.4, 'o zoom deveria aumentar o clipe')
-      await t.js("document.querySelector('main button[aria-label=\"Ajustar à largura\"]').click()")
-      await t.esperar(150)
-      assert.ok(Math.abs((await larg()) - antes) < 3, 'ajustar deveria voltar à largura inicial')
-    },
-  },
-  {
-    nome: 'video/editor: arrastando uma borda, o player mostra aquele quadro (e volta ao soltar)',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t)
-      const seg = (txt) => { const [m, s] = txt.trim().split(':'); return Number(m) * 60 + Number(s) }
-      const relogio = () => t.js("return document.querySelector('main section[aria-label=Player] p.font-display span').textContent")
-      const quadros = () => t.js('return new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))')
-      await t.clicar('Texto')
-      // Cursor em ~0:01 antes de arrastar.
-      await t.js(`const r = document.querySelector('main [aria-label="Zoom da linha do tempo"]').closest('div.flex.flex-col').querySelector('.overflow-auto .sticky.top-0 > div:last-child'); const b = r.getBoundingClientRect()
-        r.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: b.left + 1 + (b.width - 110) * 0.33, pointerId: 2 })); r.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 2 }))`)
-      await quadros()
-      const antes = await relogio()
-      // Arrasta o fim da camada de texto para a esquerda, sem soltar.
-      await arrastarX(t, 'main [aria-label^="Camada Texto"] [aria-label="Fim da camada"]', -90, { soltar: false })
-      await quadros()
-      const ate = await t.js(`return [...document.querySelectorAll('main aside label')].find((x) => x.firstChild?.textContent?.trim() === 'Até').querySelector('input').value`)
-      const durante = await relogio()
-      assert.ok(Math.abs(seg(durante) - seg(ate)) <= 0.1, `o player deveria estar no fim da camada (${ate}), está em ${durante}`)
-      await t.js("document.querySelector('main [aria-label^=\"Camada Texto\"] [aria-label=\"Fim da camada\"]').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 1 }))")
-      await quadros()
-      assert.equal(await relogio(), antes, 'ao soltar, o player volta para onde estava')
-      // Fim do clipe: mostra o último quadro do trecho.
-      await arrastarX(t, 'main [aria-label^="Clipe 1"] [aria-label="Aparar o fim"]', -80, { soltar: false })
-      await quadros()
-      const total = await t.js("return document.querySelector('[title=\"Duração do vídeo final\"]').textContent.replace('/', '')")
-      const noFim = await relogio()
-      assert.ok(Math.abs(seg(noFim) - seg(total)) <= 0.1, `o player deveria estar no fim do clipe (${total}), está em ${noFim}`)
-      await t.js("document.querySelector('main [aria-label^=\"Clipe 1\"] [aria-label=\"Aparar o fim\"]').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 1 }))")
-      await quadros()
-      assert.equal(await relogio(), antes)
-    },
-  },
-  {
-    nome: 'video/editor: Q/W, quadro a quadro, congelar quadro e salvar quadro (PNG)',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t)
-      const seg = (txt) => { const [m, s] = txt.replace('/', '').trim().split(':'); return Number(m) * 60 + Number(s) }
-      const total = async () => seg(await t.js("return document.querySelector('[title=\"Duração do vídeo final\"]').textContent"))
-      const relogio = async () => seg(await t.js("return document.querySelector('main section[aria-label=Player] p.font-display span').textContent"))
-      const tecla = (key, extra = '') => t.js(`dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, bubbles: true${extra} }))`)
-      const irPara = (fracao) => t.js(`const r = document.querySelector('main [aria-label="Zoom da linha do tempo"]').closest('div.flex.flex-col').querySelector('.overflow-auto .sticky.top-0 > div:last-child'); const b = r.getBoundingClientRect()
-        const clipe = document.querySelector('main [aria-label^="Clipe 1"]').getBoundingClientRect()
-        r.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: clipe.left + clipe.width * ${fracao}, pointerId: 3 })); r.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 3 }))`)
-      const original = await total()
-      await irPara(0.4)
-      const cursor = await relogio()
-      // W: corta do cursor até o fim do clipe.
-      await tecla('w')
-      await t.esperar(200)
-      assert.ok(Math.abs((await total()) - cursor) < 0.15, `W deveria deixar ${cursor}s, ficou ${await total()}s`)
-      await tecla('z', ', ctrlKey: true')
-      await t.esperar(200)
-      assert.equal(await total(), original, 'Ctrl+Z desfaz o corte')
-      // Quadro a quadro.
-      await irPara(0.4)
-      const t0 = await relogio()
-      for (let i = 0; i < 3; i += 1) await tecla('.')
-      await t.esperar(150)
-      assert.ok(Math.abs((await relogio()) - t0 - 0.1) < 0.06, 'três quadros ≈ 0,1 s')
-      // Congelar quadro: o clipe se divide e entra uma imagem de 2 s.
-      await t.js("document.querySelector('main [aria-label^=\"Clipe 1\"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 4 })); document.querySelector('main [aria-label^=\"Clipe 1\"]').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 4 }))")
-      await irPara(0.4)
-      await aba(t, 'Clipe')
-      await t.clicar('Congelar quadro')
-      await t.aguardar("document.querySelectorAll('main [aria-label^=\"Clipe \"]').length === 3", 10000)
-      assert.ok(Math.abs((await total()) - original - 2) < 0.15, 'congelar soma 2 s')
-      assert.ok(await t.js("return document.querySelector('main [aria-label^=\"Clipe 2\"]').getAttribute('aria-label').includes('quadro-')"), 'o clipe do meio é a imagem congelada')
-      // Salvar quadro (PNG): intercepta o download.
+      await irPara(t, 1)
+      await ferramenta(t, 'cortar')
+      await t.clicar('Congelar')
+      await t.aguardar("document.querySelectorAll('main [data-linha-do-tempo] [aria-label^=\"Clipe \"]').length === 3", 20000)
+      perto(await duracaoVideo(t), 5, 0.15, 'congelar soma 2 s')
       await t.js(`window.__baixado = null; const orig = HTMLAnchorElement.prototype.click
         HTMLAnchorElement.prototype.click = function () { if (this.download) { window.__baixado = { nome: this.download, href: this.href }; return } return orig.call(this) }`)
       await t.js("document.querySelector('main button[aria-label=\"Salvar este quadro (PNG)\"]').click()")
@@ -522,264 +520,12 @@ export default [
     },
   },
   {
-    nome: 'video/editor: filtros prontos, sépia e vinheta (prévia e exportação)',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t)
-      await aba(t, 'Clipe')
-      await t.js("[...document.querySelectorAll('main aside [role=radiogroup][aria-label=Filtros] [role=radio]')].find((b) => b.textContent.trim() === 'P&B').click()")
-      await t.aguardar("[...document.querySelectorAll('main aside [aria-label=Filtros] [role=radio]')].find((b) => b.textContent.trim() === 'P&B').getAttribute('aria-checked') === 'true'", 3000)
-      await t.js("__t.digitar('Sépia', '100')")
-      await t.js("__t.digitar('Vinheta', '60')")
-      // Prévia: matriz de cor (SVG) no vídeo e a vinheta por cima.
-      await t.aguardar("[...document.querySelectorAll('main video')].some((v) => v.style.filter.includes('url(')) && [...document.querySelectorAll('main img')].some((i) => i.src.startsWith('blob:') && i.className.includes('inset-0 size-full'))", 5000)
-      await exportarVideo(t)
-      await t.aguardarResultado(300000)
-      const px = await t.js(`const a = document.querySelector('section[aria-label=Resultado] a[download]')
-        const v = document.createElement('video'); v.muted = true; v.src = a.href
-        await new Promise((ok) => (v.onloadeddata = ok)); v.currentTime = 1; await new Promise((ok) => (v.onseeked = ok))
-        const c = document.createElement('canvas'); c.width = 64; c.height = 36; const x = c.getContext('2d'); x.drawImage(v, 0, 0, 64, 36)
-        return [...x.getImageData(32, 18, 1, 1).data]`)
-      assert.ok(px[0] > px[1] && px[1] > px[2] && px[0] - px[2] > 12, `deveria sair em sépia (R > G > B): ${px}`)
-    },
-  },
-  {
-    nome: 'video/editor: animações de entrada e saída nas camadas',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t)
-      await t.clicar('Texto')
-      const escolher = (rotulo, valor) => t.js(`const s = document.querySelector('main aside select[aria-label="${rotulo}"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '${valor}'); s.dispatchEvent(new Event('change', { bubbles: true }))`)
-      await t.aguardar("document.querySelector('main aside select[aria-label=\"Animação de entrada\"]')", 5000)
-      await escolher('Animação de entrada', 'baixo')
-      await escolher('Animação de saída', 'zoom')
-      // No começo da animação, a camada está deslocada para baixo e quase transparente.
-      await t.js("dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))")
-      for (let i = 0; i < 3; i += 1) await t.js("dispatchEvent(new KeyboardEvent('keydown', { key: '.', bubbles: true }))")
-      await t.esperar(200)
-      const estilo = await t.js("const el = document.querySelector('main [aria-label=\"Camada: texto\"]'); return { translate: el.style.translate, opacity: Number(el.style.opacity) }")
-      assert.ok(/px/.test(estilo.translate) && !estilo.translate.startsWith('0px 0px'), `deveria estar deslocada: ${estilo.translate}`)
-      assert.ok(estilo.opacity < 0.5, `deveria estar quase transparente: ${estilo.opacity}`)
-      // Exporta (deslize na posição e zoom com escala quadro a quadro).
-      await exportarVideo(t)
-      await t.aguardarResultado(300000)
-      const m = await t.js('return await __t.midia()')
-      assert.deepEqual([m.largura, m.altura], [640, 360])
-      perto(m.duracao, 3, 0.5, 'duração')
-    },
-  },
-  {
-    nome: 'video/editor: trilha de áudio movida na timeline começa depois (exportação)',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t)
-      await t.js(`__t.enviar([__t.arquivo(__t.wav([{ s: 2, hz: 660 }]), 'trilha.wav')], 'main input[aria-label="Escolher musica"]')`)
-      await t.aguardar("document.querySelector('main [aria-label=\"Trilha de áudio\"]')", 15000)
-      await aba(t, 'Áudio')
-      const comeca = () => t.js(`return [...document.querySelectorAll('main aside label')].find((x) => x.firstChild?.textContent?.trim() === 'Começa em').querySelector('input').value`)
-      assert.equal(await comeca(), '0:00.0')
-      // Arrastar a trilha para a direita muda onde ela começa.
-      await arrastarX(t, 'main [aria-label="Trilha de áudio"]', 60)
-      await t.aguardar(`[...document.querySelectorAll('main aside label')].find((x) => x.firstChild?.textContent?.trim() === 'Começa em').querySelector('input').value !== '0:00.0'`, 3000)
-      // Começa em 1 s exato (campo) e exporta só o áudio.
-      // O vídeo de teste tem som: no mudo, sobra só a trilha.
-      await t.js("[...document.querySelectorAll('main aside label')].find((l) => l.textContent.trim().startsWith('Mudo')).click()")
-      await campoTempo(t, 'Começa em', '0:01')
-      await t.aguardar(`[...document.querySelectorAll('main aside label')].find((x) => x.firstChild?.textContent?.trim() === 'Começa em').querySelector('input').value === '0:01.0'`, 3000)
-      await t.clicar('Exportar só o áudio')
-      await t.aguardarResultado(300000)
-      const rms = await t.js(`const a = document.querySelector('section[aria-label=Resultado] a[download]')
-        const buf = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(await (await fetch(a.href)).arrayBuffer())
-        const d = buf.getChannelData(0); const taxa = buf.sampleRate
-        const rms = (de, ate) => { let s = 0, n = 0; for (let i = Math.floor(de * taxa); i < Math.floor(ate * taxa) && i < d.length; i++) { s += d[i] * d[i]; n++ } return Math.sqrt(s / Math.max(1, n)) }
-        return [rms(0.1, 0.8), rms(1.3, 1.9)]`)
-      assert.ok(rms[0] < 0.01 && rms[1] > 0.05, `antes de 1 s deveria ser silêncio e depois som: ${rms}`)
-    },
-  },
-  {
-    nome: 'video/editor: transição entre clipes (dissolver) na prévia e na exportação',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t, `, __t.arquivo(await __t.gravarVideo(2, 640, 360), 'zz-segunda.webm')`, 2)
-      const seg = (txt) => { const [m, s] = txt.split(':'); return Number(m) * 60 + Number(s) }
-      const total = async () => seg(await t.js("return document.querySelector('[title=\"Duração do vídeo final\"]').textContent.replace('/', '').trim()"))
-      const original = await total()
-      await t.js("document.querySelector('main button[aria-label=\"Transição entre o clipe 1 e o 2\"]').click()")
-      await t.aguardar("document.querySelector('main aside [role=radiogroup][aria-label=Transições]')", 5000)
-      await t.js("[...document.querySelectorAll('main aside [aria-label=Transições] [role=radio]')].find((b) => b.textContent.trim() === 'Dissolver').click()")
-      await t.js("__t.digitar('Duração da transição', '0.8')")
-      await t.esperar(200)
-      assert.ok(Math.abs((await total()) - (original - 0.8)) < 0.06, 'a transição de 0,8 s encurta o vídeo')
-      // No meio da transição (2,5 s) aparecem os dois clipes, o segundo meio transparente.
-      const tecla = (key) => t.js(`dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, bubbles: true }))`)
-      await tecla('Home')
-      await tecla('ArrowRight')
-      await tecla('ArrowRight')
-      for (let i = 0; i < 15; i += 1) await tecla('.')
-      await t.esperar(300)
-      const estado = await t.js(`const vis = [...document.querySelectorAll('main video')].filter((v) => v.closest('.isolate') && v.style.visibility === 'visible').length
-        const palcos = [...document.querySelectorAll('main .isolate > div.overflow-hidden')]
-        return { vis, opacidade: Number(palcos[1]?.style.opacity) }`)
-      assert.equal(estado.vis, 2, 'os dois clipes deveriam aparecer')
-      assert.ok(estado.opacidade > 0.3 && estado.opacidade < 0.7, `o segundo clipe deveria estar no meio do dissolver: ${estado.opacidade}`)
-      // Um 3º clipe (imagem) sem transição: a exportação mistura xfade e concat.
-      await t.js(`__t.enviar([__t.arquivo(await __t.imagem(640, 360), 'foto.png')], 'main input[aria-label="Escolher clipes"]')`)
-      await t.aguardar("document.querySelectorAll('main [aria-label^=\"Clipe \"][role=button]').length === 3", 10000)
-      await t.esperar(300)
-      const esperado = original - 0.8 + 3
-      assert.ok(Math.abs((await total()) - esperado) < 0.06, 'a imagem soma 3 s')
-      await exportarVideo(t)
-      await t.aguardarResultado(300000)
-      const m = await t.js('return await __t.midia()')
-      assert.deepEqual([m.largura, m.altura], [640, 360])
-      perto(m.duracao, esperado, 0.4, 'duração com a transição')
-    },
-  },
-  {
-    nome: 'video/editor: enquadramento do clipe (preencher, mover no player) sem bordas',
-    pagina: '/video/editor',
-    async executar(t) {
-      // Clipe 2 em pé (360×640) num vídeo deitado (640×360): sobram bordas pretas dos lados.
-      await abrirNoEditor(t, `, __t.arquivo(await __t.gravarVideo(2, 360, 640), 'zz-em-pe.webm')`, 2)
-      await t.js("const c = document.querySelector('main [aria-label^=\"Clipe 2\"]'); c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 7 })); c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 7 }))")
-      await t.aguardar("document.querySelector('main aside').textContent.includes('Clipe 2 ·')", 5000)
-      await t.js("dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))")
-      // Cada clipe tem fundo preto próprio (na transição, as bordas não mostram o outro clipe).
-      assert.ok(await t.js("return [...document.querySelectorAll('main .isolate > div.overflow-hidden')].every((d) => getComputedStyle(d).backgroundColor === 'rgb(0, 0, 0)')"), 'palco de cada clipe com fundo preto')
-      await t.js("[...document.querySelectorAll('main aside [role=radio]')].find((b) => b.textContent.trim() === 'Preencher').click()")
-      // Prévia: o vídeo em pé cobre a largura toda do palco.
-      await t.aguardar("(() => { const v = document.querySelectorAll('main .isolate video')[1]; const pal = document.querySelector('main [data-palco]'); return v && Math.abs(v.getBoundingClientRect().width - pal.getBoundingClientRect().width) < 2 })()", 5000)
-      // Caixa de ajuste no player: arrastar para baixo muda a posição vertical.
-      await t.aguardar("document.querySelector('main [aria-label=\"Ajustar o clipe na tela\"]')", 5000)
-      await t.js(`const g = document.querySelector('main [aria-label="Ajustar o clipe na tela"]'); const r = g.getBoundingClientRect()
-        const ev = (tipo, dy) => new PointerEvent(tipo, { bubbles: true, button: 0, pointerId: 9, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 + dy })
-        g.dispatchEvent(ev('pointerdown', 0)); g.dispatchEvent(ev('pointermove', r.height * 0.1)); g.dispatchEvent(ev('pointerup', r.height * 0.1))`)
-      await t.aguardar("(() => { const l = [...document.querySelectorAll('main aside label')].find((x) => x.textContent.trim().startsWith('Posição vertical')); return l && document.getElementById(l.htmlFor)?.value === '10' })()", 5000)
-      await exportarVideo(t)
-      await t.aguardarResultado(300000)
-      const m = await t.js('return await __t.midia()')
-      assert.deepEqual([m.largura, m.altura], [640, 360])
-      const px = (seg, x, y) => t.js(`const a = document.querySelector('section[aria-label=Resultado] a[download]')
-        const v = document.createElement('video'); v.muted = true; v.src = a.href
-        await new Promise((ok) => (v.onloadeddata = ok)); v.currentTime = ${seg}; await new Promise((ok) => (v.onseeked = ok))
-        const c = document.createElement('canvas'); c.width = 64; c.height = 36; const x = c.getContext('2d'); x.drawImage(v, 0, 0, 64, 36)
-        return [...x.getImageData(${x}, ${y}, 1, 1).data]`)
-      const brilho = (p) => p[0] + p[1] + p[2]
-      // No clipe 2 (perto do fim), o canto esquerdo é vídeo, não borda preta.
-      const canto = await px(m.duracao - 0.5, 2, 10)
-      assert.ok(brilho(canto) > 60, `o clipe 2 deveria cobrir a tela toda: ${canto}`)
-    },
-  },
-  {
-    nome: 'video/editor: clicar fora (área vazia) ou Esc tira a seleção',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t)
-      const selClipe = () => t.js("const c = document.querySelector('main [aria-label^=\"Clipe 1\"]'); c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 7 })); c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 7 }))")
-      const temClipe = () => t.js("return document.querySelector('main [aria-label^=\"Clipe 1\"]').getAttribute('aria-pressed') === 'true'")
-      const apertar = (sel, onde = 'canto') => t.js(`const el = ${sel}; const r = el.getBoundingClientRect()
-        const x = ${JSON.stringify(onde)} === 'canto' ? r.left + 3 : r.left + r.width / 2; const y = r.top + r.height / 2
-        el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 8, clientX: x, clientY: y }))
-        el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 8, clientX: x, clientY: y }))`)
-      await selClipe()
-      await t.aguardar("document.querySelector('main [aria-label^=\"Clipe 1\"]').getAttribute('aria-pressed') === 'true'", 5000)
-      // Um botão (zoom da timeline) não tira a seleção…
-      await t.js("document.querySelector('main button[aria-label=\"Aumentar zoom\"]').click()")
-      await apertar("document.querySelector('main button[aria-label=\"Ajustar à largura\"]')", 'meio')
-      await t.esperar(150)
-      assert.ok(await temClipe(), 'clicar num botão não deveria tirar a seleção')
-      // …mas a área cinza em volta do player tira.
-      await apertar("document.querySelector('main [data-palco]').parentElement")
-      await t.aguardar("document.querySelector('main [aria-label^=\"Clipe 1\"]').getAttribute('aria-pressed') !== 'true'", 3000)
-      // Texto de ajuda embaixo da timeline (área sem nada) também.
-      await selClipe()
-      await t.aguardar("document.querySelector('main [aria-label^=\"Clipe 1\"]').getAttribute('aria-pressed') === 'true'", 3000)
-      await apertar("[...document.querySelectorAll('main p')].find((p) => p.textContent.startsWith('Tudo o que você muda'))", 'meio')
-      await t.aguardar("document.querySelector('main [aria-label^=\"Clipe 1\"]').getAttribute('aria-pressed') !== 'true'", 3000)
-      // Esc.
-      await selClipe()
-      await t.aguardar("document.querySelector('main [aria-label^=\"Clipe 1\"]').getAttribute('aria-pressed') === 'true'", 3000)
-      await t.js("document.activeElement?.blur?.(); dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
-      await t.aguardar("document.querySelector('main [aria-label^=\"Clipe 1\"]').getAttribute('aria-pressed') !== 'true'", 3000)
-    },
-  },
-  {
-    nome: 'video/editor: proporção 9:16 com fundo desfocado',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t)
-      await aba(t, 'Quadro')
-      await t.js("[...document.querySelectorAll('main aside [aria-label=\"Proporção da tela\"] [role=radio]')].find((b) => b.textContent.includes('9:16')).click()")
-      await t.aguardar("document.querySelector('main').innerText.includes('360 × 640 px')", 5000)
-      await t.js("const c = document.querySelector('main [aria-label^=\"Clipe 1\"]'); c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 7 })); c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 7 }))")
-      await aba(t, 'Clipe')
-      await t.js("[...document.querySelectorAll('main aside [role=radio]')].find((b) => b.textContent.trim() === 'Desfocado').click()")
-      // Prévia: o fundo desfocado é desenhado (pixels de cor no canvas).
-      await t.aguardar("(() => { const c = document.querySelector('main canvas[data-fundo-desfocado]'); if (!c) return false; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) > 30 })()", 8000)
-      await exportarVideo(t)
-      await t.aguardarResultado(300000)
-      const m = await t.js('return await __t.midia()')
-      assert.deepEqual([m.largura, m.altura], [360, 640])
-      // Em cima (fora do vídeo deitado) vem o fundo desfocado, não preto.
-      const topo = await t.js(`const a = document.querySelector('section[aria-label=Resultado] a[download]')
-        const v = document.createElement('video'); v.muted = true; v.src = a.href
-        await new Promise((ok) => (v.onloadeddata = ok)); v.currentTime = 1; await new Promise((ok) => (v.onseeked = ok))
-        const c = document.createElement('canvas'); c.width = 36; c.height = 64; const x = c.getContext('2d'); x.drawImage(v, 0, 0, 36, 64)
-        return [...x.getImageData(18, 4, 1, 1).data]`)
-      assert.ok(topo[0] + topo[1] + topo[2] > 45, `o topo deveria ter o fundo desfocado: ${topo}`)
-    },
-  },
-  {
-    nome: 'video/editor: filtro só no clipe selecionado (os outros ficam como estão)',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t, `, __t.arquivo(await __t.gravarVideo(2, 640, 360), 'zz-segunda.webm')`, 2)
-      // Seleciona o clipe 2 e aplica P&B só nele.
-      await t.js("const c = document.querySelector('main [aria-label^=\"Clipe 2\"]'); c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 7 })); c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 7 }))")
-      await t.aguardar("document.querySelector('main aside').textContent.includes('Clipe 2 ·')", 5000)
-      await t.js("[...document.querySelectorAll('main aside [aria-label=Filtros] [role=radio]')].find((b) => b.textContent.trim() === 'P&B').click()")
-      // Prévia: só o vídeo do clipe 2 ganha o filtro.
-      await t.aguardar("(() => { const v = [...document.querySelectorAll('main .isolate video')]; return v.length === 2 && !v[0].style.filter && v[1].style.filter.includes('saturate(0)') })()", 5000)
-      await exportarVideo(t)
-      await t.aguardarResultado(300000)
-      const px = (seg) => t.js(`const a = document.querySelector('section[aria-label=Resultado] a[download]')
-        const v = document.createElement('video'); v.muted = true; v.src = a.href
-        await new Promise((ok) => (v.onloadeddata = ok)); v.currentTime = ${seg}; await new Promise((ok) => (v.onseeked = ok))
-        const c = document.createElement('canvas'); c.width = 64; c.height = 36; const x = c.getContext('2d'); x.drawImage(v, 0, 0, 64, 36)
-        return [...x.getImageData(20, 10, 1, 1).data]`)
-      const cor = (p) => Math.max(p[0], p[1], p[2]) - Math.min(p[0], p[1], p[2])
-      const clipe1 = await px(1)
-      const clipe2 = await px(4)
-      assert.ok(cor(clipe1) > 30, `o clipe 1 deveria continuar colorido: ${clipe1}`)
-      assert.ok(cor(clipe2) <= 8, `o clipe 2 deveria sair em P&B: ${clipe2}`)
-    },
-  },
-  {
-    nome: 'video/editor: cores do quadro saem na exportação (P&B)',
-    pagina: '/video/editor',
-    async executar(t) {
-      await abrirNoEditor(t)
-      await aba(t, 'Clipe')
-      await t.js("__t.digitar('Saturação', '0')")
-      await t.js("__t.digitar('Contraste', '120')")
-      await t.js("__t.digitar('Brilho', '10')")
-      await exportarVideo(t)
-      await t.aguardarResultado(300000)
-      // Um quadro do resultado: em preto e branco, R = G = B.
-      const px = await t.js(`const a = document.querySelector('section[aria-label=Resultado] a[download]')
-        const v = document.createElement('video'); v.muted = true; v.src = a.href
-        await new Promise((ok) => (v.onloadeddata = ok)); v.currentTime = 1; await new Promise((ok) => (v.onseeked = ok))
-        const c = document.createElement('canvas'); c.width = 64; c.height = 36; const x = c.getContext('2d'); x.drawImage(v, 0, 0, 64, 36)
-        return [...x.getImageData(10, 10, 1, 1).data]`)
-      assert.ok(Math.abs(px[0] - px[1]) <= 6 && Math.abs(px[1] - px[2]) <= 6, `o quadro deveria ser cinza: ${px}`)
-    },
-  },
-  {
     nome: 'video/editor: recupera a edição ao voltar para a página',
     pagina: '/video/editor',
     async executar(t) {
       await abrirNoEditor(t)
-      await t.clicar('Texto')
+      await ferramenta(t, 'texto')
+      await t.js("document.querySelector('main aside [data-estilo-texto]').click()")
       // Espera o rascunho (com o texto) chegar ao IndexedDB antes de sair.
       const salvou = await t.js(`for (let i = 0; i < 50; i += 1) {
           const p = await new Promise((ok) => { const r = indexedDB.open('hipotetic', 1); r.onsuccess = () => { try { const c = r.result.transaction('rascunhos').objectStore('rascunhos').openCursor(); let achado = null; c.onsuccess = () => { const x = c.result; if (!x) { ok(achado); r.result.close(); return } if (String(x.key).startsWith('projeto:video/editor:') && String(x.key).endsWith(':projeto')) achado = x.value?.p; x.continue() }; c.onerror = () => ok(null) } catch { ok(null) } }; r.onerror = () => ok(null) })
@@ -789,10 +535,8 @@ export default [
         return false`)
       assert.ok(salvou, 'o rascunho não foi salvo')
       await t.navegar('/video/editor')
-      // Voltou: "Meus projetos" abriu o projeto mais recente, com tudo.
-      await t.aguardar("document.querySelectorAll('main [aria-label^=\"Clipe \"]').length === 1", 30000)
-      assert.ok(await t.js("return Boolean(document.querySelector('main [aria-label^=\"Camada Texto\"][role=button]'))"), 'o texto deveria ter voltado')
-      // Na lista, o projeto aparece com o nome do vídeo e a prévia.
+      await t.aguardar("document.querySelectorAll('main [data-linha-do-tempo] [aria-label^=\"Clipe \"]').length === 1", 30000)
+      assert.ok(await t.js("return Boolean(document.querySelector('main [data-linha-do-tempo] [aria-label^=\"Texto:\"]'))"), 'o texto deveria ter voltado')
       await t.esperar(1500)
       await t.js("document.querySelector('[data-voltar-projetos]').click()")
       await t.aguardar("document.querySelectorAll('[data-projeto]').length === 1 && document.querySelector('[data-projeto] img')", 15000)
