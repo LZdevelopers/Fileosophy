@@ -92,7 +92,7 @@ const luz = (d, i) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]
 
 /* ─── Os efeitos ───────────────────────────────────────────────────────── */
 
-function grao(f, k) {
+function grao(f, k, semente = 0) {
   const c = copia(f)
   const [ctx, img] = pixels(c)
   const d = img.data
@@ -101,7 +101,7 @@ function grao(f, k) {
   const celula = Math.max(1, Math.round(Math.max(W, H) / 1400))
   const cw = Math.ceil(W / celula)
   const ruido = new Float32Array(cw * Math.ceil(H / celula))
-  const rnd = aleatorio(7)
+  const rnd = aleatorio(7 + semente * 7919)
   for (let i = 0; i < ruido.length; i += 1) ruido[i] = (rnd() + rnd() - 1) * 90 * k
   for (let y = 0; y < H; y += 1) {
     const linha = Math.floor(y / celula) * cw
@@ -136,12 +136,12 @@ function cromatica(f, k) {
   return c
 }
 
-function glitch(f, k) {
+function glitch(f, k, semente = 0) {
   const c = copia(f)
   const ctx = c.getContext('2d')
   const W = c.width
   const H = c.height
-  const rnd = aleatorio(3)
+  const rnd = aleatorio(3 + semente * 7919)
   for (let b = 0; b < 16; b += 1) {
     const y = rnd() * H
     const h = (0.008 + rnd() * 0.05) * H
@@ -295,14 +295,14 @@ function duotone(f, k) {
   return misturar(f, c, k)
 }
 
-function vhs(f, k) {
+function vhs(f, k, semente = 0) {
   const W = f.width
   const H = f.height
   const c = cromatica(f, 0.45 * k)
   const [ctx, img] = pixels(c)
   const d = img.data
   const linha = Math.max(2, Math.round(H / 240))
-  const rnd = aleatorio(11)
+  const rnd = aleatorio(11 + semente * 7919)
   for (let y = 0; y < H; y += 1) {
     const escura = Math.floor(y / linha) % 2 === 1 ? 1 - 0.22 * k : 1
     for (let x = 0; x < W; x += 1) {
@@ -508,12 +508,16 @@ function oleo(f, k) {
 
 const FUNCOES = { grao, cromatica, glitch, posterizar, 'meio-tom': meioTom, pixel, lapis, relevo, brilho, duotone, vhs, neon, oleo, vazamento, movimento, miniatura }
 
-/** Aplica o efeito `{ id, k }` (ou devolve a própria imagem, se não houver). */
-export function aplicarEfeito(fonte, efeito) {
+/**
+ * Aplica o efeito `{ id, k }` (ou devolve a própria imagem, se não houver).
+ * `semente` (opcional): muda o "acaso" do grão, do glitch e do VHS — o editor
+ * de vídeo passa o número do quadro, para o efeito andar; sem ela, fica fixo.
+ */
+export function aplicarEfeito(fonte, efeito, semente = 0) {
   const fn = efeito?.id ? FUNCOES[efeito.id] : null
   if (!fn || !fonte?.width) return fonte
   try {
-    return fn(fonte, Math.min(1, Math.max(0, efeito.k ?? INTENSIDADE_PADRAO)))
+    return fn(fonte, Math.min(1, Math.max(0, efeito.k ?? INTENSIDADE_PADRAO)), semente)
   } catch (e) {
     console.warn('Efeito falhou:', e)
     return fonte
@@ -531,8 +535,8 @@ export function efeitosDe(x) {
 }
 
 /** Aplica os efeitos um depois do outro, na ordem em que foram ligados. */
-export function aplicarEfeitos(fonte, lista) {
+export function aplicarEfeitos(fonte, lista, semente = 0) {
   let atual = fonte
-  for (const e of lista ?? []) atual = aplicarEfeito(atual, e)
+  for (const e of lista ?? []) atual = aplicarEfeito(atual, e, semente)
   return atual
 }

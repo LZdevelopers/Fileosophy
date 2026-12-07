@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icone } from '../../componentes/Icone'
 import { rgbDaChave, tirarCor } from '../../motores/imagem/fundo'
-import { PADRAO_BLUR, PADRAO_CAMADA, blocosMosaico, estiloTexto } from './_projeto'
+import { PADRAO_BLUR, PADRAO_CAMADA, estiloTexto, medirTexto } from './_projeto'
 import { caminhoForma, linhaDoGradiente, pinturaDa } from '../imagem/_editor/formas'
 import { conteudoDaCaixa } from '../imagem/_editor/censura'
 import { caixaDosCantos, cantosPx, matrix3d, moverCanto } from '../imagem/_editor/perspectiva'
@@ -109,16 +109,21 @@ function ConteudoCensura({ c, foto, W, H, largura, altura }) {
   return <canvas ref={ref} className="pointer-events-none absolute inset-0 size-full" style={{ borderRadius: raio }} data-censura-caixa={c.estilo} />
 }
 
-export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVideo, aoSelecionar, aoMudar, aoMenu, aoGuias, sempreVisivel = false, escalaImagem = 1, editarCantos = false, foto = null, tratarImagem = null }) {
+/**
+ * `fantasma` (editor de vídeo): só a caixa e as alças — o conteúdo é desenhado
+ * por baixo, no canvas da prévia. A caixa continua pegando cliques (selecionar,
+ * mover, menu) no lugar da camada.
+ */
+export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVideo, aoSelecionar, aoMudar, aoMenu, aoGuias, sempreVisivel = false, escalaImagem = 1, editarCantos = false, foto = null, tratarImagem = null, fantasma = false }) {
   const c = { ...PADRAO_CAMADA, ...cam }
   const caixa = useRef(null)
   const [alturaTexto, setAlturaTexto] = useState(0)
-  const tratar = c.tipo === 'imagem' && tratarImagem ? tratarImagem(c) : null
-  const semFundoUrl = useSemFundo(c.tipo === 'imagem' ? fonte : null, c.semFundo, c.tolerancia, c.corChave, c.suavidade, tratar, tratar ? JSON.stringify([c.ajustes, c.efeitos, c.efeito]) : '')
+  const tratar = c.tipo === 'imagem' && tratarImagem && !fantasma ? tratarImagem(c) : null
+  const semFundoUrl = useSemFundo(c.tipo === 'imagem' && !fantasma ? fonte : null, c.semFundo, c.tolerancia, c.corChave, c.suavidade, tratar, tratar ? JSON.stringify([c.ajustes, c.efeitos, c.efeito]) : '')
 
   // Altura do texto: depende da quebra de linhas, então é medida.
   useLayoutEffect(() => {
-    if (c.tipo !== 'texto' || !caixa.current) return
+    if (c.tipo !== 'texto' || !caixa.current || fantasma) return
     const h = caixa.current.offsetHeight
     if (Math.abs(h - alturaTexto) > 0.5) setAlturaTexto(h)
   })
@@ -126,13 +131,13 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
   const W = palco.w
   const H = palco.h
   const largura = c.w * W
-  const altura = c.tipo === 'texto' ? alturaTexto : c.h * H
+  const altura = c.tipo === 'texto' ? (fantasma ? medirTexto(c, { w: W, h: H }).altura : alturaTexto) : c.h * H
   const giro = c.girar ? `rotate(${c.girar}deg)` : undefined
   // Distorcida (editor de imagem): o conteúdo reto vai para os 4 cantos por um matrix3d.
   const quad = c.cantos ? cantosPx(c.cantos, W, H) : null
   const geometria = quad
     ? { left: 0, top: 0, width: largura, height: c.tipo === 'texto' ? undefined : altura, transform: matrix3d(largura || 1, altura || 1, quad), transformOrigin: '0 0' }
-    : { left: c.x * W, top: c.y * H, width: largura, height: c.tipo === 'texto' ? undefined : altura, transform: giro }
+    : { left: c.x * W, top: c.y * H, width: largura, height: c.tipo === 'texto' && !fantasma ? undefined : altura, transform: giro }
 
   // Deltas do mouse levados para dentro da camada girada.
   const paraDentro = (dx, dy) => {
@@ -305,7 +310,7 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
     const d = { ...PADRAO_BLUR, ...c }
     const menor = Math.min(largura, altura)
     const raio = d.estilo === 'mosaico' ? Math.max(3, menor / 30) : Math.max(3, (menor / 8) * (0.4 + 1.6 * d.intensidade) * 0.6)
-    const bloco = menor / blocosMosaico(d.intensidade) // mesmo tamanho de bloco da exportação
+    const bloco = menor / Math.max(3, Math.round(26 - d.intensidade * 22))
     conteudo = (
       <div
         className="size-full"
@@ -322,6 +327,7 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
     )
   }
 
+  if (fantasma) conteudo = null
   // Vídeo sem fundo na prévia: mistura (multiplicar tira o branco, "tela" tira o preto).
   const mistura = c.tipo === 'video' && c.semFundo ? (c.semFundo === 'preto' ? 'screen' : 'multiply') : undefined
   const ALCAS_TODAS = [
@@ -352,7 +358,7 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
           aoMenu?.(e)
         }}
         className={`absolute cursor-move ${sel ? '' : 'hover:outline-1 hover:outline-white/60'}`}
-        style={{ ...geometria, visibility: sempreVisivel ? 'visible' : 'hidden', mixBlendMode: c.mistura && c.mistura !== 'normal' ? c.mistura : mistura, opacity: sempreVisivel ? c.opacidade : undefined, pointerEvents: c.bloqueada ? 'none' : undefined, filter: c.sombraCamada ? sombraCss(c.sombraCamada, W, H) : undefined }}
+        style={fantasma ? { ...geometria, visibility: 'visible', pointerEvents: c.bloqueada ? 'none' : undefined } : { ...geometria, visibility: sempreVisivel ? 'visible' : 'hidden', mixBlendMode: c.mistura && c.mistura !== 'normal' ? c.mistura : mistura, opacity: sempreVisivel ? c.opacidade : undefined, pointerEvents: c.bloqueada ? 'none' : undefined, filter: c.sombraCamada ? sombraCss(c.sombraCamada, W, H) : undefined }}
         aria-label={`Camada: ${c.tipo}`}
         data-camada={c.id}
       >
