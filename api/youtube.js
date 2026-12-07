@@ -1,9 +1,9 @@
 // Arquivo de mídia do YouTube, repassado em streaming.
 //
 // GET /api/youtube?v=<id>&itag=<n>
-//   → o arquivo, com Content-Disposition inline: o Chrome abre no player
-//     nativo, e o menu ⋮ → Baixar salva com o nome do vídeo. Também é a fonte
-//     dos bytes que o navegador junta/converte com o ffmpeg.wasm.
+//   → o arquivo (com &baixar=1, como anexo: o navegador salva direto, com o
+//     nome do vídeo). Sem o baixar, é a fonte dos bytes que o navegador
+//     junta/converte com o ffmpeg.wasm.
 //
 // Suporta Range (o player pede pedaços para avançar/voltar). Do lado do
 // YouTube o arquivo é buscado em blocos de 10 MB: pedidos maiores numa
@@ -37,7 +37,7 @@ export default rota(async (req, res) => {
   const inicio = range?.inicio ?? 0;
   const fim = range?.fim ?? arquivo.tamanho - 1;
   // Link do googlevideo expira e é por IP: a CDN nunca pode guardar isto.
-  cabecalhosDeArquivo(res, { ...arquivo, range, inicio, fim });
+  cabecalhosDeArquivo(res, { ...arquivo, range, inicio, fim, anexo: busca.get("baixar") === "1" });
 
   if (req.method === "HEAD") return res.end();
 

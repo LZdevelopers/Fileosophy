@@ -29,10 +29,19 @@ Platform.shim.eval = async (data, env) => {
   return new Function(`${data.output}\nreturn { ${props.join(", ")} }`)();
 };
 
-// MWEB traz link para todas as qualidades e aceita o PO token web. A mesma
-// pergunta às vezes volta sem links (modo SABR) e dá certo logo depois — daí
-// as repetições. iOS é a reserva sem token (bom para o MP4 360p).
-const CLIENTES = ["MWEB", "MWEB", "MWEB", "IOS", "WEB"];
+// Clientes do InnerTube, na ordem de tentativa. [nome, precisa de PO token]
+// Dezembro de 2026: o iOS entrega link para TODOS os formatos separados (144p a
+// 4K e o áudio) sem token, e o arquivo baixa até o fim; TV_SIMPLY e YTMUSIC
+// também, em parte dos vídeos. Os clientes web (MWEB/WEB) só liberam os
+// formatos separados com o PO token — ficam por último, e o token só é gerado
+// se chegar neles (gerar leva segundos e às vezes falha).
+const CLIENTES = [
+  ["IOS", false],
+  ["TV_SIMPLY", false],
+  ["YTMUSIC", false],
+  ["MWEB", true],
+  ["WEB", true],
+];
 
 // Áudio que acompanha o vídeo na junção: AAC no MP4, Opus no WebM.
 const AUDIO_MP4 = 140;
@@ -139,20 +148,31 @@ const todosFormatos = (info) => [...(info.streaming_data?.formats ?? []), ...(in
 const temLink = (f) => Boolean(f && (f.url || f.signature_cipher || f.cipher));
 
 /**
+ * O formato de um itag. O mesmo itag de áudio pode vir repetido (faixa
+ * dublada, faixa com volume normalizado "DRC"): vale a faixa original.
+ */
+export function formatoDoItag(formatos, itag) {
+  const nota = (f) => (temLink(f) ? 0 : 8) + (f.is_drc ? 4 : 0) + (f.is_dubbed || f.is_auto_dubbed ? 2 : 0) + (f.audio_track && !f.audio_track.audio_is_default ? 1 : 0);
+  return formatos.filter((f) => f.itag === itag).sort((a, b) => nota(a) - nota(b))[0];
+}
+
+/**
  * Informações de reprodução, tentando cada cliente até um responder com link
  * para os formatos pedidos (`itags`, padrão: o MP4 360p). Devolve
  * { yt, info, token } ou lança ErroHttp.
  */
 export async function obterInfo(id, itags = [PROGRESSIVO_360]) {
-  const [yt, token] = await Promise.all([obterSessao(), obterPoToken(id)]);
+  const yt = await obterSessao();
+  let token;
   let motivo = "nao-encontrado";
-  for (const client of CLIENTES) {
-    const comToken = token && client !== "IOS";
+  for (const [client, usaToken] of CLIENTES) {
+    if (usaToken && token === undefined) token = await obterPoToken(id);
+    const comToken = Boolean(usaToken && token);
     try {
       const info = await yt.getBasicInfo(id, { client, ...(comToken ? { po_token: token } : {}) });
       const status = info.playability_status?.status;
       const formatos = todosFormatos(info);
-      if (status === "OK" && itags.every((itag) => temLink(formatos.find((f) => f.itag === itag)))) {
+      if (status === "OK" && itags.every((itag) => temLink(formatoDoItag(formatos, itag)))) {
         return { yt, info, token: comToken ? token : null };
       }
       // LOGIN_REQUIRED: restrição de idade, vídeo privado ou o YouTube pedindo
@@ -170,13 +190,13 @@ export async function obterInfo(id, itags = [PROGRESSIVO_360]) {
 }
 
 /**
- * Informações para montar a tabela: exige link também para o áudio separado
- * (sinal de que os formatos HD vieram com link); se não sair, aceita só o
- * MP4 360p — melhor uma opção do que nenhuma.
+ * Informações para montar a tabela: exige link para o áudio separado (sinal de
+ * que os formatos separados — HD, 360p, MP3 — vieram com link); se não sair,
+ * aceita só o MP4 360p progressivo — melhor uma opção do que nenhuma.
  */
 export async function obterInfoParaOpcoes(id) {
   try {
-    return await obterInfo(id, [PROGRESSIVO_360, AUDIO_MP4]);
+    return await obterInfo(id, [AUDIO_MP4]);
   } catch {
     return obterInfo(id);
   }
@@ -213,7 +233,7 @@ const qualidadeDe = (f) => Math.min(f.width || f.height, f.height);
 export function opcoesDeDownload(id, info) {
   const formatos = todosFormatos(info).filter(temLink);
   const duracao = info.basic_info?.duration ?? 0;
-  const porItag = (itag) => formatos.find((f) => f.itag === itag);
+  const porItag = (itag) => formatoDoItag(formatos, itag);
   const audioMp4 = porItag(AUDIO_MP4);
   const audioWebm = porItag(AUDIO_WEBM);
   const progressivo = porItag(PROGRESSIVO_360);
@@ -224,11 +244,9 @@ export function opcoesDeDownload(id, info) {
   const alturas = [...new Set(somenteVideo.map(qualidadeDe))].sort((a, b) => b - a);
   for (const altura of alturas) {
     if (altura === 360 && progressivo) continue; // coberto pelo progressivo
-    const escolhido = somenteVideo
-      .filter((f) => qualidadeDe(f) === altura)
-      .map((f) => ({ f, ...descreverMime(f.mime_type) }))
-      .filter(({ codec }) => (altura <= 1080 ? codec === "avc1" : codec === "vp9"))
-      .sort((a, b) => (b.f.fps ?? 0) - (a.f.fps ?? 0))[0];
+    const daAltura = somenteVideo.filter((f) => qualidadeDe(f) === altura).map((f) => ({ f, ...descreverMime(f.mime_type) }));
+    const melhor = (codec) => daAltura.filter((x) => x.codec === codec).sort((a, b) => (b.f.fps ?? 0) - (a.f.fps ?? 0))[0];
+    const escolhido = altura <= 1080 ? melhor("avc1") : (audioWebm && melhor("vp9")) || (audioMp4 && melhor("av01")) || melhor("vp9");
     const audio = escolhido?.extensao === "mp4" ? audioMp4 : audioWebm;
     if (!escolhido || !audio) continue;
 
@@ -261,6 +279,9 @@ export function opcoesDeDownload(id, info) {
     });
   }
   opcoes.sort((a, b) => b.altura - a.altura);
+  // Recomendado: a melhor em MP4/H.264 (toca em qualquer aparelho)
+  const recomendada = opcoes.find((o) => o.altura <= 1080 && !o.indisponivel);
+  if (recomendada) recomendada.recomendado = true;
 
   if (audioWebm || audioMp4) {
     const fonte = audioWebm ?? audioMp4;
@@ -270,6 +291,7 @@ export function opcoesDeDownload(id, info) {
       extensao: "mp3",
       rotulo: "MP3 · 192 kbps",
       detalhe: "Toca em qualquer aparelho",
+      recomendado: true,
       // MP3 a 192 kbps: o tamanho sai da duração, não do arquivo de origem.
       tamanho: duracao ? Math.round((192000 / 8) * duracao) : null,
       tamanhoEstimado: true,
@@ -303,7 +325,7 @@ export function opcoesDeDownload(id, info) {
  */
 export async function resolverArquivo(id, itag) {
   const { yt, info, token } = await obterInfo(id, [itag]);
-  const formato = todosFormatos(info).find((f) => f.itag === itag);
+  const formato = formatoDoItag(todosFormatos(info), itag);
   const { mime, extensao } = descreverMime(formato.mime_type);
   if (!extensao) throw new ErroHttp(404, "formato-indisponivel");
 

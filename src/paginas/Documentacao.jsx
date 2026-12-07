@@ -91,7 +91,7 @@ const SECOES = [
         <p>As exceções avisam na própria página, com o selo “Usa o servidor”:</p>
         <ul>
           <li>
-            <LinkFerramenta slug="video/baixar" />: o link passa pelo nosso servidor para buscar o vídeo na plataforma. Nada fica guardado.
+            <LinkFerramenta slug="video/baixar" /> e <LinkFerramenta slug="audio/baixar" />: o link passa pelo nosso servidor para buscar o vídeo na plataforma. Nada fica guardado.
           </li>
           <li>Conversão de documentos (DOCX, ODT, DOC, RTF ↔ PDF), quando disponível: o arquivo vai ao servidor, é convertido e apagado em seguida.</li>
         </ul>
@@ -520,7 +520,9 @@ const SECOES = [
           o tipo real.
         </li>
         <li>
-          <strong>O vídeo não baixa</strong>: algumas plataformas bloqueiam downloads de tempos em tempos. Tente de novo mais tarde.
+          <strong>O vídeo não baixa</strong>: algumas plataformas bloqueiam downloads de tempos em tempos. Tente de novo mais tarde. No baixador (vídeo ou{' '}
+          <LinkFerramenta slug="audio/baixar">música</LinkFerramenta>), cada linha tem um “Baixar” que salva o arquivo direto na pasta de downloads, em qualquer
+          navegador; HD e MP3 são montados no navegador antes e salvam sozinhos ao terminar (a barra mostra o progresso).
         </li>
         <li>
           <strong>Perdi o que estava fazendo</strong>: abra a mesma ferramenta neste navegador; em janela anônima, o salvo não sobrevive ao fechar.

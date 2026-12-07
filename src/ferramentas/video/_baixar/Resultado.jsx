@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icone } from '../../../componentes/Icone'
 import { Aviso, BotaoLink, Etiqueta, Segmentado } from '../../../componentes/ui'
+import { baixarBlob } from '../../../nucleo/arquivos'
 import { formatarBytes, formatarDuracao, nomeSeguro } from '../../../nucleo/arquivos'
 import { INDISPONIVEL, prepararFormato } from './api'
 
@@ -34,17 +35,21 @@ function Player({ player, titulo, miniatura }) {
 
 const ACAO = 'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition-colors'
 
+/** Link do arquivo que o navegador SALVA (anexo), em vez de abrir no player. */
+const comoAnexo = (url) => `${url}${url.includes('?') ? '&' : '?'}baixar=1`
+
 /**
- * Uma linha da tabela. Formatos diretos abrem na hora numa aba nova (player
- * do navegador → ⋮ → Baixar). Formatos com `processo` (HD, MP3) são
- * preparados no navegador: a linha mostra o progresso e, no fim, Abrir/Salvar.
+ * Uma linha da tabela. Todas funcionam igual: "Baixar" salva o arquivo na
+ * pasta de downloads, em qualquer navegador. As diretas saem na hora; as com
+ * `processo` (HD, MP3, H.264 do TikTok) são montadas no navegador antes — a
+ * linha mostra o progresso e salva sozinha ao terminar.
  */
 function Linha({ formato, titulo }) {
   const [estado, setEstado] = useState({ fase: 'parado' })
   const controle = useRef(null)
-  const url = estado.fase === 'pronto' ? estado.url : null
+  const blob = estado.fase === 'pronto' ? estado.blob : null
+  const nome = nomeSeguro(`${titulo}.${formato.extensao}`)
 
-  useEffect(() => () => url && URL.revokeObjectURL(url), [url])
   useEffect(() => () => controle.current?.abort(), [])
 
   const preparar = async () => {
@@ -52,29 +57,29 @@ function Linha({ formato, titulo }) {
     controle.current = atual
     setEstado({ fase: 'preparando', valor: 0, rotulo: 'Baixando' })
     try {
-      const blob = await prepararFormato(
+      const pronto = await prepararFormato(
         formato.processo,
         { extensao: formato.extensao, titulo },
         (valor, rotulo) => setEstado({ fase: 'preparando', valor, rotulo }),
         atual.signal,
       )
-      setEstado({ fase: 'pronto', url: URL.createObjectURL(blob), tamanho: blob.size })
+      baixarBlob(pronto, nome)
+      setEstado({ fase: 'pronto', blob: pronto })
     } catch (erro) {
       if (!atual.signal.aborted) console.error('Falha ao preparar o arquivo:', erro)
       setEstado(atual.signal.aborted ? { fase: 'parado' } : { fase: 'erro' })
     }
   }
 
-  const tamanho = estado.fase === 'pronto' ? estado.tamanho : formato.tamanho
-  const estimado = formato.tamanhoEstimado && estado.fase !== 'pronto'
-  const nome = nomeSeguro(`${titulo}.${formato.extensao}`)
+  const tamanho = blob ? blob.size : formato.tamanho
+  const estimado = formato.tamanhoEstimado && !blob
 
   let acao
   if (formato.indisponivel) {
     acao = <span className="text-xs text-fraca">Grande demais</span>
   } else if (formato.url) {
     acao = (
-      <a href={formato.url} target="_blank" rel="noopener noreferrer" className={`${ACAO} bg-marca text-sobre-marca hover:bg-marca-hover`}>
+      <a href={comoAnexo(formato.url)} download={nome} className={`${ACAO} bg-marca text-sobre-marca hover:bg-marca-hover`} data-baixar-formato={formato.id}>
         <Icone nome="baixar" tamanho={14} />
         Baixar
       </a>
@@ -96,23 +101,17 @@ function Linha({ formato, titulo }) {
         </button>
       </div>
     )
-  } else if (estado.fase === 'pronto') {
+  } else if (blob) {
     acao = (
-      <div className="flex gap-1.5">
-        <a href={estado.url} target="_blank" rel="noopener noreferrer" className={`${ACAO} border border-borda-forte text-tinta hover:bg-superficie-2`}>
-          <Icone nome="play" tamanho={13} />
-          Abrir
-        </a>
-        <a href={estado.url} download={nome} className={`${ACAO} bg-sucesso text-white escuro:text-fundo hover:brightness-110`}>
-          <Icone nome="baixar" tamanho={14} />
-          Salvar
-        </a>
-      </div>
+      <button type="button" onClick={() => baixarBlob(blob, nome)} className={`${ACAO} border border-sucesso/40 bg-sucesso/10 text-sucesso hover:bg-sucesso/15`} data-baixar-formato={formato.id} data-baixado="">
+        <Icone nome="check" tamanho={14} />
+        Baixado · de novo
+      </button>
     )
   } else {
     const erro = estado.fase === 'erro'
     acao = (
-      <button type="button" onClick={preparar} className={`${ACAO} ${erro ? 'border border-perigo/40 bg-perigo-suave text-perigo' : 'bg-marca text-sobre-marca hover:bg-marca-hover'}`}>
+      <button type="button" onClick={preparar} className={`${ACAO} ${erro ? 'border border-perigo/40 bg-perigo-suave text-perigo' : 'bg-marca text-sobre-marca hover:bg-marca-hover'}`} data-baixar-formato={formato.id}>
         <Icone nome={erro ? 'refazer' : 'baixar'} tamanho={14} />
         {erro ? 'Tentar de novo' : 'Baixar'}
       </button>
@@ -164,34 +163,31 @@ function Tabela({ formatos, tipo, titulo }) {
   )
 }
 
-function Downloads({ midia }) {
+function Downloads({ midia, tipo, aoTipo }) {
   const tipos = [...new Set(midia.formatos.map((f) => f.tipo))]
-  const [tipo, setTipo] = useState(tipos[0] ?? 'video')
-  const temProcesso = midia.formatos.some((f) => f.processo)
+  const temProcesso = midia.formatos.some((f) => f.processo && f.tipo === tipo)
   return (
     <div>
-      {tipos.length > 1 ? (
-        <Segmentado
-          valor={tipo}
-          aoMudar={setTipo}
-          opcoes={[
-            { valor: 'video', rotulo: 'Vídeo', icone: 'filme' },
-            { valor: 'audio', rotulo: 'Só o áudio', icone: 'musica' },
-          ].filter((o) => tipos.includes(o.valor))}
-          className="mb-3"
-        />
-      ) : null}
+      <Segmentado
+        valor={tipo}
+        aoMudar={aoTipo}
+        opcoes={[
+          { valor: 'video', rotulo: 'Vídeo (MP4)', icone: 'filme' },
+          { valor: 'audio', rotulo: 'Só o áudio (MP3)', icone: 'musica' },
+        ]}
+        className="mb-3"
+      />
       {/* As duas tabelas ficam montadas: trocar de aba não perde um arquivo sendo preparado. */}
-      {tipos.map((t) => (
-        <div key={t} hidden={t !== tipo}>
-          <Tabela formatos={midia.formatos} tipo={t} titulo={midia.titulo} />
+      {['video', 'audio'].map((t) => (
+        <div key={t} hidden={t !== tipo} data-tabela-formatos={t}>
+          {tipos.includes(t) ? <Tabela formatos={midia.formatos} tipo={t} titulo={midia.titulo} /> : <p className="rounded-lg bg-superficie-2 p-3 text-sm text-suave">{t === 'audio' ? 'Este conteúdo não tem áudio para baixar.' : 'Este conteúdo não tem vídeo para baixar.'}</p>}
         </div>
       ))}
       <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-fraca">
         <Icone nome="info" tamanho={14} className="mt-px" />
         <span>
-          Os formatos diretos abrem no player do navegador: para salvar, use o menu ⋮ → Baixar.
-          {temProcesso ? ' Os marcados para preparo (HD e MP3) são montados no seu navegador e mostram “Salvar” ao terminar.' : ''}
+          “Baixar” salva o arquivo na sua pasta de downloads, em qualquer navegador.
+          {temProcesso ? ' Os que mostram uma barra (HD, MP3) são montados no seu navegador antes e salvam sozinhos ao terminar.' : ''}
         </span>
       </p>
     </div>
@@ -208,7 +204,7 @@ function linkMiniatura(midia) {
   return midia.miniatura ? `/api/miniatura?url=${encodeURIComponent(midia.miniatura)}&nome=${nome}` : null
 }
 
-export function Resultado({ midia, aoLimpar }) {
+export function Resultado({ midia, aoLimpar, tipo, aoTipo }) {
   const indisponivel = !midia.download.disponivel ? INDISPONIVEL[midia.download.motivo] : null
   const duracao = midia.duracao ? formatarDuracao(midia.duracao) : null
   const miniatura = linkMiniatura(midia)
@@ -254,7 +250,7 @@ export function Resultado({ midia, aoLimpar }) {
 
           <div className="mt-5">
             {midia.download.disponivel ? (
-              <Downloads midia={midia} />
+              <Downloads midia={midia} tipo={tipo} aoTipo={aoTipo} />
             ) : (
               <Aviso
                 tom="alerta"

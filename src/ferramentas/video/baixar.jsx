@@ -9,9 +9,12 @@ import { useSalvo } from '../../nucleo/salvo'
  * Downloader por link (YouTube e TikTok). Colar um link já dispara a
  * consulta — é o caminho de quase todos os usos — e a plataforma é
  * reconhecida pelo endereço. Uma consulta nova cancela a anterior.
+ * O mesmo componente é a página de vídeo (video/baixar) e a de música
+ * (audio/baixar, `tipoInicial: 'audio'`): só muda a aba que abre primeiro.
  */
-export default function Baixar({ plataforma: inicial = null }) {
+export default function Baixar({ plataforma: inicial = null, tipoInicial = 'video' }) {
   const [plataforma, setPlataforma] = useSalvo('plataforma', inicial)
+  const [tipo, setTipo] = useSalvo('tipo', tipoInicial)
   const [valor, setValor] = useSalvo('link', '')
   const [estado, setEstado] = useState({ fase: 'ocioso' })
   const controle = useRef(null)
@@ -142,7 +145,7 @@ export default function Baixar({ plataforma: inicial = null }) {
             {estado.mensagem}
           </Aviso>
         ) : null}
-        {estado.fase === 'pronto' ? <Resultado key={estado.midia.origem} midia={estado.midia} aoLimpar={() => setEstado({ fase: 'ocioso' })} /> : null}
+        {estado.fase === 'pronto' ? <Resultado key={estado.midia.origem} midia={estado.midia} tipo={tipo} aoTipo={setTipo} aoLimpar={() => setEstado({ fase: 'ocioso' })} /> : null}
       </div>
     </div>
   )

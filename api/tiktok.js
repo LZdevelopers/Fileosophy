@@ -1,8 +1,8 @@
 // Arquivo de vídeo do TikTok, repassado em streaming.
 //
 // GET /api/tiktok?id=<id>&q=<qualidade>
-//   → o MP4 (sem marca d'água), com Content-Disposition inline. Também é a
-//     fonte dos bytes que o navegador converte para MP3 com o ffmpeg.wasm.
+//   → o MP4 (sem marca d'água); com &baixar=1, como anexo (o navegador salva
+//     direto). Também é a fonte dos bytes que o navegador converte com o ffmpeg.wasm.
 //
 // O CDN do TikTok só entrega o arquivo com os cookies da visita à página, que
 // o navegador do usuário não tem — por isso o repasse. Suporta Range.
@@ -62,6 +62,7 @@ export default rota(async (req, res) => {
     range,
     inicio,
     fim,
+    anexo: busca.get("baixar") === "1",
   });
   if (req.method === "HEAD") {
     await resposta.body.cancel();

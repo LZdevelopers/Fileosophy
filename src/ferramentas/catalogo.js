@@ -162,6 +162,23 @@ const TODAS = [
 
   // ─── Áudio ────────────────────────────────────────────────────────────────
   {
+    slug: 'audio/baixar',
+    modulo: 'video/baixar',
+    predef: { tipoInicial: 'audio' },
+    nome: 'Baixar música (MP3)',
+    titulo: 'Baixar música do YouTube e do TikTok em MP3',
+    resumo: 'Cole o link e baixe só o áudio, em MP3 ou M4A.',
+    descricao: 'Baixe o áudio de vídeos do YouTube e do TikTok em MP3 pelo link: cole o endereço e salve a música ou o podcast. Grátis e sem cadastro.',
+    termos: ['youtube para mp3', 'youtube mp3', 'tiktok mp3', 'baixar música', 'baixar áudio', 'converter youtube', 'mp3', 'm4a', 'música', 'podcast', 'link'],
+    icone: 'baixar',
+    servidor: true,
+    servidorDetalhe: 'O link passa pelo nosso servidor para buscar o vídeo. Nada fica guardado.',
+    perguntas: [
+      { p: 'Também dá para baixar o vídeo?', r: 'Sim: no resultado, a aba “Vídeo (MP4)” tem todas as qualidades. É a mesma ferramenta do Baixar vídeo.' },
+      { p: 'Posso usar o que eu baixar como quiser?', r: 'Não necessariamente. Direitos autorais continuam valendo: baixe seus próprios vídeos ou conteúdo que o autor permite usar.' },
+    ],
+  },
+  {
     slug: 'audio/editor',
     modulo: 'audio/editor',
     telaCheia: true,

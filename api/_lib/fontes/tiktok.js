@@ -120,6 +120,7 @@ export function opcoesDeDownload(id, item) {
       extensao: "mp3",
       rotulo: "MP3 · 192 kbps",
       detalhe: "Toca em qualquer aparelho",
+      recomendado: true,
       tamanho: duracao ? Math.round((192000 / 8) * duracao) : null,
       tamanhoEstimado: true,
       processo: { acao: "mp3", audio: urlProxy(id, fonte.chave) },

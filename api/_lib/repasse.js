@@ -35,17 +35,18 @@ export function nomeArquivo(titulo, extensao) {
 
 /**
  * Cabeçalhos da resposta de um arquivo: tipo, tamanho, Range e
- * Content-Disposition inline — o Chrome abre no player nativo, e o menu
- * ⋮ → Baixar salva com o nome do vídeo. Os links das plataformas expiram,
- * então nenhuma CDN pode guardar a resposta.
+ * Content-Disposition. `anexo` (o botão Baixar, ?baixar=1): o navegador salva o
+ * arquivo direto, em qualquer navegador (o player do Firefox não tem "Baixar").
+ * Sem ele (inline): é a fonte dos bytes que o navegador junta/converte. Os
+ * links das plataformas expiram, então nenhuma CDN pode guardar a resposta.
  */
-export function cabecalhosDeArquivo(res, { mime, extensao, titulo, tamanho, range, inicio, fim }) {
+export function cabecalhosDeArquivo(res, { mime, extensao, titulo, tamanho, range, inicio, fim, anexo = false }) {
   res.statusCode = range ? 206 : 200;
   res.setHeader("Content-Type", mime);
   res.setHeader("Content-Length", String(fim - inicio + 1));
   res.setHeader("Accept-Ranges", "bytes");
   if (range) res.setHeader("Content-Range", `bytes ${inicio}-${fim}/${tamanho}`);
-  res.setHeader("Content-Disposition", `inline; filename="midia.${extensao}"; filename*=UTF-8''${encodeURIComponent(nomeArquivo(titulo, extensao))}`);
+  res.setHeader("Content-Disposition", `${anexo ? "attachment" : "inline"}; filename="midia.${extensao}"; filename*=UTF-8''${encodeURIComponent(nomeArquivo(titulo, extensao))}`);
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("CDN-Cache-Control", "no-store");
   res.setHeader("Vercel-CDN-Cache-Control", "no-store");
