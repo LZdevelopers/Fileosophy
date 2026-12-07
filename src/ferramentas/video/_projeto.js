@@ -301,16 +301,68 @@ export function tamanhoFinal(p, fontes, extra = {}) {
 
 /* ─── Trilhas ───────────────────────────────────────────────────────────── */
 
+/**
+ * Papéis das trilhas, na ordem em que se empilham (de cima para baixo). Um
+ * projeto novo não tem trilha nenhuma além da principal: cada uma nasce
+ * quando algo é colocado nela e some quando fica vazia.
+ */
 export const PAPEIS = {
-  sobreposicao: { tipo: 'visual', nome: 'Sobreposições', icone: 'filme' },
-  grafico: { tipo: 'visual', nome: 'Imagens e gráficos', icone: 'imagem' },
-  texto: { tipo: 'visual', nome: 'Textos e legendas', icone: 'texto' },
+  texto: { tipo: 'visual', nome: 'Texto', icone: 'texto' },
+  grafico: { tipo: 'visual', nome: 'Elementos', icone: 'imagem' },
+  sobreposicao: { tipo: 'visual', nome: 'Vídeo por cima', icone: 'filme' },
   musica: { tipo: 'audio', nome: 'Música', icone: 'musica' },
   efeitos: { tipo: 'audio', nome: 'Efeitos sonoros', icone: 'onda' },
   narracao: { tipo: 'audio', nome: 'Narração', icone: 'microfone' },
 }
-/** As trilhas de um projeto novo (de cima para baixo). */
-export const trilhasPadrao = () => [
+const ORDEM_PAPEIS = Object.keys(PAPEIS)
+
+/** Tira as trilhas que ficaram sem nenhum item (devolve o mesmo projeto se nada mudou). */
+export function limparTrilhas(p) {
+  if (!p?.trilhas?.length) return p
+  const usadas = new Set(p.camadas.map((c) => c.trilha))
+  const trilhas = p.trilhas.filter((t) => usadas.has(t.id))
+  return trilhas.length === p.trilhas.length ? p : { ...p, trilhas }
+}
+
+/** Nome de uma trilha nova do papel: "Texto", "Texto 2"… (o primeiro número livre). */
+function nomeDaTrilha(trilhas, papel) {
+  const base = PAPEIS[papel]?.nome ?? 'Trilha'
+  const nomes = new Set(trilhas.map((t) => t.nome))
+  if (!nomes.has(base)) return base
+  let n = 2
+  while (nomes.has(`${base} ${n}`)) n += 1
+  return `${base} ${n}`
+}
+
+/**
+ * Trilha nova do papel numa lista (sem itens ainda). `onde`: 'acima' (em cima
+ * de todas as do tipo), 'abaixo' (embaixo de todas) ou, sem `onde`, junto das
+ * do mesmo papel (as visuais novas por cima: cobrem as antigas).
+ */
+export function inserirTrilha(trilhas, papel, novoId, onde = null) {
+  const tipo = PAPEIS[papel]?.tipo ?? 'visual'
+  const nova = { id: novoId('t'), tipo, papel, nome: nomeDaTrilha(trilhas, papel) }
+  const lista = [...trilhas]
+  const doTipo = lista.filter((t) => t.tipo === tipo)
+  let pos
+  if (onde === 'acima') pos = doTipo.length ? lista.indexOf(doTipo[0]) : tipo === 'visual' ? 0 : lista.length
+  else if (onde === 'abaixo') pos = doTipo.length ? lista.indexOf(doTipo[doTipo.length - 1]) + 1 : tipo === 'visual' ? lista.filter((t) => t.tipo === 'visual').length : lista.length
+  else {
+    const doPapel = lista.filter((t) => t.papel === papel)
+    if (doPapel.length) pos = tipo === 'visual' ? lista.indexOf(doPapel[0]) : lista.indexOf(doPapel[doPapel.length - 1]) + 1
+    else {
+      // Sem nenhuma do papel: antes da primeira trilha de um papel que vem depois na ordem.
+      const rank = ORDEM_PAPEIS.indexOf(papel)
+      const depois = lista.find((t) => ORDEM_PAPEIS.indexOf(t.papel) > rank && t.tipo === tipo)
+      pos = depois ? lista.indexOf(depois) : tipo === 'visual' ? lista.filter((t) => t.tipo === 'visual').length : lista.length
+    }
+  }
+  lista.splice(pos, 0, nova)
+  return { trilha: nova.id, trilhas: lista }
+}
+
+/** Trilhas da versão anterior (projetos antigos são convertidos com elas e as vazias somem). */
+const trilhasPadrao = () => [
   { id: 't-texto', tipo: 'visual', papel: 'texto', nome: PAPEIS.texto.nome },
   { id: 't-grafico', tipo: 'visual', papel: 'grafico', nome: PAPEIS.grafico.nome },
   { id: 't-sobreposicao', tipo: 'visual', papel: 'sobreposicao', nome: PAPEIS.sobreposicao.nome },
@@ -335,16 +387,11 @@ export function cabeNaTrilha(p, trilha, inicio, fim, ignorar = null) {
  * { trilha, trilhas } — `trilhas` é a lista nova, se precisou criar.
  */
 export function trilhaPara(p, papel, inicio, fim, novoId) {
-  const tipo = PAPEIS[papel]?.tipo ?? 'visual'
   const doPapel = p.trilhas.filter((t) => t.papel === papel)
-  const livre = doPapel.find((t) => cabeNaTrilha(p, t.id, inicio, fim))
+  // Só serve trilha que já tem item (uma vazia some sozinha) e não está travada.
+  const livre = doPapel.find((t) => !t.bloqueada && p.camadas.some((c) => c.trilha === t.id) && cabeNaTrilha(p, t.id, inicio, fim))
   if (livre) return { trilha: livre.id, trilhas: p.trilhas }
-  const nova = { id: novoId('t'), tipo, papel, nome: `${PAPEIS[papel]?.nome ?? 'Trilha'} ${doPapel.length + 1}` }
-  const trilhas = [...p.trilhas]
-  const ultima = doPapel.length ? trilhas.indexOf(doPapel[doPapel.length - 1]) : -1
-  if (tipo === 'visual') trilhas.splice(ultima >= 0 ? trilhas.indexOf(doPapel[0]) : 0, 0, nova)
-  else trilhas.splice(ultima >= 0 ? ultima + 1 : trilhas.length, 0, nova)
-  return { trilha: nova.id, trilhas }
+  return inserirTrilha(p.trilhas, papel, novoId)
 }
 
 /* ─── Animações de entrada e saída das camadas ──────────────────────────── */
@@ -659,7 +706,7 @@ export const PADRAO_PROJETO = {
   versao: VERSAO,
   clipes: [],
   camadas: [],
-  trilhas: trilhasPadrao(),
+  trilhas: [],
   principal: { oculta: false, bloqueada: false, muda: false },
   proporcao: null,
   corFundo: '#000000',
@@ -721,14 +768,16 @@ export function migrar(bruto, fontes = null) {
   const existe = (id) => !fontes || Boolean(fontes[id])
   const v1 = !bruto?.versao || bruto.versao < 2
   const p = { ...PADRAO_PROJETO, ...bruto, versao: VERSAO }
-  p.trilhas = Array.isArray(bruto?.trilhas) && bruto.trilhas.length ? bruto.trilhas : trilhasPadrao()
+  p.trilhas = Array.isArray(bruto?.trilhas) ? bruto.trilhas : []
   p.principal = { ...PADRAO_PROJETO.principal, ...bruto?.principal }
   p.audio = { ...PADRAO_AUDIO, ...bruto?.audio }
   if (!v1) {
     p.clipes = (bruto.clipes ?? []).filter((c) => existe(c.fonte))
-    p.camadas = (bruto.camadas ?? []).filter((c) => c.tipo === 'texto' || c.tipo === 'desfoque' || c.tipo === 'forma' || existe(c.fonte))
-    return p
+    p.camadas = (bruto.camadas ?? []).filter((c) => c.tipo === 'texto' || c.tipo === 'desfoque' || c.tipo === 'forma' || c.tipo === 'ajuste' || existe(c.fonte))
+    // Trilhas sem item (as que vinham prontas nas primeiras versões) somem.
+    return limparTrilhas(p)
   }
+  p.trilhas = trilhasPadrao()
   const corGeral = corAntigaParaAjustes(bruto?.cor)
   const geoGeral = { girar: bruto?.girar ?? 0, angulo: 0, espelharH: Boolean(bruto?.espelhar), espelharV: false, recorte: bruto?.recorte ?? null }
   p.clipes = (bruto?.clipes ?? [])
@@ -793,5 +842,5 @@ export function migrar(bruto, fontes = null) {
   delete p.girar
   delete p.espelhar
   delete p.recorte
-  return p
+  return limparTrilhas(p)
 }

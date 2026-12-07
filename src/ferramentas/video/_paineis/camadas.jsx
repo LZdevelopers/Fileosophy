@@ -1,14 +1,9 @@
 import { Icone } from '../../../componentes/Icone'
 import { tempo } from '../../../componentes/editor/Comum'
-import { Botao } from '../../../componentes/ui'
-import { Painel, useTopico } from '../../imagem/_editor/painel'
+import { Painel } from '../../imagem/_editor/painel'
 import { PAPEIS, cabeNaTrilha, itensDaTrilha } from '../_projeto'
-import { Lista, nomeDoItem } from './comum'
+import { Vazio, nomeDoItem } from './comum'
 
-const TOPICOS_CAMADAS = [
-  { id: 'trilhas', rotulo: 'Trilhas', icone: 'camadas', titulo: 'As trilhas e o que tem em cada uma' },
-  { id: 'nova', rotulo: 'Nova trilha', icone: 'mais', titulo: 'Criar uma trilha' },
-]
 const ICONES = { texto: 'texto', imagem: 'imagem', video: 'arquivoVideo', desfoque: 'censura', forma: 'formas', audio: 'musica', ajuste: 'ajustar' }
 
 function BotaoIcone({ icone, rotulo, ativo, ...props }) {
@@ -21,11 +16,11 @@ function BotaoIcone({ icone, rotulo, ativo, ...props }) {
 
 /**
  * Camadas: as trilhas na ordem em que se empilham (as de cima aparecem na
- * frente), com esconder/silenciar, travar, renomear, mudar a ordem e apagar
- * (só vazias). Cada item pode subir/descer para a trilha vizinha do mesmo tipo.
+ * frente), com esconder/silenciar, travar, renomear e mudar a ordem. As
+ * trilhas nascem com os itens e somem vazias; um item que sobe acima da
+ * primeira (ou desce abaixo da última) ganha uma trilha só dele.
  */
 export function PainelCamadas({ cab, ed }) {
-  const [topico, setTopico] = useTopico('camadas-video', TOPICOS_CAMADAS)
   const { p } = ed
   const vizinha = (trilha, passo) => {
     const t = p.trilhas.find((x) => x.id === trilha)
@@ -34,9 +29,12 @@ export function PainelCamadas({ cab, ed }) {
   }
   const moverItem = (c, passo) => {
     const alvo = vizinha(c.trilha, passo)
-    if (alvo && cabeNaTrilha(p, alvo.id, c.inicio, c.fim, c.id)) ed.mudarCamada(c.id, { trilha: alvo.id })
-    else if (alvo) ed.aviso('Não cabe na trilha vizinha: já tem algo nesse trecho.')
+    if (!alvo) ed.moverNaLinha(c.id, { inicio: c.inicio, fim: c.fim, trilha: passo < 0 ? 'nova:acima' : 'nova:abaixo' })
+    else if (cabeNaTrilha(p, alvo.id, c.inicio, c.fim, c.id)) ed.mudarCamada(c.id, { trilha: alvo.id })
+    else ed.aviso('Não cabe na trilha vizinha: já tem algo nesse trecho.')
   }
+  /** Sozinho na primeira (ou última) trilha: subir (ou descer) não muda nada. */
+  const naPonta = (c, passo) => !vizinha(c.trilha, passo) && !p.camadas.some((k) => k.trilha === c.trilha && k.id !== c.id)
   const moverTrilha = (t, passo) =>
     ed.mudar((x) => {
       const ts = [...x.trilhas]
@@ -61,7 +59,7 @@ export function PainelCamadas({ cab, ed }) {
           <BotaoIcone icone={t.bloqueada ? 'bloquear' : 'desbloquear'} rotulo={t.bloqueada ? 'Destravar' : 'Travar'} ativo={t.bloqueada} onClick={() => ed.mudarTrilha(t.id, { bloqueada: !t.bloqueada })} />
           <BotaoIcone icone="frente" rotulo={t.tipo === 'visual' ? 'Para a frente (sobe)' : 'Subir'} disabled={pos <= 0} onClick={() => moverTrilha(t, -1)} />
           <BotaoIcone icone="tras" rotulo={t.tipo === 'visual' ? 'Para trás (desce)' : 'Descer'} disabled={pos >= mesmas.length - 1} onClick={() => moverTrilha(t, 1)} />
-          <BotaoIcone icone="apagar" rotulo={itens.length ? 'Só dá para apagar trilha vazia' : 'Apagar a trilha'} disabled={itens.length > 0} onClick={() => ed.mudar((x) => ({ trilhas: x.trilhas.filter((y) => y.id !== t.id) }))} />
+          <BotaoIcone icone="apagar" rotulo="Apagar a trilha e o que tem nela" onClick={() => ed.mudar((x) => ({ camadas: x.camadas.filter((c) => c.trilha !== t.id) }))} />
         </div>
         {itens.length ? (
           <ul className="flex flex-col">
@@ -75,8 +73,8 @@ export function PainelCamadas({ cab, ed }) {
                     <span className="ml-auto shrink-0 pr-1 text-[0.6875rem] text-fraca tabular-nums">{tempo(c.inicio)}</span>
                   </button>
                   <BotaoIcone icone={c.oculta ? 'verNao' : 'ver'} rotulo={c.oculta ? 'Mostrar este item' : 'Esconder este item'} ativo={c.oculta} onClick={() => ed.mudarCamada(c.id, { oculta: !c.oculta })} disabled={c.tipo === 'audio'} />
-                  <BotaoIcone icone="setaBaixo" rotulo="Para a trilha de cima" className="grid size-7 shrink-0 rotate-180 place-items-center rounded-md text-suave hover:bg-superficie-3 hover:text-tinta disabled:opacity-30" disabled={!vizinha(c.trilha, -1)} onClick={() => moverItem(c, -1)} />
-                  <BotaoIcone icone="setaBaixo" rotulo="Para a trilha de baixo" disabled={!vizinha(c.trilha, 1)} onClick={() => moverItem(c, 1)} />
+                  <BotaoIcone icone="setaBaixo" rotulo="Para a trilha de cima" className="grid size-7 shrink-0 rotate-180 place-items-center rounded-md text-suave hover:bg-superficie-3 hover:text-tinta disabled:opacity-30" disabled={naPonta(c, -1)} onClick={() => moverItem(c, -1)} />
+                  <BotaoIcone icone="setaBaixo" rotulo="Para a trilha de baixo" disabled={naPonta(c, 1)} onClick={() => moverItem(c, 1)} />
                 </li>
               )
             })}
@@ -89,12 +87,11 @@ export function PainelCamadas({ cab, ed }) {
   }
   const visuais = p.trilhas.filter((t) => t.tipo === 'visual')
   const sons = p.trilhas.filter((t) => t.tipo === 'audio')
-  const [novoPapel, setNovoPapel] = useTopico('camadas-papel', Object.keys(PAPEIS).map((id) => ({ id })))
   return (
-    <Painel {...cab} topicos={{ chave: 'camadas-video', itens: TOPICOS_CAMADAS, valor: topico, aoMudar: setTopico, rotulo: 'Camadas' }}>
-      {topico === 'trilhas' ? (
+    <Painel {...cab}>
+      {p.trilhas.length ? (
         <>
-          <p className="text-xs text-fraca">As trilhas de cima aparecem na frente. A trilha principal (os clipes em sequência) fica entre as visuais e as de som.</p>
+          <p className="text-xs text-fraca">As trilhas de cima aparecem na frente. Elas nascem quando você coloca algo e somem quando ficam vazias.</p>
           <ul className="flex flex-col gap-1.5">{visuais.map(linha)}</ul>
           <div className="flex items-center gap-1.5 rounded-lg border border-acento/40 bg-acento/5 px-2.5 py-2 text-xs font-semibold text-tinta">
             <Icone nome="filme" tamanho={14} className="shrink-0" />
@@ -103,22 +100,7 @@ export function PainelCamadas({ cab, ed }) {
           <ul className="flex flex-col gap-1.5">{sons.map(linha)}</ul>
         </>
       ) : (
-        <>
-          <Lista rotulo="Tipo da trilha" valor={novoPapel} aoMudar={setNovoPapel} opcoes={Object.entries(PAPEIS).map(([id, x]) => ({ valor: id, rotulo: `${x.nome} (${x.tipo === 'visual' ? 'imagem' : 'som'})` }))} />
-          <Botao
-            tamanho="p"
-            icone="mais"
-            className="self-start"
-            onClick={() => {
-              ed.novaTrilha(novoPapel)
-              setTopico('trilhas')
-            }}
-            data-nova-trilha=""
-          >
-            Criar trilha
-          </Botao>
-          <p className="text-xs text-fraca">Itens que se sobrepõem no tempo ficam em trilhas diferentes: a de cima cobre a de baixo. Ao adicionar algo onde a trilha já está ocupada, uma trilha nova é criada sozinha.</p>
-        </>
+        <Vazio>Só a trilha principal por enquanto. Textos, elementos, vídeos por cima e sons ganham trilhas próprias quando você os coloca.</Vazio>
       )}
     </Painel>
   )

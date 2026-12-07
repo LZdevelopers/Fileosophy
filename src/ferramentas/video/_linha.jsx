@@ -21,6 +21,12 @@ const PPS_MAX = 400
 const ALTURA_CLIPE = 52
 const ALTURA = { visual: 36, principal: 64, audio: 44 }
 export const TIPO_MIDIA = 'text/x-hipotetic-fonte' // arrastar da biblioteca para a linha do tempo
+/**
+ * Altura (px) que a linha do tempo precisa para mostrar todas as trilhas sem
+ * rolar: barra de botões (41) + régua (28) + trilhas + bordas e a barra de
+ * rolagem horizontal (12). Cresce conforme as trilhas aparecem.
+ */
+export const alturaDaLinha = (p) => 41 + 28 + 12 + ALTURA.principal + p.trilhas.reduce((a, t) => a + (ALTURA[t.tipo] ?? 36), 0)
 
 const passoRegua = (pps) => [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200].find((s) => s * pps >= 76) ?? 1800
 const rotuloTempo = (t, passo) => (passo < 1 ? tempo(t) : tempo(t).replace(/\.\d$/, ''))
@@ -245,6 +251,9 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
   const x = (t) => (t + desloc) * pps
   const atual = useRef(null)
   atual.current = { pps, desloc, ppsAjuste, ppsMax }
+  // O projeto mais recente (durante um arrasto, uma trilha pode nascer ou sumir).
+  const pAtual = useRef(p)
+  pAtual.current = p
 
   const posicao = (i, c) => {
     const dur = duracaoClipe(c)
@@ -462,17 +471,28 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
 
   /* ─── Itens das outras trilhas ────────────────────────────────────────── */
 
-  /** Trilha (do mesmo tipo) embaixo do ponteiro. */
+  /**
+   * Trilha (do mesmo tipo) embaixo do ponteiro. Fora delas, uma trilha nova:
+   * { id: 'nova:acima' } acima da primeira (ou, para o som, em cima da
+   * principal) e { id: 'nova:abaixo' } embaixo da última (ou, para imagem,
+   * em cima da principal: vai para trás de tudo).
+   */
   const trilhaNoPonto = (clientY, tipo) => {
-    const linhas = rolagem.current?.querySelectorAll('[data-trilha]') ?? []
+    const q = pAtual.current
+    const linhas = [...(rolagem.current?.querySelectorAll('[data-trilha]') ?? [])]
+    const doTipo = linhas.filter((el) => q.trilhas.find((x) => x.id === el.getAttribute('data-trilha'))?.tipo === tipo)
     for (const el of linhas) {
       const r = el.getBoundingClientRect()
       if (clientY >= r.top && clientY < r.bottom) {
         const id = el.getAttribute('data-trilha')
-        const t = p.trilhas.find((x) => x.id === id)
+        if (id === 'principal') return { id: tipo === 'visual' ? 'nova:abaixo' : 'nova:acima', nova: true }
+        const t = q.trilhas.find((x) => x.id === id)
         return t && t.tipo === tipo ? t : null
       }
     }
+    if (!doTipo.length) return null
+    if (tipo === 'visual' && clientY < doTipo[0].getBoundingClientRect().top) return { id: 'nova:acima', nova: true }
+    if (tipo === 'audio' && clientY >= doTipo[doTipo.length - 1].getBoundingClientRect().bottom) return { id: 'nova:abaixo', nova: true }
     return null
   }
 
@@ -510,8 +530,9 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
         const dt = dx / k
         if (modo === 'mover') {
           const d = c0.fim - c0.inicio
-          // Outra trilha do mesmo tipo embaixo do mouse?
-          const tipoTrilha = p.trilhas.find((t) => t.id === c0.trilha)?.tipo
+          // Outra trilha do mesmo tipo embaixo do mouse (ou uma nova, fora delas)?
+          const q = pAtual.current
+          const tipoTrilha = q.trilhas.find((t) => t.id === c0.trilha)?.tipo ?? p.trilhas.find((t) => t.id === c0.trilha)?.tipo
           const alvo = ev.clientY != null ? trilhaNoPonto(ev.clientY, tipoTrilha) : null
           let inicio = c0.inicio + dt
           const gi = grudar(inicio, lista, k)
@@ -520,13 +541,14 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
           else if (gf != null) inicio = gf - d
           setGuia(gi != null && inicio === gi ? gi : gf != null && inicio === gf - d ? gf : null)
           inicio = Math.max(0, inicio)
-          if (alvo && alvo.id !== c0.trilha && !alvo.bloqueada && cabeNaTrilha(p, alvo.id, inicio, inicio + d, cam.id)) trilhaAlvo = alvo.id
+          if (alvo?.nova) trilhaAlvo = alvo.id
+          else if (alvo && alvo.id !== c0.trilha && !alvo.bloqueada && cabeNaTrilha(q, alvo.id, inicio, inicio + d, cam.id)) trilhaAlvo = alvo.id
           else if (alvo && alvo.id === c0.trilha) trilhaAlvo = c0.trilha
           if (trilhaAlvo === c0.trilha) {
             // Na mesma trilha: para encostado no vizinho.
             inicio = Math.min(Math.max(viz.antes, inicio), viz.depois - d)
             if (viz.depois - viz.antes < d) inicio = c0.inicio
-          } else if (!cabeNaTrilha(p, trilhaAlvo, inicio, inicio + d, cam.id)) trilhaAlvo = c0.trilha
+          } else if (!String(trilhaAlvo).startsWith('nova:') && !cabeNaTrilha(q, trilhaAlvo, inicio, inicio + d, cam.id)) trilhaAlvo = c0.trilha
           aoMoverCamada(cam.id, { inicio, fim: inicio + d, trilha: trilhaAlvo })
         } else if (modo === 'inicio') {
           let t = c0.inicio + dt

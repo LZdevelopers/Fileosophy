@@ -281,7 +281,7 @@ export default [
     async executar(t) {
       await abrirNoEditor(t)
       const ids = await t.js("return [...document.querySelectorAll('main [data-ferramenta]')].map((b) => b.dataset.ferramenta)")
-      assert.deepEqual(ids, ['midia', 'cortar', 'transformar', 'velocidade', 'transicoes', 'ajustes', 'filtros', 'efeitos', 'fundo', 'texto', 'elementos', 'audio', 'camadas'])
+      assert.deepEqual(ids, ['midia', 'cortar', 'transformar', 'velocidade', 'transicoes', 'filtros', 'efeitos', 'fundo', 'texto', 'elementos', 'audio', 'camadas'])
       assert.ok(!(await t.js("return [...document.querySelectorAll('main [data-ferramenta]')].some((b) => b.textContent.trim() === 'Exportar')")), 'Exportar é botão do topo, não ferramenta')
       const cortados = []
       for (const id of ids) {
@@ -341,7 +341,8 @@ export default [
     pagina: '/video/editor',
     async executar(t) {
       await abrirNoEditor(t)
-      await ferramenta(t, 'ajustes')
+      await ferramenta(t, 'filtros')
+      await topico(t, 'personalizado')
       await t.js("document.querySelector('main aside [data-secao-ajustes=\"cor\"]').click()")
       await t.js("__t.digitar('Saturação', '0')")
       await irPara(t, 1)
@@ -363,7 +364,7 @@ export default [
       await ferramenta(t, 'elementos')
       await t.js("document.querySelector('main aside [data-forma]').click()")
       await t.aguardar("document.querySelectorAll('main [data-linha-do-tempo] [data-item]').length >= 2", 3000)
-      assert.ok((await t.js("return document.querySelectorAll('main [data-cabecalho-trilha]').length")) >= 3, 'texto e forma em trilhas próprias (+ a principal)')
+      assert.equal(await t.js("return document.querySelectorAll('main [data-cabecalho-trilha]').length"), 2, 'texto e forma, cada um na sua trilha')
       await irPara(t, 1)
       await t.esperar(500)
       const previa = await pixelPrevia(t, 0.5, 0.5)
@@ -378,6 +379,38 @@ export default [
       await t.esperar(500)
       const escondida = await pixelPrevia(t, 0.5, 0.5)
       assert.ok(escondida.some((v, i) => Math.abs(v - previa[i]) > 40), `com a trilha escondida a forma some: ${escondida} × ${previa}`)
+    },
+  },
+  {
+    nome: 'video/editor: trilhas nascem com os itens e somem vazias; a linha do tempo cresce junto',
+    pagina: '/video/editor',
+    async executar(t) {
+      await abrirNoEditor(t)
+      const trilhas = () => t.js("return [...document.querySelectorAll('main [data-cabecalho-trilha]')].map((c) => c.textContent.trim())")
+      const alturaLinha = () => t.js("return document.querySelector('main section[aria-label=\"Linha do tempo\"]').getBoundingClientRect().height")
+      assert.deepEqual(await trilhas(), [], 'um projeto novo só tem a trilha principal')
+      const h0 = await alturaLinha()
+      await ferramenta(t, 'texto')
+      await t.js("document.querySelector('main aside [data-estilo-texto]').click()")
+      await t.aguardar("document.querySelectorAll('main [data-cabecalho-trilha]').length === 1", 3000)
+      // Outro texto no mesmo trecho: não cabe na mesma trilha, nasce outra.
+      await tecla(t, 'Home')
+      await t.js("document.querySelector('main aside [data-novo-texto]').click()")
+      await t.aguardar("document.querySelectorAll('main [data-cabecalho-trilha]').length === 2", 3000)
+      assert.ok((await alturaLinha()) > h0 + 50, 'a linha do tempo cresce com as trilhas')
+      // Apagar o texto selecionado: a trilha dele some.
+      await tecla(t, 'Delete')
+      await t.aguardar("document.querySelectorAll('main [data-cabecalho-trilha]').length === 1", 3000)
+      // Som: nasce uma trilha de música embaixo da principal.
+      await t.js(`__t.enviar([__t.arquivo(__t.wav([{ s: 2, hz: 330 }]), 'som.wav')], 'main input[data-entrada-arquivos]')`)
+      await t.aguardar("document.querySelectorAll('main [data-cabecalho-trilha]').length === 2", 10000)
+      assert.deepEqual((await trilhas()).map((n) => n.replace(/\s.*/, '')), ['Texto', 'Música'])
+      // Arrastar o texto (sozinho na trilha de cima) para cima: não cria trilha à toa.
+      await t.js(`const el = document.querySelector('main [data-linha-do-tempo] [aria-label^="Texto:"]'); const r = el.getBoundingClientRect(); const topo = document.querySelector('main [data-linha-do-tempo]').getBoundingClientRect().top + 4
+        const ev = (tipo, y) => el.dispatchEvent(new PointerEvent(tipo, { bubbles: true, button: 0, clientX: r.left + 20, clientY: y, pointerId: 7 }))
+        ev('pointerdown', r.top + 5); for (let i = 1; i <= 6; i += 1) ev('pointermove', r.top + 5 + ((topo - r.top - 5) * i) / 6); ev('pointerup', topo)`)
+      await t.esperar(300)
+      assert.equal((await trilhas()).length, 2, 'sozinho no topo, subir não cria trilha')
     },
   },
   {
