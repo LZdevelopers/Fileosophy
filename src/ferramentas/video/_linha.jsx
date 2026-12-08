@@ -210,7 +210,7 @@ function AlternarTrilha({ ativo, icone, iconeDesligado, rotulo, onClick }) {
  * ref: { mover(t, seguir) } — posiciona o cursor sem re-renderizar.
  */
 export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
-  { p, fontes, selecao, aoSelecionar, aoBuscar, aoMudarClipe, aoMudarCamada, aoMoverCamada, aoMudarTrilha, aoReordenar, aoAdicionar, aoMenu, aoDividir, aoRemover, aoDuplicar, aoPrevia, aoSoltarMidia, agora, ima = true, aoIma },
+  { p, fontes, selecao, aoSelecionar, aoBuscar, aoMudarClipe, aoMudarCamada, aoMoverCamada, aoMudarTrilha, aoReordenar, aoAdicionar, aoMenu, aoDividir, aoRemover, aoDuplicar, aoPrevia, aoPercorrer, aoSoltarMidia, agora, ima = true, aoIma },
   ref,
 ) {
   const total = duracaoTotal(p)
@@ -399,8 +399,9 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
 
   const percorrer = (e) => {
     if (e.button !== 0 || !total) return
+    aoPercorrer?.(true)
     aoBuscar(tempoNoPonto(e.clientX))
-    arrastar(rolagem, e, (_, ev) => aoBuscar(tempoNoPonto(ev.clientX)))
+    arrastar(rolagem, e, (_, ev) => aoBuscar(tempoNoPonto(ev.clientX)), () => aoPercorrer?.(false))
   }
 
   const travada = (id) => (id === 'principal' ? p.principal?.bloqueada : p.trilhas.find((t) => t.id === id)?.bloqueada)

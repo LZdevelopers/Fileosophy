@@ -1303,8 +1303,23 @@ export default function EditorVideo() {
     else setControlesVisiveis(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cheia, tocando])
+  /**
+   * Arrastar o cursor (régua, trilhas, barra da tela cheia): o vídeo pausa para o
+   * player mostrar cada quadro por onde o mouse passa; ao soltar, volta a tocar se tocava.
+   */
+  const tocavaAntes = useRef(false)
+  const aoPercorrer = (comecou) => {
+    if (comecou) {
+      tocavaAntes.current = Boolean(palco.current?.tocando())
+      if (tocavaAntes.current) palco.current.pausar()
+    } else if (tocavaAntes.current) {
+      tocavaAntes.current = false
+      palco.current?.tocar()
+    }
+  }
   const percorrerCheia = (e) => {
     const barra = e.currentTarget
+    aoPercorrer(true)
     const ir = (clientX) => {
       const r = barra.getBoundingClientRect()
       buscar(Math.min(Math.max(0, (clientX - r.left) / r.width), 1) * total)
@@ -1319,21 +1334,28 @@ export default function EditorVideo() {
     const soltar = () => {
       barra.removeEventListener('pointermove', mover)
       barra.removeEventListener('pointerup', soltar)
+      barra.removeEventListener('pointercancel', soltar)
+      aoPercorrer(false)
     }
     barra.addEventListener('pointermove', mover)
     barra.addEventListener('pointerup', soltar)
+    barra.addEventListener('pointercancel', soltar)
   }
 
   /** Prévia ao arrastar bordas na linha do tempo: o player mostra o quadro da borda; ao soltar, volta. */
   const tempoAntesDaPrevia = useRef(null)
+  const tocavaNaPrevia = useRef(false)
   const aoPrevia = (t) => {
     if (t == null) {
       if (tempoAntesDaPrevia.current != null) buscar(tempoAntesDaPrevia.current)
       tempoAntesDaPrevia.current = null
+      if (tocavaNaPrevia.current) palco.current?.tocar()
+      tocavaNaPrevia.current = false
       return
     }
     if (tempoAntesDaPrevia.current == null) {
       tempoAntesDaPrevia.current = agora()
+      tocavaNaPrevia.current = Boolean(palco.current?.tocando())
       palco.current?.pausar()
     }
     palco.current?.buscar(t)
@@ -1774,6 +1796,7 @@ export default function EditorVideo() {
           aoRemover={acoes.remover}
           aoDuplicar={acoes.duplicar}
           aoPrevia={aoPrevia}
+          aoPercorrer={aoPercorrer}
           aoSoltarMidia={({ fonte, trilha, t }) => usarFonte(fonte, { trilha }, Math.max(0, t))}
           agora={agora}
           ima={ima}

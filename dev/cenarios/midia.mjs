@@ -335,6 +335,25 @@ export default [
         vistos.push({ t: await relogio(t), x: await brancoNaPrevia(t, 0.96) })
       }
       await ponteiro(t, regua, 'pointerup', { fx: 0.7 })
+      // Tocando: o arrasto pausa para mostrar o quadro e, ao soltar, o vídeo volta a tocar.
+      await irPara(t, 0)
+      await t.js("document.querySelector('main [data-tocar]').click()")
+      await t.aguardar("document.querySelector('main [data-tocar]').getAttribute('aria-label') === 'Pausar'", 3000)
+      await ponteiro(t, regua, 'pointerdown', { fx: 0.3 })
+      await ponteiro(t, regua, 'pointermove', { fx: 0.6 })
+      await esperarQuadro(t)
+      const tocando = { t: await relogio(t), x: await brancoNaPrevia(t, 0.96) }
+      await t.esperar(300)
+      assert.equal(await relogio(t), tocando.t, 'segurando o mouse, o vídeo fica parado no ponto')
+      // Onde o quadradinho deveria estar: entre as posições vistas com o vídeo parado.
+      const [a, b] = tocando.t <= vistos[1].t ? [vistos[0], vistos[1]] : [vistos[1], vistos[2]]
+      const esperado = a.x + ((b.x - a.x) * (tocando.t - a.t)) / (b.t - a.t)
+      assert.ok(Math.abs(tocando.x - esperado) < 0.05, `tocando, o player deveria mostrar o quadro do ponto: x ${tocando.x} em ${tocando.t} s (esperado ~${esperado.toFixed(3)})`)
+      await ponteiro(t, regua, 'pointerup', { fx: 0.6 })
+      await t.aguardar("document.querySelector('main [data-tocar]').getAttribute('aria-label') === 'Pausar'", 3000)
+      await t.esperar(400)
+      assert.ok((await relogio(t)) > tocando.t, 'ao soltar, o vídeo volta a tocar')
+      await t.js("document.querySelector('main [data-tocar]').click()")
       assert.ok(vistos[0].t < vistos[1].t && vistos[1].t < vistos[2].t, `o relógio deveria acompanhar a régua: ${JSON.stringify(vistos)}`)
       assert.ok(vistos.every((v) => v.x >= 0) && vistos[0].x < vistos[1].x && vistos[1].x < vistos[2].x, `o quadro do player deveria acompanhar a régua: ${JSON.stringify(vistos)}`)
       // Borda do fim do clipe: arrastando para a esquerda, o player mostra o último quadro do trecho que fica.

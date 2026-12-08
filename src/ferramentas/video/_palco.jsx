@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, us
 import { CamadaNoPalco } from './_camada'
 import { volumeNoEnvelope } from './_motor/audio'
 import { ativa, desenharQuadro, tempoDaCamada, usosNoTempo } from './_motor/compor'
+import { QuadrosNoPonto } from './_motor/arrasto'
 import { QuadrosReversos } from './_motor/reverso'
 import { PADRAO_AUDIO, PADRAO_ENQUADRO, caixaDoClipe, duracaoClipe, enquadroDoClipe, iniciosNaLinha, localizar, tamanhoDoClipe, velocidadeNoClipe } from './_projeto'
 
@@ -210,6 +211,7 @@ function guardarQuadro(el) {
   }
   cv.getContext('2d').drawImage(el, 0, 0, w, h)
   el._quadro = cv
+  el._quadroT = el.currentTime
 }
 
 /** Busca o ponto `local`, guardando antes o quadro que está na tela. */
@@ -218,9 +220,30 @@ function irAte(el, local) {
   el.currentTime = local
 }
 
+/**
+ * Parado, com o decodificador do arrasto servindo os quadros: o <video> só vai
+ * ao ponto quando o mouse para (buscar a cada movimento só o atrasaria).
+ */
+function adiar(el, local) {
+  if (!el.paused) el.pause()
+  // Redesenhar no mesmo ponto não adia de novo (senão o <video> nunca chegaria lá).
+  if (el._adiado && el._pontoAdiado === local) return
+  if (!el._adiado && Math.abs(el.currentTime - local) < 0.015) return
+  el._pontoAdiado = local
+  clearTimeout(el._adiado)
+  el._adiado = setTimeout(() => {
+    el._adiado = 0
+    sincronizar(el, local, 1, false)
+  }, 160)
+}
+
 /** Leva o elemento ao ponto `local` tocando a `taxa` (ou parado, no quadro certo). */
 function sincronizar(el, local, taxa, tocar, manterTom) {
   if (!el || (el.readyState === 0 && el.networkState === 3)) return
+  if (el._adiado) {
+    clearTimeout(el._adiado)
+    el._adiado = 0
+  }
   if (!tocar) {
     if (!el.paused) el.pause()
     if (Math.abs(el.currentTime - local) > 0.015) {
@@ -265,6 +288,8 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
   const relogio = useRef({ t0: 0, p0: 0 })
   const midias = useRef(new Map()) // chave → { el, url }
   const reversos = useRef(new Map()) // chave → QuadrosReversos
+  const noPonto = useRef(new Map()) // chave → QuadrosNoPonto (arrastar com o vídeo parado)
+  const locais = useRef(new Map()) // chave → tempo no arquivo, no último sincronizarTudo
   const somRef = useRef(null)
   const estado = useRef(new Map())
   const fator = useRef(1) // qualidade adaptativa (Auto)
@@ -340,6 +365,22 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
     return r
   }
 
+  const quadrosNoPonto = (chave, fonte) => {
+    const arquivo = fonte.arquivoVideo ?? fonte.arquivo
+    if (!arquivo) return null
+    let q = noPonto.current.get(chave)
+    if (q && q.arquivo !== arquivo) {
+      q.fechar()
+      q = null
+    }
+    if (!q) {
+      q = new QuadrosNoPonto(arquivo)
+      q.aoQuadro = () => !tocandoRef.current && pedirDesenho()
+      noPonto.current.set(chave, q)
+    }
+    return q
+  }
+
   /** Volume (0–1) que o elemento toca enquanto o som tratado não fica pronto. */
   const volumeDireto = (vol) => {
     const { volume: v, mudo: m } = atual.current
@@ -401,7 +442,13 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
       }
       m.el.muted = !somDireto || !agora || vol <= 0
       m.el.volume = volumeDireto(vol)
-      sincronizar(m.el, u.local, taxa, tocando && agora, it?.manterTom)
+      locais.current.set(u.chave, u.local)
+      // Parado: o quadro vem do decodificador do arrasto (segue o mouse sem atraso).
+      const q = !tocando && agora && f.tipo === 'video' && !u.chave.startsWith('f:') ? quadrosNoPonto(u.chave, f) : null
+      if (q?.ok) {
+        q.pedir(u.local)
+        adiar(m.el, u.local)
+      } else sincronizar(m.el, u.local, taxa, tocando && agora, it?.manterTom)
     }
     // Itens de áudio (enquanto o som tratado não fica pronto).
     if (somDireto) {
@@ -441,6 +488,12 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
         reversos.current.delete(chave)
       }
     }
+    for (const [chave, q] of noPonto.current) {
+      if (!vivos.has(chave) && performance.now() - q.usado > 20000) {
+        q.fechar()
+        noPonto.current.delete(chave)
+      }
+    }
     // Som tratado: um arquivo só, no mesmo relógio.
     const s = somRef.current
     if (s) {
@@ -463,6 +516,19 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
       if (item?.reverso) return r.quadro(tempoDoItem(chave, item))
     }
     const m = midias.current.get(chave)
+    const q = noPonto.current.get(chave)
+    const local = locais.current.get(chave)
+    if (!tocandoRef.current && q?.ok && local != null) {
+      // Parado: o quadro exato do ponto, do <video> (se já chegou lá) ou do decodificador.
+      const el = m?.el
+      const elPronto = el && !el.seeking && el.readyState >= 2
+      if (elPronto && Math.abs(el.currentTime - local) < 0.02) return el
+      if (q.cobre(local)) return q.atual.cv
+      // Nenhum ainda no ponto: o mais perto dele (nunca a tela vazia).
+      const opcoes = [q.atual && [q.atual.ts, q.atual.cv], elPronto && [el.currentTime, el], el?._quadro && [el._quadroT, el._quadro]].filter(Boolean)
+      opcoes.sort((a, b) => Math.abs(a[0] - local) - Math.abs(b[0] - local))
+      return opcoes[0]?.[1] ?? null
+    }
     if (!m) return null
     // Buscando outro ponto: mostra o último quadro que chegou (a régua anda sem o player apagar).
     if (m.el.seeking || m.el.readyState < 2) return m.el._quadro ?? null
@@ -593,6 +659,7 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
       cancelAnimationFrame(laco.current)
       cancelAnimationFrame(pedido.current)
       for (const m of midias.current.values()) {
+        clearTimeout(m.el._adiado)
         m.el.pause()
         m.el.removeAttribute('src')
         m.el.load()
@@ -601,6 +668,8 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
       midias.current.clear()
       for (const r of reversos.current.values()) r.fechar()
       reversos.current.clear()
+      for (const q of noPonto.current.values()) q.fechar()
+      noPonto.current.clear()
     },
     [],
   )
