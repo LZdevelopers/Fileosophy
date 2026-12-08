@@ -19,9 +19,24 @@ async function pelaTela(arquivo, comAlfa) {
   return new Uint8Array(await blob.arrayBuffer())
 }
 
-/** Imagem → { tipo: 'jpg' | 'png', bytes } que o pdf-lib aceita, já na orientação certa. */
+/**
+ * Imagem → { tipo: 'jpg' | 'png', bytes, largura?, altura? } que o pdf-lib
+ * aceita, já na orientação certa. SVG: desenhado em alta resolução (até
+ * 4000 px no lado maior), com largura/altura = o tamanho natural dele (px).
+ */
 async function paraEmbutir(arquivo) {
   const tipo = (await detectarTipo(arquivo))?.ext
+  if (tipo === 'svg' || /\.svg$/i.test(arquivo.name)) {
+    const { rasterizarSvg, tamanhoSvg } = await import('../imagem')
+    const { largura, altura } = await tamanhoSvg(arquivo)
+    const lado = Math.min(4000, Math.max(2000, Math.max(largura, altura) * 4))
+    const bmp = await rasterizarSvg(arquivo, 1, lado)
+    const c = new OffscreenCanvas(bmp.width, bmp.height)
+    c.getContext('2d').drawImage(bmp, 0, 0)
+    bmp.close()
+    const blob = await c.convertToBlob({ type: 'image/png' })
+    return { tipo: 'png', bytes: new Uint8Array(await blob.arrayBuffer()), largura, altura }
+  }
   if (tipo === 'png') return { tipo, bytes: new Uint8Array(await arquivo.arrayBuffer()) }
   if (tipo === 'jpg') {
     // JPEG com orientação EXIF ≠ 1 sairia deitado no PDF: normaliza pelo canvas.
@@ -43,13 +58,15 @@ export async function imagensParaPdf(arquivos, { papel = 'a4', orientacao = 'aut
   const doc = await PDFDocument.create()
   for (let i = 0; i < arquivos.length; i += 1) {
     cancelado(sinal)
-    const { tipo, bytes } = await paraEmbutir(arquivos[i])
-    const img = tipo === 'jpg' ? await doc.embedJpg(bytes) : await doc.embedPng(bytes)
+    const { tipo, bytes, largura, altura } = await paraEmbutir(arquivos[i])
+    const embutida = tipo === 'jpg' ? await doc.embedJpg(bytes) : await doc.embedPng(bytes)
+    // Medidas "naturais" (o SVG é desenhado maior que o tamanho dele, para ficar nítido).
+    const img = { width: largura ?? embutida.width, height: altura ?? embutida.height }
     if (papel === 'imagem') {
       // 1 px = 0,75 pt (96 dpi): a página fica do tamanho "natural" da imagem.
       const w = img.width * 0.75
       const h = img.height * 0.75
-      doc.addPage([w, h]).drawImage(img, { x: 0, y: 0, width: w, height: h })
+      doc.addPage([w, h]).drawImage(embutida, { x: 0, y: 0, width: w, height: h })
     } else {
       let [pw, ph] = PAPEIS[papel] ?? PAPEIS.a4
       const deitada = orientacao === 'paisagem' || (orientacao === 'auto' && img.width > img.height)
@@ -58,7 +75,7 @@ export async function imagensParaPdf(arquivos, { papel = 'a4', orientacao = 'aut
       const escala = Math.min((pw - 2 * m) / img.width, (ph - 2 * m) / img.height)
       const w = img.width * escala
       const h = img.height * escala
-      doc.addPage([pw, ph]).drawImage(img, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h })
+      doc.addPage([pw, ph]).drawImage(embutida, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h })
     }
     progresso?.((i + 1) / arquivos.length, arquivos.length > 1 ? `Adicionando (${i + 1} de ${arquivos.length})` : 'Criando o PDF')
   }

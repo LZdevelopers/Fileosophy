@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { PDFDocument, PDFName, StandardFonts } from 'pdf-lib'
 import { unzipSync } from 'fflate'
-import { arquivoPdf, enviar, formato, lerPdf, pdfTeste } from './comum.mjs'
+import { ajustes, arquivoPdf, enviar, formato, lerPdf, pdfTeste, SVG } from './comum.mjs'
 
 const bytesDoResultado = (t, i = 0) => t.js(`return await __t.bytes(${i})`)
 
@@ -47,6 +47,25 @@ async function itensDaPagina(bytes) {
   const d = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, verbosity: 0 }).promise
   const c = await (await d.getPage(1)).getTextContent()
   return c.items.filter((i) => i.str.trim()).map((i) => ({ t: i.str, x: Math.round(i.transform[4] * 10) / 10, y: Math.round(i.transform[5] * 10) / 10 }))
+}
+/** Arquivo do resultado (ZIP de escritório) aberto: { caminho → texto }. */
+async function zipDoResultado(t) {
+  const z = unzipSync(new Uint8Array(await bytesDoResultado(t)))
+  return { nomes: Object.keys(z), texto: (c) => (z[c] ? Buffer.from(z[c]).toString('utf8') : null), bruto: z }
+}
+/** PDF com uma tabela (cabeçalho em negrito centralizado, bordas) e um parágrafo. */
+async function pdfTabela() {
+  const doc = await PDFDocument.create()
+  const helv = await doc.embedFont(StandardFonts.Helvetica)
+  const negrito = await doc.embedFont(StandardFonts.HelveticaBold)
+  const p = doc.addPage([595.28, 841.89])
+  p.drawText('Relatorio de vendas', { x: 72, y: 760, size: 20, font: negrito })
+  const col = [72, 250, 400, 540]
+  ;['Produto', 'Qtd', 'Valor'].forEach((t, k) => p.drawText(t, { x: (col[k] + col[k + 1]) / 2 - negrito.widthOfTextAtSize(t, 10) / 2, y: 700, size: 10, font: negrito }))
+  ;[['Caneta', '10', 'R$ 5,00'], ['Caderno', '3', 'R$ 1.234,50']].forEach((l, i) => l.forEach((t, k) => p.drawText(t, { x: col[k] + 5, y: 680 - i * 20, size: 10, font: helv })))
+  for (let i = 0; i <= 3; i += 1) p.drawLine({ start: { x: 72, y: 714 - i * 20 }, end: { x: 540, y: 714 - i * 20 }, thickness: 0.75 })
+  p.drawText('Observacao final depois da tabela.', { x: 72, y: 600, size: 12, font: helv })
+  return Buffer.from(await doc.save()).toString('base64')
 }
 /** PNG gerado na página (bytes). */
 const pngNaPagina = (w, h, desenho) => `const c = document.createElement('canvas'); c.width = ${w}; c.height = ${h}; const x = c.getContext('2d')
@@ -484,6 +503,140 @@ export default [
       await t.aguardarResultado()
       const r = await lerPdf(await bytesDoResultado(t))
       assert.ok(/RECIBO/i.test(r.textos[0]) && /TESTE/i.test(r.textos[0]), r.textos[0])
+    },
+  },
+  {
+    nome: 'converter: PDF → PPTX equilibrado (um slide por página, texto em caixas editáveis)',
+    pagina: '/converter',
+    async executar(t) {
+      await enviar(t, `[${arquivoPdf(await pdfTeste(2))}]`)
+      await formato(t, 'PPTX')
+      assert.match(await t.js(`return document.querySelector('main [data-aviso-conversao]').textContent`), /caixas de texto editáveis/)
+      await t.clicar('Converter')
+      await t.aguardarResultado()
+      const z = await zipDoResultado(t)
+      assert.ok(z.texto('[Content_Types].xml').includes('presentationml.presentation.main+xml'))
+      assert.match(z.texto('ppt/presentation.xml'), /<p:sldSz cx="7560056" cy="10692003"\/>/)
+      const s1 = z.texto('ppt/slides/slide1.xml')
+      const s2 = z.texto('ppt/slides/slide2.xml')
+      assert.ok(s1.includes('<a:t>Pagina 1</a:t>') && s1.includes('<a:t>Linha de teste com acentuacao simples.</a:t>'), s1.slice(0, 400))
+      assert.ok(s2.includes('<a:t>Pagina 2</a:t>'))
+      assert.match(s1, /typeface="Arial"/)
+      // Só texto na página: o fundo sem o texto fica branco e não entra como imagem.
+      assert.ok(!z.nomes.some((n) => n.startsWith('ppt/media/')), z.nomes.join(' '))
+    },
+  },
+  {
+    nome: 'converter: PDF → PPTX fidelidade visual (página como imagem de fundo)',
+    pagina: '/converter',
+    async executar(t) {
+      await enviar(t, `[${arquivoPdf(await pdfTeste(1))}]`)
+      await formato(t, 'PPTX')
+      await ajustes(t)
+      await t.clicar('Fidelidade visual')
+      assert.match(await t.js(`return document.querySelector('main [data-aviso-conversao]').textContent`), /não é editável/)
+      await t.clicar('Converter')
+      await t.aguardarResultado()
+      const z = await zipDoResultado(t)
+      const s1 = z.texto('ppt/slides/slide1.xml')
+      assert.ok(s1.includes('<p:bg>') && !s1.includes('<a:t>'), s1.slice(0, 400))
+      const midia = z.nomes.find((n) => n.startsWith('ppt/media/'))
+      assert.ok(midia && z.bruto[midia][0] === 0xff && z.bruto[midia][1] === 0xd8, 'o fundo deveria ser um JPEG')
+    },
+  },
+  {
+    nome: 'converter: PDF com tabela → DOCX com tabela de verdade',
+    pagina: '/converter',
+    async executar(t) {
+      await enviar(t, `[${arquivoPdf(await pdfTabela(), 'vendas.pdf')}]`)
+      await formato(t, 'DOCX')
+      await t.clicar('Converter')
+      await t.aguardarResultado()
+      const doc = (await zipDoResultado(t)).texto('word/document.xml')
+      assert.equal((doc.match(/<w:tbl>/g) ?? []).length, 1)
+      assert.equal((doc.match(/<w:gridCol /g) ?? []).length, 3)
+      const celulas = [...doc.matchAll(/<w:tc>(.*?)<\/w:tc>/g)].map((m) => [...m[1].matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((x) => x[1]).join('').trim())
+      assert.deepEqual(celulas, ['Produto', 'Qtd', 'Valor', 'Caneta', '10', 'R$ 5,00', 'Caderno', '3', 'R$ 1.234,50'])
+      assert.ok(doc.includes('w:val="Heading1"') && doc.indexOf('Relatorio de vendas') < doc.indexOf('<w:tbl>'))
+      assert.ok(doc.indexOf('Observacao final') > doc.indexOf('</w:tbl>'))
+    },
+  },
+  {
+    nome: 'converter: PDF com tabela → ODT (OpenDocument válido, com a tabela)',
+    pagina: '/converter',
+    async executar(t) {
+      await enviar(t, `[${arquivoPdf(await pdfTabela(), 'vendas.pdf')}]`)
+      await formato(t, 'ODT')
+      await t.clicar('Converter')
+      await t.aguardarResultado()
+      const bytes = new Uint8Array(await bytesDoResultado(t))
+      // O "mimetype" é o primeiro arquivo do ZIP e vai sem compressão (exigência do ODF).
+      assert.equal(Buffer.from(bytes.slice(30, 38)).toString(), 'mimetype')
+      assert.equal(bytes[8] | (bytes[9] << 8), 0)
+      const z = await zipDoResultado(t)
+      assert.equal(z.texto('mimetype'), 'application/vnd.oasis.opendocument.text')
+      const c = z.texto('content.xml')
+      assert.ok(c.includes('<table:table ') && c.includes('Caderno') && c.includes('Observacao final'))
+      assert.ok(z.texto('META-INF/manifest.xml').includes('content.xml'))
+    },
+  },
+  {
+    nome: 'converter: PDF com tabela → XLSX com números de verdade',
+    pagina: '/converter',
+    async executar(t) {
+      await enviar(t, `[${arquivoPdf(await pdfTabela(), 'vendas.pdf')}]`)
+      await formato(t, 'XLSX')
+      await t.clicar('Converter')
+      await t.aguardarResultado()
+      const z = await zipDoResultado(t)
+      const folha = z.texto('xl/worksheets/sheet1.xml')
+      const linhas = [...folha.matchAll(/<row r="(\d+)">(.*?)<\/row>/g)].map((m) => [...m[2].matchAll(/<c r="([A-Z]+)\d+"[^>]*>(?:<v>([^<]*)<\/v>|<is><t[^>]*>([^<]*)<\/t><\/is>)<\/c>/g)].map((c) => `${c[1]}=${c[2] ?? c[3]}`).join(' '))
+      assert.ok(linhas.includes('A=Produto B=Qtd C=Valor'), linhas.join(' | '))
+      assert.ok(linhas.includes('A=Caderno B=3 C=1234.5'), linhas.join(' | '))
+      assert.ok(linhas.includes('A=Observacao final depois da tabela.'), linhas.join(' | '))
+    },
+  },
+  {
+    nome: 'converter: PDF → SVG com o texto selecionável',
+    pagina: '/converter',
+    async executar(t) {
+      await enviar(t, `[${arquivoPdf(await pdfTeste(1))}]`)
+      await formato(t, 'SVG')
+      await t.clicar('Converter')
+      await t.aguardarResultado()
+      const svg = await t.js('return await __t.texto()')
+      assert.ok(svg.startsWith('<?xml') && svg.includes('<svg ') && svg.includes('data:image/png;base64,'))
+      assert.match(svg, /<text [^>]*>Pagina 1<\/text>/)
+    },
+  },
+  {
+    nome: 'converter: TXT → PDF no navegador (acentos, recuo e várias páginas)',
+    pagina: '/converter',
+    async executar(t) {
+      const texto = ['Ação e emoção: çãõ ü ñ €', '    recuo de quatro espaços', ...Array.from({ length: 90 }, (_, i) => `Linha ${i + 1}`)].join('\n')
+      await enviar(t, `[new File([${JSON.stringify(texto)}], 'notas.txt', { type: 'text/plain' })]`)
+      await formato(t, 'PDF')
+      await t.clicar('Converter')
+      await t.aguardarResultado()
+      const r = await lerPdf(await bytesDoResultado(t))
+      assert.equal(r.paginas, 2)
+      assert.ok(r.textos[0].includes('Ação e emoção') && r.textos[0].includes('€'), r.textos[0].slice(0, 80))
+      assert.ok(r.textos[1].includes('Linha 90'))
+    },
+  },
+  {
+    nome: 'converter: SVG → PDF em alta resolução, no tamanho do SVG',
+    pagina: '/converter',
+    async executar(t) {
+      await enviar(t, `[new File([${JSON.stringify(SVG)}], 'logo.svg', { type: 'image/svg+xml' })]`)
+      await formato(t, 'PDF')
+      await ajustes(t)
+      await t.js(`__t.digitar('Tamanho da página', 'imagem')`)
+      await t.clicar('Converter')
+      await t.aguardarResultado()
+      const r = await lerPdf(await bytesDoResultado(t))
+      const { width, height } = r.doc.getPage(0).getSize()
+      assert.deepEqual([Math.round(width), Math.round(height)], [75, 38]) // 100×50 px = 75×37,5 pt
     },
   },
 ]

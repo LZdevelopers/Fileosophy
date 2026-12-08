@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { converter, destinosPara, identificar, limiteDe, opcoesPadrao } from '../../motores/conversor'
+import { avisoDe, converter, destinosPara, identificar, limiteDe, opcoesPadrao } from '../../motores/conversor'
 import { servidorDocumentos } from '../../motores/documentos'
 import { baixarBlob, formatarBytes, zipar } from '../../nucleo/arquivos'
 import { receber } from '../../nucleo/entrega'
@@ -96,6 +96,7 @@ function Linha({ item, ocupado, aoEscolher, aoMudarOpcoes, aoRemover, aoRenomear
   const temAjustes = item.destino && Object.keys(opcoesPadrao(item.entrada, item.destino)).length > 0
   const travado = ocupado && (item.estado === 'fila' || item.estado === 'convertendo')
   const resultado = item.resultado
+  const aviso = item.destino && !resultado ? avisoDe(item.entrada, item.destino, { ...opcoesPadrao(item.entrada, item.destino), ...item.opcoes }) : null
 
   return (
     <li className="relative px-4 py-3 sm:px-5">
@@ -137,6 +138,13 @@ function Linha({ item, ocupado, aoEscolher, aoMudarOpcoes, aoRemover, aoRenomear
           {resultado ? <LinkBaixar resultado={resultado} /> : <BotaoIcone rotulo={`Remover ${item.arquivo.name}`} icone="fechar" disabled={travado} onClick={aoRemover} />}
         </div>
       </div>
+
+      {aviso && item.estado !== 'erro' ? (
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-fraca" data-aviso-conversao>
+          <Icone nome="info" tamanho={14} className="mt-px shrink-0" />
+          {aviso}
+        </p>
+      ) : null}
 
       {item.estado === 'convertendo' || item.estado === 'erro' || item.estado === 'concluido' ? (
         <div className="mt-2 sm:hidden">

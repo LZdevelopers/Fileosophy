@@ -182,7 +182,8 @@ function porPedaco(v, texto, tamanho, espacamento) {
  * Quebra o texto em linhas e posiciona cada pedaço.
  *   o = { texto, tamanho, largura (null = sem quebra automática),
  *         alinhamento: 'esquerda'|'centro'|'direita'|'justificado',
- *         entrelinha (×tamanho), espacamento (pt entre letras) }
+ *         entrelinha (×tamanho), espacamento (pt entre letras),
+ *         manterRecuo (os espaços no começo de cada parágrafo contam) }
  * Devolve { linhas: [{ base, largura, pedacos: [{ texto, sub, x }] }],
  *           largura, altura } — base = linha de base a partir do topo.
  */
@@ -196,6 +197,7 @@ export function diagramar(v, o) {
     const partes = paragrafo.match(/\S+|\s+/g) ?? ['']
     let atual = ''
     let wAtual = 0
+    let inicio = true
     const fechar = (fim) => {
       linhas.push({ texto: fim ? atual : atual.replace(/\s+$/, ''), fim })
       atual = ''
@@ -204,12 +206,14 @@ export function diagramar(v, o) {
     for (const parte of partes) {
       const w = medir(v, parte, tamanho, esp)
       if (/^\s+$/.test(parte)) {
-        if (atual) {
+        // O recuo no começo do parágrafo só fica com manterRecuo (texto puro, código).
+        if (atual || (o.manterRecuo && inicio)) {
           atual += parte
           wAtual += w
         }
         continue
       }
+      inicio = false
       if (atual && wAtual + w > limite) fechar(false)
       if (w > limite) {
         // Palavra maior que a linha: quebra letra a letra.

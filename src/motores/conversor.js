@@ -24,6 +24,7 @@ export const FORMATOS = {
   webp: { rotulo: 'WEBP', grupo: 'imagem', dica: 'Bem menor que JPG e PNG, com transparência.' },
   avif: { rotulo: 'AVIF', grupo: 'imagem', dica: 'O menor de todos; alguns programas antigos não abrem.' },
   gif: { rotulo: 'GIF', grupo: 'imagem', dica: 'Animação sem som que toca em qualquer lugar.' },
+  svg: { rotulo: 'SVG', grupo: 'imagem', dica: 'Imagem da web que abre em qualquer navegador.' },
   mp4: { rotulo: 'MP4', grupo: 'video', dica: 'Abre em qualquer aparelho e rede social.' },
   webm: { rotulo: 'WEBM', grupo: 'video', dica: 'Formato aberto da web.' },
   mov: { rotulo: 'MOV', grupo: 'video', dica: 'Padrão da Apple (QuickTime).' },
@@ -38,6 +39,8 @@ export const FORMATOS = {
   pdf: { rotulo: 'PDF', grupo: 'documento', dica: 'Layout fixo, para enviar e imprimir.' },
   docx: { rotulo: 'DOCX', grupo: 'documento', dica: 'Microsoft Word.' },
   odt: { rotulo: 'ODT', grupo: 'documento', dica: 'LibreOffice e Google Docs.' },
+  pptx: { rotulo: 'PPTX', grupo: 'documento', dica: 'Microsoft PowerPoint.' },
+  xlsx: { rotulo: 'XLSX', grupo: 'documento', dica: 'Microsoft Excel.' },
   rtf: { rotulo: 'RTF', grupo: 'documento', dica: 'Texto formatado simples.' },
   txt: { rotulo: 'TXT', grupo: 'documento', dica: 'Só o texto, sem formatação.' },
   html: { rotulo: 'HTML', grupo: 'documento', dica: 'Página web.' },
@@ -45,6 +48,13 @@ export const FORMATOS = {
   '7z': { rotulo: '7Z', grupo: 'compactado', dica: 'Compressão maior; precisa do 7-Zip.' },
   tar: { rotulo: 'TAR', grupo: 'compactado', dica: 'Só empacota, sem comprimir.' },
   'tar.gz': { rotulo: 'TAR.GZ', grupo: 'compactado', dica: 'Padrão em Linux e servidores.' },
+}
+
+/** Modos do PDF → PowerPoint (o motor fica em motores/pdf/exportar/pptx.js). */
+export const MODOS_PPTX = {
+  fidelidade: { rotulo: 'Fidelidade visual', dica: 'Cada slide fica idêntico à página do PDF, mas como imagem: o texto não é editável.' },
+  equilibrado: { rotulo: 'Equilibrado', dica: 'Fica quase igual ao PDF e o texto vira caixas de texto editáveis. Desenhos, gráficos e texto girado ficam no fundo, como imagem.' },
+  editavel: { rotulo: 'Editável', dica: 'Texto em parágrafos que se ajustam ao editar e imagens soltas para mover. O visual pode mudar um pouco (fontes e quebras de linha).' },
 }
 
 const MB = 1024 * 1024
@@ -100,7 +110,8 @@ export const limiteDe = (entrada) => LIMITES[entrada?.tipo] ?? 100 * MB
 const SERVIDOR_DOC = ['pdf', 'docx', 'odt', 'rtf', 'txt', 'html']
 
 /**
- * Destinos possíveis: [{ ext, servidor?, bloqueio? }]. `bloqueio` explica
+ * Destinos possíveis: [{ ext, dica?, servidor?, bloqueio? }]. `dica` troca a
+ * explicação geral do formato pela desta conversão. `bloqueio` explica
  * por que um destino existe mas não serve para ESTE arquivo (ex.: grande
  * demais para o servidor).
  */
@@ -117,7 +128,15 @@ export function destinosPara(entrada, tamanho = 0) {
   } else if (tipo === 'audio') {
     lista = ['mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'opus'].map((e) => ({ ext: e }))
   } else if (tipo === 'pdf') {
-    lista = ['jpg', 'png', 'webp', 'txt'].map((e) => ({ ext: e }))
+    lista = [
+      ...['jpg', 'png', 'webp'].map((e) => ({ ext: e })),
+      { ext: 'svg', dica: 'A página como imagem dentro do SVG, com o texto selecionável por cima.' },
+      { ext: 'docx', dica: 'Word: texto e imagens editáveis. O layout pode mudar.' },
+      { ext: 'odt', dica: 'LibreOffice e Google Docs: texto e imagens editáveis. O layout pode mudar.' },
+      { ext: 'pptx', dica: 'PowerPoint: um slide por página, em três modos (fiel, equilibrado ou editável).' },
+      { ext: 'xlsx', dica: 'Excel: o texto em linhas e colunas. Bom para tabelas simples.' },
+      { ext: 'txt' },
+    ]
   } else if (tipo === 'documento') {
     // Com o LibreOffice, tudo; sem ele, ainda dá para tirar o texto no navegador (DOC antigo não).
     if (servidorDocumentos) lista = servidor(SERVIDOR_DOC)
@@ -125,7 +144,7 @@ export function destinosPara(entrada, tamanho = 0) {
   } else if (tipo === 'markdown') {
     lista = [{ ext: 'html' }, ...servidor(['pdf', 'docx', 'odt'])]
   } else if (tipo === 'texto') {
-    lista = servidor(['pdf', 'docx', 'odt'])
+    lista = [{ ext: 'pdf' }, ...servidor(['docx', 'odt'])]
   } else if (tipo === 'compactado') {
     lista = ['zip', '7z', 'tar', 'tar.gz'].map((e) => ({ ext: e }))
   }
@@ -134,9 +153,28 @@ export function destinosPara(entrada, tamanho = 0) {
     .map((d) => (d.servidor && tamanho > LIMITE_SERVIDOR ? { ...d, bloqueio: 'Até 4,4 MB para conversão no servidor' } : d))
 }
 
+/**
+ * Limite que a pessoa precisa saber ANTES de converter (aparece sob o
+ * arquivo). null quando a conversão não perde nada importante.
+ */
+export function avisoDe(entrada, destino, opcoes = {}) {
+  if (entrada?.tipo === 'pdf') {
+    if (destino === 'pptx') return MODOS_PPTX[opcoes.modo ?? 'equilibrado']?.dica ?? null
+    if (destino === 'docx' || destino === 'odt') return 'Texto, imagens e tabelas simples viram conteúdo editável, na ordem de leitura. Desenhos e colunas não são recriados: o layout pode ficar diferente do PDF.'
+    if (destino === 'xlsx') return 'As tabelas do PDF viram linhas e colunas; o resto do texto fica na coluna A. Tabelas com células mescladas podem precisar de ajuste.'
+    if (destino === 'svg') return 'A página entra como imagem dentro do SVG, com o texto selecionável por cima. As formas não ficam editáveis como vetor.'
+  }
+  if (entrada?.ext === 'svg' && destino === 'pdf') return 'O SVG entra no PDF como imagem em alta resolução (não continua vetorial).'
+  return null
+}
+
 /** Opções ajustáveis de uma conversão e seus valores iniciais. */
 export function opcoesPadrao(entrada, destino) {
   const g = FORMATOS[destino]?.grupo
+  if (entrada?.tipo === 'pdf' && destino === 'pptx') return { modo: 'equilibrado', paginas: '' }
+  if (entrada?.tipo === 'pdf' && destino === 'xlsx') return { planilhas: 'pagina', paginas: '' }
+  if (entrada?.tipo === 'pdf' && (destino === 'docx' || destino === 'odt')) return { paginas: '' }
+  if (entrada?.tipo === 'texto' && destino === 'pdf') return { pagina: 'a4', fonte: 'arimo', tamanhoLetra: 11 }
   if (entrada?.tipo === 'pdf' && g === 'imagem') return { dpi: 150, paginas: '' }
   if (destino === 'gif' && entrada?.tipo === 'video') return { inicio: '', fim: '', largura: 480, fps: 12 }
   if (g === 'imagem') return { qualidade: 85, ...(entrada?.ext === 'svg' ? { escalaSvg: 1 } : {}) }
@@ -188,6 +226,23 @@ export async function converter(arquivo, entrada, destino, opcoes = {}, ctx = {}
   }
 
   // ─── PDF ─────────────────────────────────────────────────────────────────
+  if (tipo === 'pdf' && destino === 'svg') {
+    const { pdfParaSvg } = await import('./pdf/exportar/svg')
+    const paginas = await pdfParaSvg(arquivo, { dpi: o.dpi, paginas: o.paginas }, ctx)
+    if (paginas.length === 1) return { ...paginas[0], nome }
+    const { zipar } = await import('../nucleo/arquivos')
+    return { nome: `${semExtensao(arquivo.name)}-svg.zip`, blob: await zipar(paginas), detalhe: `${paginas.length} páginas em ZIP` }
+  }
+  if (tipo === 'pdf' && ['pptx', 'docx', 'odt', 'xlsx'].includes(destino)) {
+    const motores = {
+      pptx: () => import('./pdf/exportar/pptx').then((m) => m.pdfParaPptx),
+      docx: () => import('./pdf/exportar/docx').then((m) => m.pdfParaDocx),
+      odt: () => import('./pdf/exportar/odt').then((m) => m.pdfParaOdt),
+      xlsx: () => import('./pdf/exportar/xlsx').then((m) => m.pdfParaXlsx),
+    }
+    const exportar = await motores[destino]()
+    return { nome, ...(await exportar(arquivo, o, ctx)) }
+  }
   if (tipo === 'pdf' && grupo === 'imagem') {
     const { pdfParaImagens } = await import('./pdf/imagens')
     const paginas = await pdfParaImagens(arquivo, { formato: destino, dpi: o.dpi, paginas: o.paginas }, ctx)
@@ -211,6 +266,12 @@ export async function converter(arquivo, entrada, destino, opcoes = {}, ctx = {}
   }
 
   // ─── Documentos ──────────────────────────────────────────────────────────
+  if (tipo === 'texto' && destino === 'pdf') {
+    const { textoParaPdf } = await import('./pdf/texto')
+    const { lerTexto } = await import('../nucleo/arquivos')
+    const r = await textoParaPdf(await lerTexto(arquivo), { papel: o.pagina, fonte: o.fonte, tamanho: o.tamanhoLetra, titulo: semExtensao(arquivo.name) }, ctx)
+    return { nome, blob: r.blob, detalhe: `${r.paginas} ${r.paginas === 1 ? 'página' : 'páginas'}` }
+  }
   if (tipo === 'markdown' && destino === 'html') {
     const { markdownParaHtml } = await import('./markdown')
     const { lerTexto } = await import('../nucleo/arquivos')

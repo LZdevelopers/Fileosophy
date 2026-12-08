@@ -1,4 +1,4 @@
-import { FORMATOS, opcoesPadrao } from '../../motores/conversor'
+import { FORMATOS, MODOS_PPTX, opcoesPadrao } from '../../motores/conversor'
 import { Deslizante, Entrada, Segmentado, Seletor } from '../ui'
 
 /**
@@ -46,6 +46,63 @@ export function OpcoesConversao({ entrada, destino, opcoes, mudar }) {
         ]}
       />,
       <Entrada key="pag" rotulo="Páginas" valor={o.paginas} aoMudar={(v) => mudar('paginas', v)} placeholder="Todas" dica="Vazio = todas. Ex.: 1-3, 5. Várias páginas saem num ZIP." />,
+    )
+  }
+  if ('modo' in o) {
+    campos.push(
+      // A explicação do modo escolhido aparece logo abaixo do arquivo (avisoDe).
+      <div key="modo" className="sm:col-span-2">
+        <Segmentado
+          rotulo="Modo"
+          valor={o.modo}
+          aoMudar={(v) => mudar('modo', v)}
+          opcoes={Object.entries(MODOS_PPTX).map(([valor, m]) => ({ valor, rotulo: m.rotulo }))}
+        />
+      </div>,
+    )
+  }
+  if ('planilhas' in o) {
+    campos.push(
+      <Segmentado
+        key="planilhas"
+        rotulo="Planilhas"
+        valor={o.planilhas}
+        aoMudar={(v) => mudar('planilhas', v)}
+        opcoes={[
+          { valor: 'pagina', rotulo: 'Uma por página' },
+          { valor: 'unica', rotulo: 'Tudo numa só' },
+        ]}
+      />,
+    )
+  }
+  if ('paginas' in o && !('dpi' in o)) {
+    campos.push(<Entrada key="pag" rotulo="Páginas" valor={o.paginas} aoMudar={(v) => mudar('paginas', v)} placeholder="Todas" dica="Vazio = todas. Ex.: 1-3, 5." />)
+  }
+  if ('fonte' in o && 'tamanhoLetra' in o) {
+    campos.push(
+      <Seletor
+        key="fonte"
+        rotulo="Fonte"
+        valor={o.fonte}
+        aoMudar={(v) => mudar('fonte', v)}
+        opcoes={[
+          { valor: 'arimo', rotulo: 'Arimo (como Arial)' },
+          { valor: 'tinos', rotulo: 'Tinos (como Times New Roman)' },
+          { valor: 'cousine', rotulo: 'Cousine (monoespaçada, para código)' },
+        ]}
+      />,
+      <Segmentado key="tl" rotulo="Tamanho da letra" valor={String(o.tamanhoLetra)} aoMudar={(v) => mudar('tamanhoLetra', Number(v))} opcoes={[10, 11, 12, 14].map((v) => ({ valor: String(v), rotulo: `${v}` }))} />,
+      <Seletor
+        key="pagina"
+        rotulo="Tamanho da página"
+        valor={o.pagina}
+        aoMudar={(v) => mudar('pagina', v)}
+        opcoes={[
+          { valor: 'a4', rotulo: 'A4' },
+          { valor: 'carta', rotulo: 'Carta' },
+          { valor: 'a5', rotulo: 'A5' },
+        ]}
+      />,
     )
   }
   if ('papel' in o) {

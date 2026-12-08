@@ -7,7 +7,7 @@ import { Icone } from '../Icone'
  * por grupo (Imagem, Vídeo, Áudio…), com busca. No celular abre como uma
  * folha presa na parte de baixo da tela.
  *
- * destinos: [{ ext, servidor?, bloqueio? }] — só o que vale para o arquivo.
+ * destinos: [{ ext, dica?, servidor?, bloqueio? }] — só o que vale para o arquivo.
  */
 export function SeletorFormato({ destinos, valor, aoEscolher, desativado, compacto = false }) {
   const [aberto, setAberto] = useState(false)
@@ -128,7 +128,7 @@ export function SeletorFormato({ destinos, valor, aoEscolher, desativado, compac
                       key={d.ext}
                       type="button"
                       disabled={Boolean(d.bloqueio)}
-                      title={d.bloqueio ?? (d.servidor ? `${f.dica} Convertido no nosso servidor.` : f.dica)}
+                      title={d.bloqueio ?? (d.servidor ? `${d.dica ?? f.dica} Convertido no nosso servidor.` : (d.dica ?? f.dica))}
                       onClick={() => escolher(d.ext)}
                       className={`relative inline-flex h-9 items-center justify-center gap-1 rounded-md border text-[0.8125rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                         ativo ? 'border-marca bg-marca text-sobre-marca' : 'border-borda bg-superficie text-tinta hover:border-borda-forte hover:bg-superficie-2'

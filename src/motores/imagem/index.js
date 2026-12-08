@@ -43,7 +43,7 @@ function executarNoWorker(item, fonte, receita, sinal) {
 }
 
 /** Lê largura/altura de um SVG (atributos ou viewBox); padrão 1024 px. */
-async function tamanhoSvg(arquivo) {
+export async function tamanhoSvg(arquivo) {
   const texto = await arquivo.text()
   const raiz = /<svg\b[^>]*>/i.exec(texto)?.[0] ?? ''
   const num = (nome) => {
