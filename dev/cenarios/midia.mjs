@@ -184,6 +184,20 @@ const PNG_VERDE = `await (async () => { const c = document.createElement('canvas
   x.fillStyle = '#00ff00'; x.fillRect(0, 0, 640, 360); x.fillStyle = '#ff0000'; x.fillRect(220, 100, 200, 160)
   return __t.arquivo(await new Promise((ok) => c.toBlob(ok, 'image/png')), 'verde.png') })()`
 /** Rótulos cortados (texto maior que o botão) dentro de `onde`. */
+/** Posição horizontal (0–1) do trecho mais branco da linha fy na PRÉVIA (canvas do player). */
+const brancoNaPrevia = (t, fy) =>
+  t.js(`const c = document.querySelector('main canvas[data-previa]'); const x = c.getContext('2d')
+    const d = x.getImageData(0, Math.floor(c.height * ${fy}), c.width, 1).data; let soma = 0; let n = 0
+    for (let i = 0; i < c.width; i += 1) { if (Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) > 200) { soma += i; n += 1 } }
+    return n ? soma / n / c.width : -1`)
+/** Evento de ponteiro sintético no elemento `sel`, em x = fração da largura dele (ou clientX absoluto). */
+const ponteiro = (t, sel, tipo, { fx = null, x = null } = {}) =>
+  t.js(`const el = document.querySelector(${JSON.stringify(sel)}); const r = el.getBoundingClientRect()
+    const cx = ${x == null ? `r.left + r.width * ${fx ?? 0.5}` : x}
+    el.dispatchEvent(new PointerEvent('${tipo}', { bubbles: true, button: 0, buttons: 1, clientX: cx, clientY: r.top + r.height / 2, pointerId: 7 }))
+    return cx`)
+/** Espera o player desenhar (o vídeo precisa terminar de buscar o quadro). */
+const esperarQuadro = (t) => t.esperar(350)
 const rotulosCortados = (t, onde) =>
   t.js(`return [...document.querySelectorAll('${onde} button, ${onde} [role=tab], ${onde} [role=radio], ${onde} label')]
     .filter((e) => e.offsetParent && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).whiteSpace === 'nowrap' && !e.querySelector('.truncate') && !e.classList.contains('truncate'))
@@ -306,6 +320,47 @@ export default [
     },
   },
   {
+    nome: 'video/editor: arrastando a régua ou uma borda, o player mostra aquele quadro na hora',
+    pagina: '/video/editor',
+    async executar(t) {
+      await abrirNoEditor(t)
+      const total = await duracaoVideo(t)
+      const regua = 'main [data-linha-do-tempo] [data-regua]'
+      // Régua: aperta e vai arrastando sem soltar; o quadradinho branco do vídeo de teste anda junto.
+      await ponteiro(t, regua, 'pointerdown', { fx: 0.05 })
+      const vistos = []
+      for (const fx of [0.2, 0.45, 0.7]) {
+        await ponteiro(t, regua, 'pointermove', { fx })
+        await esperarQuadro(t)
+        vistos.push({ t: await relogio(t), x: await brancoNaPrevia(t, 0.96) })
+      }
+      await ponteiro(t, regua, 'pointerup', { fx: 0.7 })
+      assert.ok(vistos[0].t < vistos[1].t && vistos[1].t < vistos[2].t, `o relógio deveria acompanhar a régua: ${JSON.stringify(vistos)}`)
+      assert.ok(vistos.every((v) => v.x >= 0) && vistos[0].x < vistos[1].x && vistos[1].x < vistos[2].x, `o quadro do player deveria acompanhar a régua: ${JSON.stringify(vistos)}`)
+      // Borda do fim do clipe: arrastando para a esquerda, o player mostra o último quadro do trecho que fica.
+      await irPara(t, 0)
+      const antes = await relogio(t)
+      const xInicial = await brancoNaPrevia(t, 0.96)
+      const borda = 'main [data-linha-do-tempo] [aria-label^="Clipe 1"] [aria-label="Aparar o fim"]'
+      const x0 = await ponteiro(t, borda, 'pointerdown')
+      const largura = await t.js(`return document.querySelector('main [data-linha-do-tempo] [aria-label^="Clipe 1"]').getBoundingClientRect().width`)
+      await ponteiro(t, borda, 'pointermove', { x: x0 - largura * 0.25 })
+      await esperarQuadro(t)
+      const meio = { t: await relogio(t), d: await duracaoVideo(t), x: await brancoNaPrevia(t, 0.96) }
+      assert.ok(meio.d < total - 0.2, `a borda deveria ter encurtado o clipe (${meio.d} de ${total})`)
+      assert.ok(Math.abs(meio.t - meio.d) <= 0.1, `o player deveria estar no fim do trecho (${meio.d}), está em ${meio.t}`)
+      assert.ok(meio.x > xInicial + 0.1, `o quadro deveria ser o do fim do trecho: x ${meio.x} × início ${xInicial}`)
+      await ponteiro(t, borda, 'pointermove', { x: x0 - largura * 0.55 })
+      await esperarQuadro(t)
+      const mais = { t: await relogio(t), d: await duracaoVideo(t), x: await brancoNaPrevia(t, 0.96) }
+      assert.ok(Math.abs(mais.t - mais.d) <= 0.1 && mais.x < meio.x - 0.03, `arrastando mais, o quadro deveria voltar junto: ${JSON.stringify([meio, mais])}`)
+      await ponteiro(t, borda, 'pointerup', { x: x0 - largura * 0.55 })
+      await esperarQuadro(t)
+      assert.equal(await relogio(t), antes, 'ao soltar, o player volta para onde estava')
+      perto(await brancoNaPrevia(t, 0.96), xInicial, 0.03, 'e mostra de novo aquele quadro')
+    },
+  },
+  {
     nome: 'video/editor: velocidade 2× ao contrário e curva (prévia e exportação)',
     pagina: '/video/editor',
     async executar(t) {
@@ -362,6 +417,9 @@ export default [
       await t.js("document.querySelector('main aside [data-estilo-texto]').click()")
       await t.aguardar("document.querySelector('main [data-linha-do-tempo] [aria-label^=\"Texto:\"]')", 3000)
       await ferramenta(t, 'elementos')
+      // Elementos abre em "Imagem": o botão de pôr uma imagem por cima aparece logo, e não há mais figurinhas.
+      assert.ok(await t.js("return Boolean(document.querySelector('main aside [data-imagem-por-cima]')) && !document.querySelector('[data-topico=figurinhas]')"), 'Elementos deveria abrir com o botão de imagem por cima')
+      await topico(t, 'formas')
       await t.js("document.querySelector('main aside [data-forma]').click()")
       await t.aguardar("document.querySelectorAll('main [data-linha-do-tempo] [data-item]').length >= 2", 3000)
       assert.equal(await t.js("return document.querySelectorAll('main [data-cabecalho-trilha]').length"), 2, 'texto e forma, cada um na sua trilha')

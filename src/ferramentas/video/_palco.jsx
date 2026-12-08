@@ -194,6 +194,30 @@ function novaMidia(tipo, url, caixa) {
   return el
 }
 
+/**
+ * Copia o quadro atual do <video> para `el._quadro` (um canvas, no máximo 1920 px).
+ * Enquanto o vídeo busca outro ponto, o player mostra essa cópia em vez de apagar.
+ */
+function guardarQuadro(el) {
+  if (el.tagName !== 'VIDEO' || el.seeking || el.readyState < 2 || !el.videoWidth) return
+  const k = Math.min(1, 1920 / Math.max(el.videoWidth, el.videoHeight))
+  const w = Math.max(1, Math.round(el.videoWidth * k))
+  const h = Math.max(1, Math.round(el.videoHeight * k))
+  const cv = el._quadro ?? document.createElement('canvas')
+  if (cv.width !== w || cv.height !== h) {
+    cv.width = w
+    cv.height = h
+  }
+  cv.getContext('2d').drawImage(el, 0, 0, w, h)
+  el._quadro = cv
+}
+
+/** Busca o ponto `local`, guardando antes o quadro que está na tela. */
+function irAte(el, local) {
+  guardarQuadro(el)
+  el.currentTime = local
+}
+
 /** Leva o elemento ao ponto `local` tocando a `taxa` (ou parado, no quadro certo). */
 function sincronizar(el, local, taxa, tocar, manterTom) {
   if (!el || (el.readyState === 0 && el.networkState === 3)) return
@@ -201,7 +225,7 @@ function sincronizar(el, local, taxa, tocar, manterTom) {
     if (!el.paused) el.pause()
     if (Math.abs(el.currentTime - local) > 0.015) {
       if (el.seeking) el._alvo = local
-      else el.currentTime = local
+      else irAte(el, local)
     }
     return
   }
@@ -209,13 +233,13 @@ function sincronizar(el, local, taxa, tocar, manterTom) {
   if ('preservesPitch' in el) el.preservesPitch = manterTom !== false
   const d = el.currentTime - local
   if (el.paused) {
-    if (Math.abs(d) > 0.05) el.currentTime = local
+    if (Math.abs(d) > 0.05) irAte(el, local)
     el.playbackRate = t
     el.play().catch(() => {})
     return
   }
   if (Math.abs(d) > 0.35) {
-    el.currentTime = local
+    irAte(el, local)
     el.playbackRate = t
   } else {
     // Pequena diferença: acelera ou freia um pouco até alcançar (sem pular).
@@ -285,10 +309,13 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
     if (!m) {
       const el = novaMidia(tipo, url, caixaMidias.current)
       el.addEventListener('seeked', () => {
+        // Arrastando a régua ou uma borda, o mouse pede outro ponto antes de este
+        // chegar: o próximo é buscado já, e o quadro que chegou fica guardado
+        // (irAte) para o player mostrar enquanto isso — senão nada aparece até soltar.
         if (el._alvo != null) {
           const a = el._alvo
           el._alvo = null
-          el.currentTime = a
+          irAte(el, a)
         }
         if (!tocandoRef.current) pedirDesenho()
       })
@@ -436,7 +463,9 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
       if (item?.reverso) return r.quadro(tempoDoItem(chave, item))
     }
     const m = midias.current.get(chave)
-    if (!m || m.el.readyState < 2) return null
+    if (!m) return null
+    // Buscando outro ponto: mostra o último quadro que chegou (a régua anda sem o player apagar).
+    if (m.el.seeking || m.el.readyState < 2) return m.el._quadro ?? null
     return m.el
   }
   const tempoDoItem = (chave, item) => {

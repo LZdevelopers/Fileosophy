@@ -50,7 +50,7 @@ const FERRAMENTAS = [
   { id: 'efeitos', rotulo: 'Efeitos', icone: 'efeitos', dica: 'Glitch, VHS, grão, tremor, bloom…', grupo: 'imagem' },
   { id: 'fundo', rotulo: 'Fundo', icone: 'magica', dica: 'Chroma key: tirar o fundo verde e trocar', grupo: 'imagem' },
   { id: 'texto', rotulo: 'Texto', icone: 'texto', dica: 'Títulos, legendas e animações', grupo: 'criar' },
-  { id: 'elementos', rotulo: 'Elementos', icone: 'formas', dica: 'Formas, figurinhas, censura e camada de ajuste', grupo: 'criar' },
+  { id: 'elementos', rotulo: 'Elementos', icone: 'formas', dica: 'Imagem ou logo por cima, formas, censura e camada de ajuste', grupo: 'criar' },
   { id: 'audio', rotulo: 'Áudio', icone: 'musica', dica: 'Volume, música, narração, ruído e equalizador', grupo: 'criar' },
   { id: 'camadas', rotulo: 'Camadas', icone: 'camadas', dica: 'As trilhas e a ordem das camadas', grupo: 'camadas' },
 ]

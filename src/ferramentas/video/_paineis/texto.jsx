@@ -233,16 +233,15 @@ export function ControlesAnimacao({ c, m, texto = false }) {
   )
 }
 
-/* ─── Elementos: formas, figurinhas, censura, camada de ajuste ─────────── */
+/* ─── Elementos: imagem por cima, formas, censura, camada de ajuste ─────── */
 
 const TOPICOS_ELEMENTOS = [
+  { id: 'imagem', rotulo: 'Imagem', icone: 'imagemMais', titulo: 'Imagem, logo, GIF ou vídeo por cima do vídeo' },
   { id: 'formas', rotulo: 'Formas', icone: 'formas', titulo: 'Retângulo, círculo, seta, balão…' },
-  { id: 'figurinhas', rotulo: 'Figurinhas', icone: 'estrela', titulo: 'Emojis e imagens por cima' },
   { id: 'censura', rotulo: 'Censura', icone: 'censura', titulo: 'Pixelar, desfocar ou tarjar uma área' },
   { id: 'ajuste', rotulo: 'Ajuste', icone: 'ajustar', titulo: 'Filtro e efeitos só num trecho' },
   { id: 'animar', rotulo: 'Animar', icone: 'transicao', titulo: 'Entrada e saída do elemento' },
 ]
-const FIGURINHAS = ['😀', '😂', '😍', '😎', '🤯', '😱', '👍', '👏', '🙌', '🔥', '✨', '⭐', '❤️', '💯', '🎉', '🎬', '📌', '👉', '✅', '❌', '⚠️', '💡', '🚀', '🎵']
 
 export function PainelElementos({ cab, ed }) {
   const [topico, setTopico] = useTopico('elementos', TOPICOS_ELEMENTOS)
@@ -250,6 +249,7 @@ export function PainelElementos({ cab, ed }) {
   const forma = c?.tipo === 'forma' ? c : null
   const censura = c?.tipo === 'desfoque' ? c : null
   const ajuste = c?.tipo === 'ajuste' ? c : null
+  const porCima = c?.tipo === 'imagem' || c?.tipo === 'video' ? c : null
   const m = (d) => ed.mudarCamada(c.id, d)
   const novaForma = (f) => ed.novaCamada('forma', { ...PADRAO_FORMA, ...(forma ? estiloDa(forma) : {}), forma: f, ...(ehLinha(f) ? { p0: [0.05, 0.5], p1: [0.95, 0.5], h: 0.12, estilo: 'contorno' } : {}) })
   return (
@@ -273,19 +273,36 @@ export function PainelElementos({ cab, ed }) {
           ) : null}
         </>
       ) : null}
-      {topico === 'figurinhas' ? (
+      {topico === 'imagem' ? (
         <>
-          <div className="grid grid-cols-6 gap-1">
-            {FIGURINHAS.map((e) => (
-              <button key={e} type="button" onClick={() => ed.novaCamada('texto', { texto: e, tamanho: 0.16, fundo: false, contorno: false, sombra: false, w: 0.22, x: 0.39, y: 0.35, rotulo: `Figurinha ${e}`, respiro: 0.05 })} disabled={!ed.total} className="grid aspect-square place-items-center rounded-lg text-2xl transition-colors hover:bg-superficie-2 disabled:opacity-40" aria-label={`Figurinha ${e}`} data-figurinha="">
-                {e}
-              </button>
-            ))}
-          </div>
-          <p className="text-xs text-fraca">As figurinhas usam os emojis do seu sistema (podem mudar um pouco de desenho de um aparelho para outro, mas no arquivo sai o que você vê aqui).</p>
-          <Botao variante="secundario" tamanho="p" icone="imagemMais" className="self-start" onClick={() => ed.importar('sobreposicao')} disabled={!ed.total}>
-            Imagem, logo ou GIF por cima
-          </Botao>
+          <button
+            type="button"
+            onClick={() => ed.importar('sobreposicao')}
+            disabled={!ed.total}
+            className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-borda-forte px-4 py-6 text-center transition-colors hover:border-acento hover:bg-acento-suave disabled:pointer-events-none disabled:opacity-40"
+            data-imagem-por-cima=""
+          >
+            <span className="grid size-11 place-items-center rounded-full bg-acento-suave text-acento">
+              <Icone nome="imagemMais" tamanho={22} />
+            </span>
+            <span className="text-sm font-semibold text-tinta">Colocar uma imagem por cima do vídeo</span>
+            <span className="text-xs text-fraca">Logo, foto, GIF ou outro vídeo (PNG com fundo transparente fica sem fundo)</span>
+          </button>
+          <p className="text-xs text-fraca">Ela entra no cursor, numa trilha própria. Arraste no vídeo para mover e pelas alças para mudar o tamanho; na linha do tempo, puxe as pontas para dizer quanto tempo ela aparece.</p>
+          {porCima ? (
+            <div className="flex flex-col gap-3 border-t border-borda pt-4">
+              <AlvoVideo ed={ed} tipo="camada" />
+              <Deslizante rotulo="Opacidade" valor={Math.round((porCima.opacidade ?? 1) * 100)} aoMudar={(v) => m({ opacidade: v / 100 })} min={0} max={100} formatar={pct} padrao={100} />
+              <div className="grid grid-cols-2 gap-2">
+                <Botao variante="secundario" tamanho="p" icone="posicao" onClick={() => ed.irPara('transformar')}>
+                  Recortar, girar…
+                </Botao>
+                <Botao variante="secundario" tamanho="p" icone="transicao" onClick={() => setTopico('animar')}>
+                  Animar
+                </Botao>
+              </div>
+            </div>
+          ) : null}
         </>
       ) : null}
       {topico === 'censura' ? (
