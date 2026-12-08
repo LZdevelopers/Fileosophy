@@ -287,7 +287,7 @@ export function PontasLinha({ el, escala, aoMudar, aoComecar }) {
  * Caixa de digitação por cima do texto (mesma fonte, tamanho, cor e
  * entrelinha). Ao sair (clique fora, Esc), volta a ser o desenho em SVG.
  */
-export function TextoNaPagina({ el, escala, aoMudar, aoSair }) {
+export function TextoNaPagina({ el, escala, aoMudar, aoSair, oculto = false }) {
   const area = useRef(null)
   const v = useVariante(el.fonte, el.negrito, el.italico, el.texto)
   useLayoutEffect(() => {
@@ -346,7 +346,8 @@ export function TextoNaPagina({ el, escala, aoMudar, aoSair }) {
         background: el.fundo ?? 'transparent',
         caretColor: el.cor,
         whiteSpace: el.autoLargura ? 'pre' : 'pre-wrap',
-        opacity: (el.opacidade ?? 100) / 100,
+        // Oculto: a página ainda mostra o original (não duplica); o foco já fica aqui.
+        opacity: oculto ? 0 : (el.opacidade ?? 100) / 100,
       }}
     />
   )

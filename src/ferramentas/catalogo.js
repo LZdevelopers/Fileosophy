@@ -322,7 +322,7 @@ const TODAS = [
     novo: true,
     titulo: 'Editor de PDF online: editar texto e imagens, anotar, assinar e organizar',
     resumo: 'Edite o texto e as imagens do PDF, anote, assine e organize numa tela só.',
-    descricao: 'Edite o texto que já está no PDF (sem caixa branca por cima), mova e troque imagens, anote, assine, preencha formulários, reconheça texto de páginas digitalizadas (OCR) e organize as páginas. Tudo no navegador.',
+    descricao: 'Edite o texto que já está no PDF (sem tarja branca), mova e troque imagens, anote, assine, preencha formulários, faça OCR e organize as páginas, no navegador.',
     termos: ['editor', 'editar', 'editar texto', 'alterar texto', 'corrigir pdf', 'trocar imagem', 'formulário', 'preencher formulário', 'ocr', 'buscar', 'comentário', 'carimbo', 'cabeçalho', 'rodapé', 'organizar', 'reordenar', 'girar', 'rotacionar', 'excluir páginas', 'apagar páginas', 'duplicar', 'adicionar páginas', 'página em branco', 'juntar', 'unir', 'extrair páginas', 'assinar', 'assinatura', 'escrever', 'preencher', 'anotar', 'destacar', 'imagem', 'nota', 'rubrica', 'numerar', 'número de página', 'marca d’água', 'metadados', 'título', 'autor', 'senha', 'proteger'],
     icone: 'pdf',
     popular: true,

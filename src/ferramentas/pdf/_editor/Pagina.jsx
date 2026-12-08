@@ -137,6 +137,7 @@ export function Pagina(props) {
   const [estrutura, setEstrutura] = useState(null)
   const [desenhando, setDesenhando] = useState(null) // rascunho de forma, traço ou marcação
   const [pronta, setPronta] = useState(false)
+  const [desenhado, setDesenhado] = useState(null) // o que foi tirado, na versão que o canvas mostra agora
 
   const original = !pg.branca && leitura?.doc
   const rotacaoTotal = pg.branca ? 0 : ((leitura?.rotacoes?.[pg.indice] ?? 0) + pg.giro) % 360
@@ -165,6 +166,7 @@ export function Pagina(props) {
       return undefined
     }
     const ctl = new AbortController()
+    const chave = chaveRem
     const dpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1
     const escalaReal = Math.min(escala * dpr, LADO_MAX / Math.max(visual.w, visual.h))
     ;(async () => {
@@ -177,7 +179,10 @@ export function Pagina(props) {
       if (ctl.signal.aborted) return
       const campos = temRemocao(pg) ? 'normal' : ferramenta === 'formulario' ? 'ocultos' : valoresForm ? 'valores' : 'normal'
       await desenhar(doc, n, pg.giro, escalaReal, canvas.current, { campos, sinal: ctl.signal })
-      if (!ctl.signal.aborted) setPronta(true)
+      if (!ctl.signal.aborted) {
+        setPronta(true)
+        setDesenhado(chave)
+      }
     })().catch(() => {})
     return () => ctl.abort()
   }, [visivel, original, leitura, fonte, pg.indice, pg.giro, chaveRem, chaveForm, escala, visual.w, visual.h, ferramenta === 'formulario']) // eslint-disable-line react-hooks/exhaustive-deps
@@ -315,6 +320,10 @@ export function Pagina(props) {
     addEventListener('pointerup', soltar)
   }
 
+  // Enquanto o canvas ainda mostra o original (a página limpa está sendo desenhada),
+  // o que veio do PDF fica invisível: senão o texto aparece duplicado por um instante.
+  const atrasado = !pg.branca && desenhado !== chaveRem
+  const oculto = (el) => (atrasado && el.origem ? { opacity: 0 } : null)
   const W = visual.w
   const H = visual.h
   const sel = elementos.find((el) => el.id === selecionado)
@@ -437,7 +446,7 @@ export function Pagina(props) {
             data-elemento={el.tipo}
             data-id={el.id}
             className={`absolute touch-none ${desenhaAoArrastar ? 'pointer-events-none' : ferramenta === 'texto' && el.tipo === 'texto' ? 'cursor-text' : 'cursor-move'} ${el.id === selecionado ? '' : 'hover:outline-1 hover:outline-dashed hover:outline-acento/60'}`}
-            style={{ left: el.x * escala, top: el.y * escala, width: (el.tipo === 'comentario' ? 20 : el.w) * escala, height: (el.tipo === 'comentario' ? 20 : el.h) * escala }}
+            style={{ left: el.x * escala, top: el.y * escala, width: (el.tipo === 'comentario' ? 20 : el.w) * escala, height: (el.tipo === 'comentario' ? 20 : el.h) * escala, ...oculto(el) }}
           >
             <ElementoCaixa el={el} escala={escala} editando={editando === el.id} />
           </div>
@@ -460,7 +469,7 @@ export function Pagina(props) {
           <Moldura el={sel} escala={escala} aoMudar={(patch, fim) => aoMudarElemento(sel.id, patch, fim)} aoComecar={() => aoComecarMudanca(sel.id)} />
         )
       ) : null}
-      {editando && elementos.some((el) => el.id === editando) ? <TextoNaPagina el={elementos.find((el) => el.id === editando)} escala={escala} aoMudar={(patch) => aoMudarElemento(editando, patch)} aoSair={aoSairTexto} /> : null}
+      {editando && elementos.some((el) => el.id === editando) ? <TextoNaPagina el={elementos.find((el) => el.id === editando)} escala={escala} oculto={Boolean(oculto(elementos.find((el) => el.id === editando)))} aoMudar={(patch) => aoMudarElemento(editando, patch)} aoSair={aoSairTexto} /> : null}
     </div>
   )
 }

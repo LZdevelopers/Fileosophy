@@ -590,7 +590,12 @@ export default function EditorPdf() {
   const aoBloco = async (pg, b) => {
     try {
       setOcupado('Preparando o texto')
+      const fonte = p.fontes.find((f) => f.id === pg.fonte)
+      // A página sem o texto original já começa a ser montada (troca mais rápida na tela).
+      const proximos = { textos: [...new Set([...(pg.removidos?.textos ?? []), ...b.trechos])], imagens: pg.removidos?.imagens ?? [], tracos: [...new Set([...(pg.removidos?.tracos ?? []), ...(b.tracos ?? [])])] }
+      const limpa = paginaLimpa(pg.fonte, fonte.arquivo, pg.indice, proximos).catch(() => null)
       const v = await carregarVariante(b.fonte, b.negrito, b.italico, b.texto)
+      await limpa
       const multi = b.linhas.length > 1
       const entrelinha = multi && b.passo ? b.passo / b.tamanho : 1.2
       const d = diagramar(v, { texto: b.texto, tamanho: b.tamanho, largura: null, alinhamento: 'esquerda', entrelinha, espacamento: 0 })
