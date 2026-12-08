@@ -216,6 +216,17 @@ import {
   Rocket,
   Ghost,
   Baby,
+  Bold,
+  Italic,
+  Underline,
+  Strikethrough,
+  AlignJustify,
+  MousePointer2,
+  FormInput,
+  ChevronLeft,
+  ChevronUp,
+  PanelLeft,
+  TextCursorInput,
 } from 'lucide-react'
 
 /**
@@ -224,6 +235,17 @@ import {
  * não tem. Use sempre por aqui — trocar um ícone é mudar uma linha.
  */
 const ICONES = {
+  negrito: Bold,
+  italico: Italic,
+  sublinhado: Underline,
+  tachado: Strikethrough,
+  justificar: AlignJustify,
+  ponteiro: MousePointer2,
+  formulario: FormInput,
+  setaEsquerda: ChevronLeft,
+  setaCima: ChevronUp,
+  painelLateral: PanelLeft,
+  editarTexto: TextCursorInput,
   // categorias
   video: Video,
   audio: AudioLines,

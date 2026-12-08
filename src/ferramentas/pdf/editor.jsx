@@ -1,124 +1,182 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BotaoAcao, useHistorico } from '../../componentes/editor/Comum'
+import { BotaoSalvarSair } from '../../componentes/editor/SalvarSair'
 import { DialogoBaixar, NomeEditavel, OpcoesCartoes } from '../../componentes/ferramenta/Baixar'
 import { Resultados } from '../../componentes/ferramenta/Resultados'
 import { Icone } from '../../componentes/Icone'
-import { AreaTexto, Aviso, Botao, Caixa, Deslizante, Entrada, Grupo, Progresso, SeloCategoria } from '../../componentes/ui'
-import { LIMITE_PDF, abrirEdicao, abrirLeitura, desenharPagina, lerIntervalos, obterPdfLib, salvarPdf } from '../../motores/pdf'
-import { cor as corPdf, fontePadrao, pontoNaPagina, tamanhoVisual, textoSeguro } from '../../motores/pdf/escrita'
-import { DICAS_COMPRESSAO, otimizarPdf, protegerPdf } from '../../motores/pdf/otimizar'
-import { semExtensao } from '../../nucleo/arquivos'
+import { Aviso, Botao, Caixa, Entrada, Progresso, SeloCategoria } from '../../componentes/ui'
+import { criarOcr, reconhecer } from '../../motores/ocr'
+import { LIMITE_PDF, abrirLeitura, desenharPagina } from '../../motores/pdf'
+import { medirTexto } from '../../motores/pdf/desenho'
+import { AVISO_MISTO } from '../../motores/pdf/blocos'
+import { carregarVariante, diagramar, FONTES } from '../../motores/pdf/fontes'
+import { DICAS_COMPRESSAO } from '../../motores/pdf/otimizar'
 import { useAlturaDaTela } from '../../nucleo/altura'
+import { baixarBlob, semExtensao } from '../../nucleo/arquivos'
 import { useEmEdicao } from '../../nucleo/edicao'
-import { BotaoSalvarSair } from '../../componentes/editor/SalvarSair'
 import { useProjeto, useProjetoSalvo } from '../../nucleo/projetos'
 import { useSalvo, useTarefaSalva } from '../../nucleo/salvo'
-import { ErroAmigavel } from '../../nucleo/tarefa'
-import { CorDeFundo } from '../imagem/_comum'
+import { ContextoTopicos } from '../imagem/_editor/painel'
 import { DialogoAssinatura } from './_assinatura'
+import { gerarPdfs, girarRetangulo } from './_editor/exportar'
+import { camposDe, desenhar, extrairImagem, paginaLimpa, reconhecerPagina, temRemocao, textoDe } from './_editor/leitura'
+import { A4, FERRAMENTAS, GRUPOS, PADRAO_TEXTO, VAZIO, girarComPagina, migrar, mover, novaId, tamanhoDaPagina } from './_editor/modelo'
+import { Pagina } from './_editor/Pagina'
+import {
+  PainelAnotar,
+  PainelAssinatura,
+  PainelCarimbo,
+  PainelDocumento,
+  PainelFormas,
+  PainelFormulario,
+  PainelImagem,
+  PainelItem,
+  PainelOcr,
+  PainelPaginas,
+  PainelSelecionar,
+  PainelTexto,
+} from './_editor/paineis'
 
 /*
- * Editor de PDF: junta numa tela só o que antes eram várias ferramentas.
- *   - páginas (à esquerda): reordenar arrastando, girar, duplicar, excluir,
- *     página em branco, juntar outros PDFs, selecionar para extrair;
- *   - página (no meio): texto, assinatura, imagem, destaque, nota, retângulo;
- *   - painel (à direita): anotar, numerar e marca d'água, dados do documento;
- *   - baixar (modal): nome, todas ou só as selecionadas, um PDF ou um por
- *     página, reduzir o tamanho e senha para abrir.
- * O projeto inteiro fica salvo no navegador (nucleo/salvo.js).
+ * Editor de PDF. A página é desenhada pelo pdf.js (igual a um leitor de
+ * PDF) e tudo o que se edita fica por cima, na mesma posição do arquivo:
+ *
+ *   ferramentas (esquerda)  Editar · Anotar · Documento
+ *   miniaturas              ordem das páginas (arrastar), seleção
+ *   páginas (meio)          zoom, largura/página inteira, busca, navegação
+ *   painel (direita)        opções da ferramenta ou do item selecionado
+ *
+ * Editar um texto do PDF tira os trechos dele do conteúdo da página
+ * (motores/pdf/conteudo.js) e põe no lugar um texto editável com uma fonte
+ * de mesmas medidas — não é uma caixa branca por cima. O projeto inteiro
+ * fica salvo no navegador, com desfazer.
  */
 
-const A4 = [595.28, 841.89]
-const FONTE_UI = 'Helvetica, Arial, sans-serif' // mesma métrica da Helvetica do PDF
-const VAZIO = {
-  fontes: [], // [{ id, arquivo }]
-  paginas: [], // [{ id, fonte, indice, giro }] ou { id, branca: true, tamanho: [w, h], giro }
-  elementos: [], // anotações: { id, pagina (id), tipo, x, y, … } em pontos, origem no topo esquerdo da página como aparece
-  numeros: { ativo: false, posicao: 'base-centro', formato: '{n} / {total}', inicio: 1, tamanho: 11 },
-  marca: { ativo: false, texto: 'CONFIDENCIAL', opacidade: 15, tamanho: 64, angulo: 45, cor: '#c8242b' },
-  meta: { titulo: '', autor: '', assunto: '', palavras: '' },
-  nome: null,
+const PT = 96 / 72 // 100% = tamanho real numa tela de 96 dpi (como os leitores de PDF)
+const ZOOMS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]
+const limitar = (v, a, b) => Math.min(b, Math.max(a, v))
+const normalizar = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const chavePagina = (pg) => `${pg.fonte}:${pg.indice}`
+
+const NOMES = {
+  texto: ['tipo', 'Texto'],
+  imagem: ['imagem', 'Imagem'],
+  retangulo: ['retangulo', 'Retângulo'],
+  elipse: ['circulo', 'Círculo'],
+  linha: ['linha', 'Linha'],
+  seta: ['setaReta', 'Seta'],
+  caneta: ['caneta', 'Desenho'],
+  marcacao: ['marcaTexto', 'Marcação'],
+  comentario: ['balao', 'Comentário'],
+  carimbo: ['carimbo', 'Carimbo'],
 }
-const FERRAMENTAS = [
-  { id: 'selecionar', rotulo: 'Selecionar', icone: 'selecao' },
-  { id: 'texto', rotulo: 'Texto', icone: 'tipo' },
-  { id: 'assinatura', rotulo: 'Assinatura', icone: 'assinatura' },
-  { id: 'imagem', rotulo: 'Imagem', icone: 'imagemMais' },
-  { id: 'destaque', rotulo: 'Destacar', icone: 'marcaTexto' },
-  { id: 'nota', rotulo: 'Nota', icone: 'caneta' },
-  { id: 'retangulo', rotulo: 'Retângulo', icone: 'selecao' },
-]
-const ABAS = [
-  { id: 'anotar', rotulo: 'Anotar', icone: 'caneta' },
-  { id: 'paginas', rotulo: 'Números e marca', icone: 'carimbo' },
-  { id: 'documento', rotulo: 'Documento', icone: 'info' },
-]
-const POSICOES = ['topo-esquerda', 'topo-centro', 'topo-direita', 'base-esquerda', 'base-centro', 'base-direita']
-/** Onde o tracinho aparece no botão de cada posição (classes fixas para o Tailwind achar). */
-const ALINHAR = {
-  'topo-esquerda': 'items-start justify-start',
-  'topo-centro': 'items-start justify-center',
-  'topo-direita': 'items-start justify-end',
-  'base-esquerda': 'items-end justify-start',
-  'base-centro': 'items-end justify-center',
-  'base-direita': 'items-end justify-end',
+function nomeDe(el) {
+  const [icone, r] = NOMES[el.tipo] ?? ['formas', 'Item']
+  if (['texto', 'carimbo', 'comentario'].includes(el.tipo)) return { icone, rotulo: `${r}: ${(el.texto || '').replace(/\s+/g, ' ').slice(0, 32) || '(vazio)'}` }
+  return { icone, rotulo: el.origem ? `${r} do PDF` : r }
 }
 
-let seq = 0
-const novaId = (p) => `${p}${Date.now().toString(36)}${(seq += 1)}`
-
-function hexParaRgb(hex) {
-  const n = parseInt(String(hex).replace('#', ''), 16)
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
+/** Texto das palavras do OCR em linhas (de cima para baixo). */
+function textoDoOcr(palavras) {
+  const ordem = [...palavras].sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2) || a.x - b.x)
+  const linhas = []
+  for (const w of ordem) {
+    const l = linhas.find((x) => Math.abs(x.meio - (w.y + w.h / 2)) < w.h * 0.6)
+    if (l) l.palavras.push(w)
+    else linhas.push({ meio: w.y + w.h / 2, palavras: [w] })
+  }
+  return linhas
+    .sort((a, b) => a.meio - b.meio)
+    .map((l) => l.palavras.sort((a, b) => a.x - b.x).map((w) => w.t).join(' '))
+    .join('\n')
 }
 
-/** Desenha uma página (com o giro extra) num canvas; `escala` 1 = 72 dpi. */
-async function desenhar(doc, indice, giro, escala, canvas) {
-  const pg = await doc.getPage(indice + 1)
-  const v = pg.getViewport({ scale: escala, rotation: (pg.rotate + giro) % 360 })
-  canvas.width = Math.max(1, Math.floor(v.width))
-  canvas.height = Math.max(1, Math.floor(v.height))
-  const ctx = canvas.getContext('2d', { alpha: false })
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  await pg.render({ canvasContext: ctx, canvas, viewport: v }).promise
-  pg.cleanup()
+/** Imagem espelhada (a imagem do PDF volta à orientação dela: o espelho fica no elemento). */
+async function espelharUrl(url, h, v) {
+  const img = new Image()
+  img.src = url
+  await img.decode()
+  const c = document.createElement('canvas')
+  c.width = img.naturalWidth
+  c.height = img.naturalHeight
+  const ctx = c.getContext('2d')
+  ctx.translate(h ? c.width : 0, v ? c.height : 0)
+  ctx.scale(h ? -1 : 1, v ? -1 : 1)
+  ctx.drawImage(img, 0, 0)
+  return c.toDataURL('image/png')
 }
 
-/** Texto do número da página n (1…total). */
-const textoNumero = (numeros, n, total) =>
-  String(numeros.formato || '{n}')
-    .replaceAll('{n}', String(n + Number(numeros.inicio || 1) - 1))
-    .replaceAll('{total}', String(total + Number(numeros.inicio || 1) - 1))
+/** Imagem escolhida → dataURL leve (até 2000 px), JPEG se veio JPEG (o PDF fica menor). */
+async function lerImagem(arquivo) {
+  const bmp = await createImageBitmap(arquivo, { imageOrientation: 'from-image' })
+  const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height))
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(bmp.width * k))
+  c.height = Math.max(1, Math.round(bmp.height * k))
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height)
+  const jpeg = /jpe?g/i.test(arquivo.type)
+  return { url: jpeg ? c.toDataURL('image/jpeg', 0.92) : c.toDataURL('image/png'), w: c.width, h: c.height }
+}
 
-/* ─── Miniatura (lado esquerdo) ─────────────────────────────────────────── */
+/* ─── Tamanho dos textos e carimbos (sempre o do texto diagramado) ────── */
+
+const chaveMedida = (el) => JSON.stringify([el.texto, el.fonte, el.negrito, el.italico, el.tamanho, el.entrelinha, el.espacamento, el.alinhamento, el.autoLargura, el.margem, el.espessura, el.autoLargura || el.tipo === 'carimbo' ? null : el.w])
+async function medidaDe(el) {
+  if (el.tipo === 'carimbo') {
+    const pad = el.margem ?? 6
+    const esp = el.espessura ?? 3
+    const { d } = await medirTexto({ ...el, fonte: el.fonte ?? 'arimo', negrito: true, italico: false, autoLargura: true, margem: 0, entrelinha: 1.15, alinhamento: 'centro' })
+    return { w: d.largura + 2 * pad + 2 * esp, h: d.altura + 2 * pad + esp }
+  }
+  const { w, h } = await medirTexto(el)
+  return { w, h }
+}
+/** Posição nova quando o tamanho muda: o lado "preso" depende do alinhamento. */
+function ancorar(el, w, h) {
+  if (el.tipo === 'carimbo') return { x: el.x + (el.w - w) / 2, y: el.y + (el.h - h) / 2, w, h }
+  if (!el.autoLargura) return { h }
+  const x = el.alinhamento === 'direita' ? el.x + el.w - w : el.alinhamento === 'centro' ? el.x + (el.w - w) / 2 : el.x
+  return { x, w, h }
+}
+
+/* ─── Miniatura ─────────────────────────────────────────────────────────── */
 
 const cacheMiniaturas = new Map()
-
-function Miniatura({ leitura, pagina }) {
+function Miniatura({ leitura, fonte, pg }) {
   const [url, setUrl] = useState(null)
   const caixa = useRef(null)
+  const chaveRem = JSON.stringify(pg.removidos ?? null)
   useEffect(() => {
-    if (pagina.branca || !leitura?.doc) return undefined
-    const chave = `${pagina.fonte}:${pagina.indice}:${pagina.giro}`
-    if (cacheMiniaturas.has(chave)) {
-      cacheMiniaturas.get(chave).then((u) => setUrl(u))
-      return undefined
-    }
+    if (pg.branca || !leitura?.doc) return undefined
+    const chave = `${pg.fonte}:${pg.indice}:${pg.giro}:${chaveRem}`
     let vivo = true
+    const gerar = () => {
+      if (!cacheMiniaturas.has(chave)) {
+        const t = leitura.tamanhos[pg.indice]
+        const c = document.createElement('canvas')
+        const escala = (150 * (devicePixelRatio || 1)) / Math.max(t.w, t.h)
+        const doc = temRemocao(pg) ? paginaLimpa(pg.fonte, fonte.arquivo, pg.indice, pg.removidos) : Promise.resolve(leitura.doc)
+        cacheMiniaturas.set(
+          chave,
+          doc
+            .then((d) => desenhar(d, temRemocao(pg) ? 1 : pg.indice + 1, pg.giro, escala, c))
+            .then(() => c.toDataURL('image/jpeg', 0.75))
+            .catch(() => null),
+        )
+      }
+      cacheMiniaturas.get(chave).then((u) => vivo && setUrl(u))
+    }
+    if (cacheMiniaturas.has(chave)) {
+      gerar()
+      return () => {
+        vivo = false
+      }
+    }
     const obs = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting) return
         obs.disconnect()
-        if (!cacheMiniaturas.has(chave)) {
-          const c = document.createElement('canvas')
-          const t = leitura.tamanhos[pagina.indice]
-          cacheMiniaturas.set(
-            chave,
-            desenhar(leitura.doc, pagina.indice, pagina.giro, (150 * (devicePixelRatio || 1)) / Math.max(t.w, t.h), c).then(() => c.toDataURL('image/jpeg', 0.75)).catch(() => null),
-          )
-        }
-        cacheMiniaturas.get(chave).then((u) => vivo && setUrl(u))
+        gerar()
       },
       { rootMargin: '300px' },
     )
@@ -127,406 +185,13 @@ function Miniatura({ leitura, pagina }) {
       vivo = false
       obs.disconnect()
     }
-  }, [leitura, pagina.fonte, pagina.indice, pagina.giro, pagina.branca])
+  }, [leitura, fonte, pg.fonte, pg.indice, pg.giro, pg.branca, chaveRem]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div ref={caixa} className="grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-md border border-borda bg-white">
-      {pagina.branca ? <span className="text-[0.625rem] text-neutral-400">em branco</span> : url ? <img src={url} alt="" draggable={false} className="max-h-full max-w-full object-contain" /> : <span className="esqueleto size-full" />}
+      {pg.branca ? <span className="text-[0.625rem] text-neutral-400">em branco</span> : url ? <img src={url} alt="" draggable={false} className="max-h-full max-w-full object-contain" /> : <span className="esqueleto size-full" />}
     </div>
   )
-}
-
-/* ─── Página com as anotações (meio) ────────────────────────────────────── */
-
-function Pagina({ leitura, pagina, numero, total, visual, escala, elementos, selecionado, ferramenta, numeros, marca, aoClicar, aoSelecionar, aoMover, registrar }) {
-  const canvas = useRef(null)
-  const caixa = useRef(null)
-  const [visivel, setVisivel] = useState(false)
-
-  useEffect(() => {
-    const obs = new IntersectionObserver(([e]) => e.isIntersecting && setVisivel(true), { rootMargin: '800px' })
-    obs.observe(caixa.current)
-    return () => obs.disconnect()
-  }, [])
-  useEffect(() => {
-    if (!visivel || pagina.branca || !leitura?.doc) return
-    desenhar(leitura.doc, pagina.indice, pagina.giro, escala * (devicePixelRatio || 1), canvas.current).catch(() => {})
-  }, [visivel, leitura, pagina.indice, pagina.giro, pagina.branca, escala])
-
-  const arrastar = (el, modo) => (e) => {
-    e.stopPropagation()
-    e.preventDefault()
-    aoSelecionar(el.id)
-    const inicio = { x: e.clientX, y: e.clientY, el }
-    const mover = (ev) => {
-      const dx = (ev.clientX - inicio.x) / escala
-      const dy = (ev.clientY - inicio.y) / escala
-      if (modo === 'mover') aoMover(el.id, { x: inicio.el.x + dx, y: inicio.el.y + dy })
-      else {
-        const w = Math.max(12, inicio.el.w + dx)
-        aoMover(el.id, el.proporcao ? { w, h: w / el.proporcao } : { w, h: Math.max(8, inicio.el.h + dy) })
-      }
-    }
-    const soltar = () => {
-      removeEventListener('pointermove', mover)
-      removeEventListener('pointerup', soltar)
-    }
-    addEventListener('pointermove', mover)
-    addEventListener('pointerup', soltar)
-  }
-
-  const [vert, horiz] = numeros.posicao.split('-')
-  return (
-    <div
-      ref={(el) => {
-        caixa.current = el
-        registrar(pagina.id, el)
-      }}
-      data-pagina={numero}
-      className={`relative mx-auto shrink-0 overflow-hidden bg-white shadow-[var(--shadow-cartao)] ${ferramenta === 'selecionar' ? '' : 'cursor-crosshair'}`}
-      style={{ width: visual.w * escala, height: visual.h * escala }}
-      onPointerDown={(e) => {
-        if (e.target !== e.currentTarget && e.target !== canvas.current) return
-        const r = e.currentTarget.getBoundingClientRect()
-        aoClicar(pagina.id, (e.clientX - r.left) / escala, (e.clientY - r.top) / escala)
-      }}
-    >
-      {pagina.branca ? null : <canvas ref={canvas} className="pointer-events-none absolute inset-0 size-full" aria-label={`Página ${numero}`} />}
-
-      {/* Prévia da marca d'água e do número (o PDF final é desenhado igual) */}
-      {marca.ativo && marca.texto ? (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 font-bold whitespace-nowrap"
-          style={{ fontFamily: FONTE_UI, fontSize: marca.tamanho * escala, color: marca.cor, opacity: marca.opacidade / 100, transform: `translate(-50%, -50%) rotate(${-marca.angulo}deg)` }}
-        >
-          {marca.texto}
-        </span>
-      ) : null}
-      {numeros.ativo ? (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute whitespace-nowrap"
-          style={{
-            fontFamily: FONTE_UI,
-            fontSize: numeros.tamanho * escala,
-            color: '#26262b',
-            [vert === 'topo' ? 'top' : 'bottom']: 28 * escala,
-            ...(horiz === 'esquerda' ? { left: 28 * escala } : horiz === 'direita' ? { right: 28 * escala } : { left: '50%', transform: 'translateX(-50%)' }),
-          }}
-        >
-          {textoNumero(numeros, numero, total)}
-        </span>
-      ) : null}
-
-      {elementos.map((el) => {
-        const sel = el.id === selecionado
-        let conteudo
-        if (el.tipo === 'texto' || el.tipo === 'nota') {
-          conteudo = (
-            <div
-              className={el.tipo === 'nota' ? 'rounded-sm bg-[#fff3a3] px-[0.4em] py-[0.25em] shadow-sm' : ''}
-              style={{ fontFamily: FONTE_UI, fontSize: el.tamanho * escala, lineHeight: 1.2, color: el.cor, fontWeight: el.negrito ? 700 : 400, whiteSpace: 'pre' }}
-            >
-              {el.texto || ' '}
-            </div>
-          )
-        } else if (el.tipo === 'imagem') {
-          conteudo = <img src={el.url} alt="" draggable={false} style={{ width: el.w * escala, height: el.h * escala }} className="block" />
-        } else {
-          conteudo = (
-            <div
-              style={{
-                width: el.w * escala,
-                height: el.h * escala,
-                background: el.tipo === 'destaque' ? 'rgb(255 230 0 / 0.4)' : 'transparent',
-                border: el.tipo === 'retangulo' ? `${Math.max(1, el.espessura * escala)}px solid ${el.cor}` : undefined,
-                mixBlendMode: el.tipo === 'destaque' ? 'multiply' : undefined,
-              }}
-            />
-          )
-        }
-        return (
-          <div
-            key={el.id}
-            onPointerDown={arrastar(el, 'mover')}
-            data-elemento={el.tipo}
-            className={`absolute touch-none ${ferramenta === 'selecionar' ? 'cursor-move' : ''} ${sel ? 'outline-2 outline-offset-2 outline-acento' : 'hover:outline-1 hover:outline-dashed hover:outline-acento/60'}`}
-            style={{ left: el.x * escala, top: el.y * escala }}
-          >
-            {conteudo}
-            {sel && el.w != null ? <span onPointerDown={arrastar(el, 'redimensionar')} className="absolute -right-2 -bottom-2 size-4 cursor-nwse-resize rounded-sm border-2 border-white bg-acento" aria-label="Redimensionar" /> : null}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-/* ─── Painéis (direita) ─────────────────────────────────────────────────── */
-
-function PainelAnotar({ ferramenta, setFerramenta, sel, atualizar, remover, estilo, setEstilo, assinatura, abrirAssinatura }) {
-  return (
-    <div className="flex flex-col gap-5">
-      <Grupo titulo="Ferramentas">
-        <div className="grid grid-cols-2 gap-1.5">
-          {FERRAMENTAS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              aria-pressed={ferramenta === f.id}
-              onClick={() => (f.id === 'assinatura' && !assinatura ? (setFerramenta('assinatura'), abrirAssinatura()) : setFerramenta(f.id))}
-              className={`flex h-9 items-center gap-2 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${ferramenta === f.id ? 'border-marca bg-marca text-sobre-marca' : 'border-borda text-suave hover:text-tinta'}`}
-            >
-              <Icone nome={f.icone} tamanho={15} />
-              {f.rotulo}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-fraca">{ferramenta === 'selecionar' ? 'Clique num item para editar; arraste para mover. Delete apaga.' : 'Clique na página onde quer colocar.'}</p>
-        {assinatura ? (
-          <button type="button" onClick={abrirAssinatura} className="mt-2 text-xs font-semibold text-acento hover:underline">
-            Trocar assinatura
-          </button>
-        ) : null}
-      </Grupo>
-
-      {sel ? (
-        <Grupo titulo="Item selecionado">
-          <div className="flex flex-col gap-4">
-            {sel.tipo === 'texto' || sel.tipo === 'nota' ? (
-              <>
-                <AreaTexto rotulo="Texto" valor={sel.texto} aoMudar={(v) => atualizar(sel.id, { texto: v })} rows={3} className="[&_textarea]:min-h-20 [&_textarea]:font-sans" />
-                <Deslizante rotulo="Tamanho" valor={sel.tamanho} aoMudar={(v) => atualizar(sel.id, { tamanho: v })} min={6} max={72} formatar={(v) => `${v} pt`} />
-                {sel.tipo === 'texto' ? (
-                  <>
-                    <CorDeFundo valor={sel.cor} aoMudar={(v) => atualizar(sel.id, { cor: v })} rotulo="Cor" />
-                    <Caixa rotulo="Negrito" marcado={sel.negrito} aoMudar={(v) => atualizar(sel.id, { negrito: v })} />
-                  </>
-                ) : null}
-              </>
-            ) : null}
-            {sel.tipo === 'retangulo' ? (
-              <>
-                <CorDeFundo valor={sel.cor} aoMudar={(v) => atualizar(sel.id, { cor: v })} rotulo="Cor da borda" />
-                <Deslizante rotulo="Espessura" valor={sel.espessura} aoMudar={(v) => atualizar(sel.id, { espessura: v })} min={0.5} max={8} passo={0.5} formatar={(v) => `${v} pt`} />
-              </>
-            ) : null}
-            <Botao variante="perigo" tamanho="p" icone="apagar" onClick={() => remover(sel.id)}>
-              Excluir item
-            </Botao>
-          </div>
-        </Grupo>
-      ) : ferramenta === 'texto' ? (
-        <Grupo titulo="Texto novo">
-          <div className="flex flex-col gap-4">
-            <Deslizante rotulo="Tamanho" valor={estilo.tamanho} aoMudar={(v) => setEstilo((s) => ({ ...s, tamanho: v }))} min={6} max={72} formatar={(v) => `${v} pt`} />
-            <CorDeFundo valor={estilo.cor} aoMudar={(v) => setEstilo((s) => ({ ...s, cor: v }))} rotulo="Cor" />
-          </div>
-        </Grupo>
-      ) : null}
-      <p className="text-xs text-fraca">Textos usam a fonte Helvetica: letras com acento funcionam; emojis e outros alfabetos não.</p>
-    </div>
-  )
-}
-
-function PainelPaginas({ numeros, marca, mudar }) {
-  const n = (d) => mudar({ numeros: { ...numeros, ...d } })
-  const m = (d) => mudar({ marca: { ...marca, ...d } })
-  return (
-    <div className="flex flex-col gap-6">
-      <Grupo titulo="Numerar as páginas">
-        <div className="flex flex-col gap-4">
-          <Caixa rotulo="Colocar o número em cada página" marcado={numeros.ativo} aoMudar={(v) => n({ ativo: v })} />
-          {numeros.ativo ? (
-            <>
-              <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Posição do número">
-                {POSICOES.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    role="radio"
-                    aria-checked={numeros.posicao === p}
-                    aria-label={p.replace('-', ' ')}
-                    onClick={() => n({ posicao: p })}
-                    className={`flex h-9 rounded-md border p-1.5 ${ALINHAR[p]} ${numeros.posicao === p ? 'border-acento bg-acento-suave' : 'border-borda hover:border-borda-forte'}`}
-                  >
-                    <span className={`h-1.5 w-3 rounded-sm ${numeros.posicao === p ? 'bg-acento' : 'bg-borda-forte'}`} />
-                  </button>
-                ))}
-              </div>
-              <Entrada rotulo="Formato" valor={numeros.formato} aoMudar={(v) => n({ formato: v })} dica="{n} é o número; {total}, quantas páginas. Ex.: Página {n} de {total}" />
-              <div className="grid grid-cols-2 gap-3">
-                <Entrada rotulo="Começar em" type="number" min="0" valor={String(numeros.inicio)} aoMudar={(v) => n({ inicio: Math.max(0, Number(v) || 0) })} />
-                <Deslizante rotulo="Tamanho" valor={numeros.tamanho} aoMudar={(v) => n({ tamanho: v })} min={7} max={24} formatar={(v) => `${v} pt`} />
-              </div>
-            </>
-          ) : null}
-        </div>
-      </Grupo>
-      <Grupo titulo="Marca d'água">
-        <div className="flex flex-col gap-4">
-          <Caixa rotulo="Escrever em todas as páginas" marcado={marca.ativo} aoMudar={(v) => m({ ativo: v })} />
-          {marca.ativo ? (
-            <>
-              <Entrada rotulo="Texto" valor={marca.texto} aoMudar={(v) => m({ texto: v })} />
-              <Deslizante rotulo="Transparência" valor={marca.opacidade} aoMudar={(v) => m({ opacidade: v })} min={5} max={80} formatar={(v) => `${v}%`} />
-              <Deslizante rotulo="Tamanho" valor={marca.tamanho} aoMudar={(v) => m({ tamanho: v })} min={16} max={140} formatar={(v) => `${v} pt`} />
-              <Deslizante rotulo="Inclinação" valor={marca.angulo} aoMudar={(v) => m({ angulo: v })} min={0} max={90} formatar={(v) => `${v}°`} />
-              <CorDeFundo valor={marca.cor} aoMudar={(v) => m({ cor: v })} rotulo="Cor" />
-            </>
-          ) : null}
-        </div>
-      </Grupo>
-    </div>
-  )
-}
-
-function PainelDocumento({ meta, mudar }) {
-  const d = (x) => mudar({ meta: { ...meta, ...x } })
-  return (
-    <Grupo titulo="Dados do documento">
-      <div className="flex flex-col gap-4">
-        <Entrada rotulo="Título" valor={meta.titulo} aoMudar={(v) => d({ titulo: v })} placeholder="(vazio)" />
-        <Entrada rotulo="Autor" valor={meta.autor} aoMudar={(v) => d({ autor: v })} placeholder="(vazio)" />
-        <Entrada rotulo="Assunto" valor={meta.assunto} aoMudar={(v) => d({ assunto: v })} placeholder="(vazio)" />
-        <Entrada rotulo="Palavras-chave" valor={meta.palavras} aoMudar={(v) => d({ palavras: v })} placeholder="separadas por vírgula" />
-        <p className="text-xs text-fraca">Aparecem nas propriedades do arquivo e ajudam a achar o PDF numa busca. Em branco, o campo sai vazio.</p>
-      </div>
-    </Grupo>
-  )
-}
-
-/* ─── Exportar ──────────────────────────────────────────────────────────── */
-
-async function gerarPdfs({ p, selecao, arquivoDa, opcoes, nome }, { progresso, sinal }) {
-  // Quais páginas: todas, as selecionadas (na ordem do documento) ou um intervalo digitado (na ordem digitada).
-  const lista =
-    opcoes.paginas === 'selecionadas'
-      ? p.paginas.filter((pg) => selecao.has(pg.id))
-      : opcoes.paginas === 'intervalo'
-        ? lerIntervalos(opcoes.intervalo, p.paginas.length).map((n) => p.paginas[n - 1])
-        : p.paginas
-  if (!lista.length) throw new ErroAmigavel('Nenhuma página para baixar.')
-  const { PDFDocument, degrees, rgb, BlendMode } = await obterPdfLib()
-  const final = await PDFDocument.create()
-  const edicao = new Map()
-  for (let i = 0; i < lista.length; i += 1) {
-    const pg = lista[i]
-    if (pg.branca) final.addPage(pg.tamanho).setRotation(degrees(pg.giro))
-    else {
-      if (!edicao.has(pg.fonte)) edicao.set(pg.fonte, await abrirEdicao(arquivoDa(pg.fonte)))
-      const [copia] = await final.copyPages(edicao.get(pg.fonte), [pg.indice])
-      copia.setRotation(degrees((copia.getRotation().angle + pg.giro) % 360))
-      final.addPage(copia)
-    }
-    progresso(((i + 1) / lista.length) * 0.3, 'Montando as páginas')
-  }
-
-  const fontes = { normal: await fontePadrao(final), negrito: await fontePadrao(final, true) }
-  const paginas = final.getPages()
-  const total = lista.length
-  for (let i = 0; i < paginas.length; i += 1) {
-    const pagina = paginas[i]
-    const { largura: W, altura: H } = tamanhoVisual(pagina)
-    for (const el of p.elementos.filter((e) => e.pagina === lista[i].id)) {
-      if (el.tipo === 'texto' || el.tipo === 'nota') {
-        const fonte = el.negrito ? fontes.negrito : fontes.normal
-        const linhas = textoSeguro(fonte, el.texto).split('\n')
-        if (el.tipo === 'nota') {
-          const w = Math.max(...linhas.map((l) => fonte.widthOfTextAtSize(l, el.tamanho))) + el.tamanho * 0.8
-          const h = linhas.length * el.tamanho * 1.2 + el.tamanho * 0.5
-          const q = pontoNaPagina(pagina, el.x, H - el.y - h)
-          pagina.drawRectangle({ x: q.x, y: q.y, width: w, height: h, color: rgb(1, 0.953, 0.639), rotate: degrees(q.giro) })
-        }
-        const recuo = el.tipo === 'nota' ? el.tamanho * 0.4 : 0
-        const topo = el.tipo === 'nota' ? el.tamanho * 0.25 : 0
-        linhas.forEach((linha, n) => {
-          const q = pontoNaPagina(pagina, el.x + recuo, H - el.y - topo - el.tamanho * 1.2 * n - el.tamanho * 0.95)
-          pagina.drawText(linha, { x: q.x, y: q.y, size: el.tamanho, font: fonte, color: rgb(...hexParaRgb(el.cor)), rotate: degrees(q.giro) })
-        })
-      } else if (el.tipo === 'imagem') {
-        const png = await final.embedPng(el.url)
-        const q = pontoNaPagina(pagina, el.x, H - el.y - el.h)
-        pagina.drawImage(png, { x: q.x, y: q.y, width: el.w, height: el.h, rotate: degrees(q.giro) })
-      } else if (el.tipo === 'destaque') {
-        const q = pontoNaPagina(pagina, el.x, H - el.y - el.h)
-        pagina.drawRectangle({ x: q.x, y: q.y, width: el.w, height: el.h, color: rgb(1, 0.9, 0), opacity: 0.4, blendMode: BlendMode.Multiply, rotate: degrees(q.giro) })
-      } else {
-        const q = pontoNaPagina(pagina, el.x, H - el.y - el.h)
-        pagina.drawRectangle({ x: q.x, y: q.y, width: el.w, height: el.h, borderColor: await corPdf(el.cor), borderWidth: el.espessura, rotate: degrees(q.giro) })
-      }
-    }
-
-    // Marca d'água: centralizada, inclinada, por baixo da transparência escolhida.
-    if (p.marca.ativo && p.marca.texto) {
-      const fonte = fontes.negrito
-      const texto = textoSeguro(fonte, p.marca.texto)
-      const w = fonte.widthOfTextAtSize(texto, p.marca.tamanho)
-      const a = (p.marca.angulo * Math.PI) / 180
-      const alt = p.marca.tamanho * 0.7
-      const x0 = W / 2 - (w / 2) * Math.cos(a) + (alt / 2) * Math.sin(a)
-      const y0 = H / 2 - (w / 2) * Math.sin(a) - (alt / 2) * Math.cos(a)
-      const q = pontoNaPagina(pagina, x0, y0)
-      pagina.drawText(texto, { x: q.x, y: q.y, size: p.marca.tamanho, font: fonte, color: rgb(...hexParaRgb(p.marca.cor)), opacity: p.marca.opacidade / 100, rotate: degrees(p.marca.angulo + q.giro) })
-    }
-    // Número da página.
-    if (p.numeros.ativo) {
-      const fonte = fontes.normal
-      const texto = textoSeguro(fonte, textoNumero(p.numeros, i + 1, total))
-      const w = fonte.widthOfTextAtSize(texto, p.numeros.tamanho)
-      const [vert, horiz] = p.numeros.posicao.split('-')
-      const x = horiz === 'esquerda' ? 28 : horiz === 'direita' ? W - 28 - w : (W - w) / 2
-      const y = vert === 'topo' ? H - 28 - p.numeros.tamanho * 0.75 : 28
-      const q = pontoNaPagina(pagina, x, y)
-      pagina.drawText(texto, { x: q.x, y: q.y, size: p.numeros.tamanho, font: fonte, color: rgb(0.15, 0.15, 0.17), rotate: degrees(q.giro) })
-    }
-    progresso(0.3 + ((i + 1) / paginas.length) * 0.3, 'Escrevendo nas páginas')
-  }
-
-  const m = p.meta
-  final.setTitle(m.titulo || '')
-  final.setAuthor(m.autor || '')
-  final.setSubject(m.assunto || '')
-  final.setKeywords(m.palavras ? m.palavras.split(',').map((s) => s.trim()).filter(Boolean) : [])
-  final.setProducer('hipotetic')
-
-  // Um PDF, um por página ou a cada N páginas.
-  const partes = []
-  const tamanhoGrupo = opcoes.separar === 'paginas' ? 1 : opcoes.separar === 'cada' ? Math.max(1, Math.floor(Number(opcoes.cada) || 1)) : 0
-  if (tamanhoGrupo && paginas.length > tamanhoGrupo) {
-    const grupos = Math.ceil(paginas.length / tamanhoGrupo)
-    for (let g = 0; g < grupos; g += 1) {
-      const indices = Array.from({ length: Math.min(tamanhoGrupo, paginas.length - g * tamanhoGrupo) }, (_, k) => g * tamanhoGrupo + k)
-      const um = await PDFDocument.create()
-      for (const c of await um.copyPages(final, indices)) um.addPage(c)
-      um.setTitle(m.titulo || '')
-      um.setAuthor(m.autor || '')
-      const sufixo = tamanhoGrupo === 1 ? String(g + 1).padStart(String(grupos).length, '0') : `parte-${g + 1}`
-      partes.push({ nome: `${nome}-${sufixo}.pdf`, bytes: await um.save({ useObjectStreams: true }), paginas: indices.length })
-    }
-  } else {
-    partes.push({ nome: `${nome}.pdf`, bytes: new Uint8Array(await (await salvarPdf(final)).arrayBuffer()), paginas: paginas.length })
-  }
-
-  const saida = []
-  for (let i = 0; i < partes.length; i += 1) {
-    let { bytes } = partes[i]
-    const detalhes = [`${partes[i].paginas} ${partes[i].paginas === 1 ? 'página' : 'páginas'}`]
-    if (opcoes.compressao !== 'nao') {
-      const r = await otimizarPdf(bytes, opcoes.compressao, { progresso: (v, rot) => progresso(0.6 + ((i + (v ?? 0)) / partes.length) * 0.3, rot ?? 'Reduzindo o tamanho'), sinal })
-      if (r.menor) bytes = r.bytes
-    }
-    if (opcoes.senha) {
-      progresso(0.92, 'Protegendo com senha')
-      const r = await protegerPdf(bytes, opcoes.senha, { imprimir: true, copiar: true })
-      if (!r.bytes) throw new ErroAmigavel('Não foi possível proteger o PDF com senha.', r.texto)
-      bytes = r.bytes
-      detalhes.push('com senha')
-    }
-    saida.push({ nome: partes[i].nome, blob: new Blob([bytes], { type: 'application/pdf' }), detalhe: detalhes.join(' · ') })
-  }
-  return saida
 }
 
 /* ─── Editor ────────────────────────────────────────────────────────────── */
@@ -534,44 +199,82 @@ async function gerarPdfs({ p, selecao, arquivoDa, opcoes, nome }, { progresso, s
 export default function EditorPdf() {
   const raiz = useRef(null)
   const altura = useAlturaDaTela(raiz)
-  const [p, setP, pPronto] = useSalvo('projeto', VAZIO)
+  const [pBruto, setP, pPronto] = useSalvo('projeto', VAZIO)
+  const p = useMemo(() => migrar(pBruto), [pBruto])
   const projeto = useProjeto()
-  const mudar = (d) => setP((x) => ({ ...x, ...(typeof d === 'function' ? d(x) : d) }))
+  /** Muda o projeto (sempre já no formato novo). */
+  const mudar = useCallback((d) => setP((x0) => {
+    const x = migrar(x0)
+    return { ...x, ...(typeof d === 'function' ? d(x) : d) }
+  }), [setP])
+  useEffect(() => {
+    if (pPronto && pBruto && pBruto.versao !== 2) setP(migrar(pBruto))
+  }, [pPronto, pBruto, setP])
   const vazio = p.fontes.length === 0 && p.paginas.length === 0
   useEmEdicao(!vazio)
   const historico = useHistorico(p, setP, pPronto)
   const tarefa = useTarefaSalva()
 
-  const [leituras, setLeituras] = useState({}) // id da fonte → { doc, tamanhos } | { erro }
+  const [leituras, setLeituras] = useState({}) // id da fonte → { doc, tamanhos, rotacoes } | { erro }
   const abertos = useRef({})
   const [selecao, setSelecao] = useState(() => new Set())
   const [selecionado, setSelecionado] = useState(null)
+  const [editando, setEditando] = useState(null)
   const [ferramenta, setFerramenta] = useState('selecionar')
-  const [aba, setAba] = useState('anotar')
-  const [estilo, setEstilo] = useState({ tamanho: 14, cor: '#0b0b0d', negrito: false })
+  const [estiloTexto, setEstiloTexto] = useSalvo('estiloTexto', PADRAO_TEXTO)
+  const [estiloForma, setEstiloForma] = useSalvo('estiloForma', { forma: 'retangulo', cor: '#c8242b', espessura: 2, tracejado: false, preenchimento: null })
+  const [estiloAnotar, setEstiloAnotar] = useSalvo('estiloAnotar', { modo: 'destaque', corMarca: '#ffe600', cores: { destaque: '#ffe600', sublinhado: '#1d5bd8', tachado: '#c8242b', marca: '#ffe600' }, cor: '#c8242b', espessura: 2, larguraMarca: 12, autor: '' })
+  const [estiloCarimbo, setEstiloCarimbo] = useSalvo('estiloCarimbo', { texto: 'APROVADO', cor: '#15803d', data: false })
+  const [topicosSalvos, setTopicosSalvos] = useSalvo('topicos', {})
   const [assinatura, setAssinatura] = useSalvo('assinatura', null) // { url, w, h }
+  const [idiomaOcr, setIdiomaOcr] = useSalvo('idiomaOcr', 'por')
+  const [verMiniaturas, setVerMiniaturas] = useSalvo('miniaturas', true)
+  const [zoom, setZoom] = useState('largura') // 'largura' | 'pagina' | número (1 = 100%)
+  const [paginaAtual, setPaginaAtual] = useState(0)
   const [dialogo, setDialogo] = useState(null)
   const [baixando, setBaixando] = useState(null)
   const [arrastando, setArrastando] = useState(null)
   const [soltando, setSoltando] = useState(false)
   const [erro, setErro] = useState(null)
-  const [largura, setLargura] = useState(800)
+  const [aviso, setAviso] = useState(null)
+  const [ocupado, setOcupado] = useState(null)
+  const [tamanhoArea, setTamanhoArea] = useState({ w: 800, h: 600 })
+  const [busca, setBusca] = useState({ termo: '', atual: 0 })
+  const [achados, setAchados] = useState([])
+  const [ocrTarefa, setOcrTarefa] = useState(null)
+  const [temTexto, setTemTexto] = useState({}) // `${fonte}:${indice}` → a página tem texto?
+  const [mostrarIncertas, setMostrarIncertas] = useState(true)
+  const [totalCampos, setTotalCampos] = useState(null)
   const area = useRef(null)
   const paginasEl = useRef({})
   const entradaPdf = useRef(null)
+  const modoPdf = useRef(null) // { depoisDe } | { substituir } ao escolher um PDF
   const entradaImagem = useRef(null)
-  const pendente = useRef(null)
+  const pendente = useRef(null) // onde pôr a imagem/assinatura escolhida
+  const campoBusca = useRef(null)
+  const inicioMudanca = useRef(null) // { id, el } no começo de um arrasto
 
-  // Abre (pdf.js) cada PDF do projeto — também os recuperados do salvo.
+  // Aviso que some sozinho.
+  useEffect(() => {
+    if (!aviso) return undefined
+    const t = setTimeout(() => setAviso(null), 6000)
+    return () => clearTimeout(t)
+  }, [aviso])
+
+  /* ─── Abrir os PDFs ─────────────────────────────────────────────────── */
+
   const abrir = useCallback((fonte) => {
     if (abertos.current[fonte.id]) return abertos.current[fonte.id]
     abertos.current[fonte.id] = abrirLeitura(fonte.arquivo).then(async (doc) => {
       const tamanhos = []
+      const rotacoes = []
       for (let n = 1; n <= doc.numPages; n += 1) {
-        const v = (await doc.getPage(n)).getViewport({ scale: 1 })
+        const pg = await doc.getPage(n)
+        const v = pg.getViewport({ scale: 1 })
         tamanhos.push({ w: v.width, h: v.height })
+        rotacoes.push(pg.rotate % 360)
       }
-      const leitura = { doc, tamanhos }
+      const leitura = { doc, tamanhos, rotacoes }
       setLeituras((l) => ({ ...l, [fonte.id]: leitura }))
       return leitura
     })
@@ -583,31 +286,51 @@ export default function EditorPdf() {
   }, [p.fontes, abrir])
   useEffect(() => () => Object.values(abertos.current).forEach((x) => x.then((l) => l.doc.destroy()).catch(() => {})), [])
 
-  useEffect(() => {
-    if (!area.current) return undefined
-    const obs = new ResizeObserver(([e]) => setLargura(e.contentRect.width))
-    obs.observe(area.current)
-    return () => obs.disconnect()
-  }, [vazio])
-
-  const adicionarArquivos = async (lista) => {
+  const adicionarArquivos = async (lista, { depoisDe = null, substituir = null } = {}) => {
     const pdfs = [...(lista ?? [])].filter((a) => /\.pdf$/i.test(a.name) || a.type === 'application/pdf')
     if (!pdfs.length) return
     if (pdfs.some((a) => a.size > LIMITE_PDF)) return setErro('Algum PDF passa do limite de 300 MB.')
     setErro(null)
+    const fontes = []
+    const novas = []
     for (const arquivo of pdfs) {
       const fonte = { id: novaId('f'), arquivo }
       try {
         const leitura = await abrir(fonte)
-        const novas = leitura.tamanhos.map((_, indice) => ({ id: novaId('p'), fonte: fonte.id, indice, giro: 0 }))
-        mudar((x) => ({ fontes: [...x.fontes, fonte], paginas: [...x.paginas, ...novas], nome: x.nome ?? `${semExtensao(arquivo.name)}-editado` }))
+        fontes.push(fonte)
+        novas.push(...leitura.tamanhos.map((_, indice) => ({ id: novaId('p'), fonte: fonte.id, indice, giro: 0 })))
       } catch (e) {
         setErro(e?.mensagem ?? `Não foi possível abrir ${arquivo.name}.`)
       }
     }
+    if (!novas.length) return
+    mudar((x) => {
+      let paginas = [...x.paginas]
+      let elementos = x.elementos
+      let pos = paginas.length
+      if (substituir?.size) {
+        pos = Math.max(0, paginas.findIndex((pg) => substituir.has(pg.id)))
+        paginas = paginas.filter((pg) => !substituir.has(pg.id))
+        elementos = elementos.filter((e) => !substituir.has(e.pagina))
+      } else if (depoisDe?.size) {
+        const ultima = paginas.findLastIndex((pg) => depoisDe.has(pg.id))
+        if (ultima >= 0) pos = ultima + 1
+      }
+      paginas.splice(pos, 0, ...novas)
+      return { fontes: [...x.fontes, ...fontes], paginas, elementos, nome: x.nome ?? `${semExtensao(pdfs[0].name)}-editado` }
+    })
+    if (substituir?.size) {
+      setSelecao(new Set())
+      setSelecionado(null)
+    }
+  }
+  const escolherPdf = (modo = null) => {
+    modoPdf.current = modo
+    entradaPdf.current?.click()
   }
 
-  // "Meus projetos": nome e prévia (a primeira página, já girada).
+  /* ─── "Meus projetos": nome e prévia (a primeira página, já girada) ─── */
+
   const primeira = p.paginas[0]
   useProjetoSalvo({
     pronto: pPronto && (vazio || !primeira || primeira.branca || Boolean(leituras[primeira.fonte])),
@@ -645,20 +368,79 @@ export default function EditorPdf() {
     },
   })
 
-  // Tamanho da página como aparece (com o giro).
-  const visualDe = (pg) => {
-    let w
-    let h
-    if (pg.branca) [w, h] = pg.tamanho
-    else {
-      const t = leituras[pg.fonte]?.tamanhos?.[pg.indice]
-      if (!t) return null
-      ;({ w, h } = t)
+  /* ─── Zoom e rolagem ────────────────────────────────────────────────── */
+
+  useEffect(() => {
+    if (!area.current) return undefined
+    const obs = new ResizeObserver(([e]) => setTamanhoArea({ w: e.contentRect.width, h: e.contentRect.height }))
+    obs.observe(area.current)
+    return () => obs.disconnect()
+  }, [vazio])
+
+  const total = p.paginas.length
+  const atual = Math.min(paginaAtual, Math.max(0, total - 1))
+  const pgAtual = p.paginas[atual]
+  const vAtual = pgAtual ? tamanhoDaPagina(pgAtual, leituras) : null
+  const maxLargura = Math.max(...p.paginas.map((pg) => tamanhoDaPagina(pg, leituras)?.w ?? 0), 1)
+  const escala =
+    zoom === 'largura'
+      ? limitar((tamanhoArea.w - 40) / maxLargura, 0.2, 6)
+      : zoom === 'pagina'
+        ? vAtual
+          ? limitar(Math.min((tamanhoArea.w - 40) / vAtual.w, (tamanhoArea.h - 40) / vAtual.h), 0.15, 6)
+          : 1
+        : zoom * PT
+  const zoomPct = Math.round((escala / PT) * 100)
+  const zoomEm = (f) => setZoom(limitar(Math.round(((escala / PT) * f) * 100) / 100, 0.25, 4))
+
+  // Zoom mantém o lugar que se está lendo.
+  const escalaAntes = useRef(escala)
+  useLayoutEffect(() => {
+    const a = area.current
+    const antes = escalaAntes.current
+    escalaAntes.current = escala
+    if (!a || !antes || antes === escala) return
+    const k = escala / antes
+    a.scrollTop = (a.scrollTop + a.clientHeight / 3) * k - a.clientHeight / 3
+    a.scrollLeft = (a.scrollLeft + a.clientWidth / 2) * k - a.clientWidth / 2
+  }, [escala])
+
+  // Ctrl + roda do mouse = zoom.
+  const zoomRef = useRef(zoomEm)
+  zoomRef.current = zoomEm
+  useEffect(() => {
+    const a = area.current
+    if (!a) return undefined
+    const f = (e) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      zoomRef.current(e.deltaY < 0 ? 1.1 : 1 / 1.1)
     }
-    return pg.giro % 180 ? { w: h, h: w } : { w, h }
+    a.addEventListener('wheel', f, { passive: false })
+    return () => a.removeEventListener('wheel', f)
+  }, [vazio])
+
+  const aoRolar = () => {
+    const a = area.current
+    if (!a) return
+    const linha = a.getBoundingClientRect().top + a.clientHeight * 0.35
+    let idx = 0
+    p.paginas.forEach((pg, i) => {
+      const el = paginasEl.current[pg.id]
+      if (el && el.getBoundingClientRect().top <= linha) idx = i
+    })
+    if (idx !== paginaAtual) setPaginaAtual(idx)
+  }
+  const irPara = (i, comportamento = 'smooth', deslocar = 0) => {
+    const pg = p.paginas[i]
+    const el = pg && paginasEl.current[pg.id]
+    if (!el || !area.current) return
+    area.current.scrollTo({ top: el.offsetTop - 16 + deslocar, behavior: comportamento })
+    setPaginaAtual(i)
   }
 
-  /* páginas */
+  /* ─── Páginas ───────────────────────────────────────────────────────── */
+
   const alternarSelecao = (id, multipla) =>
     setSelecao((s) => {
       const n = new Set(multipla ? s : [])
@@ -667,35 +449,35 @@ export default function EditorPdf() {
       return n
     })
   const girar = (ids, delta) =>
-    mudar((x) => ({
-      paginas: x.paginas.map((pg) => (ids.has(pg.id) ? { ...pg, giro: (pg.giro + delta + 360) % 360 } : pg)),
-      // As anotações giram junto com a página (posição).
-      elementos: x.elementos.map((el) => {
+    mudar((x) => {
+      const elementos = x.elementos.map((el) => {
         const pg = x.paginas.find((q) => q.id === el.pagina)
         if (!pg || !ids.has(pg.id)) return el
-        const v = visualDe(pg)
-        if (!v) return el
-        const h = el.h ?? el.tamanho * 1.2
-        return delta === 90 ? { ...el, x: Math.max(0, v.h - el.y - h), y: el.x } : { ...el, x: el.y, y: Math.max(0, v.w - el.x - (el.w ?? 40)) }
-      }),
-    }))
+        const v = tamanhoDaPagina(pg, leituras)
+        return v ? girarComPagina(el, delta, v) : el
+      })
+      return { paginas: x.paginas.map((pg) => (ids.has(pg.id) ? { ...pg, giro: (pg.giro + delta + 360) % 360 } : pg)), elementos }
+    })
   const excluir = (ids) => {
+    if (!ids.size) return
+    if (ids.size >= total) return setAviso('Não dá para excluir todas as páginas: o PDF precisa de pelo menos uma.')
     mudar((x) => ({ paginas: x.paginas.filter((pg) => !ids.has(pg.id)), elementos: x.elementos.filter((el) => !ids.has(el.pagina)) }))
     setSelecao(new Set())
+    setSelecionado(null)
   }
-  const duplicar = (id) =>
+  const duplicar = (ids) =>
     mudar((x) => {
-      const novas = []
+      const paginas = []
       const elementos = [...x.elementos]
       for (const pg of x.paginas) {
-        novas.push(pg)
-        if (pg.id === id) {
+        paginas.push(pg)
+        if (ids.has(pg.id)) {
           const copia = { ...pg, id: novaId('p') }
-          novas.push(copia)
-          x.elementos.filter((el) => el.pagina === id).forEach((el) => elementos.push({ ...el, id: novaId('e'), pagina: copia.id }))
+          paginas.push(copia)
+          x.elementos.filter((el) => el.pagina === pg.id).forEach((el) => elementos.push({ ...el, id: novaId('e'), pagina: copia.id }))
         }
       }
-      return { paginas: novas, elementos }
+      return { paginas, elementos }
     })
   const moverPagina = (de, para) =>
     mudar((x) => {
@@ -707,73 +489,468 @@ export default function EditorPdf() {
     })
   const paginaEmBranco = () =>
     mudar((x) => {
-      const ultimaSel = [...x.paginas].reverse().find((pg) => selecao.has(pg.id))
-      const pos = ultimaSel ? x.paginas.indexOf(ultimaSel) + 1 : x.paginas.length
+      const ultima = x.paginas.findLastIndex((pg) => selecao.has(pg.id))
+      const pos = ultima >= 0 ? ultima + 1 : x.paginas.length
       const ref = x.paginas[Math.max(0, pos - 1)]
-      const v = ref ? visualDe({ ...ref, giro: 0 }) : null
+      const v = ref ? tamanhoDaPagina({ ...ref, giro: 0 }, leituras) : null
       const c = [...x.paginas]
       c.splice(pos, 0, { id: novaId('p'), branca: true, tamanho: v ? [v.w, v.h] : A4, giro: 0 })
       return { paginas: c, nome: x.nome ?? 'documento' }
     })
-  const irPara = (id) => paginasEl.current[id]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-
-  /* anotações */
-  const sel = p.elementos.find((e) => e.id === selecionado)
-  const atualizar = useCallback((id, d) => setP((x) => ({ ...x, elementos: x.elementos.map((e) => (e.id === id ? { ...e, ...d } : e)) })), [setP])
-  const remover = (id) => {
-    mudar((x) => ({ elementos: x.elementos.filter((e) => e.id !== id) }))
-    setSelecionado(null)
+  const acoesPaginas = {
+    girar: (d) => girar(selecao, d),
+    duplicar: () => duplicar(selecao),
+    excluir: () => excluir(selecao),
+    extrair: () => abrirBaixar({ paginas: 'selecionadas' }),
+    substituir: () => escolherPdf({ substituir: new Set(selecao) }),
+    inserirPdf: () => escolherPdf({ depoisDe: new Set(selecao) }),
+    branca: paginaEmBranco,
   }
-  const inserirImagem = (pagina, x, y, url, w0, h0, larguraMax = 200) => {
+
+  /* ─── Elementos ─────────────────────────────────────────────────────── */
+
+  const sel = p.elementos.find((e) => e.id === selecionado) ?? null
+  const mudarElementos = (fn) => mudar((x) => ({ elementos: fn(x.elementos) }))
+  const atualizar = (id, d) => mudarElementos((els) => els.map((e) => (e.id === id ? { ...e, ...(typeof d === 'function' ? d(e) : d) } : e)))
+  const adicionar = (el, { editar = false } = {}) => {
+    mudarElementos((els) => [...els, el])
+    setSelecionado(el.id)
+    if (editar) setEditando(el.id)
+  }
+  const tirarDeRemovidos = (x, el) => {
+    const o = el.origem
+    if (!o) return x.paginas
+    return x.paginas.map((pg) => {
+      if (pg.id !== el.pagina || !pg.removidos) return pg
+      const textos = (pg.removidos.textos ?? []).filter((t) => !(o.trechos ?? []).includes(t))
+      const imagens = (pg.removidos.imagens ?? []).filter((t) => t !== o.imagem)
+      const tracos = (pg.removidos.tracos ?? []).filter((t) => !(o.tracos ?? []).includes(t))
+      const { removidos, ...resto } = pg // eslint-disable-line no-unused-vars
+      return textos.length || imagens.length || tracos.length ? { ...resto, removidos: { textos, imagens, tracos } } : resto
+    })
+  }
+  const remover = (id) => {
+    mudarElementos((els) => els.filter((e) => e.id !== id))
+    if (selecionado === id) setSelecionado(null)
+    if (editando === id) setEditando(null)
+  }
+  const acoesItem = sel
+    ? {
+        frente: () => mudarElementos((els) => [...els.filter((e) => e.id !== sel.id), sel]),
+        tras: () => mudarElementos((els) => [sel, ...els.filter((e) => e.id !== sel.id)]),
+        duplicar: () => {
+          const copia = { ...sel, id: novaId('e'), origem: sel.origem?.nome ? { nome: sel.origem.nome } : undefined, ...mover(sel, 12, 12) }
+          adicionar(copia)
+        },
+        excluir: () => remover(sel.id),
+        trocarImagem: () => {
+          pendente.current = { trocar: sel.id }
+          entradaImagem.current?.click()
+        },
+        recortar: (k, v) =>
+          atualizar(sel.id, (el) => {
+            const c0 = { e: 0, d: 0, t: 0, b: 0, ...(el.corte ?? {}) }
+            const c = { ...c0, [k]: v }
+            if (c.e + c.d > 0.9 || c.t + c.b > 0.9) return {}
+            const fw = el.w / Math.max(0.05, 1 - c0.e - c0.d)
+            const fh = el.h / Math.max(0.05, 1 - c0.t - c0.b)
+            return { corte: c, w: fw * (1 - c.e - c.d), h: fh * (1 - c.t - c.b), x: el.x + (c.e - c0.e) * fw, y: el.y + (c.t - c0.t) * fh }
+          }),
+        restaurar: () => {
+          mudar((x) => ({ paginas: tirarDeRemovidos(x, sel), elementos: x.elementos.filter((e) => e.id !== sel.id) }))
+          setSelecionado(null)
+          setEditando(null)
+        },
+      }
+    : null
+
+  // Textos e carimbos: a caixa sempre do tamanho do texto diagramado (igual à prévia e ao PDF).
+  useEffect(() => {
+    let vivo = true
+    const alvos = p.elementos.filter((e) => e.tipo === 'texto' || e.tipo === 'carimbo')
+    if (!alvos.length) return undefined
+    ;(async () => {
+      const mudancas = {}
+      for (const el of alvos) {
+        const m = await medidaDe(el)
+        if (Math.abs(m.w - (el.w ?? 0)) > 0.05 || Math.abs(m.h - (el.h ?? 0)) > 0.05) mudancas[el.id] = { chave: chaveMedida(el), ...m }
+      }
+      if (!vivo || !Object.keys(mudancas).length) return
+      setP((x0) => {
+        const x = migrar(x0)
+        return { ...x, elementos: x.elementos.map((e) => (mudancas[e.id] && chaveMedida(e) === mudancas[e.id].chave ? { ...e, ...ancorar(e, mudancas[e.id].w, mudancas[e.id].h) } : e)) }
+      })
+    })().catch(() => {})
+    return () => {
+      vivo = false
+    }
+  }, [p.elementos, setP])
+
+  /* Editar o texto do PDF: tira os trechos do conteúdo e põe um texto igual, editável. */
+  const aoBloco = async (pg, b) => {
+    try {
+      setOcupado('Preparando o texto')
+      const v = await carregarVariante(b.fonte, b.negrito, b.italico, b.texto)
+      const multi = b.linhas.length > 1
+      const entrelinha = multi && b.passo ? b.passo / b.tamanho : 1.2
+      const d = diagramar(v, { texto: b.texto, tamanho: b.tamanho, largura: null, alinhamento: 'esquerda', entrelinha, espacamento: 0 })
+      const el = {
+        ...PADRAO_TEXTO,
+        id: novaId('e'),
+        pagina: pg.id,
+        tipo: 'texto',
+        texto: b.texto,
+        fonte: b.fonte,
+        negrito: Boolean(b.negrito),
+        italico: Boolean(b.italico),
+        tamanho: Math.round(b.tamanho * 100) / 100,
+        cor: b.cor ?? '#000000',
+        alinhamento: multi ? b.alinhamento : b.alinhamento === 'justificado' ? 'esquerda' : b.alinhamento,
+        entrelinha,
+        x: b.x0,
+        y: b.linhas[0].base - d.primeiraBase,
+        w: multi ? b.x1 - b.x0 + 1 : d.largura,
+        h: d.altura,
+        autoLargura: !multi,
+        sublinhado: Boolean(b.sublinhado),
+        tachado: Boolean(b.tachado),
+        origem: { trechos: b.trechos, tracos: b.tracos ?? [], fonteOriginal: b.fonteOriginal, exata: b.fonteExata },
+      }
+      mudar((x) => ({
+        paginas: x.paginas.map((q) =>
+          q.id === pg.id
+            ? { ...q, removidos: { textos: [...new Set([...(q.removidos?.textos ?? []), ...b.trechos])], imagens: q.removidos?.imagens ?? [], tracos: [...new Set([...(q.removidos?.tracos ?? []), ...(b.tracos ?? [])])] } }
+            : q,
+        ),
+        elementos: [...x.elementos, el],
+      }))
+      setSelecionado(el.id)
+      setEditando(el.id)
+      if (b.misto) setAviso(AVISO_MISTO)
+    } catch {
+      setAviso('Não foi possível preparar este texto para edição.')
+    } finally {
+      setOcupado(null)
+    }
+  }
+
+  /* Mexer numa imagem do PDF: vira um item (a mesma imagem do arquivo, sem recomprimir). */
+  const aoImagemDaPagina = async (pg, im) => {
+    try {
+      setOcupado('Preparando a imagem')
+      const fonte = p.fontes.find((f) => f.id === pg.fonte)
+      let url = await extrairImagem(fonte.arquivo, pg.indice, im)
+      if (im.espelhoH || im.espelhoV) url = await espelharUrl(url, im.espelhoH, im.espelhoV)
+      const el = { id: novaId('e'), pagina: pg.id, tipo: 'imagem', url, x: im.x, y: im.y, w: im.w, h: im.h, espelhoH: im.espelhoH, espelhoV: im.espelhoV, rot: 0, opacidade: 100, origem: { imagem: im.id, nome: im.nome ?? null } }
+      mudar((x) => ({
+        paginas: x.paginas.map((q) => (q.id === pg.id ? { ...q, removidos: { textos: q.removidos?.textos ?? [], imagens: [...new Set([...(q.removidos?.imagens ?? []), im.id])], tracos: q.removidos?.tracos ?? [] } } : q)),
+        elementos: [...x.elementos, el],
+      }))
+      setSelecionado(el.id)
+      if (im.recortada) setAviso('Esta imagem tinha um recorte no PDF: aqui ela aparece inteira. Use Recortar no painel para cortar de novo.')
+    } catch {
+      setAviso('Não foi possível separar esta imagem da página.')
+    } finally {
+      setOcupado(null)
+    }
+  }
+
+  const inserirImagem = (pagina, x, y, { url, w: w0, h: h0 }, larguraMax = 220) => {
     const w = Math.min(larguraMax, w0)
     const h = (w * h0) / w0
-    const el = { id: novaId('e'), tipo: 'imagem', pagina, x: x - w / 2, y: y - h / 2, w, h, proporcao: w / h, url }
-    mudar((q) => ({ elementos: [...q.elementos, el] }))
-    setSelecionado(el.id)
-    setFerramenta('selecionar')
+    adicionar({ id: novaId('e'), tipo: 'imagem', pagina, x: x - w / 2, y: y - h / 2, w, h, url, rot: 0, opacidade: 100 })
   }
+
+  const estiloAnotarDesenho = estiloAnotar.modo === 'marca' ? { cor: estiloAnotar.corMarca, espessura: estiloAnotar.larguraMarca, corMarca: estiloAnotar.corMarca } : { cor: estiloAnotar.cor, espessura: estiloAnotar.espessura, corMarca: estiloAnotar.corMarca }
+
   const aoClicar = (pagina, x, y) => {
-    if (ferramenta === 'selecionar') return setSelecionado(null)
-    if (ferramenta === 'assinatura') {
-      if (assinatura) return inserirImagem(pagina, x, y, assinatura.url, assinatura.w, assinatura.h, 160)
-      pendente.current = { pagina, x, y }
-      return setDialogo('assinatura')
+    if (ferramenta === 'texto') {
+      if (selecionado) return setSelecionado(null)
+      const el = { ...PADRAO_TEXTO, ...estiloTexto, id: novaId('e'), pagina, tipo: 'texto', texto: '', x, y: y - estiloTexto.tamanho * 0.6, w: 1, h: estiloTexto.tamanho * (estiloTexto.entrelinha || 1.2), autoLargura: true, rot: 0, opacidade: 100 }
+      return adicionar(el, { editar: true })
     }
     if (ferramenta === 'imagem') {
       pendente.current = { pagina, x, y }
       return entradaImagem.current?.click()
     }
-    const id = novaId('e')
-    let el
-    if (ferramenta === 'texto' || ferramenta === 'nota') el = { id, tipo: ferramenta, pagina, x, y: y - estilo.tamanho * 0.6, texto: ferramenta === 'nota' ? 'Nota' : 'Texto', ...estilo, cor: ferramenta === 'nota' ? '#3d3200' : estilo.cor }
-    else if (ferramenta === 'destaque') el = { id, tipo: 'destaque', pagina, x: x - 60, y: y - 8, w: 120, h: 16 }
-    else el = { id, tipo: 'retangulo', pagina, x: x - 60, y: y - 30, w: 120, h: 60, cor: '#c8242b', espessura: 2 }
-    mudar((q) => ({ elementos: [...q.elementos, el] }))
-    setSelecionado(id)
-    setFerramenta('selecionar')
+    if (ferramenta === 'assinatura') {
+      if (assinatura) return inserirImagem(pagina, x, y, assinatura, 160)
+      pendente.current = { pagina, x, y }
+      return setDialogo('assinatura')
+    }
+    if (ferramenta === 'carimbo') {
+      const texto = `${estiloCarimbo.texto || 'CARIMBO'}${estiloCarimbo.data ? `\n${new Date().toLocaleDateString('pt-BR')}` : ''}`
+      const tamanho = 18
+      const w = Math.max(...texto.split('\n').map((l) => l.length)) * tamanho * 0.72 + 24
+      const h = texto.split('\n').length * tamanho * 1.15 + 15
+      return adicionar({ id: novaId('e'), pagina, tipo: 'carimbo', texto, cor: estiloCarimbo.cor, tamanho, espessura: 3, margem: 6, x: x - w / 2, y: y - h / 2, w, h, rot: 0, opacidade: 90 })
+    }
+    if (ferramenta === 'anotar' && estiloAnotar.modo === 'comentario') return adicionar({ id: novaId('e'), pagina, tipo: 'comentario', texto: '', autor: estiloAnotar.autor ?? '', cor: '#f5c400', x: x - 10, y: y - 10 })
+    if (ferramenta === 'anotar' && estiloAnotar.modo === 'nota') {
+      return adicionar({ ...PADRAO_TEXTO, id: novaId('e'), pagina, tipo: 'texto', texto: '', tamanho: 12, cor: '#3d3200', fundo: '#fff3a3', margem: 6, autoLargura: false, x, y, w: 160, h: 26, rot: 0, opacidade: 100 }, { editar: true })
+    }
+    setSelecionado(null)
+    return undefined
   }
 
-  // Atalhos: Ctrl+Z / Ctrl+Shift+Z; Delete apaga o item; Esc tira a seleção.
+  const aoArrastar = (pagina, d) => {
+    const id = novaId('e')
+    if (d.tipo === 'forma') {
+      const forma = estiloForma.forma
+      const base = { id, pagina, cor: estiloForma.cor, espessura: estiloForma.espessura, tracejado: Boolean(estiloForma.tracejado), opacidade: 100 }
+      if (forma === 'linha' || forma === 'seta') {
+        const [x2, y2] = d.clique ? [d.x1, (d.y0 + d.y1) / 2] : [d.x1, d.y1]
+        const y1 = d.clique ? (d.y0 + d.y1) / 2 : d.y0
+        if (!d.clique && Math.hypot(x2 - d.x0, y2 - y1) < 3) return
+        return adicionar({ ...base, tipo: forma, x1: d.x0, y1, x2, y2 })
+      }
+      let w = Math.abs(d.x1 - d.x0)
+      let h = Math.abs(d.y1 - d.y0)
+      if (d.shift) w = h = Math.max(w, h)
+      if (w < 3 || h < 3) return
+      const x = d.x1 < d.x0 ? d.x0 - w : d.x0
+      const y = d.y1 < d.y0 ? d.y0 - h : d.y0
+      return adicionar({ ...base, tipo: forma, x, y, w, h, rot: 0, preenchimento: estiloForma.preenchimento ?? null, raio: 0 })
+    }
+    if (d.tipo === 'caneta') {
+      if (!d.pontos?.length) return
+      const marca = estiloAnotar.modo === 'marca'
+      return adicionar({ id, pagina, tipo: 'caneta', modo: marca ? 'marca' : 'caneta', pontos: d.pontos, cor: marca ? estiloAnotar.corMarca : estiloAnotar.cor, espessura: marca ? estiloAnotar.larguraMarca : estiloAnotar.espessura })
+    }
+    if (d.tipo === 'marcacao' && d.retangulos?.length) return adicionar({ id, pagina, tipo: 'marcacao', estilo: d.estilo, retangulos: d.retangulos, cor: estiloAnotar.corMarca })
+    return undefined
+  }
+
+  const aoComecarMudanca = (id) => {
+    const el = p.elementos.find((e) => e.id === id)
+    inicioMudanca.current = el ? { id, el } : null
+  }
+  const aoMoverElemento = (id, dx, dy) => {
+    const ini = inicioMudanca.current?.id === id ? inicioMudanca.current.el : null
+    if (!ini) return
+    atualizar(id, mover(ini, dx, dy))
+  }
+  const aoMudarElemento = (id, patch) => {
+    atualizar(id, (el) => {
+      if (el.tipo === 'carimbo' && patch.w != null && el.w) {
+        // Carimbo: mudar o tamanho da caixa muda o tamanho da letra.
+        const ini = inicioMudanca.current?.id === id ? inicioMudanca.current.el : el
+        return { ...patch, tamanho: limitar((ini.tamanho * patch.w) / ini.w, 4, 200) }
+      }
+      return patch
+    })
+  }
+  const aoSairTexto = () => {
+    const el = p.elementos.find((e) => e.id === editando)
+    setEditando(null)
+    // Texto vazio: o item sai (se era um texto do PDF, ele fica apagado do arquivo).
+    if (el && !el.texto.trim()) remover(el.id)
+  }
+  const aoMudarCampo = (fonteId, campo, valor) => mudar((x) => ({ formulario: { ...x.formulario, [fonteId]: { ...(x.formulario?.[fonteId] ?? {}), [campo.id]: valor } } }))
+
+  const escolher = (id) => {
+    setEditando(null)
+    setSelecionado(null)
+    setFerramenta(id)
+    if (id === 'assinatura' && !assinatura) setDialogo('assinatura')
+  }
+
+  /* ─── Busca ─────────────────────────────────────────────────────────── */
+
+  useEffect(() => {
+    const termo = normalizar(busca.termo.trim())
+    if (termo.length < 2) {
+      setAchados([])
+      return undefined
+    }
+    let vivo = true
+    const t = setTimeout(async () => {
+      const lista = []
+      for (const pg of p.paginas) {
+        if (pg.branca) continue
+        const leitura = leituras[pg.fonte]
+        if (!leitura?.doc) continue
+        const fonte = p.fontes.find((f) => f.id === pg.fonte)
+        const limpa = temRemocao(pg)
+        const doc = limpa ? await paginaLimpa(pg.fonte, fonte.arquivo, pg.indice, pg.removidos).catch(() => null) : leitura.doc
+        if (!vivo) return
+        if (doc) {
+          const { itens, paraVista } = await textoDe(doc, limpa ? 0 : pg.indice)
+          for (const it of itens) {
+            if (!it.str || !it.transform) continue
+            const s = normalizar(it.str)
+            const [, b, c, d, e, f] = it.transform
+            const tam = Math.hypot(c, d)
+            if (!tam || Math.abs(b) > tam * 0.02) continue
+            let i = s.indexOf(termo)
+            while (i >= 0) {
+              const x0 = e + (it.width * i) / s.length
+              const x1 = e + (it.width * (i + termo.length)) / s.length
+              const [a0, b0, a1, b1] = paraVista([x0, f - tam * 0.22, x1, f + tam * 0.88])
+              lista.push({ pagina: pg.id, x: Math.min(a0, a1), y: Math.min(b0, b1), w: Math.abs(a1 - a0), h: Math.abs(b1 - b0) })
+              i = s.indexOf(termo, i + termo.length)
+            }
+          }
+        }
+        for (const w of p.ocr?.[chavePagina(pg)]?.palavras ?? []) if (normalizar(w.t).includes(termo)) lista.push({ pagina: pg.id, x: w.x, y: w.y, w: w.w, h: w.h })
+        const v = tamanhoDaPagina(pg, leituras)
+        for (const el of p.elementos) {
+          if (el.pagina !== pg.id || el.tipo !== 'texto' || !normalizar(el.texto).includes(termo) || !v) continue
+          const [x, y, w, h] = girarRetangulo([el.x, el.y, el.w, el.h], (360 - pg.giro) % 360, v)
+          lista.push({ pagina: pg.id, x, y, w, h })
+        }
+      }
+      // Na ordem das páginas e, em cada uma, de cima para baixo.
+      const ordem = new Map(p.paginas.map((pg, i) => [pg.id, i]))
+      lista.sort((a, b) => ordem.get(a.pagina) - ordem.get(b.pagina) || a.y - b.y || a.x - b.x)
+      if (vivo) setAchados(lista)
+    }, 250)
+    return () => {
+      vivo = false
+      clearTimeout(t)
+    }
+  }, [busca.termo, p.paginas, p.fontes, p.ocr, p.elementos, leituras])
+
+  const irParaAchado = (n) => {
+    if (!achados.length) return
+    const k = ((n % achados.length) + achados.length) % achados.length
+    setBusca((b) => ({ ...b, atual: k }))
+    const r = achados[k]
+    const i = p.paginas.findIndex((pg) => pg.id === r.pagina)
+    const pg = p.paginas[i]
+    const base = tamanhoDaPagina({ ...pg, giro: 0 }, leituras)
+    const [, y] = base ? girarRetangulo([r.x, r.y, r.w, r.h], pg.giro, base) : [0, r.y]
+    irPara(i, 'smooth', Math.max(0, y * escala - tamanhoArea.h / 3))
+  }
+
+  /* ─── OCR ───────────────────────────────────────────────────────────── */
+
+  // Quais páginas não têm texto (só quando a ferramenta OCR está aberta).
+  useEffect(() => {
+    if (ferramenta !== 'ocr') return undefined
+    let vivo = true
+    ;(async () => {
+      for (const pg of p.paginas) {
+        if (pg.branca || !leituras[pg.fonte]?.doc) continue
+        const k = chavePagina(pg)
+        if (k in temTexto) continue
+        const t = await textoDe(leituras[pg.fonte].doc, pg.indice).catch(() => null)
+        if (!vivo) return
+        setTemTexto((m) => ({ ...m, [k]: Boolean(t?.itens.some((i) => i.str?.trim())) }))
+      }
+    })()
+    return () => {
+      vivo = false
+    }
+  }, [ferramenta, p.paginas, leituras]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const semTexto = p.paginas.map((pg, i) => (!pg.branca && temTexto[chavePagina(pg)] === false && !p.ocr?.[chavePagina(pg)] ? i : -1)).filter((i) => i >= 0)
+
+  const reconhecerPaginas = async (alvo) => {
+    const lista = (alvo === 'atual' ? [pgAtual] : alvo === 'sem-texto' ? semTexto.map((i) => p.paginas[i]) : p.paginas.filter((pg) => selecao.has(pg.id))).filter((pg) => pg && !pg.branca && leituras[pg.fonte]?.doc)
+    if (!lista.length) return setAviso(alvo === 'selecionadas' ? 'Selecione as páginas nas miniaturas (Ctrl+clique para várias).' : 'Nenhuma página para reconhecer.')
+    const ctl = new AbortController()
+    let n = 0
+    setOcrTarefa({ progresso: null, rotulo: 'Preparando o OCR', cancelar: () => ctl.abort() })
+    let ocr = null
+    try {
+      ocr = await criarOcr(idiomaOcr, (v, rotulo) => setOcrTarefa((t) => t && { ...t, ...(rotulo ? { rotulo } : { rotulo: `Reconhecendo a página ${n + 1} de ${lista.length}` }), ...(v != null ? { progresso: (n + v) / lista.length } : {}) }))
+      ctl.signal.addEventListener('abort', () => ocr?.terminate().catch(() => {}), { once: true })
+      for (const pg of lista) {
+        if (ctl.signal.aborted) break
+        const r = await reconhecerPagina(leituras[pg.fonte].doc, pg.indice, ocr, reconhecer, ctl.signal)
+        mudar((x) => ({ ocr: { ...x.ocr, [chavePagina(pg)]: { ...r, idioma: idiomaOcr } } }))
+        n += 1
+      }
+    } catch (e) {
+      if (!ctl.signal.aborted) setErro(e?.mensagem ?? 'O OCR não conseguiu terminar. Tente de novo ou escolha outro idioma.')
+    } finally {
+      ocr?.terminate().catch(() => {})
+      setOcrTarefa(null)
+    }
+    return undefined
+  }
+  const ocrAtual = pgAtual ? p.ocr?.[chavePagina(pgAtual)] : null
+
+  /* ─── Formulário ────────────────────────────────────────────────────── */
+
+  useEffect(() => {
+    if (ferramenta !== 'formulario') return undefined
+    let vivo = true
+    setTotalCampos(null)
+    ;(async () => {
+      let n = 0
+      const vistos = new Set()
+      for (const pg of p.paginas) {
+        if (pg.branca || !leituras[pg.fonte]?.doc || vistos.has(chavePagina(pg))) continue
+        vistos.add(chavePagina(pg))
+        n += (await camposDe(leituras[pg.fonte].doc, pg.indice).catch(() => [])).length
+      }
+      if (vivo) setTotalCampos(n)
+    })()
+    return () => {
+      vivo = false
+    }
+  }, [ferramenta, p.paginas, leituras])
+  const preenchidos = Object.values(p.formulario ?? {}).reduce((s, v) => s + Object.keys(v).length, 0)
+
+  /* ─── Atalhos ───────────────────────────────────────────────────────── */
+
   const teclas = useRef(null)
   teclas.current = (e) => {
     if (document.querySelector('dialog[open]')) return
+    const emCampo = e.target.closest?.('input:not([type=range]):not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]')
     if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-      if (e.target.closest?.('input:not([type=range]):not([type=checkbox]), textarea, [contenteditable]')) return
       const k = e.key.toLowerCase()
+      if (k === 'f') {
+        e.preventDefault()
+        campoBusca.current?.focus()
+        campoBusca.current?.select()
+        return
+      }
+      if (emCampo) return
       if (k === 'z' && !e.shiftKey) {
         e.preventDefault()
         historico.desfazer()
       } else if ((k === 'z' && e.shiftKey) || k === 'y') {
         e.preventDefault()
         historico.refazer()
+      } else if (k === 'd' && sel) {
+        e.preventDefault()
+        acoesItem.duplicar()
+      } else if (k === '0') {
+        e.preventDefault()
+        setZoom('largura')
+      } else if (k === '=' || k === '+') {
+        e.preventDefault()
+        zoomEm(1.25)
+      } else if (k === '-') {
+        e.preventDefault()
+        zoomEm(1 / 1.25)
       }
       return
     }
-    if (e.target.closest?.('input, textarea, select, [contenteditable]')) return
-    if (selecionado && (e.key === 'Delete' || e.key === 'Backspace')) remover(selecionado)
-    else if (e.key === 'Escape') {
+    if (emCampo) return
+    if (sel && (e.key === 'Delete' || e.key === 'Backspace')) {
+      e.preventDefault()
+      remover(sel.id)
+    } else if (sel && e.key.startsWith('Arrow')) {
+      e.preventDefault()
+      const passo = e.shiftKey ? 10 : 1
+      const [dx, dy] = { ArrowLeft: [-passo, 0], ArrowRight: [passo, 0], ArrowUp: [0, -passo], ArrowDown: [0, passo] }[e.key]
+      atualizar(sel.id, (el) => mover(el, dx, dy))
+    } else if (sel && e.key === 'Enter' && sel.tipo === 'texto') {
+      e.preventDefault()
+      setEditando(sel.id)
+    } else if (e.key === 'Escape') {
       setSelecionado(null)
       setSelecao(new Set())
+    } else if (e.key === 'PageDown') {
+      e.preventDefault()
+      irPara(Math.min(total - 1, atual + 1))
+    } else if (e.key === 'PageUp') {
+      e.preventDefault()
+      irPara(Math.max(0, atual - 1))
     }
   }
   useEffect(() => {
@@ -782,37 +959,142 @@ export default function EditorPdf() {
     return () => removeEventListener('keydown', f)
   }, [])
 
+  /* ─── Baixar ────────────────────────────────────────────────────────── */
+
+  const abrirBaixar = (extra = {}) => setBaixando({ paginas: 'todas', intervalo: '', separar: 'um', cada: 2, compressao: 'nao', senha: '', pesquisavel: true, ...extra })
   const recomecar = () => {
     setP(VAZIO)
     historico.reiniciar()
     setSelecao(new Set())
     setSelecionado(null)
+    setEditando(null)
     tarefa.reiniciar()
   }
-
   const baixar = (s) => {
     const arquivoDa = (id) => p.fontes.find((f) => f.id === id).arquivo
+    const leituraDa = (id) => leituras[id]
     mudar({ nome: s.nome })
-    tarefa.executar((ctx) => gerarPdfs({ p, selecao, arquivoDa, opcoes: s, nome: s.nome }, ctx), 'Montando o PDF')
+    setEditando(null)
+    tarefa.executar((ctx) => gerarPdfs({ p, selecao, arquivoDa, leituraDa, opcoes: s, nome: s.nome }, ctx), 'Montando o PDF')
   }
 
   const nomeAtual = p.nome ?? 'documento-editado'
   if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} nomeZip={`${nomeAtual}.zip`} aoAjustar={tarefa.reiniciar} aoReiniciar={projeto ? projeto.sair : recomecar} rotuloNovo={projeto ? 'Meus projetos' : 'Outro PDF'} />
 
   const processando = tarefa.fase === 'processando'
-  const maxLargura = Math.max(...p.paginas.map((pg) => visualDe(pg)?.w ?? 0), 1)
-  const escala = Math.min(1.5, Math.max(0.3, (largura - 32) / maxLargura))
   const nSel = selecao.size
-  const total = p.paginas.length
+  const temOcr = Object.keys(p.ocr ?? {}).length > 0
+  const conteudoEditavelAtual = pgAtual && !pgAtual.branca && ((leituras[pgAtual.fonte]?.rotacoes?.[pgAtual.indice] ?? 0) + pgAtual.giro) % 360 === 0
+  const nomeFerramenta = FERRAMENTAS.find((f) => f.id === ferramenta)?.rotulo ?? 'Ferramenta'
+  const modo = ferramenta === 'formas' ? estiloForma.forma : estiloAnotar.modo
+  const ctxTopicos = { ler: (k) => topicosSalvos?.[k], definir: (k, v) => setTopicosSalvos((x) => ({ ...(x ?? {}), [k]: v })) }
+
+  const infoItem = (el) => {
+    if (!el?.origem) return null
+    if (el.tipo === 'texto') {
+      const f = FONTES.find((x) => x.id === el.fonte)
+      return el.origem.exata ? `Texto do PDF, na fonte ${el.origem.fonteOriginal ?? ''} (mesmas medidas: ${f?.rotulo}). O texto antigo já saiu do arquivo.` : `Texto do PDF. A fonte original (${el.origem.fonteOriginal ?? 'desconhecida'}) não pode ser reaproveitada: usamos a mais parecida, ${f?.rotulo}. Confira se a linha continua cabendo.`
+    }
+    if (el.tipo === 'imagem') return 'Imagem do PDF. Mover, girar, recortar ou espelhar usa a imagem original do arquivo, sem perder qualidade.'
+    return null
+  }
+
+  const painel = () => {
+    if (sel) return <PainelItem key={sel.id} el={sel} mudar={(d) => atualizar(sel.id, d)} acoes={acoesItem} voltar={{ rotulo: nomeFerramenta, aoClicar: () => setSelecionado(null) }} info={infoItem(sel)} />
+    switch (ferramenta) {
+      case 'texto':
+        return <PainelTexto estilo={estiloTexto} mudar={(d) => setEstiloTexto((s) => ({ ...s, ...d }))} editavel={pgAtual ? conteudoEditavelAtual || pgAtual.branca : true} />
+      case 'imagem':
+        return (
+          <PainelImagem
+            aoEscolher={() => {
+              const v = vAtual ?? { w: A4[0], h: A4[1] }
+              pendente.current = pgAtual ? { pagina: pgAtual.id, x: v.w / 2, y: v.h / 2 } : null
+              entradaImagem.current?.click()
+            }}
+          />
+        )
+      case 'formas':
+        return <PainelFormas estilo={estiloForma} mudar={(d) => setEstiloForma((s) => ({ ...s, ...d }))} />
+      case 'anotar':
+        return (
+          <PainelAnotar
+            estilo={estiloAnotar}
+            mudar={(d) =>
+              setEstiloAnotar((s) => ({
+                ...s,
+                ...d,
+                ...(d.modo ? { corMarca: s.cores?.[d.modo] ?? s.corMarca } : {}),
+                ...(d.corMarca ? { cores: { ...(s.cores ?? {}), [s.modo]: d.corMarca } } : {}),
+              }))
+            }
+          />
+        )
+      case 'carimbo':
+        return <PainelCarimbo estilo={estiloCarimbo} mudar={(d) => setEstiloCarimbo((s) => ({ ...s, ...d }))} />
+      case 'assinatura':
+        return <PainelAssinatura assinatura={assinatura} aoCriar={() => setDialogo('assinatura')} />
+      case 'paginas':
+        return <PainelPaginas nSel={nSel} total={total} acoes={acoesPaginas} margens={p.margens} marca={p.marca} mudar={mudar} />
+      case 'formulario':
+        return <PainelFormulario campos={totalCampos} preenchidos={preenchidos} aoLimpar={() => mudar({ formulario: {} })} />
+      case 'ocr':
+        return (
+          <PainelOcr
+            estado={null}
+            idioma={idiomaOcr}
+            setIdioma={setIdiomaOcr}
+            paginaAtual={atual}
+            semTexto={semTexto}
+            reconhecidas={p.paginas.map((pg) => p.ocr?.[chavePagina(pg)])}
+            aoReconhecer={reconhecerPaginas}
+            tarefa={ocrTarefa}
+            mostrarIncertas={mostrarIncertas}
+            setMostrarIncertas={setMostrarIncertas}
+            aoCopiar={async () => {
+              await navigator.clipboard?.writeText(textoDoOcr(ocrAtual?.palavras ?? [])).catch(() => {})
+              setAviso('Texto copiado.')
+            }}
+            aoBaixarTxt={() => baixarBlob(new Blob([textoDoOcr(ocrAtual?.palavras ?? [])], { type: 'text/plain;charset=utf-8' }), `${nomeAtual}-pagina-${atual + 1}.txt`)}
+            aoApagar={() =>
+              mudar((x) => {
+                const ocr = { ...x.ocr }
+                delete ocr[chavePagina(pgAtual)]
+                return { ocr }
+              })
+            }
+          />
+        )
+      case 'documento':
+        return <PainelDocumento meta={p.meta} mudar={mudar} />
+      default:
+        return <PainelSelecionar elementos={pgAtual ? p.elementos.filter((e) => e.pagina === pgAtual.id) : []} aoSelecionar={setSelecionado} nomeDe={nomeDe} pagina={atual + 1} />
+    }
+  }
+
+  const dicaStatus = {
+    selecionar: 'Clique num item para mexer · arraste para selecionar o texto do PDF',
+    texto: 'Clique num texto do PDF para editar · clique num espaço vazio para escrever',
+    imagem: 'Clique numa imagem do PDF para mexer · clique num espaço vazio para pôr uma imagem',
+    formas: 'Arraste para desenhar · Shift = proporção certa',
+    anotar: 'Arraste por cima do texto ou desenhe',
+    carimbo: 'Clique onde quer o carimbo',
+    assinatura: assinatura ? 'Clique onde quer a assinatura' : 'Crie a sua assinatura no painel',
+    paginas: 'Arraste as miniaturas para mudar a ordem',
+    formulario: 'Clique nos campos azuis e preencha',
+    ocr: 'Reconheça o texto das páginas digitalizadas',
+    documento: 'Título, autor e assunto do arquivo',
+  }[ferramenta]
+  const ehAchado = busca.termo.trim().length >= 2
 
   return (
-    <div ref={raiz} className="flex flex-col gap-3 overflow-y-auto overscroll-contain lg:overflow-visible" style={altura ? { height: altura } : undefined}>
+    <div ref={raiz} className="flex flex-col gap-3 overflow-y-auto overscroll-contain lg:overflow-hidden" style={altura ? { height: altura } : undefined} data-editor-pdf="">
       {/* Barra do topo */}
-      <section aria-label="Documento" className="cartao flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-5">
+      <section aria-label="Documento" className="cartao flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-5">
         <SeloCategoria categoria="pdf" icone="pdf" tamanho="p" />
         <div className="min-w-0 flex-1 basis-40">
           {vazio ? <p className="text-sm font-semibold text-tinta">Nenhum PDF aberto</p> : <NomeEditavel key={nomeAtual} nome={nomeAtual} extensao="pdf" aoMudar={(n) => mudar({ nome: n })} desativado={processando} rotulo="Renomear o PDF final" />}
-          <p className="text-xs text-fraca tabular-nums">{vazio ? 'Escolha um ou mais PDFs para começar' : `${total} ${total === 1 ? 'página' : 'páginas'}${p.fontes.length > 1 ? ` de ${p.fontes.length} PDFs` : ''}`}</p>
+          <p className="text-xs text-fraca tabular-nums">{vazio ? 'Escolha um ou mais PDFs para começar' : `${total} ${total === 1 ? 'página' : 'páginas'}${p.fontes.length > 1 ? ` de ${p.fontes.length} PDFs` : ''}${p.elementos.length ? ` · ${p.elementos.length} ${p.elementos.length === 1 ? 'edição' : 'edições'}` : ''}`}</p>
         </div>
         <input
           ref={entradaPdf}
@@ -823,27 +1105,51 @@ export default function EditorPdf() {
           tabIndex={-1}
           aria-label="Escolher PDFs"
           onChange={(e) => {
-            adicionarArquivos(e.target.files)
+            adicionarArquivos(e.target.files, modoPdf.current ?? {})
+            modoPdf.current = null
             e.target.value = ''
           }}
         />
-        <Botao variante="secundario" tamanho="p" icone="arquivoMais" onClick={() => entradaPdf.current?.click()} disabled={processando}>
-          {vazio ? 'Escolher PDF' : 'Juntar outro PDF'}
-        </Botao>
-        <Botao variante="secundario" tamanho="p" icone="mais" onClick={paginaEmBranco} disabled={processando}>
-          Página em branco
-        </Botao>
+        {vazio ? (
+          <Botao variante="secundario" tamanho="p" icone="arquivoMais" onClick={() => escolherPdf()} disabled={processando}>
+            Escolher PDF
+          </Botao>
+        ) : null}
+        <BotaoSalvarSair disabled={processando} />
         <div className="flex items-center gap-0.5">
           <BotaoAcao rotulo="Desfazer (Ctrl+Z)" icone="desfazer" onClick={historico.desfazer} disabled={!historico.podeDesfazer || processando} />
           <BotaoAcao rotulo="Refazer (Ctrl+Shift+Z)" icone="refazerAcao" onClick={historico.refazer} disabled={!historico.podeRefazer || processando} />
-          <BotaoSalvarSair disabled={processando} />
+        </div>
+        <div className="flex items-center gap-0.5 rounded-lg border border-borda px-0.5" title="Ctrl + roda do mouse: zoom · Ctrl 0: largura da tela">
+          <BotaoAcao rotulo="Diminuir o zoom (Ctrl −)" icone="zoomMenos" onClick={() => zoomEm(1 / 1.25)} disabled={vazio} />
+          <label className="relative">
+            <span className="sr-only">Zoom</span>
+            <select
+              value={typeof zoom === 'number' ? String(zoom) : zoom}
+              onChange={(e) => setZoom(['largura', 'pagina'].includes(e.target.value) ? e.target.value : Number(e.target.value))}
+              disabled={vazio}
+              className="h-8 w-[6.25rem] cursor-pointer appearance-none rounded-md bg-transparent text-center text-xs font-semibold text-suave tabular-nums hover:text-tinta focus:outline-none"
+              aria-label="Zoom"
+              data-zoom=""
+            >
+              <option value="largura">{zoom === 'largura' ? `Largura · ${zoomPct}%` : 'Largura da tela'}</option>
+              <option value="pagina">{zoom === 'pagina' ? `Página · ${zoomPct}%` : 'Página inteira'}</option>
+              {typeof zoom === 'number' && !ZOOMS.includes(zoom) ? <option value={String(zoom)}>{zoomPct}%</option> : null}
+              {ZOOMS.map((z) => (
+                <option key={z} value={String(z)}>
+                  {Math.round(z * 100)}%
+                </option>
+              ))}
+            </select>
+          </label>
+          <BotaoAcao rotulo="Aumentar o zoom (Ctrl +)" icone="zoomMais" onClick={() => zoomEm(1.25)} disabled={vazio} />
         </div>
         {processando ? (
           <div className="w-60">
             <Progresso valor={tarefa.progresso} rotulo={tarefa.rotulo} aoCancelar={tarefa.cancelar} />
           </div>
         ) : (
-          <Botao icone="baixar" onClick={() => setBaixando({ paginas: 'todas', intervalo: '', separar: 'um', cada: 2, compressao: 'nao', senha: '' })} disabled={!total}>
+          <Botao icone="baixar" onClick={() => abrirBaixar()} disabled={!total || Boolean(ocrTarefa)}>
             Baixar
           </Botao>
         )}
@@ -856,154 +1162,270 @@ export default function EditorPdf() {
       ) : null}
       {tarefa.fase === 'erro' ? <Aviso tom="erro">{tarefa.mensagem}</Aviso> : null}
 
-      <div className={`grid min-h-0 flex-1 gap-3 lg:grid-cols-[12.5rem_minmax(0,1fr)_19rem] ${processando ? 'pointer-events-none opacity-60' : ''}`}>
-        {/* Páginas */}
-        <section aria-label="Páginas" className="cartao flex min-h-0 flex-col overflow-hidden max-lg:max-h-[22rem]">
-          <div className="flex min-h-11 flex-wrap items-center gap-1 border-b border-borda px-2.5 py-1.5">
-            {nSel ? (
-              <>
-                <span className="mr-auto text-xs font-semibold text-tinta">{nSel} {nSel === 1 ? 'selecionada' : 'selecionadas'}</span>
-                <BotaoAcao rotulo="Girar as selecionadas" icone="girar" onClick={() => girar(selecao, 90)} />
-                <BotaoAcao rotulo="Excluir as selecionadas" icone="apagar" onClick={() => excluir(selecao)} />
-                <BotaoAcao rotulo="Tirar a seleção" icone="fechar" onClick={() => setSelecao(new Set())} />
-              </>
-            ) : (
-              <p className="text-xs text-fraca">Arraste para reordenar · Ctrl+clique seleciona várias</p>
-            )}
-          </div>
-          <ol className="rolagem-fina grid flex-1 grid-cols-3 content-start gap-2 overflow-y-auto p-2.5 lg:grid-cols-1" aria-label="Ordem das páginas">
-            {p.paginas.map((pg, i) => {
-              const marcada = selecao.has(pg.id)
-              return (
-                <li
-                  key={pg.id}
-                  draggable
-                  onDragStart={(e) => {
-                    setArrastando(i)
-                    e.dataTransfer.effectAllowed = 'move'
-                  }}
-                  onDragOver={(e) => {
-                    e.preventDefault()
-                    if (arrastando != null && arrastando !== i) {
-                      moverPagina(arrastando, i)
-                      setArrastando(i)
-                    }
-                  }}
-                  onDragEnd={() => setArrastando(null)}
-                  className={`group relative flex cursor-grab flex-col gap-1 rounded-xl border-2 p-1.5 transition-[border-color,opacity] active:cursor-grabbing ${marcada ? 'border-acento bg-acento-suave' : 'border-transparent hover:border-borda-forte'} ${arrastando === i ? 'opacity-40' : ''}`}
+      <div className={`grid gap-3 lg:min-h-0 lg:flex-1 ${verMiniaturas && !vazio ? 'lg:grid-cols-[4.75rem_8.5rem_minmax(0,1fr)_22rem]' : 'lg:grid-cols-[4.75rem_minmax(0,1fr)_22rem]'} ${processando ? 'pointer-events-none opacity-60' : ''}`}>
+        {/* Ferramentas */}
+        <nav aria-label="Ferramentas" className="cartao flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] lg:min-h-0 lg:flex-col lg:gap-0 lg:overflow-x-hidden lg:overflow-y-auto [&::-webkit-scrollbar]:hidden">
+          {GRUPOS.map((g, i) => (
+            <div key={g.id} role="group" aria-label={g.rotulo} className={`flex shrink-0 gap-1 lg:flex-col lg:gap-0.5 ${i ? 'border-l border-borda pl-1 lg:mt-1.5 lg:border-t lg:border-l-0 lg:pt-1.5 lg:pl-0' : ''}`}>
+              {g.itens.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={ferramenta === f.id}
+                  disabled={vazio || processando}
+                  onClick={() => escolher(f.id)}
+                  title={`${f.rotulo}: ${f.dica}`}
+                  data-ferramenta={f.id}
+                  className={`flex min-w-[3.75rem] shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-1 text-center text-[0.625rem] leading-tight font-semibold transition-colors disabled:opacity-40 lg:min-w-0 ${ferramenta === f.id ? 'bg-marca text-sobre-marca' : 'text-suave hover:bg-superficie-2 hover:text-tinta'}`}
                 >
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      alternarSelecao(pg.id, e.ctrlKey || e.metaKey || e.shiftKey)
-                      irPara(pg.id)
-                    }}
-                    aria-pressed={marcada}
-                    aria-label={`Página ${i + 1}`}
-                    className="block w-full"
-                  >
-                    <Miniatura leitura={leituras[pg.fonte]} pagina={pg} />
-                  </button>
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="pl-1 text-xs font-semibold text-suave tabular-nums">{i + 1}</span>
-                    <div className="flex">
-                      {[
-                        ['girar', 'Girar', () => girar(new Set([pg.id]), 90)],
-                        ['copiar', 'Duplicar', () => duplicar(pg.id)],
-                        ['apagar', 'Excluir', () => excluir(new Set([pg.id]))],
-                      ].map(([icone, rotulo, acao]) => (
-                        <button key={rotulo} type="button" onClick={acao} aria-label={`${rotulo} a página ${i + 1}`} title={rotulo} className="grid size-6 place-items-center rounded-md text-fraca hover:bg-superficie-2 hover:text-tinta">
-                          <Icone nome={icone} tamanho={13} />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
-        </section>
+                  <Icone nome={f.icone} tamanho={18} />
+                  {f.rotulo}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
 
-        {/* Páginas em tamanho de leitura, com as anotações */}
-        <section
-          aria-label="Páginas do PDF"
-          ref={area}
-          onDragOver={(e) => {
-            if (![...(e.dataTransfer?.types ?? [])].includes('Files')) return
-            e.preventDefault()
-            setSoltando(true)
-          }}
-          onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setSoltando(false)}
-          onDrop={(e) => {
-            if (!e.dataTransfer.files?.length) return
-            e.preventDefault()
-            setSoltando(false)
-            adicionarArquivos(e.dataTransfer.files)
-          }}
-          className={`rolagem-fina relative flex min-h-[24rem] flex-col items-center gap-5 overflow-auto rounded-[var(--radius-cartao)] bg-superficie-2 p-4 ${soltando ? 'outline-2 outline-dashed outline-acento' : ''}`}
-        >
-          {vazio ? (
-            <div className="m-auto flex w-full flex-col items-center gap-8 py-6">
-              <button type="button" onClick={() => entradaPdf.current?.click()} className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-borda-forte px-10 py-12 text-center hover:border-fraca">
-                <SeloCategoria categoria="pdf" icone="pdf" tamanho="gg" />
-                <span className="font-display text-lg font-bold text-tinta">Escolha ou arraste PDFs aqui</span>
-                <span className="max-w-xs text-sm text-suave">Organize, junte, divida, anote, assine, numere e baixe — tudo nesta tela. Nada sai do seu aparelho.</span>
-              </button>
+        {/* Miniaturas */}
+        {verMiniaturas && !vazio ? (
+          <section aria-label="Páginas" className="cartao flex min-h-0 flex-col overflow-hidden max-lg:max-h-[16rem]">
+            <div className="flex min-h-9 items-center gap-1 border-b border-borda px-2 py-1">
+              {nSel ? (
+                <>
+                  <span className="mr-auto text-[0.6875rem] font-semibold text-tinta">{nSel} sel.</span>
+                  <BotaoAcao rotulo="Tirar a seleção" icone="fechar" onClick={() => setSelecao(new Set())} />
+                </>
+              ) : (
+                <span className="text-[0.6875rem] text-fraca">Arraste para mover</span>
+              )}
+            </div>
+            <ol className="rolagem-fina grid flex-1 grid-cols-4 content-start gap-1.5 overflow-y-auto p-2 sm:grid-cols-6 lg:grid-cols-1" aria-label="Ordem das páginas">
+              {p.paginas.map((pg, i) => {
+                const marcada = selecao.has(pg.id)
+                return (
+                  <li
+                    key={pg.id}
+                    draggable
+                    onDragStart={(e) => {
+                      setArrastando(i)
+                      e.dataTransfer.effectAllowed = 'move'
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault()
+                      if (arrastando != null && arrastando !== i) {
+                        moverPagina(arrastando, i)
+                        setArrastando(i)
+                      }
+                    }}
+                    onDragEnd={() => setArrastando(null)}
+                    className={`group relative flex cursor-grab flex-col gap-1 rounded-lg border-2 p-1 transition-[border-color,opacity] active:cursor-grabbing ${marcada ? 'border-acento bg-acento-suave' : i === atual ? 'border-borda-forte' : 'border-transparent hover:border-borda'} ${arrastando === i ? 'opacity-40' : ''}`}
+                    data-miniatura={i + 1}
+                  >
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        if (e.ctrlKey || e.metaKey || e.shiftKey) alternarSelecao(pg.id, true)
+                        else setSelecao(new Set([pg.id]))
+                        irPara(i)
+                      }}
+                      aria-pressed={marcada}
+                      aria-label={`Página ${i + 1}`}
+                      className="block w-full"
+                    >
+                      <Miniatura leitura={leituras[pg.fonte]} fonte={p.fontes.find((f) => f.id === pg.fonte)} pg={pg} />
+                    </button>
+                    <div className="flex items-center justify-between">
+                      <span className="pl-0.5 text-[0.6875rem] font-semibold text-suave tabular-nums">{i + 1}</span>
+                      <div className="flex opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                        {[
+                          ['girar', 'Girar', () => girar(new Set([pg.id]), 90)],
+                          ['duplicar', 'Duplicar', () => duplicar(new Set([pg.id]))],
+                          ['apagar', 'Excluir', () => excluir(new Set([pg.id]))],
+                        ].map(([icone, rotulo, acao]) => (
+                          <button key={rotulo} type="button" onClick={acao} aria-label={`${rotulo} a página ${i + 1}`} title={rotulo} className="grid size-5 place-items-center rounded text-fraca hover:bg-superficie-2 hover:text-tinta">
+                            <Icone nome={icone} tamanho={12} />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          </section>
+        ) : null}
+
+        {/* Páginas em tamanho de leitura */}
+        <div className="flex min-h-0 flex-col gap-2">
+          {!vazio ? (
+            <div className="cartao flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1" aria-label="Navegação" role="toolbar">
+              <BotaoAcao rotulo={verMiniaturas ? 'Esconder as miniaturas' : 'Mostrar as miniaturas'} icone="painelLateral" onClick={() => setVerMiniaturas((v) => !v)} aria-pressed={verMiniaturas} />
+              <div className="flex items-center gap-0.5">
+                <BotaoAcao rotulo="Página anterior (Page Up)" icone="setaCima" onClick={() => irPara(Math.max(0, atual - 1))} disabled={atual <= 0} />
+                <label className="flex items-center gap-1 text-xs text-suave tabular-nums">
+                  <span className="sr-only">Página</span>
+                  <input
+                    key={atual}
+                    type="number"
+                    min="1"
+                    max={total}
+                    defaultValue={atual + 1}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') irPara(limitar(Number(e.currentTarget.value) - 1 || 0, 0, total - 1))
+                    }}
+                    onBlur={(e) => irPara(limitar(Number(e.currentTarget.value) - 1 || 0, 0, total - 1))}
+                    className="h-7 w-11 rounded-md border border-borda bg-transparent text-center text-xs font-semibold text-tinta [appearance:textfield] focus:border-acento focus:outline-none [&::-webkit-inner-spin-button]:appearance-none"
+                    aria-label="Ir para a página"
+                    data-pagina-atual=""
+                  />
+                  de {total}
+                </label>
+                <BotaoAcao rotulo="Próxima página (Page Down)" icone="setaBaixo" onClick={() => irPara(Math.min(total - 1, atual + 1))} disabled={atual >= total - 1} />
+              </div>
+              <div className="ml-auto flex min-w-0 flex-1 basis-52 items-center gap-1 sm:max-w-80">
+                <label className="relative min-w-0 flex-1">
+                  <span className="sr-only">Buscar no documento</span>
+                  <Icone nome="buscar" tamanho={14} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-fraca" />
+                  <input
+                    ref={campoBusca}
+                    type="search"
+                    value={busca.termo}
+                    onChange={(e) => setBusca({ termo: e.target.value, atual: 0 })}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        // 1º Enter: vai ao primeiro achado; os seguintes, ao próximo (Shift: ao anterior).
+                        const primeiro = !busca.visto
+                        irParaAchado(primeiro ? busca.atual : busca.atual + (e.shiftKey ? -1 : 1))
+                        setBusca((b) => ({ ...b, visto: true }))
+                      } else if (e.key === 'Escape') setBusca({ termo: '', atual: 0 })
+                    }}
+                    placeholder="Buscar (Ctrl+F)"
+                    className="h-8 w-full rounded-lg border border-borda bg-transparent pr-2 pl-8 text-xs text-tinta placeholder:text-fraca focus:border-acento focus:outline-none"
+                    data-busca-campo=""
+                  />
+                </label>
+                {ehAchado ? (
+                  <span className="shrink-0 text-[0.6875rem] text-fraca tabular-nums" data-busca-total="">
+                    {achados.length ? `${busca.atual + 1}/${achados.length}` : '0'}
+                  </span>
+                ) : null}
+                <BotaoAcao rotulo="Anterior (Shift+Enter)" icone="setaEsquerda" onClick={() => irParaAchado(busca.atual - 1)} disabled={!achados.length} />
+                <BotaoAcao rotulo="Próximo (Enter)" icone="setaDireita" onClick={() => irParaAchado(busca.atual + 1)} disabled={!achados.length} />
+              </div>
             </div>
           ) : null}
-          {p.paginas.map((pg, i) => {
-            const visual = visualDe(pg)
-            if (!visual) return <div key={pg.id} className="esqueleto aspect-[3/4] w-full max-w-xl shrink-0 rounded" />
-            return (
-              <Pagina
-                key={pg.id}
-                leitura={leituras[pg.fonte]}
-                pagina={pg}
-                numero={i + 1}
-                total={total}
-                visual={visual}
-                escala={escala}
-                elementos={p.elementos.filter((e) => e.pagina === pg.id)}
-                selecionado={selecionado}
-                ferramenta={ferramenta}
-                numeros={p.numeros}
-                marca={p.marca}
-                aoClicar={aoClicar}
-                aoSelecionar={setSelecionado}
-                aoMover={atualizar}
-                registrar={(id, el) => (el ? (paginasEl.current[id] = el) : delete paginasEl.current[id])}
-              />
-            )
-          })}
-        </section>
 
-        {/* Painel */}
-        <aside className="cartao flex min-h-0 flex-col overflow-hidden">
-          <div role="tablist" aria-label="Painel" className="grid grid-cols-3 border-b border-borda">
-            {ABAS.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                role="tab"
-                aria-selected={aba === a.id}
-                onClick={() => setAba(a.id)}
-                className={`flex flex-col items-center gap-1 px-1 py-2.5 text-[0.6875rem] font-semibold transition-colors ${aba === a.id ? 'bg-superficie-2 text-tinta shadow-[inset_0_-2px_0_var(--color-acento)]' : 'text-suave hover:text-tinta'}`}
-              >
-                <Icone nome={a.icone} tamanho={17} />
-                {a.rotulo}
-              </button>
-            ))}
-          </div>
-          <div className="rolagem-fina flex-1 overflow-y-auto p-4">
-            {aba === 'anotar' ? (
-              <PainelAnotar ferramenta={ferramenta} setFerramenta={setFerramenta} sel={sel} atualizar={atualizar} remover={remover} estilo={estilo} setEstilo={setEstilo} assinatura={assinatura} abrirAssinatura={() => setDialogo('assinatura')} />
-            ) : aba === 'paginas' ? (
-              <PainelPaginas numeros={p.numeros} marca={p.marca} mudar={mudar} />
-            ) : (
-              <PainelDocumento meta={p.meta} mudar={mudar} />
-            )}
-          </div>
-        </aside>
+          <section
+            aria-label="Páginas do PDF"
+            ref={area}
+            onScroll={aoRolar}
+            onDragOver={(e) => {
+              if (![...(e.dataTransfer?.types ?? [])].includes('Files')) return
+              e.preventDefault()
+              setSoltando(true)
+            }}
+            onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setSoltando(false)}
+            onDrop={(e) => {
+              if (!e.dataTransfer.files?.length) return
+              e.preventDefault()
+              setSoltando(false)
+              adicionarArquivos(e.dataTransfer.files)
+            }}
+            className={`rolagem-fina relative flex min-h-[24rem] flex-1 flex-col items-center gap-5 overflow-auto rounded-[var(--radius-cartao)] bg-superficie-2 p-4 lg:min-h-0 ${soltando ? 'outline-2 outline-dashed outline-acento' : ''}`}
+          >
+            {vazio ? (
+              <div className="m-auto flex w-full flex-col items-center gap-8 py-6">
+                <button type="button" onClick={() => escolherPdf()} className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-borda-forte px-10 py-12 text-center hover:border-fraca">
+                  <SeloCategoria categoria="pdf" icone="pdf" tamanho="gg" />
+                  <span className="font-display text-lg font-bold text-tinta">Escolha ou arraste PDFs aqui</span>
+                  <span className="max-w-sm text-sm text-suave">Edite o texto e as imagens do próprio PDF, anote, assine, preencha formulários, reconheça texto (OCR) e organize as páginas. Nada sai do seu aparelho.</span>
+                </button>
+              </div>
+            ) : null}
+            {p.paginas.map((pg, i) => {
+              const visual = tamanhoDaPagina(pg, leituras)
+              const base = tamanhoDaPagina({ ...pg, giro: 0 }, leituras)
+              if (leituras[pg.fonte]?.erro) {
+                return (
+                  <div key={pg.id} className="grid aspect-[3/4] w-full max-w-md shrink-0 place-items-center rounded bg-white p-6 text-center text-sm text-perigo">
+                    {leituras[pg.fonte].erro}
+                  </div>
+                )
+              }
+              if (!visual) return <div key={pg.id} className="esqueleto aspect-[3/4] w-full max-w-xl shrink-0 rounded" />
+              return (
+                <Pagina
+                  key={pg.id}
+                  leitura={leituras[pg.fonte]}
+                  fonte={p.fontes.find((f) => f.id === pg.fonte)}
+                  pg={pg}
+                  numero={i + 1}
+                  total={total}
+                  visual={visual}
+                  base={base}
+                  escala={escala}
+                  ferramenta={ferramenta}
+                  modo={modo}
+                  elementos={p.elementos.filter((e) => e.pagina === pg.id)}
+                  selecionado={selecionado}
+                  editando={editando}
+                  formulario={p.formulario}
+                  ocr={pg.branca ? null : p.ocr?.[chavePagina(pg)]}
+                  busca={ehAchado ? achados.map((r, k) => (r.pagina === pg.id ? { ...r, atual: k === busca.atual } : null)).filter(Boolean) : null}
+                  margens={p.margens}
+                  marca={p.marca}
+                  meta={p.meta}
+                  mostrarIncertas={ferramenta === 'ocr' && mostrarIncertas}
+                  estiloAnotar={estiloAnotarDesenho}
+                  aoClicar={aoClicar}
+                  aoArrastar={aoArrastar}
+                  aoSelecionar={(id) => {
+                    if (editando && editando !== id) setEditando(null)
+                    setSelecionado(id)
+                    if (id) setPaginaAtual(i)
+                  }}
+                  aoMoverElemento={aoMoverElemento}
+                  aoComecarMudanca={aoComecarMudanca}
+                  aoEditarTexto={(id) => {
+                    setSelecionado(id)
+                    setEditando(id)
+                  }}
+                  aoSairTexto={aoSairTexto}
+                  aoMudarElemento={aoMudarElemento}
+                  aoBloco={aoBloco}
+                  aoImagemDaPagina={aoImagemDaPagina}
+                  aoMudarCampo={aoMudarCampo}
+                  aoAviso={setAviso}
+                  registrar={(id, el) => (el ? (paginasEl.current[id] = el) : delete paginasEl.current[id])}
+                />
+              )
+            })}
+          </section>
+
+          {!vazio ? (
+            <footer className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[0.6875rem] text-fraca" aria-label="Status" data-status="">
+              <span className="tabular-nums">
+                Página {atual + 1} de {total}
+                {vAtual ? ` · ${Math.round(vAtual.w * 0.3528)} × ${Math.round(vAtual.h * 0.3528)} mm` : ''}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{ocupado ? `${ocupado}…` : dicaStatus}</span>
+              {temOcr ? <span>Texto reconhecido em {Object.keys(p.ocr).length} pág.</span> : null}
+            </footer>
+          ) : null}
+          {aviso ? (
+            <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4" role="status" data-aviso-editor="">
+              <p className="pointer-events-auto max-w-lg rounded-xl bg-black/85 px-4 py-2.5 text-sm text-white shadow-lg">{aviso}</p>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Painel da ferramenta ou do item */}
+        <ContextoTopicos.Provider value={ctxTopicos}>
+          <aside className="cartao flex min-h-0 flex-col overflow-hidden" aria-label="Opções da ferramenta" data-painel-opcoes="">
+            {vazio ? <p className="p-4 text-sm text-fraca">Abra um PDF para ver as ferramentas.</p> : painel()}
+          </aside>
+        </ContextoTopicos.Provider>
       </div>
 
       <input
@@ -1013,20 +1435,22 @@ export default function EditorPdf() {
         className="sr-only"
         tabIndex={-1}
         aria-label="Escolher imagem"
+        data-entrada-imagem=""
         onChange={async (e) => {
           const a = e.target.files?.[0]
           e.target.value = ''
-          if (!a || !pendente.current) return
-          const bmp = await createImageBitmap(a, { imageOrientation: 'from-image' })
-          // Até 1600 px: imagem leve no projeto salvo e no PDF.
-          const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height))
-          const c = document.createElement('canvas')
-          c.width = Math.round(bmp.width * k)
-          c.height = Math.round(bmp.height * k)
-          c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height)
-          const { pagina, x, y } = pendente.current
+          const alvo = pendente.current
           pendente.current = null
-          inserirImagem(pagina, x, y, c.toDataURL('image/png'), c.width, c.height)
+          if (!a || !alvo) return
+          try {
+            const img = await lerImagem(a)
+            if (alvo.trocar) {
+              // Trocar: a nova ocupa a mesma caixa (na largura), mantendo a proporção dela.
+              atualizar(alvo.trocar, (el) => ({ url: img.url, h: (el.w * img.h) / img.w, corte: null, origem: el.origem ? { ...el.origem, nome: null } : el.origem }))
+            } else inserirImagem(alvo.pagina, alvo.x, alvo.y, img)
+          } catch {
+            setErro('Não foi possível abrir esta imagem.')
+          }
         }}
       />
       <DialogoAssinatura
@@ -1040,7 +1464,7 @@ export default function EditorPdf() {
           if (pendente.current) {
             const { pagina, x, y } = pendente.current
             pendente.current = null
-            inserirImagem(pagina, x, y, a.url, a.w, a.h, 160)
+            inserirImagem(pagina, x, y, a, 160)
           }
         }}
       />
@@ -1071,19 +1495,12 @@ export default function EditorPdf() {
               colunas="grid-cols-1 sm:grid-cols-3"
               opcoes={[
                 { valor: 'todas', rotulo: `Todas (${total})`, dica: 'O documento inteiro' },
-                { valor: 'selecionadas', rotulo: `Selecionadas (${nSel})`, dica: nSel ? 'As marcadas na lista' : 'Marque na lista à esquerda', desativado: !nSel },
+                { valor: 'selecionadas', rotulo: `Selecionadas (${nSel})`, dica: nSel ? 'As marcadas nas miniaturas' : 'Marque nas miniaturas', desativado: !nSel },
                 { valor: 'intervalo', rotulo: 'Digitar', dica: 'Ex.: 1-3, 5, 8-' },
               ]}
             />
             {baixando.paginas === 'intervalo' ? (
-              <Entrada
-                rotulo="Páginas"
-                valor={baixando.intervalo}
-                aoMudar={(v) => setBaixando((b) => ({ ...b, intervalo: v }))}
-                placeholder="1-3, 5, 8-"
-                dica="Na ordem que você digitar. “8-” vai da 8 até o fim."
-                className="-mt-3"
-              />
+              <Entrada rotulo="Páginas" valor={baixando.intervalo} aoMudar={(v) => setBaixando((b) => ({ ...b, intervalo: v }))} placeholder="1-3, 5, 8-" dica="Na ordem que você digitar. “8-” vai da 8 até o fim." className="-mt-3" />
             ) : null}
             <OpcoesCartoes
               rotulo="Como salvar"
@@ -1096,9 +1513,7 @@ export default function EditorPdf() {
                 { valor: 'cada', rotulo: 'A cada N páginas', dica: 'Partes do mesmo tamanho' },
               ]}
             />
-            {baixando.separar === 'cada' ? (
-              <Entrada rotulo="Páginas em cada parte" type="number" min="1" valor={String(baixando.cada)} aoMudar={(v) => setBaixando((b) => ({ ...b, cada: v }))} className="-mt-3 max-w-48" />
-            ) : null}
+            {baixando.separar === 'cada' ? <Entrada rotulo="Páginas em cada parte" type="number" min="1" valor={String(baixando.cada)} aoMudar={(v) => setBaixando((b) => ({ ...b, cada: v }))} className="-mt-3 max-w-48" /> : null}
             <OpcoesCartoes
               rotulo="Reduzir o tamanho"
               valor={baixando.compressao}
@@ -1113,6 +1528,7 @@ export default function EditorPdf() {
               ]}
             />
             {baixando.compressao !== 'nao' ? <p className="-mt-3 text-xs text-fraca">{DICAS_COMPRESSAO[baixando.compressao]}</p> : null}
+            {temOcr ? <Caixa rotulo="PDF pesquisável (com o texto reconhecido pelo OCR)" dica="O texto vai invisível por trás das páginas: dá para buscar, selecionar e copiar, sem mudar a aparência." marcado={baixando.pesquisavel !== false} aoMudar={(v) => setBaixando((b) => ({ ...b, pesquisavel: v }))} /> : null}
             <Entrada
               rotulo="Senha para abrir (opcional)"
               type="password"

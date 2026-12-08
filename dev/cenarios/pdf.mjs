@@ -1,9 +1,57 @@
 import assert from 'node:assert/strict'
-import { PDFDocument, StandardFonts } from 'pdf-lib'
+import { PDFDocument, PDFName, StandardFonts } from 'pdf-lib'
 import { unzipSync } from 'fflate'
 import { arquivoPdf, enviar, formato, lerPdf, pdfTeste } from './comum.mjs'
 
 const bytesDoResultado = (t, i = 0) => t.js(`return await __t.bytes(${i})`)
+
+/** Editor de PDF: Páginas → Cabeçalho e rodapé → “Numerar no pé” ({n} / {total}). */
+async function numerarNoPe(t) {
+  await t.clicar('Páginas')
+  await t.js(`document.querySelector('main [data-topico="margens"]').click()`)
+  await t.clicar('Numerar no pé')
+}
+/** Toque (apertar e soltar) num ponto da página n, em frações da largura/altura. */
+const tocar = (n, fx, fy, seletor = null) => `const c = document.querySelector('main [data-pagina="${n}"]'); const r = c.getBoundingClientRect()
+  const alvo = ${seletor ? `c.querySelector(${JSON.stringify(seletor)})` : 'c'}
+  const x = r.left + r.width * ${fx}; const y = r.top + r.height * ${fy}
+  alvo.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y, button: 0 }))
+  window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: x, clientY: y, button: 0 }))`
+/** Arrasta na página n de (fx0, fy0) até (fx1, fy1). */
+const arrastarNaPagina = (n, fx0, fy0, fx1, fy1) => `const c = document.querySelector('main [data-pagina="${n}"]'); const r = c.getBoundingClientRect()
+  const p = (fx, fy) => ({ bubbles: true, button: 0, clientX: r.left + r.width * fx, clientY: r.top + r.height * fy })
+  c.dispatchEvent(new PointerEvent('pointerdown', p(${fx0}, ${fy0})))
+  for (let k = 1; k <= 6; k += 1) window.dispatchEvent(new PointerEvent('pointermove', p(${fx0} + (${fx1} - ${fx0}) * k / 6, ${fy0} + (${fy1} - ${fy0}) * k / 6)))
+  window.dispatchEvent(new PointerEvent('pointerup', p(${fx1}, ${fy1})))`
+/** Onde cada imagem é desenhada na página 1: matriz [a, b, c, d, e, f] (pdf.js). */
+async function imagensDaPagina(bytes) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const d = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, verbosity: 0 }).promise
+  const ops = await (await d.getPage(1)).getOperatorList()
+  const mul = (m, n) => [m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3], m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3], m[4] * n[0] + m[5] * n[2] + n[4], m[4] * n[1] + m[5] * n[3] + n[5]]
+  let ctm = [1, 0, 0, 1, 0, 0]
+  const pilha = []
+  const saida = []
+  ops.fnArray.forEach((fn, i) => {
+    const a = ops.argsArray[i]
+    if (fn === pdfjs.OPS.save) pilha.push(ctm)
+    else if (fn === pdfjs.OPS.restore) ctm = pilha.pop() ?? ctm
+    else if (fn === pdfjs.OPS.transform) ctm = mul(a, ctm)
+    else if (fn === pdfjs.OPS.paintImageXObject || fn === pdfjs.OPS.paintInlineImageXObject) saida.push(ctm.map((v) => Math.round(v * 10) / 10))
+  })
+  return saida
+}
+/** Texto da página 1 com a posição de cada pedaço (pdf.js). */
+async function itensDaPagina(bytes) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const d = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, verbosity: 0 }).promise
+  const c = await (await d.getPage(1)).getTextContent()
+  return c.items.filter((i) => i.str.trim()).map((i) => ({ t: i.str, x: Math.round(i.transform[4] * 10) / 10, y: Math.round(i.transform[5] * 10) / 10 }))
+}
+/** PNG gerado na página (bytes). */
+const pngNaPagina = (w, h, desenho) => `const c = document.createElement('canvas'); c.width = ${w}; c.height = ${h}; const x = c.getContext('2d')
+  ${desenho}
+  return [...new Uint8Array(await (await new Promise((ok) => c.toBlob(ok, 'image/png'))).arrayBuffer())]`
 
 export default [
   {
@@ -111,8 +159,7 @@ export default [
     async executar(t) {
       await t.js(`__t.enviar([${arquivoPdf(await pdfTeste(3))}])`)
       await t.aguardar(`document.querySelector('main canvas[aria-label="Página 1"]')`, 15000)
-      await t.js("[...document.querySelectorAll('main [role=tab]')].find((b) => b.textContent.includes('Números')).click()")
-      await t.js("[...document.querySelectorAll('main label')].find((l) => l.textContent.trim() === 'Colocar o número em cada página').click()")
+      await numerarNoPe(t)
       await t.clicar('Baixar')
       await t.confirmarBaixar()
       await t.aguardarResultado()
@@ -126,7 +173,8 @@ export default [
     async executar(t) {
       await t.js(`__t.enviar([${arquivoPdf(await pdfTeste(2))}])`)
       await t.aguardar(`document.querySelector('main canvas[aria-label="Página 1"]')`, 15000)
-      await t.js("[...document.querySelectorAll('main [role=tab]')].find((b) => b.textContent.includes('Números')).click()")
+      await t.clicar('Páginas')
+      await t.js("document.querySelector('main [data-topico=\"marca\"]').click()")
       await t.js("[...document.querySelectorAll('main label')].find((l) => l.textContent.trim() === 'Escrever em todas as páginas').click()")
       await t.clicar('Baixar')
       await t.confirmarBaixar()
@@ -237,8 +285,7 @@ export default [
         c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + r.width * 0.3, clientY: r.top + r.height * 0.5 }))`)
       await t.aguardar('document.querySelectorAll("main textarea").length > 0')
       await t.js(`__t.digitar('Texto', 'Aprovado em 2026')`)
-      await t.js(`[...document.querySelectorAll('main [role=tab]')].find((b) => b.textContent.includes('Números')).click()`)
-      await t.js(`[...document.querySelectorAll('main label')].find((l) => l.textContent.trim() === 'Colocar o número em cada página').click()`)
+      await numerarNoPe(t)
       await t.clicar('Baixar')
       await t.nomeNoModal('contrato')
       await t.js("[...document.querySelectorAll('dialog[open] [role=radio]')].find((b) => b.textContent.startsWith('Um PDF por página')).click()")
@@ -287,6 +334,154 @@ export default [
       await enviar(t, `[${arquivoPdf(Buffer.from(await doc.save()).toString('base64'), 'scan.pdf')}]`)
       await t.clicar('Reconhecer texto')
       await t.aguardarResultado(240000)
+      const r = await lerPdf(await bytesDoResultado(t))
+      assert.ok(/RECIBO/i.test(r.textos[0]) && /TESTE/i.test(r.textos[0]), r.textos[0])
+    },
+  },
+  {
+    nome: 'pdf/editor: edita o texto do próprio PDF (sai o antigo, o resto fica no lugar)',
+    pagina: '/pdf/editor',
+    async executar(t) {
+      await t.js(`__t.enviar([${arquivoPdf(await pdfTeste(1))}])`)
+      await t.aguardar(`document.querySelector('main canvas[aria-label="Página 1"]')`, 15000)
+      await t.clicar('Texto')
+      await t.aguardar(`document.querySelector('main [data-bloco="editavel"][data-texto-bloco^="Pagina 1"]')`, 20000)
+      await t.js(`const b = document.querySelector('main [data-bloco="editavel"][data-texto-bloco^="Pagina 1"]'); const r = b.getBoundingClientRect()
+        b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + 5, clientY: r.top + 5, button: 0 }))`)
+      await t.aguardar('document.querySelector("main [data-texto-na-pagina]")', 15000)
+      await t.js(`__t.digitar('Texto', 'Capítulo 1 revisado')`)
+      await t.esperar(600)
+      await t.clicar('Baixar')
+      await t.confirmarBaixar()
+      await t.aguardarResultado()
+      const bytes = await bytesDoResultado(t)
+      const itens = await itensDaPagina(bytes)
+      const todo = itens.map((i) => i.t).join(' ')
+      assert.ok(todo.includes('Capítulo 1 revisado'), todo)
+      assert.ok(!todo.includes('Pagina 1'), `o texto antigo deveria sair do arquivo: ${todo}`)
+      const linha = itens.find((i) => i.t.startsWith('Linha de teste'))
+      assert.deepEqual([linha.x, linha.y], [72, 720], 'o resto do texto não se mexe')
+      const novo = itens.find((i) => i.t.startsWith('Cap'))
+      assert.ok(Math.abs(novo.x - 72) < 0.6 && Math.abs(novo.y - 760) < 0.6, `o texto novo fica no lugar do antigo: ${novo.x}, ${novo.y}`)
+    },
+  },
+  {
+    nome: 'pdf/editor: move a imagem do PDF (a mesma imagem, sem duplicar)',
+    pagina: '/pdf/editor',
+    async executar(t) {
+      const png = await t.js(pngNaPagina(200, 100, "x.fillStyle = '#2563eb'; x.fillRect(0, 0, 200, 100); x.fillStyle = '#fff'; x.fillRect(20, 20, 60, 60)"))
+      const doc = await PDFDocument.create()
+      const f = await doc.embedFont(StandardFonts.Helvetica)
+      const pag = doc.addPage([595.28, 841.89])
+      pag.drawText('Relatorio com foto', { x: 72, y: 760, size: 20, font: f })
+      pag.drawImage(await doc.embedPng(new Uint8Array(png)), { x: 100, y: 500, width: 200, height: 100 })
+      await t.js(`__t.enviar([${arquivoPdf(Buffer.from(await doc.save()).toString('base64'))}])`)
+      await t.aguardar(`document.querySelector('main canvas[aria-label="Página 1"]')`, 15000)
+      await t.clicar('Imagens')
+      await t.aguardar(`document.querySelector('main [data-imagem-pagina]')`, 20000)
+      await t.js(`const b = document.querySelector('main [data-imagem-pagina]'); const r = b.getBoundingClientRect()
+        b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + 10, clientY: r.top + 10, button: 0 }))`)
+      await t.aguardar(`document.querySelector('main [data-elemento="imagem"]')`, 15000)
+      // Shift+→ duas vezes: 20 pt para a direita.
+      await t.js(`for (let i = 0; i < 2; i += 1) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true }))`)
+      await t.esperar(500)
+      await t.clicar('Baixar')
+      await t.confirmarBaixar()
+      await t.aguardarResultado()
+      const bytes = await bytesDoResultado(t)
+      const imgs = await imagensDaPagina(bytes)
+      assert.equal(imgs.length, 1, `uma imagem só (a original saiu do lugar antigo): ${JSON.stringify(imgs)}`)
+      assert.deepEqual(imgs[0], [200, 0, 0, 100, 120, 500])
+      assert.ok((await lerPdf(bytes)).textos[0].includes('Relatorio com foto'))
+    },
+  },
+  {
+    nome: 'pdf/editor: preenche o formulário e grava o valor no campo',
+    pagina: '/pdf/editor',
+    async executar(t) {
+      const doc = await PDFDocument.create()
+      const pag = doc.addPage([595.28, 841.89])
+      const form = doc.getForm()
+      form.createTextField('nome').addToPage(pag, { x: 72, y: 700, width: 240, height: 24 })
+      form.createCheckBox('aceito').addToPage(pag, { x: 72, y: 650, width: 16, height: 16 })
+      await t.js(`__t.enviar([${arquivoPdf(Buffer.from(await doc.save()).toString('base64'))}])`)
+      await t.aguardar(`document.querySelector('main canvas[aria-label="Página 1"]')`, 15000)
+      await t.clicar('Campos')
+      await t.aguardar(`document.querySelector('main input[data-campo="nome"]')`, 15000)
+      await t.js(`const i = document.querySelector('main input[data-campo="nome"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Maria Souza'); i.dispatchEvent(new Event('input', { bubbles: true }))
+        document.querySelector('main input[data-campo="aceito"]').click()`)
+      await t.esperar(500)
+      await t.clicar('Baixar')
+      await t.confirmarBaixar()
+      await t.aguardarResultado()
+      const r = await lerPdf(await bytesDoResultado(t))
+      const f = r.doc.getForm()
+      assert.equal(f.getTextField('nome').getText(), 'Maria Souza')
+      assert.equal(f.getCheckBox('aceito').isChecked(), true)
+    },
+  },
+  {
+    nome: 'pdf/editor: marca-texto, forma e comentário de verdade no PDF',
+    pagina: '/pdf/editor',
+    async executar(t) {
+      await t.js(`__t.enviar([${arquivoPdf(await pdfTeste(1))}])`)
+      await t.aguardar(`document.querySelector('main canvas[aria-label="Página 1"]')`, 15000)
+      await t.clicar('Anotar')
+      await t.esperar(800) // a página carrega as linhas de texto (o marca-texto encaixa nelas)
+      await t.js(arrastarNaPagina(1, 0.1, 0.143, 0.5, 0.147))
+      await t.aguardar(`document.querySelector('main [data-elemento="marcacao"]')`, 10000)
+      // Esc tira a seleção (o painel volta a ser o da ferramenta).
+      await t.js(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
+      await t.aguardar(`document.querySelector('main [data-modo-anotar="comentario"]')`, 5000)
+      await t.js(`document.querySelector('main [data-modo-anotar="comentario"]').click()`)
+      await t.js(tocar(1, 0.7, 0.3))
+      await t.aguardar(`[...document.querySelectorAll('main label')].some((l) => l.textContent.trim() === 'Comentário')`, 10000)
+      await t.js(`__t.digitar('Comentário', 'Conferir este valor')`)
+      await t.clicar('Formas')
+      await t.js(arrastarNaPagina(1, 0.2, 0.5, 0.6, 0.6))
+      await t.aguardar(`document.querySelector('main [data-elemento="retangulo"]')`, 10000)
+      await t.esperar(500)
+      await t.clicar('Baixar')
+      await t.confirmarBaixar()
+      await t.aguardarResultado()
+      const r = await lerPdf(await bytesDoResultado(t))
+      const anotacoes = r.doc.getPage(0).node.Annots()
+      assert.ok(anotacoes && anotacoes.size() === 1, 'um comentário (anotação /Text)')
+      const a = r.doc.context.lookup(anotacoes.get(0))
+      assert.equal(a.get(PDFName.of('Subtype')).toString(), '/Text')
+      assert.ok(a.get(PDFName.of('Contents')).decodeText().includes('Conferir este valor'))
+      const extg = r.doc.getPage(0).node.Resources().lookup(PDFName.of('ExtGState'))
+      assert.ok(extg && [...extg.entries()].some(([, v]) => String(r.doc.context.lookup(v).get(PDFName.of('BM'))) === '/Multiply'), 'o marca-texto multiplica (não cobre o texto)')
+      assert.ok(r.textos[0].includes('Pagina 1'), 'o texto continua lá')
+    },
+  },
+  {
+    nome: 'pdf/editor: busca acha o texto nas duas páginas',
+    pagina: '/pdf/editor',
+    async executar(t) {
+      await t.js(`__t.enviar([${arquivoPdf(await pdfTeste(2))}])`)
+      await t.aguardar(`document.querySelector('main canvas[aria-label="Página 1"]')`, 15000)
+      await t.js(`const i = document.querySelector('main [data-busca-campo]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'acentuação'); i.dispatchEvent(new Event('input', { bubbles: true }))`)
+      await t.aguardar(`document.querySelector('main [data-busca-total]')?.textContent === '1/2'`, 15000)
+      await t.aguardar(`document.querySelectorAll('main [data-busca]').length >= 1`, 10000)
+    },
+  },
+  {
+    nome: 'pdf/editor: OCR na página digitalizada e PDF pesquisável',
+    pagina: '/pdf/editor',
+    async executar(t) {
+      const png = await t.js(pngNaPagina(1240, 600, "x.fillStyle = '#fff'; x.fillRect(0, 0, 1240, 600); x.fillStyle = '#000'; x.font = 'bold 72px Arial'; x.fillText('RECIBO DE TESTE 2026', 60, 200); x.font = '48px Arial'; x.fillText('Valor total pago', 60, 360)"))
+      const doc = await PDFDocument.create()
+      const img = await doc.embedPng(new Uint8Array(png))
+      doc.addPage([595, 288]).drawImage(img, { x: 0, y: 0, width: 595, height: 288 })
+      await t.js(`__t.enviar([${arquivoPdf(Buffer.from(await doc.save()).toString('base64'), 'scan.pdf')}])`)
+      await t.aguardar(`document.querySelector('main canvas[aria-label="Página 1"]')`, 15000)
+      await t.clicar('OCR')
+      await t.clicar('Reconhecer esta página')
+      await t.aguardar(`document.querySelector('main [data-ocr-resultado]')`, 240000)
+      await t.clicar('Baixar')
+      await t.confirmarBaixar()
+      await t.aguardarResultado()
       const r = await lerPdf(await bytesDoResultado(t))
       assert.ok(/RECIBO/i.test(r.textos[0]) && /TESTE/i.test(r.textos[0]), r.textos[0])
     },
