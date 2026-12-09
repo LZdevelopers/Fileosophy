@@ -34,6 +34,7 @@ Module.zetajs.then(function (zetajs) {
   let ctrl = null
   let tipoDoc = null
   let ouvintes = []
+  let soVista = false // mudança só de tela (zoom): o documento não mudou
 
   function erroDe(e) {
     try {
@@ -301,7 +302,7 @@ Module.zetajs.then(function (zetajs) {
         zetajs.unoObject([css.util.XModifyListener], {
           disposing() {},
           modified() {
-            porta.postMessage({ evento: 'mudou' })
+            if (!soVista) porta.postMessage({ evento: 'mudou' })
           },
         }),
       )
@@ -349,11 +350,39 @@ Module.zetajs.then(function (zetajs) {
     // Primeira página como PNG (prévia em "Meus projetos").
     previa(d) {
       const dados = [pv('PixelWidth', d.largura), pv('PixelHeight', d.altura)]
-      doc.storeToURL('file://' + d.para, [
-        pv('Overwrite', true),
-        pv('FilterName', 'writer_png_Export'),
-        pv('FilterData', new zetajs.Any(zetajs.type.sequence(zetajs.type.struct(css.beans.PropertyValue)), dados)),
-      ])
+      // A exportação PNG muda o zoom da tela aberta e não devolve: guarda o
+      // zoom e a posição da vista antes e devolve depois.
+      const vista = ctrl.getViewSettings()
+      const tipo = vista.getPropertyValue('ZoomType')
+      const valor = vista.getPropertyValue('ZoomValue')
+      let posicao = null
+      try {
+        posicao = ctrl.getViewData()
+      } catch {
+        posicao = null
+      }
+      const mexido = doc.isModified()
+      soVista = true
+      try {
+        doc.storeToURL('file://' + d.para, [
+          pv('Overwrite', true),
+          pv('FilterName', 'writer_png_Export'),
+          pv('FilterData', new zetajs.Any(zetajs.type.sequence(zetajs.type.struct(css.beans.PropertyValue)), dados)),
+        ])
+      } finally {
+        try {
+          if (tipo === 3) {
+            definir(vista, 'ZoomType', 3, 'short')
+            definir(vista, 'ZoomValue', valor, 'short')
+          } else {
+            definir(vista, 'ZoomType', tipo, 'short')
+          }
+          if (posicao != null) ctrl.restoreViewData(posicao)
+          if (!mexido) doc.setModified(false)
+        } finally {
+          soVista = false
+        }
+      }
       return {}
     },
 
@@ -416,13 +445,22 @@ Module.zetajs.then(function (zetajs) {
       return {}
     },
 
+    // Zoom é só da tela: não conta como mudança no documento (nem dispara o
+    // salvamento automático).
     zoom(d) {
       const vista = ctrl.getViewSettings()
-      // DocumentZoomType: 1 = largura da página, 2 = página inteira, 3 = valor.
-      if (d.tipo) definir(vista, 'ZoomType', d.tipo, 'short')
-      if (d.valor) {
-        definir(vista, 'ZoomType', 3, 'short')
-        definir(vista, 'ZoomValue', d.valor, 'short')
+      const mexido = doc.isModified()
+      soVista = true
+      try {
+        // DocumentZoomType: 1 = largura da página, 2 = página inteira, 3 = valor.
+        if (d.tipo) definir(vista, 'ZoomType', d.tipo, 'short')
+        if (d.valor) {
+          definir(vista, 'ZoomType', 3, 'short')
+          definir(vista, 'ZoomValue', d.valor, 'short')
+        }
+        if (!mexido) doc.setModified(false)
+      } finally {
+        soVista = false
       }
       return { valor: vista.getPropertyValue('ZoomValue') }
     },
