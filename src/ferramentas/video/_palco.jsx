@@ -519,11 +519,11 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
     const q = noPonto.current.get(chave)
     const local = locais.current.get(chave)
     if (!tocandoRef.current && q?.ok && local != null) {
-      // Parado: o quadro exato do ponto, do <video> (se já chegou lá) ou do decodificador.
+      // Parado: o quadro exato do ponto vem do decodificador (o mesmo quadro que a
+      // exportação usa; o <video> às vezes mostra o vizinho).
+      if (q.cobre(local)) return q.atual.cv
       const el = m?.el
       const elPronto = el && !el.seeking && el.readyState >= 2
-      if (elPronto && Math.abs(el.currentTime - local) < 0.02) return el
-      if (q.cobre(local)) return q.atual.cv
       // Nenhum ainda no ponto: o mais perto dele (nunca a tela vazia).
       const opcoes = [q.atual && [q.atual.ts, q.atual.cv], elPronto && [el.currentTime, el], el?._quadro && [el._quadroT, el._quadro]].filter(Boolean)
       opcoes.sort((a, b) => Math.abs(a[0] - local) - Math.abs(b[0] - local))
@@ -552,6 +552,7 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
     const ctx = cv.getContext('2d')
     const ini = performance.now()
     desenharQuadro(ctx, pp, ff, tRef.current, w, h, obter, { fps: pp.fps || 30, estado: estado.current, duracao: T, semRecorte: md === 'recortar' && sel?.tipo === 'clipe' ? sel.id : null, escalaForma: w / f.w })
+    cv.dataset.tempo = tRef.current // o instante do quadro na tela (os testes comparam com o quadro do arquivo)
     // Auto: se desenhar está pesado tocando, a prévia diminui; leve, volta a crescer.
     const gasto = performance.now() - ini
     if (atual.current.qualidade === 'auto' && tocandoRef.current) {
@@ -599,6 +600,7 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
     if (tocandoRef.current || !(T > 0)) return
     if (tRef.current >= T - 0.02) tRef.current = 0
     tocandoRef.current = true
+    for (const q of noPonto.current.values()) q.descansar()
     relogio.current = { t0: tRef.current, p0: performance.now() }
     aoTocando?.(true)
     sincronizarTudo(tRef.current, true)
