@@ -27,38 +27,113 @@ function odtTeste(texto = 'Documento ODT de teste') {
 const arquivo = (bytes, nome) => `new File([Uint8Array.from(atob('${Buffer.from(bytes).toString('base64')}'), (c) => c.charCodeAt(0))], '${nome}')`
 const CAPTURAR = `window.__baixados = []; const __orig = URL.createObjectURL.bind(URL); URL.createObjectURL = (b) => { if (b instanceof Blob) window.__baixados.push(b); return __orig(b) }`
 
-/** Os conversores com LibreOffice só existem no build com VITE_DOCUMENTOS=1 e o contêiner rodando. */
-const comServidor = Boolean(process.env.DOCUMENTOS_URL)
+/** Bytes do último Blob baixado (capturado por CAPTURAR). */
+const ultimoBaixado = (t) => t.js('const b = window.__baixados.filter((x) => !/javascript/.test(x.type)).at(-1); return b ? Array.from(new Uint8Array(await b.arrayBuffer())) : null')
+const textoDoZip = (bytes, parte) => Buffer.from(unzipSync(new Uint8Array(bytes))[parte]).toString()
+const EDITOR_PRONTO = "document.querySelector('[data-ferramenta=texto]') && !document.querySelector('[data-ferramenta=texto]').disabled"
 
+// LibreOffice do navegador (ZetaOffice): baixa ~50 MB do CDN na primeira conversão do cenário.
 export default [
-  ...(comServidor
-    ? [
-        {
-          nome: 'converter: DOCX para PDF, LibreOffice mantém o texto',
-          pagina: '/converter',
-          async executar(t) {
-            await enviar(t, `[${arquivo(docxTeste(), 'relatorio.docx')}]`)
-            await formato(t, 'PDF')
-            await t.clicar('Converter')
-            await t.aguardarResultado(120000)
-            const r = await lerPdf(await t.js('return await __t.bytes()'))
-            assert.ok(r.textos[0].includes('Relatório anual') && r.textos[0].includes('coração'), r.textos[0])
-          },
-        },
-        {
-          nome: 'converter: ODT vira DOCX',
-          pagina: '/converter',
-          async executar(t) {
-            await enviar(t, `[${arquivo(odtTeste(), 'texto.odt')}]`)
-            await formato(t, 'DOCX')
-            await t.clicar('Converter')
-            await t.aguardarResultado(120000)
-            const zip = unzipSync(new Uint8Array(await t.js('return await __t.bytes()')))
-            assert.ok(Buffer.from(zip['word/document.xml']).toString().includes('Documento ODT de teste'))
-          },
-        },
-      ]
-    : []),
+  {
+    nome: 'converter: DOCX para PDF com o LibreOffice do navegador',
+    pagina: '/converter',
+    async executar(t) {
+      await enviar(t, `[${arquivo(docxTeste(), 'relatorio.docx')}]`)
+      await formato(t, 'PDF')
+      await t.clicar('Converter')
+      await t.aguardarResultado(240000)
+      const r = await lerPdf(await t.js('return await __t.bytes()'))
+      assert.ok(r.textos[0].includes('Relatório anual') && r.textos[0].includes('coração'), r.textos[0])
+    },
+  },
+  {
+    nome: 'converter: ODT vira DOCX e TXT vira ODT (LibreOffice do navegador)',
+    pagina: '/converter',
+    async executar(t) {
+      await enviar(t, `[${arquivo(odtTeste(), 'texto.odt')}]`)
+      await formato(t, 'DOCX')
+      await t.clicar('Converter')
+      await t.aguardarResultado(240000)
+      assert.ok(textoDoZip(await t.js('return await __t.bytes()'), 'word/document.xml').includes('Documento ODT de teste'))
+      await t.clicar('Converter outros')
+      await enviar(t, `[new File(['Primeira linha com ação\\nSegunda linha'], 'notas.txt', { type: 'text/plain' })]`)
+      await formato(t, 'ODT')
+      await t.clicar('Converter')
+      await t.aguardarResultado(240000)
+      const conteudo = textoDoZip(await t.js('return await __t.bytes()'), 'content.xml')
+      assert.ok(conteudo.includes('Primeira linha com ação') && conteudo.includes('Segunda linha'), conteudo.slice(-400))
+    },
+  },
+  {
+    nome: 'converter: CSV vira XLSX (planilha no LibreOffice do navegador)',
+    pagina: '/converter',
+    async executar(t) {
+      await enviar(t, `[new File(['Produto,Preço\\nCafé,12.5\\nPão,3'], 'precos.csv', { type: 'text/csv' })]`)
+      await formato(t, 'XLSX')
+      await t.clicar('Converter')
+      await t.aguardarResultado(240000)
+      const bytes = await t.js('return await __t.bytes()')
+      const zip = unzipSync(new Uint8Array(bytes))
+      const textos = Buffer.from(zip['xl/sharedStrings.xml'] ?? []).toString()
+      assert.ok(textos.includes('Café') && textos.includes('Preço'), textos)
+      assert.ok(Buffer.from(zip['xl/worksheets/sheet1.xml']).toString().includes('<v>12.5</v>'), 'o número virou texto')
+    },
+  },
+  {
+    nome: 'documentos/editor: edita um DOCX no LibreOffice (teclado, negrito, busca, página) e baixa ODT e PDF',
+    pagina: '/documentos/editor',
+    async executar(t) {
+      await t.js(CAPTURAR)
+      await t.js(`__t.enviar([${arquivo(docxTeste(), 'relatorio.docx')}], '[data-editor-documentos] input[type=file]')`)
+      await t.aguardar(EDITOR_PRONTO, 240000)
+      await t.esperar(1500)
+      // Teclado de verdade no canvas do LibreOffice: começo do documento, fim da linha, Ctrl+B.
+      await t.clicarEm('#qtcanvas', 0.5, 0.6)
+      await t.esperar(400)
+      await t.tecla('Home', { ctrl: true })
+      await t.tecla('End')
+      await t.esperar(400)
+      await t.tecla('b', { ctrl: true })
+      await t.esperar(400)
+      await t.teclar(' NOVO')
+      await t.aguardar("document.querySelector('[data-comando=Bold]')?.getAttribute('aria-pressed') === 'true'", 10000)
+      // Buscar e substituir tudo.
+      await t.js("document.querySelector('[data-ferramenta=buscar]').click()")
+      await t.aguardar("document.querySelector('[data-buscar-texto]')", 5000)
+      await t.js(`for (const [sel, v] of [['[data-buscar-texto]', 'anual'], ['[data-buscar-troca]', 'mensal']]) { const i = document.querySelector(sel); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v); i.dispatchEvent(new Event('input', { bubbles: true })) }`)
+      await t.js("document.querySelector('[data-buscar-todos]').click()")
+      await t.aguardar("document.querySelector('[data-buscar-resultado]')?.textContent.includes('1 troca')", 10000)
+      // Página em paisagem.
+      await t.js("document.querySelector('[data-ferramenta=pagina]').click()")
+      await t.aguardar("document.querySelector('[data-orientacao=paisagem]')", 5000)
+      await t.js("document.querySelector('[data-orientacao=paisagem]').click()")
+      await t.aguardar("document.querySelector('[data-orientacao=paisagem]').getAttribute('aria-checked') === 'true'", 5000)
+      // Baixar ODT.
+      for (const [rotulo, ext] of [['ODT', 'odt'], ['PDF', 'pdf']]) {
+        const antes = await t.js('return window.__baixados.filter((x) => !/javascript/.test(x.type)).length')
+        await t.js("[...document.querySelectorAll('main button')].find((b) => b.textContent.trim() === 'Baixar').click()")
+        await t.aguardar("document.querySelector('[data-dialogo-baixar][open]')", 5000)
+        await t.js(`[...document.querySelectorAll('[data-dialogo-baixar] [role=radio], [data-dialogo-baixar] button')].find((b) => b.textContent.startsWith(${JSON.stringify(rotulo)})).click()`)
+        await t.confirmarBaixar()
+        await t.aguardar(`window.__baixados.filter((x) => !/javascript/.test(x.type)).length > ${antes}`, 30000)
+        const bytes = await ultimoBaixado(t)
+        if (ext === 'odt') {
+          const conteudo = textoDoZip(bytes, 'content.xml')
+          assert.ok(conteudo.includes('Relatório mensal'), conteudo.slice(-600))
+          // " NOVO" num trecho com estilo próprio, e esse estilo é negrito.
+          const estilo = conteudo.match(/<text:span text:style-name="([^"]+)">\s?NOVO<\/text:span>/)?.[1]
+          assert.ok(estilo, 'NOVO não ficou num trecho formatado')
+          assert.match(conteudo, new RegExp(`style:name="${estilo}"[^>]*>\\s*<style:text-properties[^>]*fo:font-weight="bold"`))
+          assert.match(textoDoZip(bytes, 'styles.xml'), /style:print-orientation="landscape"/)
+        } else {
+          const r = await lerPdf(bytes)
+          assert.ok(r.textos[0].replace(/\s+/g, ' ').includes('mensal NOVO'), r.textos[0])
+          const { width, height } = r.doc.getPage(0).getSize()
+          assert.ok(width > height, `a página não ficou deitada: ${width}x${height}`)
+        }
+      }
+    },
+  },
   {
     nome: 'documentos/texto: DOCX vira .txt com contagem',
     pagina: '/documentos/texto',

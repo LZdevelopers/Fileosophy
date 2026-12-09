@@ -227,6 +227,20 @@ import {
   ChevronUp,
   PanelLeft,
   TextCursorInput,
+  List,
+  Table,
+  IndentIncrease,
+  IndentDecrease,
+  Superscript,
+  Subscript,
+  RemoveFormatting,
+  SeparatorHorizontal,
+  Pilcrow,
+  CaseSensitive,
+  WholeWord,
+  ReplaceAll,
+  Link2,
+  PanelBottom,
 } from 'lucide-react'
 
 /**
@@ -475,6 +489,21 @@ const ICONES = {
   zoomVerticalMenos: FoldVertical,
   irFim: SkipForward,
   ondas: Waves,
+  // Editor de documentos
+  listaMarcadores: List,
+  tabela: Table,
+  recuoMais: IndentIncrease,
+  recuoMenos: IndentDecrease,
+  sobrescrito: Superscript,
+  subscrito: Subscript,
+  limparFormato: RemoveFormatting,
+  quebraPagina: SeparatorHorizontal,
+  paragrafo: Pilcrow,
+  maiusculas: CaseSensitive,
+  palavraInteira: WholeWord,
+  substituirTudo: ReplaceAll,
+  hiperlink: Link2,
+  rodape: PanelBottom,
 }
 
 /** Marcas (preenchidas, com as cores oficiais quando `colorido`). */

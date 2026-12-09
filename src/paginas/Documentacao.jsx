@@ -93,8 +93,12 @@ const SECOES = [
           <li>
             <LinkFerramenta slug="video/baixar" /> e <LinkFerramenta slug="audio/baixar" />: o link passa pelo nosso servidor para buscar o vídeo na plataforma. Nada fica guardado.
           </li>
-          <li>Conversão de documentos (DOCX, ODT, DOC, RTF ↔ PDF), quando disponível: o arquivo vai ao servidor, é convertido e apagado em seguida.</li>
+          <li>Conversão de documentos num navegador que não consegue rodar o LibreOffice, quando o serviço está disponível: o arquivo vai ao servidor, é convertido e apagado em seguida.</li>
         </ul>
+        <p>
+          Documentos (DOCX, ODT, RTF, XLSX, PPTX…) são abertos, editados e convertidos pelo <strong>LibreOffice, rodando dentro do navegador</strong>. Da internet vem só o
+          programa (do ZetaOffice, cerca de 50 MB na primeira vez); o seu arquivo não sai do aparelho.
+        </p>
       </>
     ),
   },
@@ -479,6 +483,56 @@ const SECOES = [
       </>
     ),
   },
+  {
+    grupo: 'Editores',
+    id: 'editor-documentos',
+    titulo: 'Editor de documentos',
+    palavras: 'word docx odt rtf doc txt libreoffice editar texto tcc abnt margens',
+    conteudo: (
+      <>
+        <p>
+          Abra um DOCX, ODT, RTF, DOC ou TXT (ou comece um documento em branco) e edite direto na página, como num editor de texto. Quem desenha e edita o documento é o
+          próprio LibreOffice, rodando no navegador: o layout fica como no LibreOffice instalado. Na primeira vez, o navegador baixa o programa (cerca de 50 MB).
+        </p>
+        <ul>
+          <li>
+            <strong>Texto</strong>: estilo do parágrafo (títulos, citação), fonte, tamanho, negrito, itálico, sublinhado, tachado, sobrescrito, cor e realce.
+          </li>
+          <li>
+            <strong>Parágrafo</strong>: alinhamento, listas com marcadores ou numeradas, recuo e espaço entre as linhas.
+          </li>
+          <li>
+            <strong>Inserir</strong>: imagem (ou arraste uma para o documento), tabela, link e quebra de página.
+          </li>
+          <li>
+            <strong>Página</strong>: papel (A4, Carta, Ofício…), retrato ou paisagem, margens (inclusive as da ABNT) e número da página no rodapé.
+          </li>
+          <li>
+            <strong>Buscar</strong>: localizar e substituir, um por um ou tudo de uma vez.
+          </li>
+          <li>
+            <strong>Documento</strong>: páginas, palavras e caracteres; título, autor e assunto gravados no arquivo.
+          </li>
+          <li>
+            <strong>Baixar</strong>: Word (DOCX), ODT, PDF, RTF, DOC, TXT ou HTML.
+          </li>
+        </ul>
+        <p>Pouco depois de cada mudança o documento é guardado neste navegador: ele volta ao abrir o projeto em Meus projetos.</p>
+        <Tabela
+          cabecalho={['Tecla', 'O que faz']}
+          linhas={[
+            [<><Tecla>Ctrl</Tecla> + <Tecla>Z</Tecla></>, 'Desfazer'],
+            [<><Tecla>Ctrl</Tecla> + <Tecla>Y</Tecla></>, 'Refazer'],
+            [<><Tecla>Ctrl</Tecla> + <Tecla>B</Tecla> / <Tecla>I</Tecla> / <Tecla>U</Tecla></>, 'Negrito, itálico e sublinhado'],
+            [<><Tecla>Ctrl</Tecla> + <Tecla>Enter</Tecla></>, 'Quebra de página'],
+          ]}
+        />
+        <p>
+          <LinkFerramenta slug="documentos/editor">Abrir o editor de documentos</LinkFerramenta>.
+        </p>
+      </>
+    ),
+  },
   // As ferramentas de cada categoria entram aqui (geradas do catálogo).
   {
     grupo: 'Ajuda',
@@ -496,6 +550,7 @@ const SECOES = [
             ['Imagem', '60 MB'],
             ['PDF', '300 MB'],
             ['Compactados (ZIP, 7Z, RAR…)', '1 GB'],
+            ['Documentos (DOCX, ODT, XLSX, PPTX…)', '100 MB'],
             ['Documentos convertidos no servidor', '4,4 MB'],
           ]}
         />

@@ -154,7 +154,12 @@
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()"
-        },
+        }
+      ]
+    },
+    {
+      "source": "/((?!converter|documentos/editor).*)",
+      "headers": [
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.tiktokcdn.com https://*.tiktokcdn-us.com; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://www.tiktok.com; font-src 'self' data:; connect-src 'self' blob: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; worker-src 'self' blob:"
@@ -162,7 +167,42 @@
       ]
     },
     {
+      "source": "/(converter|documentos/editor)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval' 'unsafe-eval' https://cdn.zetaoffice.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.tiktokcdn.com https://*.tiktokcdn-us.com; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://www.tiktok.com; font-src 'self' data:; connect-src 'self' blob: https://cdn.jsdelivr.net https://cdn.zetaoffice.net https://huggingface.co https://*.huggingface.co https://*.hf.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; worker-src 'self' blob:"
+        }
+      ]
+    },
+    {
       "source": "/imagem/editor",
+      "headers": [
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "Cross-Origin-Embedder-Policy",
+          "value": "require-corp"
+        }
+      ]
+    },
+    {
+      "source": "/documentos/editor",
+      "headers": [
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "Cross-Origin-Embedder-Policy",
+          "value": "require-corp"
+        }
+      ]
+    },
+    {
+      "source": "/converter",
       "headers": [
         {
           "key": "Cross-Origin-Opener-Policy",

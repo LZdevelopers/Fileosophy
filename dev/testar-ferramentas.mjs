@@ -226,6 +226,30 @@ for (const cenario of lista) {
         await s.avaliar(`__t.clicar(${JSON.stringify(texto)})`)
       },
       aguardar: (expr, ms) => s.aguardar(expr, ms),
+      /** Clique de mouse de verdade no ponto (dx, dy) do elemento (0..1 = fração do tamanho). */
+      async clicarEm(seletor, dx = 0.5, dy = 0.5) {
+        const r = await s.avaliar(`(() => { const b = document.querySelector(${JSON.stringify(seletor)}).getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height } })()`)
+        const x = r.x + (dx <= 1 ? dx * r.w : dx)
+        const y = r.y + (dy <= 1 ? dy * r.h : dy)
+        for (const type of ['mousePressed', 'mouseReleased']) await s.enviar('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
+      },
+      /** Digita com o teclado de verdade (vai para o elemento com o foco, como um canvas). */
+      async teclar(texto) {
+        for (const ch of texto) {
+          await s.enviar('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch })
+          await s.enviar('Input.dispatchKeyEvent', { type: 'keyUp', key: ch })
+        }
+      },
+      /** Uma tecla especial ou atalho: tecla('End'), tecla('b', { ctrl: true }). */
+      async tecla(nome, { ctrl = false, shift = false } = {}) {
+        const ESPECIAIS = { Home: 36, End: 35, Enter: 13, Tab: 9, Backspace: 8, Delete: 46, Escape: 27, ArrowLeft: 37, ArrowRight: 39, ArrowUp: 38, ArrowDown: 40 }
+        const vk = ESPECIAIS[nome] ?? nome.toUpperCase().charCodeAt(0)
+        const code = ESPECIAIS[nome] ? nome : `Key${nome.toUpperCase()}`
+        const modifiers = (ctrl ? 2 : 0) | (shift ? 8 : 0)
+        await s.enviar('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: nome, code, windowsVirtualKeyCode: vk, modifiers })
+        if (nome === 'Enter' && !ctrl) await s.enviar('Input.dispatchKeyEvent', { type: 'char', key: 'Enter', text: '\r', modifiers })
+        await s.enviar('Input.dispatchKeyEvent', { type: 'keyUp', key: nome, code, windowsVirtualKeyCode: vk, modifiers })
+      },
       /** Confirma o modal de baixar (nome e opções do arquivo final). */
       async confirmarBaixar(ms = 15000) {
         await s.aguardar("document.querySelector('dialog[open] [data-confirmar-baixar]')", ms)

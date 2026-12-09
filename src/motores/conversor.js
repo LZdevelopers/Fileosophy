@@ -7,6 +7,7 @@
 import { detectarTipo, extensaoDe, semExtensao, trocarExtensao } from '../nucleo/arquivos'
 import { ErroAmigavel, cancelado } from '../nucleo/tarefa'
 import { LIMITE_SERVIDOR, servidorDocumentos } from './documentos'
+import { ENTRADAS, destinosOffice, officePossivel } from './office/formatos.js'
 
 /** Grupos de formatos de destino, na ordem em que aparecem no seletor. */
 export const GRUPOS = [
@@ -39,8 +40,12 @@ export const FORMATOS = {
   pdf: { rotulo: 'PDF', grupo: 'documento', dica: 'Layout fixo, para enviar e imprimir.' },
   docx: { rotulo: 'DOCX', grupo: 'documento', dica: 'Microsoft Word.' },
   odt: { rotulo: 'ODT', grupo: 'documento', dica: 'LibreOffice e Google Docs.' },
+  doc: { rotulo: 'DOC', grupo: 'documento', dica: 'Word antigo (97 a 2003).' },
   pptx: { rotulo: 'PPTX', grupo: 'documento', dica: 'Microsoft PowerPoint.' },
+  odp: { rotulo: 'ODP', grupo: 'documento', dica: 'Apresentação do LibreOffice Impress.' },
   xlsx: { rotulo: 'XLSX', grupo: 'documento', dica: 'Microsoft Excel.' },
+  ods: { rotulo: 'ODS', grupo: 'documento', dica: 'Planilha do LibreOffice Calc.' },
+  csv: { rotulo: 'CSV', grupo: 'documento', dica: 'Tabela em texto: abre em qualquer planilha.' },
   rtf: { rotulo: 'RTF', grupo: 'documento', dica: 'Texto formatado simples.' },
   txt: { rotulo: 'TXT', grupo: 'documento', dica: 'Só o texto, sem formatação.' },
   html: { rotulo: 'HTML', grupo: 'documento', dica: 'Página web.' },
@@ -83,9 +88,9 @@ export async function identificar(arquivo) {
   if (!r) return null
   if (r === 'pdf') return como('pdf', 'pdf')
   if (IMAGENS.includes(r)) return como('imagem', r)
-  if (r === 'zip' && (nome === 'docx' || nome === 'odt')) return como('documento', nome)
-  if (r === 'docx' || r === 'odt' || r === 'rtf') return como('documento', r)
-  if (r === 'cfb' && nome === 'doc') return como('documento', 'doc')
+  // Office: DOCX/XLSX/PPTX são ZIPs e os antigos (DOC/XLS/PPT) são CFB; a extensão desempata.
+  if ((r === 'zip' || r === 'cfb') && ENTRADAS[nome] && nome !== 'txt' && nome !== 'html' && nome !== 'csv' && nome !== 'rtf') return como('documento', nome)
+  if (['docx', 'odt', 'rtf', 'xlsx', 'pptx', 'ods', 'odp'].includes(r)) return como('documento', r)
   if (AUDIOS.includes(r) && !VIDEOS.includes(nome)) return como('audio', r === 'oga' ? 'ogg' : r)
   if (r === 'ogg' || r === 'opus') return nome === 'ogv' ? como('video', 'ogv') : como('audio', r)
   if (VIDEOS.includes(r) || r === 'mp4') {
@@ -98,6 +103,7 @@ export async function identificar(arquivo) {
   if (r === 'html') return como('documento', 'html')
   if (r === 'txt') {
     if (nome === 'md') return como('markdown', 'md')
+    if (nome === 'csv') return como('documento', 'csv')
     if (nome === 'html') return como('documento', 'html')
     return como('texto', 'txt')
   }
@@ -110,6 +116,13 @@ export const limiteDe = (entrada) => LIMITES[entrada?.tipo] ?? 100 * MB
 const SERVIDOR_DOC = ['pdf', 'docx', 'odt', 'rtf', 'txt', 'html']
 
 /**
+ * O LibreOffice do navegador (motores/office) serve aqui? Na pré-renderização
+ * (sem window) conta que sim: a página do conversor é isolada e o navegador
+ * de quem visita quase sempre consegue.
+ */
+const comOffice = () => typeof window === 'undefined' || officePossivel()
+
+/**
  * Destinos possíveis: [{ ext, dica?, servidor?, bloqueio? }]. `dica` troca a
  * explicação geral do formato pela desta conversão. `bloqueio` explica
  * por que um destino existe mas não serve para ESTE arquivo (ex.: grande
@@ -120,6 +133,8 @@ export function destinosPara(entrada, tamanho = 0) {
   const { tipo, ext } = entrada
   let lista = []
   const servidor = (exts) => (servidorDocumentos ? exts.map((e) => ({ ext: e, servidor: true })) : [])
+  // Documentos: o LibreOffice do navegador; sem ele, o do servidor (quando existe).
+  const office = (exts) => (comOffice() ? exts.map((e) => ({ ext: e, office: true })) : servidor(exts.filter((e) => SERVIDOR_DOC.includes(e))))
   if (tipo === 'imagem') {
     lista = ['jpg', 'png', 'webp', 'avif', 'pdf'].map((e) => ({ ext: e }))
     if (ext === 'gif') lista.push({ ext: 'mp4' }, { ext: 'webm' })
@@ -139,12 +154,13 @@ export function destinosPara(entrada, tamanho = 0) {
     ]
   } else if (tipo === 'documento') {
     // Com o LibreOffice, tudo; sem ele, ainda dá para tirar o texto no navegador (DOC antigo não).
-    if (servidorDocumentos) lista = servidor(SERVIDOR_DOC)
-    else if (ext !== 'doc') lista = [{ ext: 'txt' }]
+    if (comOffice()) lista = office(destinosOffice(ext))
+    else if (servidorDocumentos && ENTRADAS[ext] === 'texto') lista = servidor(SERVIDOR_DOC)
+    else if (['docx', 'odt', 'rtf', 'html'].includes(ext)) lista = [{ ext: 'txt' }]
   } else if (tipo === 'markdown') {
-    lista = [{ ext: 'html' }, ...servidor(['pdf', 'docx', 'odt'])]
+    lista = [{ ext: 'html' }, ...office(['pdf', 'docx', 'odt'])]
   } else if (tipo === 'texto') {
-    lista = [{ ext: 'pdf' }, ...servidor(['docx', 'odt'])]
+    lista = [{ ext: 'pdf' }, ...office(['docx', 'odt', 'rtf'])]
   } else if (tipo === 'compactado') {
     lista = ['zip', '7z', 'tar', 'tar.gz'].map((e) => ({ ext: e }))
   }
@@ -165,6 +181,12 @@ export function avisoDe(entrada, destino, opcoes = {}) {
     if (destino === 'svg') return 'A página entra como imagem dentro do SVG, com o texto selecionável por cima. As formas não ficam editáveis como vetor.'
   }
   if (entrada?.ext === 'svg' && destino === 'pdf') return 'O SVG entra no PDF como imagem em alta resolução (não continua vetorial).'
+  if (destinosPara(entrada).find((d) => d.ext === destino)?.office) {
+    const primeira = 'Na primeira conversão o navegador baixa o LibreOffice (cerca de 50 MB); depois ele fica guardado. O arquivo não sai do aparelho.'
+    if (destino === 'csv') return `Só a primeira aba da planilha vai para o CSV. ${primeira}`
+    if (destino === 'txt') return `Só o texto, sem formatação nem imagens. ${primeira}`
+    return primeira
+  }
   return null
 }
 
@@ -276,6 +298,20 @@ export async function converter(arquivo, entrada, destino, opcoes = {}, ctx = {}
     const { markdownParaHtml } = await import('./markdown')
     const { lerTexto } = await import('../nucleo/arquivos')
     return { nome, blob: new Blob([await markdownParaHtml(await lerTexto(arquivo))], { type: 'text/html;charset=utf-8' }) }
+  }
+  if ((tipo === 'documento' || tipo === 'texto' || tipo === 'markdown') && destinosPara(entrada).find((d) => d.ext === destino)?.office) {
+    const { converterNoOffice } = await import('./office')
+    let envio = arquivo
+    let ext = entrada.ext
+    if (tipo === 'markdown') {
+      // O LibreOffice não lê Markdown: vai como a página HTML equivalente.
+      const { markdownParaHtml } = await import('./markdown')
+      const { lerTexto } = await import('../nucleo/arquivos')
+      envio = new File([await markdownParaHtml(await lerTexto(arquivo))], `${semExtensao(arquivo.name)}.html`, { type: 'text/html' })
+      ext = 'html'
+    }
+    const r = await converterNoOffice(envio, ext, destino, ctx)
+    return { nome, blob: r.blob }
   }
   if (tipo === 'documento' && destino === 'txt' && !servidorDocumentos) {
     const { extrairTextoDocumento } = await import('./documentos')

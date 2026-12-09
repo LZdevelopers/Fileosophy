@@ -44,7 +44,7 @@ const rotaDaApi = (url) => {
  *   — o ensaio mais próximo da produção.
  */
 // Mesma lista de ISOLADAS (src/nucleo/roteador.jsx) e do vercel.json.
-const ISOLADAS_DEV = new Set(['/imagem/editor'])
+const ISOLADAS_DEV = new Set(['/imagem/editor', '/documentos/editor', '/converter'])
 
 function vercelFunctions() {
   return {

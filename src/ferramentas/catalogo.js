@@ -65,7 +65,7 @@ export const categorias = [
     id: 'documentos',
     nome: 'Documentos',
     titulo: 'Ferramentas de documentos',
-    descricao: 'Converta DOCX, ODT, DOC e RTF para PDF e entre si, transforme Markdown em HTML e conte palavras.',
+    descricao: 'Edite DOCX e ODT com o layout do arquivo, converta documentos para PDF e entre si, transforme Markdown em HTML e conte palavras.',
     icone: 'documentos',
   },
   {
@@ -388,6 +388,25 @@ const TODAS = [
   },
 
   // ─── Documentos ───────────────────────────────────────────────────────────
+  {
+    slug: 'documentos/editor',
+    modulo: 'documentos/editor',
+    telaCheia: true,
+    novo: true,
+    nome: 'Editor de documentos',
+    titulo: 'Editor de documentos online: Word (DOCX), ODT e RTF',
+    resumo: 'Edite DOCX, ODT e RTF com o layout do arquivo.',
+    descricao: 'Abra e edite documentos do Word, ODT, RTF e TXT com o layout original, como no LibreOffice. Baixe em DOCX, ODT, PDF ou RTF. Grátis, sem instalar nada.',
+    termos: ['editor', 'editar', 'word', 'docx', 'doc', 'odt', 'rtf', 'editar word', 'editar docx', 'editar odt', 'editor de texto', 'documento', 'libreoffice', 'google docs', 'escrever', 'tcc', 'abnt', 'margens', 'número de página', 'tabela', 'docx para pdf', 'word para pdf'],
+    icone: 'editarTexto',
+    popular: true,
+    perguntas: [
+      { p: 'O documento fica igual ao original?', r: 'Fica como no LibreOffice instalado no computador: é o próprio LibreOffice, rodando dentro do navegador. Documentos do Word muito elaborados podem ter pequenas diferenças, as mesmas que teriam no LibreOffice.' },
+      { p: 'O arquivo é enviado para algum servidor?', r: 'Não. Da internet vem só o programa (cerca de 50 MB, na primeira vez); o documento é aberto, editado e gravado no seu aparelho.' },
+      { p: 'Se eu fechar a página, perco o que fiz?', r: 'Não. Pouco depois de cada mudança o documento é guardado neste navegador e volta quando você abrir o projeto de novo em Meus projetos.' },
+      { p: 'Dá para editar planilhas e apresentações?', r: 'O editor abre documentos de texto (DOCX, ODT, RTF, DOC e TXT). Planilhas (XLSX, ODS) e apresentações (PPTX, ODP) podem ser convertidas, inclusive para PDF, no Conversor de arquivos.' },
+    ],
+  },
   {
     slug: 'documentos/visualizar',
     modulo: 'documentos/visualizar',
