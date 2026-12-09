@@ -95,6 +95,34 @@ export default function EditorDocumentos() {
 
   const focar = () => requestAnimationFrame(() => officeRef.current && import('../../motores/office').then((m) => m.canvasDoOffice().focus()))
 
+  // Comando repetido muitas vezes seguidas (arrastar no seletor de cor): um
+  // envio por vez e, enquanto ele roda, só o último pedido espera. Sem isso os
+  // pedidos fazem fila e o LibreOffice "repete" o arrasto depois.
+  const continuos = useRef(new Map())
+  const unoContinuo = useCallback(
+    (comando, args, aoTerminar) => {
+      const atual = continuos.current.get(comando)
+      if (atual) {
+        atual.proximo = args
+        atual.aoTerminar = aoTerminar
+        return
+      }
+      const enviar = (a) => {
+        const item = { proximo: null, aoTerminar }
+        continuos.current.set(comando, item)
+        pedir('uno', { comando, args: a })
+          .catch((e) => setErro(e?.mensagem ?? 'O comando não funcionou.'))
+          .finally(() => {
+            if (item.proximo) return enviar(item.proximo)
+            continuos.current.delete(comando)
+            item.aoTerminar?.()
+          })
+      }
+      enviar(args)
+    },
+    [pedir],
+  )
+
   const uno = useCallback(
     (comando, args) => {
       pedir('uno', { comando, args }).catch((e) => setErro(e?.mensagem ?? 'O comando não funcionou.'))
@@ -372,7 +400,7 @@ export default function EditorDocumentos() {
           />
         )
       default:
-        return <PainelTexto estados={estados} fontes={fontes} uno={uno} />
+        return <PainelTexto estados={estados} fontes={fontes} uno={uno} unoContinuo={unoContinuo} />
     }
   }
 

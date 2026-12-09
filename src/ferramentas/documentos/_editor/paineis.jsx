@@ -48,8 +48,15 @@ function Acao({ icone, rotulo, onClick, desativado, comando }) {
   )
 }
 
-export function PainelTexto({ estados, fontes, uno }) {
+export function PainelTexto({ estados, fontes, uno, unoContinuo }) {
   const e = (id) => estados[id]
+  // Enquanto a pessoa arrasta no seletor, ele mostra a cor dela, não a que o
+  // LibreOffice ainda está aplicando (senão a bolinha volta e "repete" o arrasto).
+  const [corEscolhida, setCorEscolhida] = useState(null)
+  const mudarCor = (hex) => {
+    setCorEscolhida(hex)
+    unoContinuo('Color', [['Color', Number.parseInt(hex.slice(1), 16)]], () => setCorEscolhida(null))
+  }
   const estilo = estiloDe(e('StyleApply')?.valor)
   const fonte = e('CharFontName')?.valor ?? ''
   const tamanho = e('FontHeight')?.valor
@@ -92,7 +99,7 @@ export function PainelTexto({ estados, fontes, uno }) {
           <Acao icone="limparFormato" rotulo="Limpar formatação" comando="ResetAttributes" onClick={() => uno('ResetAttributes')} />
         </div>
       </Grupo>
-      <SeletorCor rotulo="Cor do texto" valor={corParaHex(e('Color')?.valor) ?? '#000000'} aoMudar={(hex) => uno('Color', [['Color', Number.parseInt(hex.slice(1), 16)]])} />
+      <SeletorCor rotulo="Cor do texto" valor={corEscolhida ?? corParaHex(e('Color')?.valor) ?? '#000000'} aoMudar={mudarCor} />
       <Grupo titulo="Realce" direita={corParaHex(e('CharBackColor')?.valor) ? <button type="button" className="text-xs font-semibold text-suave hover:text-tinta" onClick={() => uno('CharBackColor', [['CharBackColor', -1]])} data-sem-realce="">Tirar realce</button> : null}>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Cor do realce">
           {['#fff176', '#a5d6a7', '#81d4fa', '#f8bbd0', '#ffcc80', '#e0e0e0'].map((c) => (
