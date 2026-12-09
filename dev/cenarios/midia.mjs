@@ -147,9 +147,9 @@ async function exportarVideo(t, antes) {
   await t.aguardar("!document.querySelector('dialog[open] [data-exportar]').disabled", 20000)
   await t.js("document.querySelector('dialog[open] [data-exportar]').click()")
 }
-/** Pixel [r, g, b] da prévia (canvas do player), em frações da imagem. */
+/** Pixel [r, g, b] da prévia (o quadro inteiro do player: vídeo + camadas), em frações da imagem. */
 const pixelPrevia = (t, fx, fy) =>
-  t.js(`const c = document.querySelector('main canvas[data-previa]'); const x = c.getContext('2d')
+  t.js(`const c = document.querySelector('main canvas[data-previa]').quadroCompleto(); const x = c.getContext('2d')
     return [...x.getImageData(Math.floor(c.width * ${fx}), Math.floor(c.height * ${fy}), 1, 1).data].slice(0, 3)`)
 /** Pixel [r, g, b] do arquivo exportado no segundo `s`, em frações da imagem. */
 /**
@@ -184,9 +184,9 @@ const PNG_VERDE = `await (async () => { const c = document.createElement('canvas
   x.fillStyle = '#00ff00'; x.fillRect(0, 0, 640, 360); x.fillStyle = '#ff0000'; x.fillRect(220, 100, 200, 160)
   return __t.arquivo(await new Promise((ok) => c.toBlob(ok, 'image/png')), 'verde.png') })()`
 /** Rótulos cortados (texto maior que o botão) dentro de `onde`. */
-/** Posição horizontal (0–1) do trecho mais branco da linha fy na PRÉVIA (canvas do player). */
+/** Posição horizontal (0–1) do trecho mais branco da linha fy na PRÉVIA (o quadro inteiro do player). */
 const brancoNaPrevia = (t, fy) =>
-  t.js(`const c = document.querySelector('main canvas[data-previa]'); const x = c.getContext('2d')
+  t.js(`const c = document.querySelector('main canvas[data-previa]').quadroCompleto(); const x = c.getContext('2d')
     const d = x.getImageData(0, Math.floor(c.height * ${fy}), c.width, 1).data; let soma = 0; let n = 0
     for (let i = 0; i < c.width; i += 1) { if (Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) > 200) { soma += i; n += 1 } }
     return n ? soma / n / c.width : -1`)
@@ -196,8 +196,22 @@ const ponteiro = (t, sel, tipo, { fx = null, x = null } = {}) =>
     const cx = ${x == null ? `r.left + r.width * ${fx ?? 0.5}` : x}
     el.dispatchEvent(new PointerEvent('${tipo}', { bubbles: true, button: 0, buttons: 1, clientX: cx, clientY: r.top + r.height / 2, pointerId: 7 }))
     return cx`)
-/** Espera o player desenhar (o vídeo precisa terminar de buscar o quadro). */
-const esperarQuadro = (t) => t.esperar(350)
+/**
+ * Espera o player mostrar o ponto: o <video> termina de buscar e o navegador apresenta o
+ * quadro (numa máquina carregada isso leva mais que um quadro; o teste é o quadro, não a pressa).
+ */
+const esperarQuadro = async (t) => {
+  await t.js(`for (const v of document.querySelectorAll('main [data-midias] video')) {
+    if (v.__apresentando || !v.requestVideoFrameCallback) continue
+    v.__apresentando = true
+    const f = (_, m) => { v.__apresentado = m.mediaTime; v.requestVideoFrameCallback(f) }
+    v.requestVideoFrameCallback(f)
+  }`)
+  await t.esperar(350)
+  await t
+    .aguardar("[...document.querySelectorAll('main [data-midias] video')].every((v) => !v.seeking && (v.style.opacity === '0' || v.__apresentado == null || Math.abs(v.__apresentado - v.currentTime) < 0.05))", 3000)
+    .catch(() => {})
+}
 const rotulosCortados = (t, onde) =>
   t.js(`return [...document.querySelectorAll('${onde} button, ${onde} [role=tab], ${onde} [role=radio], ${onde} label')]
     .filter((e) => e.offsetParent && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).whiteSpace === 'nowrap' && !e.querySelector('.truncate') && !e.classList.contains('truncate'))

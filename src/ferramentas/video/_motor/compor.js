@@ -431,6 +431,92 @@ function desenharCamada(ctx, c, t, W, H, info) {
   ctx.restore()
 }
 
+/* ─── Prévia com o player do navegador ─────────────────────────────────── */
+
+/**
+ * O quadro do instante t pode ser mostrado pelo próprio <video> (posicionado em
+ * CSS), com só as camadas desenhadas por cima? É o caso comum — vídeo sem
+ * efeito de pixel — e o navegador mostra o vídeo nítido e leve (no Firefox,
+ * desenhar cada quadro num canvas pesa muito). Devolve null se precisa do
+ * canvas (transição, chroma key, filtros/efeitos, reverso, fundo desfocado,
+ * moldura, camada de ajuste/censura ou mistura); senão { clipe } com o que
+ * posicionar (clipe: null = nenhum clipe na trilha principal agora).
+ */
+export function clipeNativo(p, fontes, t, op = {}) {
+  for (const trilha of trilhasVisuais(p)) {
+    for (const c of p.camadas) {
+      if (c.trilha !== trilha.id || c.oculta || !ativa(c, t)) continue
+      if (c.tipo === 'ajuste' || c.tipo === 'desfoque' || (c.mistura && c.mistura !== 'normal')) return null
+    }
+  }
+  if (p.principal?.oculta || !p.clipes.length || t > duracaoPrincipal(p) + 1e-6) return { clipe: null }
+  const tr = transicaoNoTempo(p, t)
+  if (tr.entrando >= 0) return null
+  const i = tr.principal
+  const c = p.clipes[i]
+  const fonte = c && fontes[c.fonte]
+  if (!fonte || fonte.tipo !== 'video' || c.reverso || c.chave?.ativa) return null
+  if ((c.ajustes && !ehNeutro(c.ajustes)) || efeitosDe(c).length) return null
+  if (c.raio || c.borda?.espessura || c.sombra) return null
+  const semRecorte = op.semRecorte === c.id
+  const e = semRecorte ? { ...PADRAO_ENQUADRO, fundo: enquadroDoClipe(c).fundo } : enquadroDoClipe(c)
+  if (e.fundo === 'desfocado') return null
+  const g = geoDoClipe(c)
+  return { clipe: c, indice: i, fonte, e, g: semRecorte ? { ...g, angulo: 0, recorte: null } : g, semRecorte }
+}
+
+/**
+ * Posição do <video> do clipe nativo num palco de W × H px (CSS): transform
+ * (origem no canto), recorte (clip-path, em px do vídeo) e o tamanho natural
+ * — as mesmas contas de imagemDoClipe + desenharClipe.
+ */
+export function cssDoClipe(nat, iw, ih, W, H, final) {
+  const { clipe: c, fonte, e, g } = nat
+  const deitado = g.girar === 90 || g.girar === 270
+  const ow = deitado ? ih : iw
+  const oh = deitado ? iw : ih
+  const r = g.recorte ?? { x: 0, y: 0, w: 1, h: 1 }
+  const cw = ow * r.w
+  const ch = oh * r.h
+  const { w: rw, h: rh } = tamanhoDoClipe(nat.semRecorte ? { ...c, geo: { ...g, recorte: null } } : c, fonte)
+  const b = caixaDoClipe(e, rw, rh, final.w, final.h)
+  const k = W / final.w
+  const fx = g.espelharH ? -1 : 1
+  const fy = g.espelharV ? -1 : 1
+  const transform = [
+    `scale(${k}, ${H / final.h})`,
+    `translate(${b.x + b.w / 2}px, ${b.y + b.h / 2}px)`,
+    g.angulo ? `rotate(${g.angulo}deg)` : '',
+    `translate(${-b.w / 2}px, ${-b.h / 2}px)`,
+    `scale(${b.w / cw}, ${b.h / ch})`,
+    `translate(${-r.x * ow + ow / 2}px, ${-r.y * oh + oh / 2}px)`,
+    `scale(${fx}, ${fy})`,
+    g.girar ? `rotate(${g.girar}deg)` : '',
+    `translate(${-iw / 2}px, ${-ih / 2}px)`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  // O recorte em px do vídeo: os cantos do trecho visível levados de volta ao quadro original.
+  const volta = (x, y) => {
+    let u = x - (ow / 2 - r.x * ow)
+    let v = y - (oh / 2 - r.y * oh)
+    u *= fx
+    v *= fy
+    const a = (-(g.girar || 0) * Math.PI) / 180
+    const cos = Math.round(Math.cos(a))
+    const sin = Math.round(Math.sin(a))
+    return [u * cos - v * sin + iw / 2, u * sin + v * cos + ih / 2]
+  }
+  const [x0, y0] = volta(0, 0)
+  const [x1, y1] = volta(cw, ch)
+  const esq = Math.max(0, Math.min(x0, x1))
+  const cima = Math.max(0, Math.min(y0, y1))
+  const dir = Math.max(0, iw - Math.max(x0, x1))
+  const baixo = Math.max(0, ih - Math.max(y0, y1))
+  const recortado = esq > 0.5 || cima > 0.5 || dir > 0.5 || baixo > 0.5
+  return { transform, clipPath: recortado ? `inset(${cima}px ${dir}px ${baixo}px ${esq}px)` : 'none', fundo: e.fundo === 'cor' ? e.cor : null }
+}
+
 /* ─── O quadro ──────────────────────────────────────────────────────────── */
 
 const estadoPadrao = new Map()
@@ -448,11 +534,27 @@ export function desenharQuadro(ctx, p, fontes, t, W, H, obter, op = {}) {
   ctx.globalAlpha = 1
   ctx.globalCompositeOperation = 'source-over'
   ctx.filter = 'none'
-  ctx.fillStyle = p.corFundo || '#000000'
-  ctx.fillRect(0, 0, W, H)
+  const nat = op.nativo
+  if (nat) {
+    // O <video> aparece embaixo (em CSS): aqui só o que vai por cima dele.
+    ctx.clearRect(0, 0, W, H)
+    const c = nat.clipe
+    if (c) {
+      const s = Math.min(Math.max(0, t - iniciosNaLinha(p)[nat.indice]), duracaoClipe(c))
+      const d = duracaoClipe(c)
+      const f = Math.min(c.fadeIn ? limitar01(s / c.fadeIn) : 1, c.fadeOut ? limitar01((d - s) / c.fadeOut) : 1)
+      if (f < 1) {
+        ctx.fillStyle = `rgba(0,0,0,${1 - f})`
+        ctx.fillRect(0, 0, W, H)
+      }
+    }
+  } else {
+    ctx.fillStyle = p.corFundo || '#000000'
+    ctx.fillRect(0, 0, W, H)
+  }
 
   // Trilha principal (com a transição, se houver).
-  if (!p.principal?.oculta && p.clipes.length && t <= duracaoPrincipal(p) + 1e-6) {
+  if (!nat && !p.principal?.oculta && p.clipes.length && t <= duracaoPrincipal(p) + 1e-6) {
     const tr = transicaoNoTempo(p, t)
     const semRecorte = (id) => op.semRecorte === id
     if (tr.entrando >= 0) {

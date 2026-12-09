@@ -76,6 +76,7 @@ export async function abrirNavegador() {
     '--disable-extensions',
     '--hide-scrollbars',
     '--autoplay-policy=no-user-gesture-required', // gravar áudio de teste sem clique
+    '--mute-audio', // o som dos testes não sai nas caixas de som de quem roda
     '--use-fake-ui-for-media-stream', // microfone liberado sem perguntar…
     '--use-fake-device-for-media-stream', // …e falso (um bipe), para testar o gravador
     'about:blank',

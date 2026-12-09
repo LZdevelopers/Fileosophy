@@ -1,18 +1,21 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { CamadaNoPalco } from './_camada'
 import { volumeNoEnvelope } from './_motor/audio'
-import { ativa, desenharQuadro, tempoDaCamada, usosNoTempo } from './_motor/compor'
-import { QuadrosNoPonto } from './_motor/arrasto'
+import { ativa, clipeNativo, cssDoClipe, desenharQuadro, tempoDaCamada, usosNoTempo } from './_motor/compor'
 import { QuadrosReversos } from './_motor/reverso'
 import { PADRAO_AUDIO, PADRAO_ENQUADRO, caixaDoClipe, duracaoClipe, enquadroDoClipe, iniciosNaLinha, localizar, tamanhoDoClipe, velocidadeNoClipe } from './_projeto'
 
 /*
- * Prévia do editor de vídeo: um canvas desenhado pelo MESMO compositor da
- * exportação (./_motor/compor.js). Os quadros vêm de <video> escondidos,
- * sincronizados com um relógio próprio (performance.now): cada clipe/camada
+ * Prévia do editor de vídeo. No caso comum (vídeo sem efeito de pixel), o
+ * próprio <video> do clipe aparece no palco, posicionado em CSS com as mesmas
+ * contas da exportação, e um canvas transparente por cima desenha as camadas
+ * (texto, imagens, formas) — o navegador mostra o vídeo nítido e leve, e
+ * arrastar a régua mostra o quadro direto no player. Quando o quadro precisa
+ * de pixel (transição, chroma key, filtros/efeitos, reverso…), o canvas
+ * desenha tudo pelo MESMO compositor da exportação (./_motor/compor.js).
+ * Os <video> seguem um relógio próprio (performance.now): cada clipe/camada
  * toca no tempo e na velocidade certos (curvas também); trechos ao contrário
- * vêm do WebCodecs. Por cima do canvas ficam só as alças (camadas, recorte e
- * ajuste do clipe).
+ * vêm do WebCodecs. Por cima ficam só as alças (camadas, recorte e ajuste do clipe).
  *
  * Som: o arquivo "tratado" (montado pelo ffmpeg, igual ao da exportação) toca
  * sincronizado quando está pronto; enquanto isso, o som dos próprios <video>/<audio>.
@@ -191,8 +194,32 @@ function novaMidia(tipo, url, caixa) {
   el.crossOrigin = 'anonymous'
   el.muted = true
   el.src = url
+  // Escondido até virar o vídeo da tela (modo nativo): aí ganha tamanho e posição.
+  Object.assign(el.style, ESCONDIDO)
   caixa?.append(el)
   return el
+}
+
+const ESCONDIDO = { position: 'absolute', left: '0', top: '0', width: '1px', height: '1px', maxWidth: 'none', maxHeight: 'none', opacity: '0', transform: 'none', transformOrigin: '0 0', clipPath: 'none', objectFit: 'fill', pointerEvents: 'none' }
+
+/** Põe o <video> na tela, nas medidas do clipe (ou o esconde, com css = null). */
+function mostrarNoPalco(el, css, iw, ih, opacidade) {
+  if (!css) {
+    if (!el._nativo) return
+    el._nativo = false
+    Object.assign(el.style, ESCONDIDO)
+    return
+  }
+  el._nativo = true
+  const s = el.style
+  const w = `${iw}px`
+  const h = `${ih}px`
+  if (s.width !== w) s.width = w
+  if (s.height !== h) s.height = h
+  if (s.transform !== css.transform) s.transform = css.transform
+  if (s.clipPath !== css.clipPath) s.clipPath = css.clipPath
+  const op = String(opacidade)
+  if (s.opacity !== op) s.opacity = op
 }
 
 /**
@@ -200,7 +227,8 @@ function novaMidia(tipo, url, caixa) {
  * Enquanto o vídeo busca outro ponto, o player mostra essa cópia em vez de apagar.
  */
 function guardarQuadro(el) {
-  if (el.tagName !== 'VIDEO' || el.seeking || el.readyState < 2 || !el.videoWidth) return
+  // Na tela (modo nativo) o próprio <video> segura o quadro enquanto busca.
+  if (el._nativo || el.tagName !== 'VIDEO' || el.seeking || el.readyState < 2 || !el.videoWidth) return
   const k = Math.min(1, 1920 / Math.max(el.videoWidth, el.videoHeight))
   const w = Math.max(1, Math.round(el.videoWidth * k))
   const h = Math.max(1, Math.round(el.videoHeight * k))
@@ -220,30 +248,9 @@ function irAte(el, local) {
   el.currentTime = local
 }
 
-/**
- * Parado, com o decodificador do arrasto servindo os quadros: o <video> só vai
- * ao ponto quando o mouse para (buscar a cada movimento só o atrasaria).
- */
-function adiar(el, local) {
-  if (!el.paused) el.pause()
-  // Redesenhar no mesmo ponto não adia de novo (senão o <video> nunca chegaria lá).
-  if (el._adiado && el._pontoAdiado === local) return
-  if (!el._adiado && Math.abs(el.currentTime - local) < 0.015) return
-  el._pontoAdiado = local
-  clearTimeout(el._adiado)
-  el._adiado = setTimeout(() => {
-    el._adiado = 0
-    sincronizar(el, local, 1, false)
-  }, 160)
-}
-
 /** Leva o elemento ao ponto `local` tocando a `taxa` (ou parado, no quadro certo). */
 function sincronizar(el, local, taxa, tocar, manterTom) {
   if (!el || (el.readyState === 0 && el.networkState === 3)) return
-  if (el._adiado) {
-    clearTimeout(el._adiado)
-    el._adiado = 0
-  }
   if (!tocar) {
     if (!el.paused) el.pause()
     if (Math.abs(el.currentTime - local) > 0.015) {
@@ -280,16 +287,16 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
   const area = useRef(null)
   const canvas = useRef(null)
   const caixaMidias = useRef(null)
+  const caixaRef = useRef(null)
   const [tam, setTam] = useState({ w: 0, h: 0 })
   const [guias, setGuias] = useState(null)
   const [tempoVisto, setTempoVisto] = useState(0) // para as alças acompanharem o cursor (sem re-render a cada quadro tocando)
   const tRef = useRef(0)
   const tocandoRef = useRef(false)
   const relogio = useRef({ t0: 0, p0: 0 })
+  const mestre = useRef(null) // tocando: o <video> do clipe principal, que dita o ritmo do relógio
   const midias = useRef(new Map()) // chave → { el, url }
   const reversos = useRef(new Map()) // chave → QuadrosReversos
-  const noPonto = useRef(new Map()) // chave → QuadrosNoPonto (arrastar com o vídeo parado)
-  const locais = useRef(new Map()) // chave → tempo no arquivo, no último sincronizarTudo
   const somRef = useRef(null)
   const estado = useRef(new Map())
   const fator = useRef(1) // qualidade adaptativa (Auto)
@@ -365,22 +372,6 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
     return r
   }
 
-  const quadrosNoPonto = (chave, fonte) => {
-    const arquivo = fonte.arquivoVideo ?? fonte.arquivo
-    if (!arquivo) return null
-    let q = noPonto.current.get(chave)
-    if (q && q.arquivo !== arquivo) {
-      q.fechar()
-      q = null
-    }
-    if (!q) {
-      q = new QuadrosNoPonto(arquivo)
-      q.aoQuadro = () => !tocandoRef.current && pedirDesenho()
-      noPonto.current.set(chave, q)
-    }
-    return q
-  }
-
   /** Volume (0–1) que o elemento toca enquanto o som tratado não fica pronto. */
   const volumeDireto = (vol) => {
     const { volume: v, mudo: m } = atual.current
@@ -405,6 +396,7 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
     const somDireto = !st
     const inicios = iniciosNaLinha(pp)
     const mudasTrilha = new Set(pp.trilhas.filter((x) => x.muda).map((x) => x.id))
+    mestre.current = null
     // Som geral (volume, mudo e fades do vídeo todo), igual ao da mixagem.
     const au = { ...PADRAO_AUDIO, ...pp.audio }
     const geral = au.mudo ? 0 : (au.volume ?? 1) * ganhoFade(t, T, Math.max(pp.fadeIn ?? 0, au.fadeIn ?? 0), Math.max(pp.fadeOut ?? 0, au.fadeOut ?? 0))
@@ -442,13 +434,10 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
       }
       m.el.muted = !somDireto || !agora || vol <= 0
       m.el.volume = volumeDireto(vol)
-      locais.current.set(u.chave, u.local)
-      // Parado: o quadro vem do decodificador do arrasto (segue o mouse sem atraso).
-      const q = !tocando && agora && f.tipo === 'video' && !u.chave.startsWith('f:') ? quadrosNoPonto(u.chave, f) : null
-      if (q?.ok) {
-        q.pedir(u.local)
-        adiar(m.el, u.local)
-      } else sincronizar(m.el, u.local, taxa, tocando && agora, it?.manterTom)
+      if (tocando && agora && !mestre.current && u.chave.startsWith('c:') && f.tipo === 'video' && !m.el.paused) {
+        mestre.current = { el: m.el, d: m.el.currentTime - u.local, taxa }
+      }
+      sincronizar(m.el, u.local, taxa, tocando && agora, it?.manterTom)
     }
     // Itens de áudio (enquanto o som tratado não fica pronto).
     if (somDireto) {
@@ -488,12 +477,6 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
         reversos.current.delete(chave)
       }
     }
-    for (const [chave, q] of noPonto.current) {
-      if (!vivos.has(chave) && performance.now() - q.usado > 20000) {
-        q.fechar()
-        noPonto.current.delete(chave)
-      }
-    }
     // Som tratado: um arquivo só, no mesmo relógio.
     const s = somRef.current
     if (s) {
@@ -516,19 +499,6 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
       if (item?.reverso) return r.quadro(tempoDoItem(chave, item))
     }
     const m = midias.current.get(chave)
-    const q = noPonto.current.get(chave)
-    const local = locais.current.get(chave)
-    if (!tocandoRef.current && q?.ok && local != null) {
-      // Parado: o quadro exato do ponto vem do decodificador (o mesmo quadro que a
-      // exportação usa; o <video> às vezes mostra o vizinho).
-      if (q.cobre(local)) return q.atual.cv
-      const el = m?.el
-      const elPronto = el && !el.seeking && el.readyState >= 2
-      // Nenhum ainda no ponto: o mais perto dele (nunca a tela vazia).
-      const opcoes = [q.atual && [q.atual.ts, q.atual.cv], elPronto && [el.currentTime, el], el?._quadro && [el._quadroT, el._quadro]].filter(Boolean)
-      opcoes.sort((a, b) => Math.abs(a[0] - local) - Math.abs(b[0] - local))
-      return opcoes[0]?.[1] ?? null
-    }
     if (!m) return null
     // Buscando outro ponto: mostra o último quadro que chegou (a régua anda sem o player apagar).
     if (m.el.seeking || m.el.readyState < 2) return m.el._quadro ?? null
@@ -551,14 +521,42 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
     }
     const ctx = cv.getContext('2d')
     const ini = performance.now()
-    desenharQuadro(ctx, pp, ff, tRef.current, w, h, obter, { fps: pp.fps || 30, estado: estado.current, duracao: T, semRecorte: md === 'recortar' && sel?.tipo === 'clipe' ? sel.id : null, escalaForma: w / f.w })
-    cv.dataset.tempo = tRef.current // o instante do quadro na tela (os testes comparam com o quadro do arquivo)
-    // Auto: se desenhar está pesado tocando, a prévia diminui; leve, volta a crescer.
+    const t = tRef.current
+    const semRecorte = md === 'recortar' && sel?.tipo === 'clipe' ? sel.id : null
+    // Vídeo sem efeito de pixel: o próprio <video> na tela; o canvas só desenha o que vai por cima.
+    const nat = clipeNativo(pp, ff, t, { semRecorte })
+    const elNativo = nat?.clipe ? midias.current.get(`c:${nat.clipe.id}`)?.el : null
+    const nativo = nat && (!nat.clipe || elNativo) ? nat : null
+    const cx = caixaRef.current
+    for (const m of midias.current.values()) if (m.el !== elNativo || !nativo) mostrarNoPalco(m.el, null)
+    if (nativo?.clipe) {
+      const iw = elNativo.videoWidth || nativo.fonte.largura || 1280
+      const ih = elNativo.videoHeight || nativo.fonte.altura || 720
+      const css = cssDoClipe(nativo, iw, ih, cx?.clientWidth || caixa.w, cx?.clientHeight || caixa.h, f)
+      mostrarNoPalco(elNativo, css, iw, ih, nativo.clipe.opacidade ?? 1)
+      if (cx) cx.style.background = css.fundo ?? (pp.corFundo || '#000000')
+    } else if (cx) cx.style.background = pp.corFundo || '#000000'
+    desenharQuadro(ctx, pp, ff, t, w, h, obter, { fps: pp.fps || 30, estado: estado.current, duracao: T, semRecorte, escalaForma: w / f.w, nativo })
+    cv.dataset.tempo = t // o instante do quadro na tela (os testes comparam com o quadro do arquivo)
+    cv.dataset.modo = nativo ? 'nativo' : 'canvas'
+    // Auto: se desenhar está pesado tocando, a prévia diminui um pouco; leve, volta a crescer.
     const gasto = performance.now() - ini
     if (atual.current.qualidade === 'auto' && tocandoRef.current) {
-      if (gasto > 34) fator.current = Math.max(0.3, fator.current * 0.85)
+      if (gasto > 34) fator.current = Math.max(0.6, fator.current * 0.9)
       else if (gasto < 14 && fator.current < 1) fator.current = Math.min(1, fator.current * 1.08)
     }
+  }
+
+  /** O quadro inteiro (vídeo + camadas) num canvas, pelo compositor — para a miniatura e os testes. */
+  const quadroCompleto = () => {
+    const { p: pp, fontes: ff, total: T, final: f } = atual.current
+    if (!f.w) return null
+    const { w, h } = resolucao()
+    const cv = document.createElement('canvas')
+    cv.width = w
+    cv.height = h
+    desenharQuadro(cv.getContext('2d', { willReadFrequently: true }), pp, ff, tRef.current, w, h, obter, { fps: pp.fps || 30, estado: new Map(), duracao: T, escalaForma: w / f.w })
+    return cv
   }
 
   const pedirDesenho = () => {
@@ -580,7 +578,22 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
   const passo = () => {
     if (!tocandoRef.current) return
     const { total: T } = atual.current
-    let t = relogio.current.t0 + (performance.now() - relogio.current.p0) / 1000
+    const agora = performance.now()
+    let t = relogio.current.t0 + (agora - relogio.current.p0) / 1000
+    // Quem dita o ritmo é o vídeo (como no player de antes): enquanto ele busca ou
+    // carrega, o relógio espera; se ficou para trás, o relógio volta a andar junto
+    // com ele. Assim o player nunca entra numa fila de buscas atrás do relógio.
+    const ms = mestre.current
+    if (ms) {
+      if (ms.el.error) {
+        // Vídeo com erro: o relógio segue sozinho.
+      } else if (ms.el.seeking || ms.el.readyState < 3) {
+        t = tRef.current
+      } else if (ms.d < -0.1) {
+        t = Math.max(tRef.current, t + ms.d / ms.taxa)
+      }
+      if (t !== relogio.current.t0 + (agora - relogio.current.p0) / 1000) relogio.current = { t0: t, p0: agora }
+    }
     if (t >= T) {
       t = T
       tRef.current = t
@@ -600,7 +613,6 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
     if (tocandoRef.current || !(T > 0)) return
     if (tRef.current >= T - 0.02) tRef.current = 0
     tocandoRef.current = true
-    for (const q of noPonto.current.values()) q.descansar()
     relogio.current = { t0: tRef.current, p0: performance.now() }
     aoTocando?.(true)
     sincronizarTudo(tRef.current, true)
@@ -640,7 +652,7 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
     /** O quadro que está na tela (PNG) — para a miniatura do projeto. */
     capturar: () =>
       new Promise((ok) => {
-        const cv = canvas.current
+        const cv = quadroCompleto()
         if (!cv) return ok(null)
         cv.toBlob((b) => ok(b), 'image/png')
       }),
@@ -661,7 +673,6 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
       cancelAnimationFrame(laco.current)
       cancelAnimationFrame(pedido.current)
       for (const m of midias.current.values()) {
-        clearTimeout(m.el._adiado)
         m.el.pause()
         m.el.removeAttribute('src')
         m.el.load()
@@ -670,8 +681,6 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
       midias.current.clear()
       for (const r of reversos.current.values()) r.fechar()
       reversos.current.clear()
-      for (const q of noPonto.current.values()) q.fechar()
-      noPonto.current.clear()
     },
     [],
   )
@@ -728,10 +737,14 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
       const r = canvas.current?.getBoundingClientRect()
       aoMenu?.(e, { tipo: 'palco', pos: r ? { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height } : null })
     }}>
-      <div ref={caixaMidias} aria-hidden="true" className="pointer-events-none absolute top-0 left-0 size-px overflow-hidden opacity-0" />
       <audio ref={somRef} preload="auto" className="hidden" data-som-tratado="" />
-      <div className="absolute overflow-hidden" style={{ left: caixa.x, top: caixa.y, width: caixa.w, height: caixa.h }} data-caixa-video="">
-        <canvas ref={canvas} onPointerDown={clicarNoVideo} className="absolute inset-0 size-full" aria-label="Prévia do vídeo" data-previa="" />
+      <div ref={caixaRef} className="absolute overflow-hidden bg-black" style={{ left: caixa.x, top: caixa.y, width: caixa.w, height: caixa.h }} data-caixa-video="">
+        {/* Os <video>/<audio> do projeto: escondidos, menos o do clipe na tela (modo nativo). */}
+        <div ref={caixaMidias} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden" data-midias="" />
+        <canvas ref={(el) => {
+          canvas.current = el
+          if (el) el.quadroCompleto = quadroCompleto // os testes leem o quadro inteiro daqui
+        }} onPointerDown={clicarNoVideo} className="absolute inset-0 size-full" aria-label="Prévia do vídeo" data-previa="" />
         {visiveis.map((c) => (
           <CamadaNoPalco
             key={c.id}
