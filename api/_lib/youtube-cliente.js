@@ -87,7 +87,7 @@ function iniciarGerador() {
   let validoAte = 0;
 
   const pronto = new Promise((ok, falha) => {
-    const tempo = setTimeout(() => falha(new Error("po token: tempo esgotado")), 20000);
+    const tempo = setTimeout(() => falha(new Error("po token: tempo esgotado")), 10000); // hoje quase sempre falha (o BotGuard pede canvas): não pode segurar a busca
     worker.on("message", (msg) => {
       if (msg.pronto) {
         clearTimeout(tempo);

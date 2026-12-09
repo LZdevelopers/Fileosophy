@@ -1,2 +1,17 @@
+# O que NÃO sobe num `vercel deploy` (a Vercel instala e compila tudo de novo lá).
+
 # Testes não vão para produção.
 testes/
+
+# Gerados aqui (a Vercel gera os dela no build)
+node_modules/
+dist/
+dist-ssr/
+
+# Pacote antigo do LibreOffice para o servidor (~130 MB). Os documentos agora
+# rodam no navegador; o serviço só volta com VITE_DOCUMENTOS=1 + pacote.json.
+servicos/libreoffice/saida/
+
+# Segredos locais
+.env*
+!.env.example

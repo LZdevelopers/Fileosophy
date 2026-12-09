@@ -6,7 +6,7 @@
   "trailingSlash": false,
   "functions": {
     "api/midia.js": {
-      "maxDuration": 20
+      "maxDuration": 60
     },
     "api/youtube.js": {
       "maxDuration": 300,
