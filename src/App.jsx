@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Cabecalho } from './componentes/layout/Cabecalho'
 import { Rodape } from './componentes/layout/Rodape'
+import { abrirPorCaminho } from './ferramentas/catalogo'
 import { Ferramenta } from './paginas/Ferramenta'
 import { Documentacao } from './paginas/Documentacao'
 import { Ferramentas } from './paginas/Ferramentas'
@@ -44,8 +45,12 @@ function Conteudo() {
       return <Ferramentas />
     case 'documentacao':
       return <Documentacao />
-    case 'ferramenta':
-      return <Ferramenta key={rota.ferramenta.slug} ferramenta={rota.ferramenta} />
+    case 'ferramenta': {
+      // Atalho que abre o editor numa ferramenta (/pdf/unir…): já entra num projeto novo.
+      // Cada atalho tem a sua chave: trocar de atalho recomeça no lugar certo.
+      const atalho = abrirPorCaminho(caminho) ? caminho : null
+      return <Ferramenta key={atalho ?? rota.ferramenta.slug} ferramenta={rota.ferramenta} novoProjeto={Boolean(atalho)} />
+    }
     case 'texto':
       return <Texto pagina={rota.pagina} />
     default:

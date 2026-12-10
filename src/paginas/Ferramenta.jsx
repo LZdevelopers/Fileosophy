@@ -97,7 +97,7 @@ function Carregando() {
   )
 }
 
-export function Ferramenta({ ferramenta }) {
+export function Ferramenta({ ferramenta, novoProjeto = false }) {
   const categoria = categoriaDa(ferramenta)
   // Mesma categoria; o conversor (sem categoria) mostra as mais usadas.
   const relacionadas = (categoria ? ferramentasDaCategoria(categoria.id) : populares())
@@ -123,16 +123,22 @@ export function Ferramenta({ ferramenta }) {
     else setAbertoEm(null)
   }
   const criandoPelaEntrega = useRef(false)
+  // Veio por um atalho (/pdf/unir…): em vez de "Meus projetos", espera o projeto novo abrir.
+  const [abrindoNovo, setAbrindoNovo] = useState(comProjetos && novoProjeto)
   useEffect(() => {
     if (!comProjetos) return undefined
     // Recarregou a página: volta para a lista (a entrada antiga no histórico deixa de valer).
     if (history.state?.projeto) history.replaceState({ ...history.state, projeto: null }, '', location.href)
     // Veio um arquivo de outra ferramenta (ex.: gravador → editor): já abre num projeto novo.
-    if (temEntrega(slug) && !criandoPelaEntrega.current) {
+    // Ou veio por um atalho do editor: também abre direto num projeto novo.
+    if ((temEntrega(slug) || novoProjeto) && !criandoPelaEntrega.current) {
       criandoPelaEntrega.current = true
       criarProjeto(slug)
         .then((p) => abrirProjeto(p.id))
-        .finally(() => (criandoPelaEntrega.current = false))
+        .finally(() => {
+          criandoPelaEntrega.current = false
+          setAbrindoNovo(false)
+        })
     }
     const aoVoltar = () => setAbertoEm(history.state?.projeto ? { slug, id: history.state.projeto } : null)
     addEventListener('popstate', aoVoltar)
@@ -244,7 +250,11 @@ export function Ferramenta({ ferramenta }) {
       ) : null}
       {recuperadoEm && !comProjetos ? <AvisoRecuperado quando={recuperadoEm} aoFechar={() => setRecuperadoEm(null)} aoRecomecar={comecarDoZero} /> : null}
 
-      {comProjetos && !aberto ? (
+      {comProjetos && !aberto && abrindoNovo ? (
+        <div data-abrindo-projeto="">
+          <Carregando />
+        </div>
+      ) : comProjetos && !aberto ? (
         <MeusProjetos ferramenta={ferramenta} aoAbrir={abrirProjeto} />
       ) : (
         <LimiteErro key={`${slug}:${aberto ?? ''}`}>

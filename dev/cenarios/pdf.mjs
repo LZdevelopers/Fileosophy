@@ -371,6 +371,8 @@ export default [
     nome: 'pdf/atalhos: /pdf/numerar abre no cabeçalho e rodapé',
     pagina: '/pdf/numerar',
     async executar(t) {
+      // O atalho já entra num projeto novo: não passa por "Meus projetos".
+      assert.ok(await t.js(`return Boolean(history.state?.projeto) && !document.querySelector('[data-meus-projetos]')`), 'entra direto num projeto novo')
       await t.js(`__t.enviar([${arquivoPdf(await pdfTeste(3))}])`)
       await t.aguardar(`document.querySelector('main canvas[aria-label="Página 1"]')`, 15000)
       assert.ok(await t.js(`return [...document.querySelectorAll('label')].some((l) => l.textContent.startsWith('Cabeçalho e rodapé em todas as páginas'))`), 'abre no tópico Cabeçalho e rodapé')
@@ -380,6 +382,7 @@ export default [
     nome: 'pdf/atalhos: /pdf/dividir abre em Organizar e baixa um PDF por página',
     pagina: '/pdf/dividir',
     async executar(t) {
+      assert.ok(await t.js(`return Boolean(history.state?.projeto) && !document.querySelector('[data-meus-projetos]')`), 'entra direto num projeto novo')
       await t.js(`__t.enviar([${arquivoPdf(await pdfTeste(3))}])`)
       await t.aguardar(`document.querySelector('main canvas[aria-label="Página 1"]')`, 15000)
       assert.ok(await t.js(`return document.querySelector('[data-topico="organizar"]')?.getAttribute('aria-selected') === 'true'`), 'abre em Páginas › Organizar')

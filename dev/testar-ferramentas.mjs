@@ -197,7 +197,8 @@ let falhas = 0
 
 // Editores abrem em "Meus projetos": entra no projeto mais recente (ou cria um).
 async function entrarNoProjeto() {
-  // Endereços antigos (/pdf/unir…) também abrem um editor: vale o que está na tela.
+  // Atalhos (/pdf/unir…) já criam e abrem um projeto novo: espera ele abrir.
+  await s.aguardar("!document.querySelector('[data-abrindo-projeto]')", 15000)
   if (!(await s.avaliar("Boolean(document.querySelector('[data-meus-projetos]'))"))) return
   await s.aguardar("document.querySelector('[data-novo-projeto-cartao]')", 15000)
   await s.avaliar("(document.querySelector('[data-abrir-projeto]') ?? document.querySelector('[data-novo-projeto-cartao]')).click()")
