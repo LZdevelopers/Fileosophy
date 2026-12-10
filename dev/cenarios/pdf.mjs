@@ -358,6 +358,53 @@ export default [
     },
   },
   {
+    nome: 'pdf/editor: negrito e tamanho só no trecho selecionado do texto',
+    pagina: '/pdf/editor',
+    async executar(t) {
+      await t.js(`__t.enviar([${arquivoPdf(await pdfTeste(1))}])`)
+      await t.aguardar(`document.querySelector('main canvas[aria-label="Página 1"]')`, 15000)
+      await t.esperar(500)
+      await t.clicar('Texto')
+      await t.js(`const c = document.querySelector('main [data-pagina="1"]'); const r = c.getBoundingClientRect();
+        c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + r.width * 0.3, clientY: r.top + r.height * 0.5 }))`)
+      await t.aguardar('document.activeElement?.matches("[data-texto-na-pagina]")', 15000)
+      // Teclado de verdade: escreve e seleciona "mundo" com Shift+setas.
+      await t.teclar('Olá mundo bonito')
+      await t.tecla('End')
+      for (let i = 0; i < 7; i += 1) await t.tecla('ArrowLeft')
+      for (let i = 0; i < 5; i += 1) await t.tecla('ArrowLeft', { shift: true })
+      await t.aguardar('document.querySelector("[data-alcance-estilo=trecho]")', 5000)
+      // Clique de verdade no painel: o texto continua em edição e o trecho continua marcado.
+      await t.js(`document.querySelector('[data-painel-opcoes] [data-alternar=negrito]').scrollIntoView({ block: 'center' })`)
+      await t.esperar(200)
+      await t.clicarEm('[data-painel-opcoes] [data-alternar=negrito]')
+      await t.aguardar('document.querySelector("[data-painel-opcoes] [data-alternar=negrito]").getAttribute("aria-pressed") === "true"', 5000)
+      const campo = await t.js(`const d = document.querySelector('main [data-texto-na-pagina]'); return { spans: [...d.querySelectorAll('span')].map((s) => [s.textContent, s.dataset.e]), marcado: typeof CSS.highlights === 'undefined' || CSS.highlights.has('hpdf-selecao') }`)
+      assert.deepEqual(campo.spans, [['Olá ', '{}'], ['mundo', '{"negrito":true}'], [' bonito', '{}']])
+      assert.ok(campo.marcado, 'o trecho selecionado continua marcado enquanto o painel tem o foco')
+      // Tamanho só do trecho.
+      await t.js(`__t.digitar('Tamanho', 24)`)
+      await t.aguardar(`[...document.querySelectorAll('main [data-texto-na-pagina] span')].some((s) => s.textContent === 'mundo' && s.dataset.e.includes('"tamanho":24'))`, 5000)
+      // Sai da edição (outra ferramenta) e confere a prévia: só "mundo" em negrito.
+      await t.clicar('Selecionar')
+      await t.aguardar('!document.querySelector("main [data-texto-na-pagina]")', 5000)
+      const previa = await t.js(`return [...document.querySelectorAll('main [data-pagina="1"] svg text')].map((x) => [x.textContent, x.style.fontWeight, x.style.fontSize])`)
+      assert.deepEqual(previa.filter(([tx]) => /Olá|mundo|bonito/.test(tx)), [['Olá ', '400', '14px'], ['mundo', '700', '24px'], [' bonito', '400', '14px']])
+      await t.clicar('Baixar')
+      await t.confirmarBaixar()
+      await t.aguardarResultado()
+      // No PDF: "mundo" com a Arimo negrito em 24 pt; o resto na normal em 14 pt.
+      const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+      const d = await pdfjs.getDocument({ data: new Uint8Array(await bytesDoResultado(t)), isEvalSupported: false, verbosity: 0, fontExtraProperties: true }).promise
+      const pg = await d.getPage(1)
+      await pg.getOperatorList()
+      const itens = (await pg.getTextContent()).items.filter((i) => /Olá|mundo|bonito/.test(i.str)).map((i) => ({ t: i.str.trim(), fonte: pg.commonObjs.get(i.fontName).name, tam: Math.round(Math.hypot(i.transform[0], i.transform[1])) }))
+      const de = (s) => itens.find((i) => i.t === s)
+      assert.ok(/Bold/i.test(de('mundo')?.fonte) && de('mundo').tam === 24, JSON.stringify(itens))
+      assert.ok(!/Bold/i.test(de('Olá')?.fonte) && de('Olá').tam === 14 && !/Bold/i.test(de('bonito')?.fonte), JSON.stringify(itens))
+    },
+  },
+  {
     nome: 'pdf/editor: edita o texto do próprio PDF (sai o antigo, o resto fica no lugar)',
     pagina: '/pdf/editor',
     async executar(t) {

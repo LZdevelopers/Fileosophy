@@ -558,3 +558,8 @@
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklab, var(--color-fraca) 45%, transparent) transparent;
 }
+
+/* Editor de PDF: o trecho selecionado no texto continua marcado enquanto o painel tem o foco. */
+::highlight(hpdf-selecao) {
+  background-color: color-mix(in oklab, var(--color-acento) 30%, transparent);
+}

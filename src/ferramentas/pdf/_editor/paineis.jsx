@@ -388,7 +388,7 @@ function Aparencia({ el, mudar, semGiro = false }) {
   )
 }
 
-export function PainelItem({ el, mudar, acoes, voltar, info }) {
+export function PainelItem({ el, mudar, acoes, voltar, info, trecho = null }) {
   const tituloDe = { texto: el.origem ? 'Texto do PDF' : 'Texto', imagem: el.origem ? 'Imagem do PDF' : 'Imagem', retangulo: 'Retângulo', elipse: 'Círculo', linha: 'Linha', seta: 'Seta', caneta: 'Desenho', marcacao: 'Marcação', comentario: 'Comentário', carimbo: 'Carimbo' }
   const [topTexto, setTopTexto] = useTopico('item-texto', TOPICOS_TEXTO)
   const [topImagem, setTopImagem] = useTopico('item-imagem', TOPICOS_IMAGEM)
@@ -408,7 +408,10 @@ export function PainelItem({ el, mudar, acoes, voltar, info }) {
       {el.tipo === 'texto' && topTexto === 'texto' ? (
         <>
           <AreaTexto rotulo="Texto" valor={el.texto} aoMudar={(v) => mudar({ texto: v })} rows={4} className="[&_textarea]:min-h-24 [&_textarea]:font-sans" />
-          <EstiloTexto e={el} mudar={mudar} />
+          <p className={`rounded-lg p-3 text-xs ${trecho ? 'bg-acento/10 font-semibold text-tinta' : 'bg-superficie-2 text-suave'}`} data-alcance-estilo={trecho ? 'trecho' : 'tudo'}>
+            {trecho ? 'Fonte, tamanho, cor e estilo valem só para o trecho selecionado.' : 'Para mudar só uma parte, entre no texto (clique duas vezes nele) e selecione o trecho. Sem seleção, vale para o texto todo.'}
+          </p>
+          <EstiloTexto e={trecho ? { ...el, ...trecho } : el} mudar={mudar} />
           <Deslizante rotulo="Entre as linhas" valor={el.entrelinha ?? 1.2} aoMudar={(v) => mudar({ entrelinha: v })} min={0.8} max={3} passo={0.05} formatar={(v) => `${v.toFixed(2)}×`} padrao={1.2} />
           <Deslizante rotulo="Entre as letras" valor={el.espacamento ?? 0} aoMudar={(v) => mudar({ espacamento: v })} min={-2} max={10} passo={0.1} formatar={(v) => `${v.toFixed(1)} pt`} padrao={0} />
         </>

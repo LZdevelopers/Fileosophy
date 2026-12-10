@@ -10,6 +10,7 @@ import { LIMITE_PDF, abrirLeitura, desenharPagina } from '../../motores/pdf'
 import { medirTexto } from '../../motores/pdf/desenho'
 import { AVISO_MISTO } from '../../motores/pdf/blocos'
 import { carregarVariante, diagramar, FONTES } from '../../motores/pdf/fontes'
+import { estiloEm, mudarTexto } from '../../motores/pdf/rico'
 import { DICAS_COMPRESSAO } from '../../motores/pdf/otimizar'
 import { useAlturaDaTela } from '../../nucleo/altura'
 import { baixarBlob, semExtensao } from '../../nucleo/arquivos'
@@ -120,7 +121,7 @@ async function lerImagem(arquivo) {
 
 /* ─── Tamanho dos textos e carimbos (sempre o do texto diagramado) ────── */
 
-const chaveMedida = (el) => JSON.stringify([el.texto, el.fonte, el.negrito, el.italico, el.tamanho, el.entrelinha, el.espacamento, el.alinhamento, el.autoLargura, el.margem, el.espessura, el.autoLargura || el.tipo === 'carimbo' ? null : el.w])
+const chaveMedida = (el) => JSON.stringify([el.texto, el.trechos ?? null, el.fonte, el.negrito, el.italico, el.tamanho, el.entrelinha, el.espacamento, el.alinhamento, el.autoLargura, el.margem, el.espessura, el.autoLargura || el.tipo === 'carimbo' ? null : el.w])
 async function medidaDe(el) {
   if (el.tipo === 'carimbo') {
     const pad = el.margem ?? 6
@@ -220,6 +221,8 @@ export default function EditorPdf() {
   const [selecao, setSelecao] = useState(() => new Set())
   const [selecionado, setSelecionado] = useState(null)
   const [editando, setEditando] = useState(null)
+  // Trecho selecionado no texto que está sendo editado: o painel muda só ele.
+  const [faixa, setFaixa] = useState(null) // { id, inicio, fim }
   const [ferramenta, setFerramenta] = useState('selecionar')
   const [estiloTexto, setEstiloTexto] = useSalvo('estiloTexto', PADRAO_TEXTO)
   const [estiloForma, setEstiloForma] = useSalvo('estiloForma', { forma: 'retangulo', cor: '#c8242b', espessura: 2, tracejado: false, preenchimento: null })
@@ -745,6 +748,23 @@ export default function EditorPdf() {
       return patch
     })
   }
+  const faixaDe = (el) => (editando === el.id && faixa?.id === el.id && faixa.fim > faixa.inicio ? faixa : null)
+  /** Mudança no texto selecionado: com um trecho marcado, os estilos valem só para ele. */
+  const mudarTextoSel = (el, d) => (el.tipo === 'texto' ? mudarTexto(el, d, faixaDe(el)) : d)
+  const edicaoTexto = {
+    aoSelecao: (f) => setFaixa({ id: editando, ...f }),
+    aoAtalho: (chave) =>
+      atualizar(editando, (el) => {
+        const f = faixaDe(el)
+        const atual = f ? estiloEm(el, f.inicio, f.fim) : el
+        return mudarTexto(el, { [chave]: !atual[chave] }, f)
+      }),
+    aoDesfazer: () => historico.desfazer(),
+    aoRefazer: () => historico.refazer(),
+  }
+  useEffect(() => {
+    if (!editando) setFaixa(null)
+  }, [editando])
   const aoSairTexto = () => {
     const el = p.elementos.find((e) => e.id === editando)
     setEditando(null)
@@ -1005,7 +1025,7 @@ export default function EditorPdf() {
   }
 
   const painel = () => {
-    if (sel) return <PainelItem key={sel.id} el={sel} mudar={(d) => atualizar(sel.id, d)} acoes={acoesItem} voltar={{ rotulo: nomeFerramenta, aoClicar: () => setSelecionado(null) }} info={infoItem(sel)} />
+    if (sel) return <PainelItem key={sel.id} el={sel} trecho={sel.tipo === 'texto' && faixaDe(sel) ? estiloEm(sel, faixaDe(sel).inicio, faixaDe(sel).fim) : null} mudar={(d) => atualizar(sel.id, (el) => mudarTextoSel(el, d))} acoes={acoesItem} voltar={{ rotulo: nomeFerramenta, aoClicar: () => setSelecionado(null) }} info={infoItem(sel)} />
     switch (ferramenta) {
       case 'texto':
         return <PainelTexto estilo={estiloTexto} mudar={(d) => setEstiloTexto((s) => ({ ...s, ...d }))} editavel={pgAtual ? conteudoEditavelAtual || pgAtual.branca : true} />
@@ -1397,6 +1417,7 @@ export default function EditorPdf() {
                     setEditando(id)
                   }}
                   aoSairTexto={aoSairTexto}
+                  edicaoTexto={edicaoTexto}
                   aoMudarElemento={aoMudarElemento}
                   aoBloco={aoBloco}
                   aoImagemDaPagina={aoImagemDaPagina}

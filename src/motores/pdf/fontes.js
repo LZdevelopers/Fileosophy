@@ -127,7 +127,7 @@ export async function carregarVariante(id, negrito, italico, texto = 'A') {
 }
 
 /** Pedaço (alfabeto) que desenha o caractere, ou null se nenhum tem. */
-function pedacoDe(v, cp) {
+export function pedacoDe(v, cp) {
   for (const sub of DISPONIVEIS[v.id]) {
     if (!naFaixa(sub, cp)) continue
     const p = v.pedacos.get(sub)

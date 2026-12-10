@@ -130,7 +130,7 @@ function Campos({ doc, indice, valores, aoMudar, escala, ativo }) {
 
 export function Pagina(props) {
   const { leitura, fonte, pg, numero, total, visual, base, escala, ferramenta, modo, elementos, selecionado, editando, formulario, ocr, busca, buscaAtual, margens, marca, meta, mostrarIncertas } = props
-  const { aoClicar, aoArrastar, aoSelecionar, aoMoverElemento, aoComecarMudanca, aoEditarTexto, aoSairTexto, aoMudarElemento, aoBloco, aoImagemDaPagina, aoMudarCampo, registrar, aoAviso } = props
+  const { aoClicar, aoArrastar, aoSelecionar, aoMoverElemento, aoComecarMudanca, aoEditarTexto, aoSairTexto, edicaoTexto, aoMudarElemento, aoBloco, aoImagemDaPagina, aoMudarCampo, registrar, aoAviso } = props
   const canvas = useRef(null)
   const caixa = useRef(null)
   const [visivel, setVisivel] = useState(false)
@@ -469,7 +469,7 @@ export function Pagina(props) {
           <Moldura el={sel} escala={escala} aoMudar={(patch, fim) => aoMudarElemento(sel.id, patch, fim)} aoComecar={() => aoComecarMudanca(sel.id)} />
         )
       ) : null}
-      {editando && elementos.some((el) => el.id === editando) ? <TextoNaPagina el={elementos.find((el) => el.id === editando)} escala={escala} oculto={Boolean(oculto(elementos.find((el) => el.id === editando)))} aoMudar={(patch) => aoMudarElemento(editando, patch)} aoSair={aoSairTexto} /> : null}
+      {editando && elementos.some((el) => el.id === editando) ? <TextoNaPagina el={elementos.find((el) => el.id === editando)} escala={escala} oculto={Boolean(oculto(elementos.find((el) => el.id === editando)))} aoMudar={(patch) => aoMudarElemento(editando, patch)} aoSair={aoSairTexto} {...edicaoTexto} /> : null}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icone } from '../../../componentes/Icone'
-import { carregarVariante, diagramar, pilhaCss, registrarNoNavegador } from '../../../motores/pdf/fontes'
+import { carregarVariante, pilhaCss, registrarNoNavegador } from '../../../motores/pdf/fontes'
+import { ESTILO_TRECHO, diagramarTexto, estiloBase, normalizar, variantesDoTexto } from '../../../motores/pdf/rico'
 import { caixaDe, transformavel } from './modelo'
 
 /*
@@ -27,37 +28,68 @@ export function useVariante(fonte, negrito, italico, texto) {
   return v?.x ?? null
 }
 
-/** Texto (e carimbo) em SVG: linhas e pedaços exatamente como no PDF. */
+/**
+ * Todas as variantes de fonte que um texto usa (um estilo por trecho),
+ * carregadas e registradas no navegador: Map chave → variante (null enquanto
+ * carrega; ao mudar o texto, a anterior continua valendo até a nova chegar).
+ */
+export function useTexto(el) {
+  const lista = variantesDoTexto(el)
+  const chave = JSON.stringify(lista.map((x) => [x.chave, x.texto]))
+  const [r, setR] = useState(null)
+  useEffect(() => {
+    let vivo = true
+    Promise.all(
+      variantesDoTexto(el).map(async (x) => {
+        const v = await carregarVariante(x.fonte, x.negrito, x.italico, x.texto)
+        await registrarNoNavegador(v)
+        return [x.chave, v]
+      }),
+    )
+      .then((pares) => vivo && setR({ vs: new Map(pares) }))
+      .catch(() => {})
+    return () => {
+      vivo = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave])
+  return r?.vs ?? null
+}
+
+/** Texto (e carimbo) em SVG: linhas e pedaços exatamente como no PDF, cada trecho com o seu estilo. */
 function TextoSvg({ el, escala }) {
   const carimbo = el.tipo === 'carimbo'
   const t = carimbo ? { ...el, fonte: el.fonte ?? 'arimo', negrito: true, italico: false, alinhamento: 'centro', autoLargura: false, margem: el.margem ?? 6, entrelinha: 1.15 } : el
-  const v = useVariante(t.fonte, t.negrito, t.italico, t.texto)
-  if (!v) return null
+  const vs = useTexto(t)
+  if (!vs) return null
   const pad = Number(t.margem) || 0
-  const d = diagramar(v, { ...t, largura: t.autoLargura ? null : Math.max(1, el.w - pad * 2) })
+  const d = diagramarTexto(vs, t, t.autoLargura ? null : Math.max(1, el.w - pad * 2))
   const w = t.autoLargura ? d.largura + pad * 2 : el.w
   const h = carimbo ? el.h : d.altura + pad * 2
   const topo = carimbo ? (el.h - d.altura) / 2 : pad
-  const traco = Math.max(0.5, t.tamanho * 0.06)
   const esp = el.espessura ?? 3
   return (
     <svg width={w * escala} height={h * escala} viewBox={`0 0 ${w} ${h}`} className="block overflow-visible" aria-hidden="true">
       {carimbo ? <rect x={esp / 2} y={esp / 2} width={w - esp} height={h - esp} rx={Math.min(h * 0.18, 10)} fill="none" stroke={el.cor} strokeWidth={esp} /> : null}
       {!carimbo && el.fundo ? <rect width={w} height={h} rx={el.raio ?? 0} fill={el.fundo} /> : null}
       {!carimbo && el.borda ? <rect x={(el.larguraBorda ?? 1) / 2} y={(el.larguraBorda ?? 1) / 2} width={w - (el.larguraBorda ?? 1)} height={h - (el.larguraBorda ?? 1)} rx={el.raio ?? 0} fill="none" stroke={el.borda} strokeWidth={el.larguraBorda ?? 1} /> : null}
-      <g
-        fill={t.cor}
-        style={{ fontFamily: pilhaCss(t.fonte), fontSize: t.tamanho, fontWeight: t.negrito ? 700 : 400, fontStyle: t.italico ? 'italic' : 'normal', letterSpacing: `${Number(t.espacamento) || 0}px`, fontKerning: 'none', fontVariantLigatures: 'none', whiteSpace: 'pre' }}
-      >
+      <g style={{ letterSpacing: `${Number(t.espacamento) || 0}px`, fontKerning: 'none', fontVariantLigatures: 'none', whiteSpace: 'pre' }}>
         {d.linhas.map((l, i) => (
           <g key={i}>
-            {l.pedacos.map((p, k) => (
-              <text key={k} x={pad + p.x} y={topo + l.base}>
-                {p.texto}
-              </text>
-            ))}
-            {t.sublinhado && l.largura ? <rect x={pad + (l.pedacos[0]?.x ?? 0)} y={topo + l.base + t.tamanho * 0.13 - traco / 2} width={l.largura} height={traco} /> : null}
-            {t.tachado && l.largura ? <rect x={pad + (l.pedacos[0]?.x ?? 0)} y={topo + l.base - t.tamanho * 0.28 - traco / 2} width={l.largura} height={traco} /> : null}
+            {l.pedacos.map((p, k) => {
+              const e = d.estilos[p.e]
+              return (
+                <text key={k} x={pad + p.x} y={topo + l.base} fill={e.cor} style={{ fontFamily: pilhaCss(e.fonte), fontSize: e.tamanho, fontWeight: e.negrito ? 700 : 400, fontStyle: e.italico ? 'italic' : 'normal' }}>
+                  {p.texto}
+                </text>
+              )
+            })}
+            {l.tracos.map((q, k) => {
+              const e = d.estilos[q.e]
+              const traco = Math.max(0.5, e.tamanho * 0.06)
+              const y = q.tipo === 'sublinhado' ? topo + l.base + e.tamanho * 0.13 - traco / 2 : topo + l.base - e.tamanho * 0.28 - traco / 2
+              return <rect key={`t${k}`} x={pad + q.x} y={y} width={q.w} height={traco} fill={e.cor} />
+            })}
           </g>
         ))}
       </g>
@@ -283,63 +315,250 @@ export function PontasLinha({ el, escala, aoMudar, aoComecar }) {
 
 /* ─── Escrever direto na página ──────────────────────────────────────── */
 
+/** Estilo CSS de um trecho (na escala da tela). */
+function cssDoTrecho(tr, escala) {
+  return {
+    fontFamily: pilhaCss(tr.fonte),
+    fontSize: `${tr.tamanho * escala}px`,
+    fontWeight: tr.negrito ? '700' : '400',
+    fontStyle: tr.italico ? 'italic' : 'normal',
+    color: tr.cor,
+    textDecoration: [tr.sublinhado ? 'underline' : '', tr.tachado ? 'line-through' : ''].join(' ').trim() || 'none',
+  }
+}
+
+/** Põe no campo um <span> por trecho, cada um com o que tem de próprio em data-e. */
+function montarCampo(div, el, escala) {
+  div.textContent = ''
+  const base = estiloBase(el)
+  const lista = el.trechos?.length ? el.trechos : [{ t: String(el.texto ?? '') }]
+  for (const tr of lista) {
+    const span = document.createElement('span')
+    const meu = Object.fromEntries(ESTILO_TRECHO.filter((k) => tr[k] !== undefined).map((k) => [k, tr[k]]))
+    span.dataset.e = JSON.stringify(meu)
+    Object.assign(span.style, cssDoTrecho({ ...base, ...meu }, escala))
+    span.textContent = tr.t
+    div.append(span)
+  }
+}
+
+/** Lê o campo de volta: { texto, trechos } (quebras de linha como \n). */
+function lerCampo(div) {
+  const trechos = []
+  const por = (no, t) => {
+    const span = no.parentElement?.closest('[data-e]')
+    const meu = span && div.contains(span) ? JSON.parse(span.dataset.e || '{}') : {}
+    const ultimo = trechos[trechos.length - 1]
+    if (ultimo && JSON.stringify({ ...ultimo, t: 0 }) === JSON.stringify({ ...meu, t: 0 })) ultimo.t += t
+    else trechos.push({ ...meu, t })
+  }
+  const andar = (no) => {
+    for (const filho of no.childNodes) {
+      if (filho.nodeType === Node.TEXT_NODE) por(filho, filho.data)
+      else if (filho.nodeName === 'BR') por(filho, '\n')
+      else {
+        // Alguns navegadores põem um <div> por linha nova.
+        if (/^(DIV|P)$/.test(filho.nodeName) && trechos.some((x) => x.t)) por(filho, '\n')
+        andar(filho)
+      }
+    }
+  }
+  andar(div)
+  return { texto: trechos.map((x) => x.t).join(''), trechos }
+}
+
+/** Posição (em letras) de um ponto do DOM dentro do campo, contando <br> como uma. */
+function posicaoNoCampo(div, no, desl) {
+  let pos = 0
+  let achou = false
+  const andar = (n) => {
+    for (const [i, filho] of [...n.childNodes].entries()) {
+      if (achou) return
+      if (n === no && i === desl) {
+        achou = true
+        return
+      }
+      if (filho.nodeType === Node.TEXT_NODE) {
+        if (filho === no) {
+          pos += desl
+          achou = true
+          return
+        }
+        pos += filho.data.length
+      } else if (filho.nodeName === 'BR') pos += 1
+      else andar(filho)
+    }
+  }
+  andar(div)
+  return pos
+}
+
+/** Ponto do DOM (nó de texto, deslocamento) da posição `pos` no campo. */
+function pontoNoCampo(div, pos) {
+  const andador = document.createTreeWalker(div, NodeFilter.SHOW_TEXT)
+  let resta = pos
+  let ultimo = null
+  for (let n = andador.nextNode(); n; n = andador.nextNode()) {
+    if (resta <= n.data.length) return [n, resta]
+    resta -= n.data.length
+    ultimo = n
+  }
+  return ultimo ? [ultimo, ultimo.data.length] : [div, div.childNodes.length]
+}
+
+function faixaDoDom(div, inicio, fim) {
+  const r = document.createRange()
+  r.setStart(...pontoNoCampo(div, inicio))
+  r.setEnd(...pontoNoCampo(div, fim))
+  return r
+}
+
+const temDestaque = () => typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight !== 'undefined'
+
 /**
- * Caixa de digitação por cima do texto (mesma fonte, tamanho, cor e
- * entrelinha). Ao sair (clique fora, Esc), volta a ser o desenho em SVG.
+ * Campo de digitação por cima do texto, com um estilo por trecho: selecione
+ * um pedaço e mude só ele (pelo painel ou Ctrl+B/I/U). Enquanto o painel
+ * tem o foco, a seleção continua marcada. Ao sair (clique fora, Esc), volta
+ * a ser o desenho em SVG.
+ *   aoSelecao({ inicio, fim })  a seleção mudou
+ *   aoAtalho(chave)             Ctrl+B / I / U
  */
-export function TextoNaPagina({ el, escala, aoMudar, aoSair, oculto = false }) {
-  const area = useRef(null)
-  const v = useVariante(el.fonte, el.negrito, el.italico, el.texto)
+export function TextoNaPagina({ el, escala, aoMudar, aoSair, aoSelecao, aoAtalho, aoDesfazer, aoRefazer, oculto = false }) {
+  const campo = useRef(null)
+  const faixa = useRef({ inicio: String(el.texto ?? '').length, fim: String(el.texto ?? '').length })
+  const esperado = useRef(null) // assinatura que o próprio campo acabou de mandar (não remonta)
+  const vs = useTexto(el)
+  const assinatura = JSON.stringify([el.texto, el.trechos ?? null, ...ESTILO_TRECHO.map((k) => el[k] ?? null), escala])
+  const avisar = useRef(aoSelecao)
+  avisar.current = aoSelecao
+  const sair = useRef(aoSair)
+  sair.current = aoSair
+
+  const marcar = () => {
+    const div = campo.current
+    if (!div || !temDestaque()) return
+    const { inicio, fim } = faixa.current
+    if (fim > inicio && document.activeElement !== div) CSS.highlights.set('hpdf-selecao', new Highlight(faixaDoDom(div, inicio, fim)))
+    else CSS.highlights.delete('hpdf-selecao')
+  }
+
+  // Monta (ou remonta quando o texto/estilo mudou por fora) e devolve a seleção.
   useLayoutEffect(() => {
-    const t = area.current
-    if (!t) return
-    t.focus()
-    t.setSelectionRange(t.value.length, t.value.length)
-  }, [Boolean(v)])
-  useLayoutEffect(() => {
-    const t = area.current
-    if (!t) return
-    t.style.height = 'auto'
-    t.style.height = `${t.scrollHeight}px`
+    const div = campo.current
+    if (!div || !vs) return
+    if (esperado.current === assinatura) return
+    const primeiraVez = !div.childNodes.length && !esperado.current
+    montarCampo(div, el, escala)
+    esperado.current = assinatura
+    const total = String(el.texto ?? '').length
+    faixa.current = { inicio: Math.min(faixa.current.inicio, total), fim: Math.min(faixa.current.fim, total) }
+    if (primeiraVez) {
+      div.focus()
+      faixa.current = { inicio: total, fim: total }
+    }
+    if (document.activeElement === div) {
+      const s = getSelection()
+      s.removeAllRanges()
+      s.addRange(faixaDoDom(div, faixa.current.inicio, faixa.current.fim))
+    }
+    marcar()
   })
-  if (!v) return null
+
+  // Seleção: guarda a faixa e avisa o editor (o painel mostra o estilo dela).
+  useEffect(() => {
+    const aoMudarSelecao = () => {
+      const div = campo.current
+      const s = getSelection()
+      if (!div || !s.rangeCount || document.activeElement !== div) return
+      const r = s.getRangeAt(0)
+      if (!div.contains(r.startContainer) || !div.contains(r.endContainer)) return
+      const inicio = posicaoNoCampo(div, r.startContainer, r.startOffset)
+      const fim = posicaoNoCampo(div, r.endContainer, r.endOffset)
+      const f = { inicio: Math.min(inicio, fim), fim: Math.max(inicio, fim) }
+      if (f.inicio === faixa.current.inicio && f.fim === faixa.current.fim) return
+      faixa.current = f
+      avisar.current?.(f)
+    }
+    document.addEventListener('selectionchange', aoMudarSelecao)
+    // Clique fora do texto e fora do painel: termina a edição.
+    const fora = (e) => {
+      const div = campo.current
+      if (!div || div.contains(e.target) || e.target.closest?.('[data-painel-opcoes]')) return
+      sair.current?.()
+    }
+    document.addEventListener('pointerdown', fora, true)
+    return () => {
+      document.removeEventListener('selectionchange', aoMudarSelecao)
+      document.removeEventListener('pointerdown', fora, true)
+      if (temDestaque()) CSS.highlights.delete('hpdf-selecao')
+    }
+  }, [])
+
+  if (!vs) return null
   const pad = Number(el.margem) || 0
-  const d = diagramar(v, { ...el, largura: el.autoLargura ? null : Math.max(1, el.w - pad * 2) })
+  const d = diagramarTexto(vs, el, el.autoLargura ? null : Math.max(1, el.w - pad * 2))
+  const maior = Math.max(...d.estilos.map((e) => e.tamanho))
   const alturaLinha = el.tamanho * (el.entrelinha || 1.2)
   return (
-    <textarea
-      ref={area}
-      value={el.texto}
-      onChange={(e) => aoMudar({ texto: e.target.value })}
+    <div
+      ref={campo}
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      role="textbox"
+      aria-multiline="true"
+      aria-label="Texto"
+      tabIndex={0}
+      onInput={(e) => {
+        const r = lerCampo(e.currentTarget)
+        const trechos = normalizar(el, r.trechos)
+        esperado.current = JSON.stringify([r.texto, trechos ?? null, ...ESTILO_TRECHO.map((k) => el[k] ?? null), escala])
+        aoMudar({ texto: r.texto, trechos })
+      }}
+      onFocus={marcar}
+      onBlur={(e) => {
+        // Foi para o painel: continua editando (a seleção fica marcada). Tab para fora: sai.
+        if (e.relatedTarget && !e.relatedTarget.closest?.('[data-painel-opcoes]')) aoSair()
+        else requestAnimationFrame(marcar)
+      }}
       onKeyDown={(e) => {
+        const k = e.key.toLowerCase()
         if (e.key === 'Escape') {
           e.preventDefault()
           aoSair()
+        } else if (e.key === 'Enter') {
+          e.preventDefault()
+          document.execCommand('insertText', false, '\n')
+        } else if ((e.ctrlKey || e.metaKey) && !e.altKey && ['b', 'i', 'u'].includes(k)) {
+          e.preventDefault()
+          aoAtalho?.({ b: 'negrito', i: 'italico', u: 'sublinhado' }[k])
+        } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'z' || k === 'y')) {
+          e.preventDefault()
+          if (k === 'z' && !e.shiftKey) aoDesfazer?.()
+          else aoRefazer?.()
         }
         e.stopPropagation()
       }}
-      onBlur={aoSair}
+      onPaste={(e) => {
+        e.preventDefault()
+        document.execCommand('insertText', false, e.clipboardData.getData('text/plain'))
+      }}
       onPointerDown={(e) => e.stopPropagation()}
       spellCheck={false}
-      wrap={el.autoLargura ? 'off' : 'soft'}
-      aria-label="Texto"
       data-texto-na-pagina=""
-      className="absolute resize-none overflow-hidden border-0 bg-transparent p-0 outline-2 outline-offset-2 outline-acento"
+      className="absolute overflow-hidden border-0 bg-transparent p-0 outline-2 outline-offset-2 outline-acento"
       style={{
         left: el.x * escala,
         top: el.y * escala,
-        width: (el.autoLargura ? Math.max(d.largura + el.tamanho, el.tamanho * 2) : el.w) * escala,
+        width: (el.autoLargura ? Math.max(d.largura + maior, maior * 2) : el.w) * escala,
+        minHeight: alturaLinha * escala,
         padding: `${pad * escala}px`,
         transform: `rotate(${el.rot || 0}deg)`,
         transformOrigin: 'top left',
+        // A fonte do campo é a do texto: a linha mínima é a dele (trechos maiores a esticam).
         fontFamily: pilhaCss(el.fonte),
         fontSize: el.tamanho * escala,
-        lineHeight: `${alturaLinha * escala}px`,
-        fontWeight: el.negrito ? 700 : 400,
-        fontStyle: el.italico ? 'italic' : 'normal',
+        lineHeight: el.entrelinha || 1.2,
         letterSpacing: `${(Number(el.espacamento) || 0) * escala}px`,
-        textDecoration: [el.sublinhado ? 'underline' : '', el.tachado ? 'line-through' : ''].join(' ').trim() || 'none',
-        color: el.cor,
         textAlign: el.alinhamento === 'centro' ? 'center' : el.alinhamento === 'direita' ? 'right' : el.alinhamento === 'justificado' ? 'justify' : 'left',
         fontKerning: 'none',
         fontVariantLigatures: 'none',

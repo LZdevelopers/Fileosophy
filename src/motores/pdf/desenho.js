@@ -8,7 +8,8 @@
  * prévia (diagramar), então o que se vê é o que sai.
  */
 const obterPdfLib = () => import('pdf-lib')
-import { carregarVariante, diagramar, embutir } from './fontes.js'
+import { carregarVariante, embutir } from './fontes.js'
+import { chaveVariante, diagramarTexto, variantesDoTexto } from './rico.js'
 
 
 const rad = (g) => (g * Math.PI) / 180
@@ -47,12 +48,19 @@ function matrizLocal(el, H) {
   return [Math.cos(a) * sx, Math.sin(a) * sx, -Math.sin(a) * sy, Math.cos(a) * sy, cx, cy]
 }
 
+/** Variantes de fonte que o texto usa (uma por estilo de trecho): Map chave → variante. */
+export async function carregarTexto(el) {
+  const vs = new Map()
+  for (const x of variantesDoTexto(el)) vs.set(x.chave, await carregarVariante(x.fonte, x.negrito, x.italico, x.texto))
+  return vs
+}
+
 /** Altura de um texto (para a caixa): a mesma conta da prévia. */
 export async function medirTexto(el) {
-  const v = await carregarVariante(el.fonte, el.negrito, el.italico, el.texto)
+  const vs = await carregarTexto(el)
   const pad = Number(el.margem) || 0
-  const d = diagramar(v, { ...el, largura: el.autoLargura ? null : Math.max(1, el.w - pad * 2) })
-  return { v, d, w: el.autoLargura ? d.largura + pad * 2 : el.w, h: d.altura + pad * 2 }
+  const d = diagramarTexto(vs, el, el.autoLargura ? null : Math.max(1, el.w - pad * 2))
+  return { vs, d, w: el.autoLargura ? d.largura + pad * 2 : el.w, h: d.altura + pad * 2 }
 }
 
 /**
@@ -107,19 +115,22 @@ export async function desenharElementos(doc, pagina, elementos, imagens = new Ma
     const f = await embutir(doc, v, sub)
     return { f, nome: pagina.node.newFontDictionary(f.name, f.ref) }
   }
-  /** Texto diagramado, com o topo esquerdo em (x0, yTopo) no espaço local (y para cima). */
-  const escrever = async (el, v, d, x0, yTopo) => {
-    const [r, g, b] = rgbDe(el.cor)
+  /** Texto diagramado (cada trecho com o seu estilo), com o topo esquerdo em (x0, yTopo) no espaço local (y para cima). */
+  const escrever = async (el, vs, d, x0, yTopo) => {
     for (const linha of d.linhas) {
       for (const p of linha.pedacos) {
         if (!p.texto) continue
+        const e = d.estilos[p.e]
+        const v = vs.get(chaveVariante(e)) ?? vs.values().next().value
         const { f, nome } = await fonteNaPagina(v, p.sub)
-        emitir(beginText(), setFontAndSize(nome, el.tamanho), setFillingRgbColor(r, g, b), setCharacterSpacing(Number(el.espacamento) || 0), setTextMatrix(1, 0, 0, 1, x0 + p.x, yTopo - linha.base), showText(f.encodeText(p.texto)), endText())
+        emitir(beginText(), setFontAndSize(nome, e.tamanho), setFillingRgbColor(...rgbDe(e.cor)), setCharacterSpacing(Number(el.espacamento) || 0), setTextMatrix(1, 0, 0, 1, x0 + p.x, yTopo - linha.base), showText(f.encodeText(p.texto)), endText())
       }
-      const traco = Math.max(0.5, el.tamanho * 0.06)
-      const inicio = x0 + (linha.pedacos[0]?.x ?? 0)
-      if (el.sublinhado && linha.largura) emitir(setFillingRgbColor(r, g, b), rectangle(inicio, yTopo - linha.base - el.tamanho * 0.13 - traco / 2, linha.largura, traco), fill())
-      if (el.tachado && linha.largura) emitir(setFillingRgbColor(r, g, b), rectangle(inicio, yTopo - linha.base + el.tamanho * 0.28 - traco / 2, linha.largura, traco), fill())
+      for (const t of linha.tracos) {
+        const e = d.estilos[t.e]
+        const traco = Math.max(0.5, e.tamanho * 0.06)
+        const y = t.tipo === 'sublinhado' ? yTopo - linha.base - e.tamanho * 0.13 - traco / 2 : yTopo - linha.base + e.tamanho * 0.28 - traco / 2
+        emitir(setFillingRgbColor(...rgbDe(e.cor)), rectangle(x0 + t.x, y, t.w, traco), fill())
+      }
     }
   }
 
@@ -127,7 +138,7 @@ export async function desenharElementos(doc, pagina, elementos, imagens = new Ma
     emitir(q(), cm(...M))
     if (el.tipo === 'texto' || el.tipo === 'carimbo') {
       const txt = el.tipo === 'carimbo' ? { ...el, fonte: el.fonte ?? 'arimo', negrito: true, alinhamento: 'centro', autoLargura: false, margem: el.margem ?? 6, entrelinha: 1.15 } : el
-      const { v, d, w, h } = await medirTexto(txt)
+      const { vs, d, w, h } = await medirTexto(txt)
       const caixa = { ...el, w, h: el.tipo === 'carimbo' ? el.h : h }
       emitir(cm(...matrizLocal(caixa, H)))
       opacidade(el.opacidade)
@@ -135,11 +146,11 @@ export async function desenharElementos(doc, pagina, elementos, imagens = new Ma
       if (el.tipo === 'carimbo') {
         const esp = el.espessura ?? 3
         emitir(cor(el.cor, true), setLineWidth(esp), ...retArred(-caixa.w / 2 + esp / 2, -caixa.h / 2 + esp / 2, caixa.w - esp, caixa.h - esp, Math.min(caixa.h * 0.18, 10)), stroke())
-        await escrever(txt, v, d, -caixa.w / 2 + pad, d.altura / 2)
+        await escrever(txt, vs, d, -caixa.w / 2 + pad, d.altura / 2)
       } else {
         if (el.fundo) emitir(cor(el.fundo), ...retArred(-w / 2, -h / 2, w, h, el.raio ?? 0), fill())
         if (el.borda) emitir(cor(el.borda, true), setLineWidth(el.larguraBorda ?? 1), ...retArred(-w / 2, -h / 2, w, h, el.raio ?? 0), stroke())
-        await escrever(el, v, d, -w / 2 + pad, h / 2 - pad)
+        await escrever(el, vs, d, -w / 2 + pad, h / 2 - pad)
       }
     } else if (el.tipo === 'imagem') {
       emitir(cm(...matrizLocal(el, H)))
