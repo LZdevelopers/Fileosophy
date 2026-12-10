@@ -3,7 +3,23 @@ import { Icone } from '../../../componentes/Icone'
 import { Aviso, BotaoLink, Etiqueta, Segmentado } from '../../../componentes/ui'
 import { baixarBlob } from '../../../nucleo/arquivos'
 import { formatarBytes, formatarDuracao, nomeSeguro } from '../../../nucleo/arquivos'
-import { INDISPONIVEL, prepararFormato } from './api'
+import { INDISPONIVEL, prepararExterno, prepararFormato } from './api'
+
+/** Salva um link que já vem como anexo (o navegador não sai da página). */
+function salvarLink(url) {
+  const a = document.createElement('a')
+  a.href = url
+  a.rel = 'noopener'
+  document.body.append(a)
+  a.click()
+  a.remove()
+}
+
+// Erros do serviço externo que tentar de novo agora não resolve.
+const AVISO_EXTERNO = {
+  'cota-externa': 'Limite de hoje atingido',
+  'limite-pessoa': 'Muitos pedidos; tente mais tarde',
+}
 
 /** Prévia oficial da plataforma (iframe) ou a capa. */
 function Player({ player, titulo, miniatura }) {
@@ -56,6 +72,18 @@ function Linha({ formato, titulo }) {
     const atual = new AbortController()
     controle.current = atual
     setEstado({ fase: 'preparando', valor: 0, rotulo: 'Baixando' })
+    const aoProgredir = (valor, rotulo) => setEstado({ fase: 'preparando', valor, rotulo })
+    if (formato.processo.acao === 'externo') {
+      try {
+        const link = await prepararExterno(formato.processo, aoProgredir, atual.signal)
+        salvarLink(link)
+        setEstado({ fase: 'pronto', link })
+      } catch (erro) {
+        if (!atual.signal.aborted) console.error('Falha no serviço externo:', erro)
+        setEstado(atual.signal.aborted ? { fase: 'parado' } : { fase: 'erro', codigo: erro.codigo })
+      }
+      return
+    }
     try {
       const pronto = await prepararFormato(
         formato.processo,
@@ -101,9 +129,11 @@ function Linha({ formato, titulo }) {
         </button>
       </div>
     )
-  } else if (blob) {
+  } else if (estado.fase === 'erro' && AVISO_EXTERNO[estado.codigo]) {
+    acao = <span className="text-xs text-fraca" data-aviso-externo={estado.codigo}>{AVISO_EXTERNO[estado.codigo]}</span>
+  } else if (blob || estado.link) {
     acao = (
-      <button type="button" onClick={() => baixarBlob(blob, nome)} className={`${ACAO} border border-sucesso/40 bg-sucesso/10 text-sucesso hover:bg-sucesso/15`} data-baixar-formato={formato.id} data-baixado="">
+      <button type="button" onClick={() => (blob ? baixarBlob(blob, nome) : salvarLink(estado.link))} className={`${ACAO} border border-sucesso/40 bg-sucesso/10 text-sucesso hover:bg-sucesso/15`} data-baixar-formato={formato.id} data-baixado="">
         <Icone nome="check" tamanho={14} />
         Baixado · de novo
       </button>
@@ -165,7 +195,8 @@ function Tabela({ formatos, tipo, titulo }) {
 
 function Downloads({ midia, tipo, aoTipo }) {
   const tipos = [...new Set(midia.formatos.map((f) => f.tipo))]
-  const temProcesso = midia.formatos.some((f) => f.processo && f.tipo === tipo)
+  const temProcesso = midia.formatos.some((f) => f.processo && f.processo.acao !== 'externo' && f.tipo === tipo)
+  const temExterno = midia.formatos.some((f) => f.externo && f.tipo === tipo)
   return (
     <div>
       <Segmentado
@@ -188,6 +219,7 @@ function Downloads({ midia, tipo, aoTipo }) {
         <span>
           “Baixar” salva o arquivo na sua pasta de downloads, em qualquer navegador.
           {temProcesso ? ' Os que mostram uma barra (HD, MP3) são montados no seu navegador antes e salvam sozinhos ao terminar.' : ''}
+          {temExterno ? ' Os “preparados por um serviço parceiro” ficam prontos fora do nosso servidor (de segundos a alguns minutos) e também salvam sozinhos.' : ''}
         </span>
       </p>
     </div>

@@ -10,6 +10,7 @@ import { lerRange, nomeArquivo } from "../api/youtube.js";
 import { ErroHttp } from "../api/_lib/http.js";
 import { qualidades, resolverDesafio } from "../api/_lib/tiktok-cliente.js";
 import { opcoesDeDownload } from "../api/_lib/youtube-cliente.js";
+import { formatoExternoValido, opcoesExternas, progressoExterno, registrarPedido } from "../api/_lib/youtube-externo.js";
 import { validarUrl } from "../api/_lib/url.js";
 
 const codigo = (fn) => {
@@ -184,4 +185,36 @@ test("TikTok: H.264 primeiro e recomendado; H.265 convertido no navegador", () =
   assert.equal(video[0].recomendado, true);
   assert.equal(video[0].url, "/api/tiktok?id=123456789&q=normal_540_0");
   assert.deepEqual(video[1].processo, { acao: "h264", video: "/api/tiktok?id=123456789&q=adapt_lowest_1080_1" });
+});
+
+test("YouTube externo: opções da tabela e filtro acima do 360p", () => {
+  const todas = opcoesExternas("abcdefghijk");
+  assert.deepEqual(todas.map((o) => o.id), ["x1080", "x720", "x480", "x360", "xmp3", "xm4a"]);
+  assert.deepEqual(todas[0].processo, { acao: "externo", v: "abcdefghijk", formato: "1080" });
+  assert.ok(todas.every((o) => o.externo && o.tamanho === null));
+  const acima = opcoesExternas("abcdefghijk", { acima: 360, audio: false });
+  assert.deepEqual(acima.map((o) => o.id), ["x1080", "x720", "x480"]);
+  assert.ok(formatoExternoValido("mp3") && !formatoExternoValido("4k") && !formatoExternoValido("constructor"));
+});
+
+test("YouTube externo: progresso aceita só link final do serviço", async () => {
+  const original = globalThis.fetch;
+  const responder = (dados) => (globalThis.fetch = async () => new Response(JSON.stringify(dados)));
+  try {
+    responder({ progress: 500, success: 0, text: "Preparing", download_url: "" });
+    assert.deepEqual(await progressoExterno("v2_stream_abc123"), { progresso: 0.5, url: null });
+    responder({ progress: 1000, success: 1, download_url: "https://penny83.savenow.to/api/v2/download/abc" });
+    assert.deepEqual(await progressoExterno("v2_stream_abc123"), { progresso: 1, url: "https://penny83.savenow.to/api/v2/download/abc" });
+    responder({ progress: 1000, success: 1, download_url: "https://malicioso.example/arquivo" });
+    assert.equal((await progressoExterno("v2_stream_abc123")).url, null);
+    await assert.rejects(progressoExterno("../../etc"), (e) => e.codigo === "parametros");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("YouTube externo: limite de pedidos por pessoa", () => {
+  for (let i = 0; i < 12; i++) registrarPedido("203.0.113.9");
+  assert.equal(codigo(() => registrarPedido("203.0.113.9")), "limite-pessoa");
+  registrarPedido("203.0.113.10");
 });

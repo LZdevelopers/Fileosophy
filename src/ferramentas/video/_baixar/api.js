@@ -86,6 +86,64 @@ export const INDISPONIVEL = {
   },
 }
 
+/** Falha do serviço externo, com o código que a linha da tabela traduz. */
+export class ErroExterno extends Error {
+  constructor(codigo) {
+    super(codigo)
+    this.codigo = codigo
+  }
+}
+
+const espera = (ms, sinal) =>
+  new Promise((ok, falha) => {
+    const t = setTimeout(ok, ms)
+    sinal?.addEventListener('abort', () => {
+      clearTimeout(t)
+      falha(new DOMException('cancelado', 'AbortError'))
+    })
+  })
+
+async function pedirExterno(busca, sinal) {
+  let resposta
+  try {
+    resposta = await fetch(`/api/youtube-externo?${busca}`, { signal: sinal })
+  } catch (erro) {
+    if (erro.name === 'AbortError') throw erro
+    throw new ErroExterno('rede')
+  }
+  const corpo = await resposta.json().catch(() => null)
+  if (!resposta.ok || !corpo) throw new ErroExterno(corpo?.erro ?? 'interno')
+  return corpo
+}
+
+// Um 1080p longo leva alguns minutos para ficar pronto do lado do serviço.
+const LIMITE_EXTERNO_MS = 10 * 60 * 1000
+
+/**
+ * Formato com `processo.acao === 'externo'`: o serviço parceiro prepara o
+ * arquivo (gasta cota — só acontece no clique) e devolve o link final, que o
+ * navegador salva direto. Devolve a URL do arquivo.
+ */
+export async function prepararExterno(processo, aoProgredir, sinal) {
+  aoProgredir(null, 'Preparando')
+  const { tarefa } = await pedirExterno(`v=${encodeURIComponent(processo.v)}&formato=${encodeURIComponent(processo.formato)}`, sinal)
+  const inicio = Date.now()
+  let falhasSeguidas = 0
+  while (Date.now() - inicio < LIMITE_EXTERNO_MS) {
+    await espera(2500, sinal)
+    try {
+      const { progresso, url } = await pedirExterno(`tarefa=${encodeURIComponent(tarefa)}`, sinal)
+      falhasSeguidas = 0
+      if (url) return url
+      aoProgredir(progresso || null, 'Preparando')
+    } catch (erro) {
+      // Um tropeço de rede no meio da espera não derruba o preparo.
+      if (erro.name === 'AbortError' || erro.codigo === 'falhou' || ++falhasSeguidas > 3) throw erro
+    }
+  }
+  throw new ErroExterno('falhou')
+}
+
 const MIME = { mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg' }
 
 /**

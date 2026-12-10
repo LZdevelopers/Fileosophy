@@ -8,11 +8,16 @@
 // Reserva: se o YouTube bloquear o servidor ou o download estiver desligado
 // (YOUTUBE_DOWNLOAD=off), o cartão ainda sai pelo oEmbed público, só com
 // informações e o player oficial — e diz por que não há download.
+//
+// Plano B (youtube-externo.js, com RAPIDAPI_KEY): no bloqueio, o cartão do
+// oEmbed vem com as opções preparadas pelo serviço externo; quando só o 360p
+// sai pelo caminho direto, as qualidades acima dele vêm do serviço.
 
 import { ErroHttp } from "../http.js";
 import { buscarJson, texto, urlSegura } from "../externo.js";
 import { hostBase } from "../url.js";
 import { downloadAtivo, duracaoMaxima, obterInfoParaOpcoes, opcoesDeDownload } from "../youtube-cliente.js";
+import { externoAtivo, opcoesExternas } from "../youtube-externo.js";
 
 const HOSTS = new Set(["youtube.com", "youtu.be", "music.youtube.com", "youtube-nocookie.com"]);
 const ID = /^[A-Za-z0-9_-]{11}$/;
@@ -42,6 +47,15 @@ const player = (video) => ({
 
 /** Cartão só com informações, via oEmbed — quando não há download. */
 async function semDownload(video, motivo) {
+  // Bloqueio do nosso servidor: o serviço externo ainda consegue.
+  if (motivo === "youtube-bloqueado" && externoAtivo()) {
+    const cartao = await cartaoOembed(video);
+    return { ...cartao, formatos: opcoesExternas(video.id), download: { disponivel: true, motivo: null } };
+  }
+  return { ...(await cartaoOembed(video)), download: { disponivel: false, motivo } };
+}
+
+async function cartaoOembed(video) {
   const canonica = `https://www.youtube.com/watch?v=${video.id}`;
   const { status, dados } = await buscarJson(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(canonica)}`);
   // 401/403: incorporação desativada ou vídeo privado; 400/404: não existe.
@@ -59,7 +73,6 @@ async function semDownload(video, motivo) {
     licenca: null,
     player: player(video),
     formatos: [],
-    download: { disponivel: false, motivo },
   };
 }
 
@@ -90,6 +103,8 @@ export const youtube = {
     if (duracao && duracao > duracaoMaxima()) return semDownload(video, "muito-longo");
 
     const formatos = opcoesDeDownload(video.id, info, { soProgressivo });
+    // Só o 360p sai direto: as qualidades acima vêm do serviço externo.
+    if (soProgressivo && externoAtivo()) formatos.unshift(...opcoesExternas(video.id, { acima: 360, audio: false }));
     if (!formatos.length) return semDownload(video, "indisponivel-youtube");
 
     return {
