@@ -4,13 +4,18 @@
  */
 import { cancelado } from '../../nucleo/tarefa'
 import { abrirEdicao, executarQpdf, obterPdfLib } from './index'
+import { limparPdf, tamanhosExibidos } from './limpeza'
 
 export const DICAS_COMPRESSAO = {
   'sem-perdas': 'Só reorganiza e recomprime a estrutura do arquivo. Nada muda visualmente.',
   leve: 'Fotos recomprimidas com qualidade alta. Diferença quase imperceptível.',
   recomendado: 'O melhor equilíbrio para enviar por e-mail e mensagem.',
   forte: 'Arquivo bem menor; fotos podem perder nitidez ao ampliar.',
+  'sob-medida': 'Você escolhe a resolução e a qualidade das fotos e o que mais sai do arquivo.',
 }
+
+/** Opções iniciais do nível "sob medida". */
+export const SOB_MEDIDA_PADRAO = { dpi: 150, qualidade: 75, remover: { privados: true, miniaturas: true, metadados: false, scripts: false, anexos: false } }
 
 export const NIVEIS_COMPRESSAO = {
   leve: { lado: 2400, qualidade: 0.82 },
@@ -24,8 +29,10 @@ const nomeDe = (v) => v?.asString?.() ?? v?.toString?.() ?? ''
  * Recomprime as fotos (JPEG) embutidas no PDF, reduzindo as muito grandes.
  * Texto, vetores e fontes ficam intactos — o texto continua selecionável.
  * Imagens CMYK, com /Decode ou em outros formatos são mantidas como estão.
+ * Com `dpi`, cada foto é reduzida até ter essa resolução no tamanho em que
+ * aparece na página (`exibidos`, de tamanhosExibidos); sem, até `lado` px.
  */
-export async function recomprimirImagens(doc, { lado, qualidade }, progresso = () => {}, sinal) {
+export async function recomprimirImagens(doc, { lado, qualidade, dpi, exibidos }, progresso = () => {}, sinal) {
   const { PDFName, PDFRawStream, PDFNumber, PDFArray } = await obterPdfLib()
   const alvos = []
   for (const [ref, obj] of doc.context.enumerateIndirectObjects()) {
@@ -54,7 +61,12 @@ export async function recomprimirImagens(doc, { lado, qualidade }, progresso = (
     try {
       const original = obj.getContents()
       const bmp = await createImageBitmap(new Blob([original], { type: 'image/jpeg' }))
-      const escala = Math.min(1, lado / Math.max(bmp.width, bmp.height))
+      let escala = 1
+      if (dpi && exibidos) {
+        // No tamanho em que aparece (ou, se não achamos onde, a página inteira).
+        const t = exibidos.imagens.get(String(ref)) ?? { w: exibidos.pagina, h: exibidos.pagina }
+        escala = Math.min(1, Math.max(((t.w / 72) * dpi) / bmp.width, ((t.h / 72) * dpi) / bmp.height))
+      } else escala = Math.min(1, lado / Math.max(bmp.width, bmp.height))
       const w = Math.max(1, Math.round(bmp.width * escala))
       const h = Math.max(1, Math.round(bmp.height * escala))
       const c = new OffscreenCanvas(w, h)
@@ -84,22 +96,35 @@ export async function recomprimirImagens(doc, { lado, qualidade }, progresso = (
 
 /**
  * Reduz o tamanho: recomprime as fotos (fora do "sem-perdas") e otimiza a
- * estrutura com o qpdf. Devolve { bytes, imagens } — os bytes originais se
- * nada ficou menor.
+ * estrutura com o qpdf. No nível "sob-medida", `sobMedida` traz { dpi,
+ * qualidade (0-100), remover: { privados, miniaturas, metadados, scripts,
+ * anexos } }. Devolve { bytes, imagens, removidos, menor } — os bytes
+ * originais se nada ficou menor.
  */
-export async function otimizarPdf(entrada, nivel = 'recomendado', { progresso = () => {}, sinal } = {}) {
+export async function otimizarPdf(entrada, nivel = 'recomendado', { progresso = () => {}, sinal, sobMedida = SOB_MEDIDA_PADRAO } = {}) {
   let bytes = entrada instanceof Uint8Array ? entrada : new Uint8Array(await entrada.arrayBuffer())
   const tamanhoOriginal = bytes.length
   let imagens = 0
-  if (nivel !== 'sem-perdas' && NIVEIS_COMPRESSAO[nivel]) {
+  let removidos = null
+  if (nivel === 'sob-medida') {
+    const doc = await abrirEdicao(bytes)
+    progresso(0.02, 'Limpando o arquivo')
+    removidos = await limparPdf(doc, sobMedida.remover)
+    cancelado(sinal)
+    progresso(0.05, 'Medindo as imagens nas páginas')
+    const exibidos = await tamanhosExibidos(doc)
+    imagens = await recomprimirImagens(doc, { dpi: sobMedida.dpi, qualidade: sobMedida.qualidade / 100, exibidos }, progresso, sinal)
+    bytes = await doc.save({ useObjectStreams: true })
+  } else if (nivel !== 'sem-perdas' && NIVEIS_COMPRESSAO[nivel]) {
     const doc = await abrirEdicao(bytes)
     imagens = await recomprimirImagens(doc, NIVEIS_COMPRESSAO[nivel], progresso, sinal)
     if (imagens) bytes = await doc.save({ useObjectStreams: true })
   }
   progresso(0.9, 'Otimizando a estrutura')
   const r = await executarQpdf(bytes, ['--object-streams=generate', '--compress-streams=y', '--recompress-flate', '--compression-level=9'])
-  if (r.saida && r.codigo !== 2 && r.saida.length < bytes.length) bytes = r.saida
-  return { bytes, imagens, menor: bytes.length < tamanhoOriginal }
+  // O que a limpeza tirou só sai de vez na regravação do qpdf (que deixa de fora o que ficou sem uso).
+  if (r.saida && r.codigo !== 2 && (r.saida.length < bytes.length || removidos)) bytes = r.saida
+  return { bytes, imagens, removidos, menor: bytes.length < tamanhoOriginal }
 }
 
 /** Senha de dono aleatória: quem tem só a senha de abrir não muda as permissões. */

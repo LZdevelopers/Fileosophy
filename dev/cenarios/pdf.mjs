@@ -250,6 +250,36 @@ export default [
     },
   },
   {
+    nome: 'pdf/comprimir: sob medida reduz as fotos até o DPI e tira anexos e dados privados',
+    pagina: '/pdf/comprimir',
+    async executar(t) {
+      const jpg = await t.js(`return [...new Uint8Array(await (await __t.imagem(3000, 2000, 'image/jpeg', { qualidade: 0.95 })).arrayBuffer())]`)
+      const doc = await PDFDocument.create()
+      const img = await doc.embedJpg(new Uint8Array(jpg))
+      const p = doc.addPage([595, 842])
+      p.drawImage(img, { x: 20, y: 400, width: 555, height: 370 })
+      p.drawText('Texto que deve continuar', { x: 40, y: 100, size: 20, font: await doc.embedFont(StandardFonts.Helvetica) })
+      doc.catalog.set(PDFName.of('PieceInfo'), doc.context.obj({ Illustrator: { Private: 1 } }))
+      await doc.attach(new TextEncoder().encode('segredo'), 'anexo.txt', { mimeType: 'text/plain' })
+      await enviar(t, `[${arquivoPdf(Buffer.from(await doc.save()).toString('base64'), 'foto.pdf')}]`)
+      await t.clicar('Sob medida')
+      await t.aguardar('document.querySelector("[data-sob-medida]")', 5000)
+      await t.js(`__t.digitar('Resolução máxima', 72)`)
+      await t.js(`[...document.querySelectorAll('main label')].find((l) => l.textContent.startsWith('Anexos')).click()`)
+      await t.clicar('Comprimir PDF')
+      await t.aguardarResultado()
+      assert.match(await t.js(`return document.querySelector('section[aria-label=Resultado]').innerText`), /1 anexo/)
+      const bytes = await bytesDoResultado(t)
+      const saida = await PDFDocument.load(new Uint8Array(bytes), { updateMetadata: false })
+      // 555 × 370 pt a 72 DPI = 555 × 370 px.
+      const [, xo] = [...saida.context.enumerateIndirectObjects()].find(([, o]) => o.dict?.get(PDFName.of('Subtype'))?.asString?.() === '/Image')
+      assert.deepEqual([xo.dict.get(PDFName.of('Width')).asNumber(), xo.dict.get(PDFName.of('Height')).asNumber()], [555, 370])
+      assert.ok(!saida.catalog.has(PDFName.of('PieceInfo')), 'dados privados saíram')
+      assert.ok(!saida.catalog.lookup(PDFName.of('Names'))?.has?.(PDFName.of('EmbeddedFiles')), 'anexo saiu')
+      assert.ok((await lerPdf(bytes)).textos[0].includes('Texto que deve continuar'))
+    },
+  },
+  {
     nome: 'pdf/metadados: título e autor somem',
     pagina: '/pdf/metadados',
     async executar(t) {
