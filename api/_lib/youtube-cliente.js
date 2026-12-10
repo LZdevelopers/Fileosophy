@@ -65,6 +65,9 @@ export function duracaoMaxima() {
 // Uma por instância. Com o Fluid Compute a instância atende vários pedidos
 // seguidos, então o player do YouTube não é baixado a cada clique.
 let sessao = null;
+// Troca de sessão quando o YouTube marca o visitante como robô (ver obterInfo).
+const TROCA_MINIMA_MS = 60 * 1000;
+let ultimaTroca = 0;
 function obterSessao() {
   sessao ??= Innertube.create({ retrieve_player: true, generate_session_locally: true }).catch((erro) => {
     sessao = null;
@@ -191,17 +194,27 @@ async function baixaInteiro(yt, formato, token, chave) {
  * Informações de reprodução, tentando cada cliente até um responder com link
  * para os formatos pedidos (`itags`, padrão: o MP4 360p) — link que baixa o
  * arquivo inteiro. Devolve { yt, info, token } ou lança ErroHttp.
+ *
+ * Se TODOS os clientes ouvirem "confirme que não é um robô", a marca pode ser
+ * da sessão (o visitante que a instância criou e reaproveita), não do IP: na
+ * Vercel, em dezembro de 2026, uma instância ficou bloqueada enquanto outra,
+ * na mesma região e no mesmo minuto, passava. Então a sessão é trocada e o
+ * pedido tentado de novo — no máximo uma troca por minuto por instância.
  */
-export async function obterInfo(id, itags = [PROGRESSIVO_360]) {
+export async function obterInfo(id, itags = [PROGRESSIVO_360], podeTrocarSessao = true) {
   const yt = await obterSessao();
   let token;
   let motivo = "nao-encontrado";
+  let algumPassou = false;
+  let pediuRobo = false;
   for (const [client, usaToken] of CLIENTES) {
     if (usaToken && token === undefined) token = await obterPoToken(id);
     const comToken = Boolean(usaToken && token);
     try {
       const info = await yt.getBasicInfo(id, { client, ...(comToken ? { po_token: token } : {}) });
       const status = info.playability_status?.status;
+      if (status === "OK") algumPassou = true;
+      if (/not a bot|não é um robô/i.test(info.playability_status?.reason ?? "")) pediuRobo = true;
       const formatos = todosFormatos(info);
       const escolhidos = itags.map((itag) => formatoDoItag(formatos, itag));
       if (status === "OK" && escolhidos.every(temLink)) {
@@ -222,6 +235,12 @@ export async function obterInfo(id, itags = [PROGRESSIVO_360]) {
       console.error(`youtube ${id} ${client}: erro ${erro?.message ?? erro}`);
       if (!/unavailable/i.test(erro?.message ?? "")) motivo = "youtube-bloqueado";
     }
+  }
+  if (pediuRobo && !algumPassou && podeTrocarSessao && Date.now() - ultimaTroca > TROCA_MINIMA_MS) {
+    console.error(`youtube ${id}: todos pediram "não é um robô"; trocando a sessão`);
+    ultimaTroca = Date.now();
+    sessao = null;
+    return obterInfo(id, itags, false);
   }
   throw new ErroHttp(422, motivo);
 }
