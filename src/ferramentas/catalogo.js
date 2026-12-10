@@ -377,6 +377,16 @@ const TODAS = [
     icone: 'comparar',
   },
   {
+    slug: 'pdf/extrair-imagens',
+    modulo: 'pdf/extrair-imagens',
+    nome: 'Extrair imagens do PDF',
+    titulo: 'Extrair imagens do PDF no tamanho original',
+    resumo: 'Tire as fotos e figuras guardadas no PDF, sem perder qualidade.',
+    descricao: 'Extraia as fotos e figuras de um PDF no tamanho em que estão guardadas: JPEG sai como está e o resto em PNG, com a transparência. Grátis e no navegador.',
+    termos: ['extrair imagens', 'extrair fotos', 'tirar imagens', 'salvar imagens', 'baixar imagens', 'imagens do pdf', 'fotos do pdf', 'figuras', 'pdf para png', 'pdf para jpg'],
+    icone: 'imagens',
+  },
+  {
     slug: 'pdf/metadados',
     modulo: 'pdf/metadados',
     nome: 'Metadados do PDF',

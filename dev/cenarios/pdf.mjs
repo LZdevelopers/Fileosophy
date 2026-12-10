@@ -280,6 +280,40 @@ export default [
     },
   },
   {
+    nome: 'pdf/extrair-imagens: JPEG sai igual, PNG com transparência, repetidas e pequenas não',
+    pagina: '/pdf/extrair-imagens',
+    async executar(t) {
+      const jpg = await t.js(`return [...new Uint8Array(await (await __t.imagem(800, 600, 'image/jpeg', { qualidade: 0.9 })).arrayBuffer())]`)
+      // PNG 300 × 200: metade esquerda vermelha, metade direita transparente.
+      const png = await t.js(`const c = new OffscreenCanvas(300, 200); const x = c.getContext('2d'); x.fillStyle = '#ff0000'; x.fillRect(0, 0, 150, 200)
+        return [...new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer())]`)
+      const icone = await t.js(`const c = new OffscreenCanvas(20, 20); c.getContext('2d').fillRect(0, 0, 20, 20); return [...new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer())]`)
+      const doc = await PDFDocument.create()
+      const foto = await doc.embedJpg(new Uint8Array(jpg))
+      const figura = await doc.embedPng(new Uint8Array(png))
+      const pequena = await doc.embedPng(new Uint8Array(icone))
+      const p1 = doc.addPage([595, 842])
+      p1.drawImage(foto, { x: 20, y: 400, width: 400, height: 300 })
+      p1.drawImage(pequena, { x: 20, y: 20, width: 10, height: 10 })
+      const p2 = doc.addPage([595, 842])
+      p2.drawImage(foto, { x: 20, y: 400, width: 200, height: 150 })
+      p2.drawImage(figura, { x: 20, y: 100, width: 150, height: 100 })
+      await enviar(t, `[${arquivoPdf(Buffer.from(await doc.save()).toString('base64'), 'album.pdf')}]`)
+      await t.clicar('Extrair imagens')
+      await t.aguardarResultado()
+      const r = await t.js('return await __t.resultados()')
+      assert.deepEqual(r.map((x) => [x.nome, x.tipo, x.largura, x.altura]), [
+        ['album-pagina-1-1.jpg', 'jpg', 800, 600],
+        ['album-pagina-2-1.png', 'png', 300, 200],
+      ])
+      assert.deepEqual(await bytesDoResultado(t, 0), jpg, 'o JPEG sai com os bytes originais')
+      const px = await t.js(`const a = document.querySelectorAll('section[aria-label=Resultado] a[download]')[1]
+        const bmp = await createImageBitmap(await (await fetch(a.href)).blob()); const c = new OffscreenCanvas(bmp.width, bmp.height); const x = c.getContext('2d'); x.drawImage(bmp, 0, 0)
+        return [[...x.getImageData(50, 100, 1, 1).data], [...x.getImageData(250, 100, 1, 1).data]]`)
+      assert.deepEqual(px, [[255, 0, 0, 255], [0, 0, 0, 0]], 'vermelho de um lado, transparente do outro')
+    },
+  },
+  {
     nome: 'pdf/metadados: título e autor somem',
     pagina: '/pdf/metadados',
     async executar(t) {
