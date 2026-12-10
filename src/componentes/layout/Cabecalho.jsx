@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { categoriasComFerramentas, caminhoDa, ferramentasDaCategoria } from '../../ferramentas/catalogo'
+import { categoriasComFerramentas, caminhoDa, ferramentasDaCategoria, gruposDaCategoria } from '../../ferramentas/catalogo'
 import { definirTema, useTema } from '../../nucleo/preferencias'
 import { Link, useRota } from '../../nucleo/roteador'
 import { textos } from '../../textos'
@@ -97,6 +97,8 @@ function MenuCategoria({ categoria, ativo }) {
   const todas = ferramentasDaCategoria(categoria.id)
   const editor = todas.find(ehEditor)
   const outras = todas.filter((f) => f !== editor)
+  // Categoria com grupos (PDF): menu mais largo, um bloco por grupo.
+  const grupos = gruposDaCategoria(categoria.id)
   const abrir = () => {
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setAberto(true), 90)
@@ -139,7 +141,7 @@ function MenuCategoria({ categoria, ativo }) {
         <Icone nome="setaBaixo" tamanho={14} className={`hidden text-fraca transition-transform duration-200 2xl:block ${aberto ? 'rotate-180' : ''}`} />
       </button>
       <div
-        className={`absolute top-full left-1/2 z-50 w-[22rem] -translate-x-1/2 pt-2 transition-[opacity,translate] duration-200 ${aberto ? 'visible translate-y-0 opacity-100' : 'invisible -translate-y-1 opacity-0'}`}
+        className={`absolute top-full left-1/2 z-50 ${grupos ? 'w-[38rem]' : 'w-[22rem]'} -translate-x-1/2 pt-2 transition-[opacity,translate] duration-200 ${aberto ? 'visible translate-y-0 opacity-100' : 'invisible -translate-y-1 opacity-0'}`}
       >
         <div className="overflow-hidden rounded-2xl border border-borda bg-superficie shadow-[var(--shadow-flutuante)]">
           <Link
@@ -169,6 +171,25 @@ function MenuCategoria({ categoria, ativo }) {
               </span>
             </Link>
           ) : null}
+          {grupos ? (
+            <div className="grid grid-cols-2 gap-x-1 gap-y-2 p-1.5 pt-2.5" data-menu-grupos="">
+              {grupos.map((g) => (
+                <div key={g.id}>
+                  <p className="px-2.5 pb-1 text-[0.6875rem] font-semibold tracking-wide text-fraca uppercase">{g.nome}</p>
+                  <ul className="flex flex-col">
+                    {g.itens.map((f) => (
+                      <li key={f.slug}>
+                        <Link para={caminhoDa(f)} onClick={() => fechar(0)} tabIndex={aberto ? 0 : -1} title={f.resumo} className="flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 transition-colors hover:bg-superficie-2">
+                          <SeloCategoria categoria={categoria.id} icone={f.icone} tamanho="pp" />
+                          <span className="min-w-0 truncate text-sm font-semibold text-tinta">{f.nome}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          ) : (
           <ul className="flex flex-col p-1.5">
             {outras.map((f) => (
               <li key={f.slug}>
@@ -182,6 +203,7 @@ function MenuCategoria({ categoria, ativo }) {
               </li>
             ))}
           </ul>
+          )}
           <Link para="/ferramentas" onClick={() => fechar(0)} tabIndex={aberto ? 0 : -1} className="flex items-center justify-between border-t border-borda bg-fundo-suave px-4 py-2.5 text-xs font-semibold text-suave hover:text-tinta">
             Todas as ferramentas
             <Icone nome="seta" tamanho={14} />

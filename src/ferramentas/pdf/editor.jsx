@@ -16,6 +16,8 @@ import { useAlturaDaTela } from '../../nucleo/altura'
 import { baixarBlob, semExtensao } from '../../nucleo/arquivos'
 import { useEmEdicao } from '../../nucleo/edicao'
 import { useProjeto, useProjetoSalvo } from '../../nucleo/projetos'
+import { useRota } from '../../nucleo/roteador'
+import { abrirPorCaminho } from '../catalogo'
 import { useSalvo, useTarefaSalva } from '../../nucleo/salvo'
 import { ContextoTopicos } from '../imagem/_editor/painel'
 import { DialogoAssinatura } from './_assinatura'
@@ -223,7 +225,11 @@ export default function EditorPdf() {
   const [editando, setEditando] = useState(null)
   // Trecho selecionado no texto que está sendo editado: o painel muda só ele.
   const [faixa, setFaixa] = useState(null) // { id, inicio, fim }
-  const [ferramenta, setFerramenta] = useState('selecionar')
+  // Atalho (/pdf/unir, /pdf/numerar…): abre já na ferramenta e no tópico certos.
+  const { caminho } = useRota()
+  const [atalho] = useState(() => abrirPorCaminho(caminho))
+  const [topicoDoAtalho, setTopicoDoAtalho] = useState(atalho?.topico ?? null)
+  const [ferramenta, setFerramenta] = useState(atalho?.ferramenta ?? 'selecionar')
   const [estiloTexto, setEstiloTexto] = useSalvo('estiloTexto', PADRAO_TEXTO)
   const [estiloForma, setEstiloForma] = useSalvo('estiloForma', { forma: 'retangulo', cor: '#c8242b', espessura: 2, tracejado: false, preenchimento: null })
   const [estiloAnotar, setEstiloAnotar] = useSalvo('estiloAnotar', { modo: 'destaque', corMarca: '#ffe600', cores: { destaque: '#ffe600', sublinhado: '#1d5bd8', tachado: '#c8242b', marca: '#ffe600' }, cor: '#c8242b', espessura: 2, larguraMarca: 12, autor: '' })
@@ -986,7 +992,7 @@ export default function EditorPdf() {
 
   /* ─── Baixar ────────────────────────────────────────────────────────── */
 
-  const abrirBaixar = (extra = {}) => setBaixando({ paginas: 'todas', intervalo: '', separar: 'um', cada: 2, compressao: 'nao', senha: '', pesquisavel: true, ...extra })
+  const abrirBaixar = (extra = {}) => setBaixando({ paginas: 'todas', intervalo: '', separar: atalho?.separar ?? 'um', cada: 2, compressao: 'nao', senha: '', pesquisavel: true, ...extra })
   const recomecar = () => {
     setP(VAZIO)
     historico.reiniciar()
@@ -1012,7 +1018,13 @@ export default function EditorPdf() {
   const conteudoEditavelAtual = pgAtual && !pgAtual.branca && ((leituras[pgAtual.fonte]?.rotacoes?.[pgAtual.indice] ?? 0) + pgAtual.giro) % 360 === 0
   const nomeFerramenta = FERRAMENTAS.find((f) => f.id === ferramenta)?.rotulo ?? 'Ferramenta'
   const modo = ferramenta === 'formas' ? estiloForma.forma : estiloAnotar.modo
-  const ctxTopicos = { ler: (k) => topicosSalvos?.[k], definir: (k, v) => setTopicosSalvos((x) => ({ ...(x ?? {}), [k]: v })) }
+  const ctxTopicos = {
+    ler: (k) => (k === 'paginas' && topicoDoAtalho) || topicosSalvos?.[k],
+    definir: (k, v) => {
+      if (k === 'paginas') setTopicoDoAtalho(null)
+      setTopicosSalvos((x) => ({ ...(x ?? {}), [k]: v }))
+    },
+  }
 
   const infoItem = (el) => {
     if (!el?.origem) return null

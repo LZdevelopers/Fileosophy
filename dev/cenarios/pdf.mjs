@@ -314,6 +314,39 @@ export default [
     },
   },
   {
+    nome: 'pdf/grupos: a categoria PDF em Organizar, Otimizar, Segurança e Conteúdo',
+    pagina: '/ferramentas#pdf',
+    async executar(t) {
+      await t.aguardar('document.querySelector("[data-grupo]")', 10000)
+      const grupos = await t.js(`return [...document.querySelectorAll('main [data-grupo]')].map((s) => [s.querySelector('h2').textContent, [...s.querySelectorAll('li a')].map((a) => a.getAttribute('href'))])`)
+      assert.deepEqual(grupos.map(([g]) => g), ['Organizar', 'Otimizar', 'Segurança', 'Conteúdo'])
+      const todos = grupos.flatMap(([, l]) => l)
+      for (const h of ['/pdf/unir', '/pdf/dividir', '/pdf/organizar', '/pdf/comparar', '/pdf/comprimir', '/pdf/metadados', '/pdf/senha', '/pdf/assinar', '/pdf/extrair-imagens', '/pdf/ocr', '/pdf/numerar', '/pdf/marca-dagua', '/pdf/preencher']) assert.ok(todos.includes(h), `falta ${h}`)
+      assert.ok(await t.js(`return [...document.querySelectorAll('main a')].some((a) => a.getAttribute('href') === '/pdf/editor')`), 'o editor fica em destaque no topo')
+    },
+  },
+  {
+    nome: 'pdf/atalhos: /pdf/numerar abre no cabeçalho e rodapé',
+    pagina: '/pdf/numerar',
+    async executar(t) {
+      await t.js(`__t.enviar([${arquivoPdf(await pdfTeste(3))}])`)
+      await t.aguardar(`document.querySelector('main canvas[aria-label="Página 1"]')`, 15000)
+      assert.ok(await t.js(`return [...document.querySelectorAll('label')].some((l) => l.textContent.startsWith('Cabeçalho e rodapé em todas as páginas'))`), 'abre no tópico Cabeçalho e rodapé')
+    },
+  },
+  {
+    nome: 'pdf/atalhos: /pdf/dividir abre em Organizar e baixa um PDF por página',
+    pagina: '/pdf/dividir',
+    async executar(t) {
+      await t.js(`__t.enviar([${arquivoPdf(await pdfTeste(3))}])`)
+      await t.aguardar(`document.querySelector('main canvas[aria-label="Página 1"]')`, 15000)
+      assert.ok(await t.js(`return document.querySelector('[data-topico="organizar"]')?.getAttribute('aria-selected') === 'true'`), 'abre em Páginas › Organizar')
+      await t.clicar('Baixar')
+      await t.aguardar(`[...document.querySelectorAll('[role=radio]')].some((r) => r.textContent.startsWith('Um PDF por página'))`, 5000)
+      assert.equal(await t.js(`return [...document.querySelectorAll('[role=radio]')].find((r) => r.textContent.startsWith('Um PDF por página')).getAttribute('aria-checked')`), 'true')
+    },
+  },
+  {
     nome: 'pdf/metadados: título e autor somem',
     pagina: '/pdf/metadados',
     async executar(t) {

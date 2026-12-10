@@ -3,7 +3,7 @@ import { Icone } from '../componentes/Icone'
 import { GradeCartoes } from '../componentes/ListaFerramentas'
 import { ehEditor } from '../componentes/ferramenta/Atalhos'
 import { SeloCategoria } from '../componentes/ui'
-import { categoriaPorId, categoriasComFerramentas, ferramentaPorSlug, ferramentasDaCategoria, normalizar } from '../ferramentas/catalogo'
+import { categoriaPorId, categoriasComFerramentas, ferramentaPorSlug, ferramentasDaCategoria, gruposDaCategoria, normalizar } from '../ferramentas/catalogo'
 
 /**
  * Todas as ferramentas, no jeito do iLovePDF: título grande, filtros em
@@ -37,6 +37,10 @@ export function Ferramentas() {
     return todas.filter(confere)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aba, termo])
+
+  // Categoria com grupos (PDF), sem busca: o editor no topo e as outras em grupos.
+  const grupos = aba !== 'todas' && !termo ? gruposDaCategoria(aba) : null
+  const editores = grupos ? lista.filter(ehEditor) : []
 
   const contagem = (id) => (id === 'todas' ? cats.reduce((s, c) => s + ferramentasDaCategoria(c.id).length, 1) : ferramentasDaCategoria(id).length)
 
@@ -81,7 +85,19 @@ export function Ferramentas() {
       </div>
 
       <div key={`${aba}|${termo}`} className="mt-10">
-        {lista.length ? (
+        {grupos ? (
+          <div className="flex flex-col gap-12">
+            {editores.length ? <GradeCartoes lista={editores} rotulo="Editor" grande /> : null}
+            {grupos.map((g) => (
+              <section key={g.id} aria-labelledby={`grupo-${g.id}`} data-grupo={g.id}>
+                <h2 id={`grupo-${g.id}`} className="mb-5 font-display text-2xl font-bold tracking-[-0.01em] text-tinta">
+                  {g.nome}
+                </h2>
+                <GradeCartoes lista={g.itens} rotulo={g.nome} grande />
+              </section>
+            ))}
+          </div>
+        ) : lista.length ? (
           <GradeCartoes lista={lista} rotulo="Ferramentas" grande />
         ) : (
           <p className="py-16 text-center text-suave">

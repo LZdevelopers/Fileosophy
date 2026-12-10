@@ -60,6 +60,15 @@ export const categorias = [
     titulo: 'Ferramentas de PDF',
     descricao: 'Una, divida, organize, comprima, proteja e converta PDFs. Tudo processado no seu navegador.',
     icone: 'pdf',
+    // As ferramentas e os atalhos do editor (ATALHOS) aparecem nestes grupos.
+    grupos: [
+      { id: 'organizar', nome: 'Organizar' },
+      { id: 'otimizar', nome: 'Otimizar' },
+      { id: 'seguranca', nome: 'Segurança' },
+      { id: 'conteudo', nome: 'Conteúdo' },
+    ],
+    // Ordem dentro dos grupos (o que não está aqui vem depois).
+    ordem: ['pdf/unir', 'pdf/dividir', 'pdf/organizar', 'pdf/comparar', 'pdf/comprimir', 'pdf/metadados', 'pdf/senha', 'pdf/assinatura-digital', 'pdf/assinar', 'pdf/extrair-imagens', 'pdf/ocr', 'pdf/numerar', 'pdf/marca-dagua', 'pdf/preencher'],
   },
   {
     id: 'documentos',
@@ -338,6 +347,7 @@ const TODAS = [
   {
     slug: 'pdf/comprimir',
     modulo: 'pdf/comprimir',
+    grupo: 'otimizar',
     nome: 'Comprimir PDF',
     titulo: 'Comprimir PDF: reduzir o tamanho',
     resumo: 'Diminua o PDF mantendo o texto selecionável.',
@@ -349,6 +359,7 @@ const TODAS = [
   {
     slug: 'pdf/ocr',
     modulo: 'pdf/ocr',
+    grupo: 'conteudo',
     nome: 'OCR em PDF',
     titulo: 'OCR: transformar PDF digitalizado em pesquisável',
     resumo: 'Reconheça o texto de PDFs digitalizados e fotos.',
@@ -359,6 +370,7 @@ const TODAS = [
   {
     slug: 'pdf/senha',
     modulo: 'pdf/senha',
+    grupo: 'seguranca',
     nome: 'Senha do PDF',
     titulo: 'Colocar ou remover senha de PDF',
     resumo: 'Proteja com AES-256 ou tire a senha que você tem.',
@@ -369,6 +381,7 @@ const TODAS = [
   {
     slug: 'pdf/comparar',
     modulo: 'pdf/comparar',
+    grupo: 'organizar',
     nome: 'Comparar PDFs',
     titulo: 'Comparar dois PDFs',
     resumo: 'Veja o que mudou entre duas versões.',
@@ -379,6 +392,7 @@ const TODAS = [
   {
     slug: 'pdf/extrair-imagens',
     modulo: 'pdf/extrair-imagens',
+    grupo: 'conteudo',
     nome: 'Extrair imagens do PDF',
     titulo: 'Extrair imagens do PDF no tamanho original',
     resumo: 'Tire as fotos e figuras guardadas no PDF, sem perder qualidade.',
@@ -389,6 +403,7 @@ const TODAS = [
   {
     slug: 'pdf/metadados',
     modulo: 'pdf/metadados',
+    grupo: 'otimizar',
     nome: 'Metadados do PDF',
     titulo: 'Ver, editar e remover metadados do PDF',
     resumo: 'Título, autor, datas e versão; edite ou limpe.',
@@ -564,13 +579,45 @@ export const ferramentas = TODAS.filter((f) => !f.requer || RECURSOS[f.requer])
 
 const porSlug = new Map(ferramentas.map((f) => [f.slug, f]))
 
+/**
+ * Atalhos para uma parte do Editor de PDF: o endereço abre o editor já na
+ * ferramenta (e no tópico) certa. `abre`: { ferramenta, topico?, separar? }
+ * (separar = como o Baixar vem marcado). Aparecem nos grupos da categoria.
+ */
+export const ATALHOS = [
+  { slug: 'pdf/unir', nome: 'Unir PDFs', resumo: 'Junte vários PDFs num só, na ordem que quiser.', icone: 'unir', grupo: 'organizar', abre: { ferramenta: 'paginas', topico: 'organizar' } },
+  { slug: 'pdf/dividir', nome: 'Dividir PDF', resumo: 'Um PDF por página, a cada N páginas ou só as que escolher.', icone: 'dividir', grupo: 'organizar', abre: { ferramenta: 'paginas', topico: 'organizar', separar: 'paginas' } },
+  { slug: 'pdf/organizar', nome: 'Organizar páginas', resumo: 'Reordene, gire, duplique, exclua e insira páginas.', icone: 'camadas', grupo: 'organizar', abre: { ferramenta: 'paginas', topico: 'organizar' } },
+  { slug: 'pdf/assinar', nome: 'Assinar com imagem', resumo: 'Desenhe, escreva ou envie a sua assinatura no documento.', icone: 'assinatura', grupo: 'seguranca', abre: { ferramenta: 'assinatura' } },
+  { slug: 'pdf/numerar', nome: 'Numerar páginas', resumo: 'Número, cabeçalho e rodapé em todas as páginas.', icone: 'numeros', grupo: 'conteudo', abre: { ferramenta: 'paginas', topico: 'margens' } },
+  { slug: 'pdf/marca-dagua', nome: 'Marca d’água', resumo: 'Um texto em todas as páginas, com transparência e inclinação.', icone: 'carimbo', grupo: 'conteudo', abre: { ferramenta: 'paginas', topico: 'marca' } },
+  { slug: 'pdf/preencher', nome: 'Preencher formulário', resumo: 'Preencha os campos do PDF e baixe com os valores.', icone: 'formulario', grupo: 'conteudo', abre: { ferramenta: 'formulario' } },
+]
+
 /** Endereços antigos que viraram outra ferramenta (continuam abrindo a nova). */
 export const APELIDOS = {
-  'pdf/organizar': 'pdf/editor',
   'pdf/editar': 'pdf/editor',
-  'pdf/unir': 'pdf/editor',
-  'pdf/dividir': 'pdf/editor',
   'pdf/numerar-marca-dagua': 'pdf/editor',
+  ...Object.fromEntries(ATALHOS.map((a) => [a.slug, 'pdf/editor'])),
+}
+
+/** O que o editor abre por um endereço (`/pdf/unir` → { ferramenta, topico… }), ou null. */
+export function abrirPorCaminho(caminho) {
+  const slug = String(caminho ?? '').replace(/^\/+|\/+$/g, '')
+  if (slug === 'pdf/numerar-marca-dagua') return { ferramenta: 'paginas', topico: 'margens' }
+  return ATALHOS.find((a) => a.slug === slug)?.abre ?? null
+}
+
+/**
+ * Grupos da categoria com as ferramentas e os atalhos de cada um:
+ * [{ id, nome, itens }], ou null se a categoria não tem grupos.
+ */
+export function gruposDaCategoria(id) {
+  const c = categoriaPorId(id)
+  if (!c?.grupos) return null
+  const todas = [...ferramentasDaCategoria(id), ...ATALHOS.filter((a) => a.slug.split('/')[0] === id)]
+  const posicao = (f) => (c.ordem?.includes(f.slug) ? c.ordem.indexOf(f.slug) : Infinity)
+  return c.grupos.map((g) => ({ ...g, itens: todas.filter((f) => f.grupo === g.id).sort((a, b) => posicao(a) - posicao(b)) })).filter((g) => g.itens.length)
 }
 
 export const ferramentaPorSlug = (slug) => porSlug.get(slug) ?? null
