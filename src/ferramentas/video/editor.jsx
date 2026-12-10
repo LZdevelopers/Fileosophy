@@ -1702,8 +1702,8 @@ export default function EditorVideo() {
             ) : null}
           </div>
 
-          {/* Controles do player */}
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-borda px-3 py-2" data-controles-player="">
+          {/* Controles do player: três colunas iguais, para o play ficar no centro exato (alinhado com o vídeo). */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 border-t border-borda px-3 py-2" data-controles-player="">
             <p className="min-w-[7.5rem] font-display text-base leading-none font-bold text-tinta tabular-nums">
               <span ref={relogio} data-relogio="">0:00.0</span>
               <span className="text-xs font-semibold text-fraca">
@@ -1711,7 +1711,7 @@ export default function EditorVideo() {
                 <span data-duracao="">{tempo(total)}</span>
               </span>
             </p>
-            <div className="mx-auto flex items-center gap-0.5">
+            <div className="flex items-center gap-0.5">
               <button type="button" onClick={() => buscar(0)} disabled={vazio} aria-label="Voltar ao início" title="Voltar ao início (Home)" className={botaoPlayer}>
                 <Icone nome="voltarInicio" tamanho={17} />
               </button>
@@ -1728,7 +1728,7 @@ export default function EditorVideo() {
                 <Icone nome="cortar" tamanho={16} />
               </button>
             </div>
-            <div className="flex items-center gap-0.5">
+            <div className="flex items-center justify-end gap-0.5">
               <button type="button" onClick={() => setMudoPrevia((v) => !v)} aria-label={mudoPrevia ? 'Ativar o som da prévia' : 'Silenciar a prévia'} title="Som da prévia (M)" className={botaoPlayer} data-mudo-previa={mudoPrevia ? 'sim' : 'nao'}>
                 <Icone nome={mudoPrevia || !volumePrevia ? 'semAudio' : 'volume'} tamanho={16} />
               </button>

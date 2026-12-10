@@ -184,6 +184,24 @@ const PNG_VERDE = `await (async () => { const c = document.createElement('canvas
   x.fillStyle = '#00ff00'; x.fillRect(0, 0, 640, 360); x.fillStyle = '#ff0000'; x.fillRect(220, 100, 200, 160)
   return __t.arquivo(await new Promise((ok) => c.toBlob(ok, 'image/png')), 'verde.png') })()`
 /** Rótulos cortados (texto maior que o botão) dentro de `onde`. */
+/** O instante exato que a prévia mostra (o relógio da tela é arredondado). */
+const tempoNaPrevia = (t) => t.js("return Number(document.querySelector('main canvas[data-previa]').dataset.tempo)")
+/** Posição horizontal (0–1) do trecho mais branco da linha fy no quadro do segundo `s` do vídeo aberto no editor (lido por outro <video>). */
+const brancoNaFonte = (t, s, fy) =>
+  t.js(`const v = document.createElement('video'); v.muted = true; v.src = document.querySelector('main [data-midias] video').src
+    await new Promise((ok, falha) => { v.onloadeddata = ok; v.onerror = falha }); v.currentTime = ${s}; await new Promise((ok) => (v.onseeked = ok))
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext('2d', { willReadFrequently: true })
+    let antes = ''
+    for (let i = 0; i < 10; i += 1) {
+      await new Promise((ok) => setTimeout(ok, 60)); x.drawImage(v, 0, 0)
+      const agora = String(x.getImageData(0, 0, c.width, c.height).data.filter((_, k) => k % 4099 === 0))
+      if (agora === antes) break
+      antes = agora
+    }
+    v.removeAttribute('src'); v.load()
+    const d = x.getImageData(0, Math.floor(c.height * ${fy}), c.width, 1).data; let soma = 0; let n = 0
+    for (let i = 0; i < c.width; i += 1) { if (Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) > 200) { soma += i; n += 1 } }
+    return n ? soma / n / c.width : -1`)
 /** Posição horizontal (0–1) do trecho mais branco da linha fy na PRÉVIA (o quadro inteiro do player). */
 const brancoNaPrevia = (t, fy) =>
   t.js(`const c = document.querySelector('main canvas[data-previa]').quadroCompleto(); const x = c.getContext('2d')
@@ -346,7 +364,7 @@ export default [
       for (const fx of [0.2, 0.45, 0.7]) {
         await ponteiro(t, regua, 'pointermove', { fx })
         await esperarQuadro(t)
-        vistos.push({ t: await relogio(t), x: await brancoNaPrevia(t, 0.96) })
+        vistos.push({ t: await relogio(t), x: await brancoNaPrevia(t, 0.96), arquivo: await brancoNaFonte(t, await tempoNaPrevia(t), 0.96) })
       }
       await ponteiro(t, regua, 'pointerup', { fx: 0.7 })
       // Tocando: o arrasto pausa para mostrar o quadro e, ao soltar, o vídeo volta a tocar.
@@ -356,20 +374,20 @@ export default [
       await ponteiro(t, regua, 'pointerdown', { fx: 0.3 })
       await ponteiro(t, regua, 'pointermove', { fx: 0.6 })
       await esperarQuadro(t)
-      const tocando = { t: await relogio(t), x: await brancoNaPrevia(t, 0.96) }
+      const tocando = { t: await relogio(t), x: await brancoNaPrevia(t, 0.96), arquivo: await brancoNaFonte(t, await tempoNaPrevia(t), 0.96) }
       await t.esperar(300)
       assert.equal(await relogio(t), tocando.t, 'segurando o mouse, o vídeo fica parado no ponto')
-      // Onde o quadradinho deveria estar: entre as posições vistas com o vídeo parado.
-      const [a, b] = tocando.t <= vistos[1].t ? [vistos[0], vistos[1]] : [vistos[1], vistos[2]]
-      const esperado = a.x + ((b.x - a.x) * (tocando.t - a.t)) / (b.t - a.t)
-      assert.ok(Math.abs(tocando.x - esperado) < 0.05, `tocando, o player deveria mostrar o quadro do ponto: x ${tocando.x} em ${tocando.t} s (esperado ~${esperado.toFixed(3)})`)
+      // O quadro do player é o do arquivo naquele ponto (lido à parte, por outro <video>).
+      assert.ok(Math.abs(tocando.x - tocando.arquivo) < 0.03, `tocando, o player deveria mostrar o quadro do ponto: x ${tocando.x} × arquivo ${tocando.arquivo} em ${tocando.t} s`)
       await ponteiro(t, regua, 'pointerup', { fx: 0.6 })
       await t.aguardar("document.querySelector('main [data-tocar]').getAttribute('aria-label') === 'Pausar'", 3000)
       await t.esperar(400)
       assert.ok((await relogio(t)) > tocando.t, 'ao soltar, o vídeo volta a tocar')
       await t.js("document.querySelector('main [data-tocar]').click()")
       assert.ok(vistos[0].t < vistos[1].t && vistos[1].t < vistos[2].t, `o relógio deveria acompanhar a régua: ${JSON.stringify(vistos)}`)
-      assert.ok(vistos.every((v) => v.x >= 0) && vistos[0].x < vistos[1].x && vistos[1].x < vistos[2].x, `o quadro do player deveria acompanhar a régua: ${JSON.stringify(vistos)}`)
+      // Cada quadro visto é o do arquivo naquele ponto (a gravação de teste pode ter buracos,
+      // então não basta o quadradinho andar sempre), e de ponta a ponta ele andou.
+      assert.ok(vistos.every((v) => v.x >= 0 && Math.abs(v.x - v.arquivo) < 0.03) && vistos[0].x < vistos[2].x, `o quadro do player deveria acompanhar a régua: ${JSON.stringify(vistos)}`)
       // Borda do fim do clipe: arrastando para a esquerda, o player mostra o último quadro do trecho que fica.
       await irPara(t, 0)
       const antes = await relogio(t)
