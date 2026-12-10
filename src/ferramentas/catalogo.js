@@ -340,7 +340,7 @@ const TODAS = [
     popular: true,
     perguntas: [
       { p: 'Dá para editar o texto que já está no PDF?', r: 'Sim, na ferramenta Texto: o texto antigo sai do arquivo e o novo entra no mesmo lugar, com uma fonte de medidas iguais (ou a mais parecida, quando a original não pode ser reaproveitada; o painel avisa). Texto inclinado, dentro de grupos ou com fontes sem medidas aparece travado, com o motivo.' },
-      { p: 'É uma assinatura digital com certificado?', r: 'Não. É a imagem da sua assinatura no documento, como assinar no papel. Assinaturas com certificado (ICP-Brasil) exigem um certificado próprio.' },
+      { p: 'É uma assinatura digital com certificado?', r: 'Não. No editor, é a imagem da sua assinatura no documento, como assinar no papel. Para assinar com o seu certificado digital A1 (ICP-Brasil, .pfx), use a ferramenta Assinatura digital.' },
       { p: 'Se eu fechar a página, perco o que fiz?', r: 'Não. O projeto (os PDFs e tudo o que você fez) fica salvo só neste navegador e volta quando você abrir o editor de novo.' },
     ],
   },
@@ -388,6 +388,24 @@ const TODAS = [
     descricao: 'Compare duas versões de um PDF: o texto que entrou e saiu, página a página, e as diferenças visuais destacadas.',
     termos: ['comparar', 'diferença', 'diff', 'versões', 'alterações', 'revisão'],
     icone: 'comparar',
+  },
+  {
+    slug: 'pdf/assinatura-digital',
+    modulo: 'pdf/assinatura-digital',
+    grupo: 'seguranca',
+    nome: 'Assinatura digital',
+    novo: true,
+    titulo: 'Assinar PDF com certificado digital A1 (ICP-Brasil)',
+    resumo: 'Assine com o seu certificado A1 (.pfx), no padrão PAdES.',
+    descricao: 'Assine PDFs com o seu certificado digital A1 (e-CPF, e-CNPJ, .pfx ou .p12) no padrão PAdES, com selo visível ou invisível. O certificado não sai do seu aparelho.',
+    termos: ['assinatura digital', 'assinar com certificado', 'certificado digital', 'a1', 'pfx', 'p12', 'icp-brasil', 'e-cpf', 'ecpf', 'e-cnpj', 'ecnpj', 'pades', 'assinar pdf', 'assinatura eletrônica'],
+    icone: 'pdfChave',
+    perguntas: [
+      { p: 'O meu certificado é enviado para algum lugar?', r: 'Não. O .pfx e a senha são lidos só no seu navegador, ficam na memória desta página e somem quando você sai dela. Nada é guardado.' },
+      { p: 'Funciona com certificado A3 (token ou cartão)?', r: 'Não. O navegador não tem acesso ao token nem ao cartão. Só certificados A1, que são um arquivo .pfx ou .p12.' },
+      { p: 'Quem recebe consegue conferir a assinatura?', r: 'Sim. A assinatura segue o padrão PAdES e aparece no painel de assinaturas do Adobe Acrobat Reader e de outros leitores, com o certificado de quem assinou.' },
+      { p: 'Se o PDF já estiver assinado, a assinatura antiga quebra?', r: 'Não. A nova assinatura é acrescentada no fim do arquivo, sem mexer no que já estava assinado.' },
+    ],
   },
   {
     slug: 'pdf/extrair-imagens',

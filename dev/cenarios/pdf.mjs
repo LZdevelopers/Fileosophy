@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { createHash, createPublicKey, verify } from 'node:crypto'
+import forge from 'node-forge'
 import { PDFDocument, PDFName, StandardFonts } from 'pdf-lib'
 import { unzipSync } from 'fflate'
 import { ajustes, arquivoPdf, enviar, formato, lerPdf, pdfTeste, SVG } from './comum.mjs'
@@ -71,6 +73,46 @@ async function pdfTabela() {
 const pngNaPagina = (w, h, desenho) => `const c = document.createElement('canvas'); c.width = ${w}; c.height = ${h}; const x = c.getContext('2d')
   ${desenho}
   return [...new Uint8Array(await (await new Promise((ok) => c.toBlob(ok, 'image/png'))).arrayBuffer())]`
+
+/** .pfx (3DES, como o do Windows) com AC de teste e certificado no formato ICP-Brasil. */
+function pfxDeTeste(senha) {
+  const ac = forge.pki.rsa.generateKeyPair(2048)
+  const eu = forge.pki.rsa.generateKeyPair(2048)
+  const nomeAc = [{ name: 'commonName', value: 'AC Teste' }, { name: 'organizationName', value: 'ICP-Brasil' }]
+  const certAc = forge.pki.createCertificate()
+  Object.assign(certAc, { publicKey: ac.publicKey, serialNumber: '01' })
+  certAc.validity.notBefore = new Date(Date.now() - 86400000)
+  certAc.validity.notAfter = new Date(Date.now() + 86400000 * 30)
+  certAc.setSubject(nomeAc)
+  certAc.setIssuer(nomeAc)
+  certAc.setExtensions([{ name: 'basicConstraints', cA: true }])
+  certAc.sign(ac.privateKey, forge.md.sha256.create())
+  const cert = forge.pki.createCertificate()
+  Object.assign(cert, { publicKey: eu.publicKey, serialNumber: '02' })
+  cert.validity.notBefore = certAc.validity.notBefore
+  cert.validity.notAfter = certAc.validity.notAfter
+  cert.setSubject([{ name: 'commonName', value: 'ANA TESTE:11122233396' }, { name: 'organizationName', value: 'ICP-Brasil' }])
+  cert.setIssuer(nomeAc)
+  cert.sign(ac.privateKey, forge.md.sha256.create())
+  const der = forge.asn1.toDer(forge.pkcs12.toPkcs12Asn1(eu.privateKey, [cert, certAc], senha, { algorithm: '3des' })).getBytes()
+  return { base64: Buffer.from(der, 'binary').toString('base64'), certPem: forge.pki.certificateToPem(cert) }
+}
+
+/** Confere a última assinatura do PDF: cobre o arquivo todo, o resumo bate e a RSA confere. */
+function conferirAssinatura(bytes, certPem) {
+  const texto = Buffer.from(bytes).toString('latin1')
+  const [a, b, c, d] = [...texto.matchAll(/\/ByteRange \[(\d+) (\d+) (\d+) (\d+)\]/g)].pop().slice(1).map(Number)
+  assert.equal(a, 0)
+  assert.equal(c + d, bytes.length, 'cobre até o fim do arquivo')
+  const coberto = Buffer.concat([Buffer.from(bytes.slice(0, b)), Buffer.from(bytes.slice(c, c + d))])
+  const cms = forge.asn1.fromDer(Buffer.from(texto.slice(b + 1, c - 1).replace(/(00)+$/, ''), 'hex').toString('binary'))
+  const sd = cms.value[1].value[0]
+  const si = sd.value[sd.value.length - 1].value[0]
+  const resumo = si.value[3].value.find((x) => forge.asn1.derToOid(x.value[0].value) === '1.2.840.113549.1.9.4').value[1].value[0].value
+  assert.equal(Buffer.from(resumo, 'binary').toString('hex'), createHash('sha256').update(coberto).digest('hex'))
+  const atributos = Buffer.from(forge.asn1.toDer(forge.asn1.create(forge.asn1.Class.UNIVERSAL, forge.asn1.Type.SET, true, si.value[3].value)).getBytes(), 'binary')
+  assert.ok(verify('sha256', atributos, createPublicKey(certPem), Buffer.from(si.value[5].value, 'binary')), 'a assinatura RSA confere')
+}
 
 export default [
   {
@@ -344,6 +386,52 @@ export default [
       await t.clicar('Baixar')
       await t.aguardar(`[...document.querySelectorAll('[role=radio]')].some((r) => r.textContent.startsWith('Um PDF por página'))`, 5000)
       assert.equal(await t.js(`return [...document.querySelectorAll('[role=radio]')].find((r) => r.textContent.startsWith('Um PDF por página')).getAttribute('aria-checked')`), 'true')
+    },
+  },
+  {
+    nome: 'pdf/assinatura-digital: abre o .pfx, assina em PAdES e a assinatura confere',
+    pagina: '/pdf/assinatura-digital',
+    async executar(t) {
+      const pfx = pfxDeTeste('segredo')
+      await enviar(t, `[${arquivoPdf(await pdfTeste(2))}]`)
+      await t.aguardar(`document.querySelector('[data-arquivo-certificado]')`, 10000)
+      assert.match(await t.js(`return document.querySelector('main').innerText`), /Escolha o seu certificado/)
+      await t.js(`__t.enviar([new File([Uint8Array.from(atob('${pfx.base64}'), (c) => c.charCodeAt(0))], 'meu.pfx')], '[data-arquivo-certificado]')`)
+      // Senha errada: avisa e não abre.
+      await t.js(`__t.digitar('Senha do certificado', 'errada')`)
+      await t.clicar('Abrir certificado')
+      await t.aguardar(`document.querySelector('main').innerText.includes('Senha do certificado incorreta')`, 15000)
+      await t.js(`__t.digitar('Senha do certificado', 'segredo')`)
+      await t.clicar('Abrir certificado')
+      await t.aguardar(`document.querySelector('[data-certificado]')`, 15000)
+      const info = await t.js(`return document.querySelector('[data-certificado]').innerText`)
+      assert.match(info, /ANA TESTE/)
+      assert.match(info, /AC Teste/)
+      await t.js(`__t.digitar('Motivo (opcional)', 'Aprovo o documento')`)
+      await t.clicar('Assinar PDF')
+      await t.aguardarResultado()
+      assert.match(await t.js(`return document.querySelector('section[aria-label=Resultado]').innerText`), /assinado por ANA TESTE/)
+      const bytes = new Uint8Array(await bytesDoResultado(t))
+      conferirAssinatura(bytes, pfx.certPem)
+      const doc = await PDFDocument.load(bytes, { updateMetadata: false })
+      const campo = doc.getPages()[1].node.lookup(PDFName.of('Annots')).lookup(0)
+      assert.equal(campo.get(PDFName.of('FT')).asString(), '/Sig')
+      assert.match(Buffer.from(bytes).toString('latin1'), /\/SubFilter \/ETSI\.CAdES\.detached/)
+      // O certificado e a senha não ficam guardados no navegador (localStorage nem IndexedDB).
+      await t.esperar(1500)
+      const salvo = await t.js(`const saida = [JSON.stringify(Object.entries(localStorage))]
+        for (const { name } of await indexedDB.databases()) {
+          const db = await new Promise((ok, falha) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = falha })
+          for (const loja of db.objectStoreNames) {
+            const tudo = await new Promise((ok) => { const r = db.transaction(loja).objectStore(loja).getAll(); r.onsuccess = () => ok(r.result) })
+            saida.push(JSON.stringify(tudo, (k, v) => (v instanceof Blob ? 'blob:' + v.size : v)))
+          }
+          db.close()
+        }
+        return saida.join('\\n')`)
+      assert.ok(salvo.includes('blob:'), 'a varredura achou o que a ferramenta guarda (o PDF)')
+      assert.ok(!salvo.includes('segredo'), 'a senha não fica guardada')
+      assert.ok(!salvo.includes(`blob:${Buffer.from(pfx.base64, 'base64').length}`), 'o .pfx não fica guardado')
     },
   },
   {
