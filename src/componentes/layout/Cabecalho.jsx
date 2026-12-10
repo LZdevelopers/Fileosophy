@@ -90,6 +90,21 @@ function MenuCelular({ aberto, aoFechar }) {
  * com o teclado) mostra as ferramentas da categoria. Atraso curto para não
  * "piscar" ao atravessar o menu; Esc ou escolher uma ferramenta fecha.
  */
+// Reparte os grupos em duas colunas da altura mais parecida possível (cada título
+// conta como um item), mantendo a ordem do catálogo dentro de cada coluna.
+function colunasEquilibradas(grupos) {
+  const peso = (g) => g.itens.length + 1
+  let melhor = null
+  for (let mascara = 1; mascara < 1 << grupos.length; mascara += 2) {
+    const esquerda = grupos.filter((_, i) => mascara & (1 << i))
+    const direita = grupos.filter((_, i) => !(mascara & (1 << i)))
+    const soma = (lista) => lista.reduce((s, g) => s + peso(g), 0)
+    const diferenca = Math.abs(soma(esquerda) - soma(direita))
+    if (!melhor || diferenca < melhor.diferenca) melhor = { diferenca, colunas: [esquerda, direita] }
+  }
+  return melhor ? melhor.colunas.filter((c) => c.length) : []
+}
+
 function MenuCategoria({ categoria, ativo }) {
   const [aberto, setAberto] = useState(false)
   const timer = useRef(null)
@@ -172,20 +187,24 @@ function MenuCategoria({ categoria, ativo }) {
             </Link>
           ) : null}
           {grupos ? (
-            <div className="grid grid-cols-2 gap-x-1 gap-y-2 p-1.5 pt-2.5" data-menu-grupos="">
-              {grupos.map((g) => (
-                <div key={g.id}>
-                  <p className="px-2.5 pb-1 text-[0.6875rem] font-semibold tracking-wide text-fraca uppercase">{g.nome}</p>
-                  <ul className="flex flex-col">
-                    {g.itens.map((f) => (
-                      <li key={f.slug}>
-                        <Link para={caminhoDa(f)} onClick={() => fechar(0)} tabIndex={aberto ? 0 : -1} title={f.resumo} className="flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 transition-colors hover:bg-superficie-2">
-                          <SeloCategoria categoria={categoria.id} icone={f.icone} tamanho="pp" />
-                          <span className="min-w-0 truncate text-sm font-semibold text-tinta">{f.nome}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+            <div className="grid grid-cols-2 gap-x-1 p-1.5 pt-2.5" data-menu-grupos="">
+              {colunasEquilibradas(grupos).map((coluna) => (
+                <div key={coluna[0].id} className="flex flex-col gap-y-2" data-menu-coluna="">
+                  {coluna.map((g) => (
+                    <div key={g.id}>
+                      <p className="px-2.5 pb-1 text-[0.6875rem] font-semibold tracking-wide text-fraca uppercase">{g.nome}</p>
+                      <ul className="flex flex-col">
+                        {g.itens.map((f) => (
+                          <li key={f.slug}>
+                            <Link para={caminhoDa(f)} onClick={() => fechar(0)} tabIndex={aberto ? 0 : -1} title={f.resumo} className="flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 transition-colors hover:bg-superficie-2">
+                              <SeloCategoria categoria={categoria.id} icone={f.icone} tamanho="pp" />
+                              <span className="min-w-0 truncate text-sm font-semibold text-tinta">{f.nome}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
