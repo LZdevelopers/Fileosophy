@@ -92,11 +92,41 @@ export function lerItem(html) {
 const cache = new Map();
 
 /** { item, cookies } do vídeo, com cache curto por instância. */
+/** Tamanho total que o CDN anuncia no Content-Range ("bytes 0-0/1234" → 1234). */
+export const totalDoRange = (resposta) => Number(/\/(\d+)$/.exec(resposta.headers.get("content-range") ?? "")?.[1]) || 0;
+
+/**
+ * Marca as qualidades cujo link não entrega o arquivo de verdade. De alguns
+ * IPs (a Vercel em São Paulo, dezembro de 2026) o CDN responde 206 a certas
+ * qualidades com um arquivo de 20 bytes ("BBBB…") no lugar do vídeo: o
+ * tamanho anunciado não bate com o da página. Falha de rede não marca nada.
+ */
+async function marcarFalsos(item, cookies) {
+  const lista = (item.video?.bitrateInfo ?? []).filter((b) => b.PlayAddr?.UrlList?.length && Number(b.PlayAddr.DataSize));
+  await Promise.all(
+    lista.map(async (b) => {
+      try {
+        const resposta = await fetch(b.PlayAddr.UrlList[0], {
+          headers: { ...cabecalhosCdn(cookies), Range: "bytes=0-0" },
+          signal: AbortSignal.timeout(5000),
+        });
+        await resposta.body?.cancel();
+        const total = totalDoRange(resposta);
+        if (resposta.status === 206 && total && total !== Number(b.PlayAddr.DataSize)) b.falso = true;
+      } catch {
+        // sem veredito: fica na lista
+      }
+    }),
+  );
+}
+
 export async function obterVideo(id) {
   const guardado = cache.get(id);
   if (guardado && guardado.expira > Date.now()) return guardado;
   const { html, cookies } = await buscarPagina(id);
-  const dados = { item: lerItem(html), cookies, expira: Date.now() + VALIDADE_MS };
+  const item = lerItem(html);
+  await marcarFalsos(item, cookies);
+  const dados = { item, cookies, expira: Date.now() + VALIDADE_MS };
   if (cache.size > 200) cache.clear();
   cache.set(id, dados);
   return dados;
@@ -121,7 +151,7 @@ export function qualidades(item) {
   const porAltura = new Map();
   for (const b of item.video?.bitrateInfo ?? []) {
     const altura = qualidadeDe(b);
-    if (!altura || !b.PlayAddr?.UrlList?.length) continue;
+    if (!altura || !b.PlayAddr?.UrlList?.length || b.falso) continue;
     const atual = porAltura.get(altura);
     const melhor =
       !atual ||

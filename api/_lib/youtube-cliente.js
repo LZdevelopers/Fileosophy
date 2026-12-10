@@ -156,10 +156,41 @@ export function formatoDoItag(formatos, itag) {
   return formatos.filter((f) => f.itag === itag).sort((a, b) => nota(a) - nota(b))[0];
 }
 
+// ─── O link baixa até o fim? ─────────────────────────────────────────────────
+// De IP de datacenter (Vercel, dezembro de 2026) o YouTube dá link para tudo,
+// mas nos formatos separados só entrega o primeiro ~1 MB: depois disso, 403.
+// De IP residencial o mesmo link baixa inteiro. Então, antes de usar um
+// cliente, um pedido de 1 byte além desse ponto diz se o arquivo vem todo.
+const PONTO_DE_CORTE = 2 * 1024 * 1024;
+const VEREDITO_MS = 10 * 60 * 1000;
+const vereditos = new Map();
+
+async function baixaInteiro(yt, formato, token, chave) {
+  const guardado = vereditos.get(chave);
+  if (guardado && guardado.expira > Date.now()) return guardado.ok;
+  let ok;
+  try {
+    let url = await formato.decipher(yt.session.player);
+    if (token) url += `&pot=${encodeURIComponent(token)}`;
+    const tamanho = Number(formato.content_length);
+    const ponto = tamanho ? Math.min(PONTO_DE_CORTE, tamanho - 1) : PONTO_DE_CORTE;
+    const resposta = await fetch(url, { headers: { Range: `bytes=${ponto}-${ponto}` }, signal: AbortSignal.timeout(8000) });
+    await resposta.body?.cancel();
+    // 416: o arquivo é menor que o ponto testado (sem tamanho nos metadados).
+    ok = resposta.status === 206 || resposta.status === 416;
+  } catch {
+    // Falha de rede não prova corte: segue com o cliente.
+    return true;
+  }
+  if (vereditos.size > 500) vereditos.clear();
+  vereditos.set(chave, { ok, expira: Date.now() + VEREDITO_MS });
+  return ok;
+}
+
 /**
  * Informações de reprodução, tentando cada cliente até um responder com link
- * para os formatos pedidos (`itags`, padrão: o MP4 360p). Devolve
- * { yt, info, token } ou lança ErroHttp.
+ * para os formatos pedidos (`itags`, padrão: o MP4 360p) — link que baixa o
+ * arquivo inteiro. Devolve { yt, info, token } ou lança ErroHttp.
  */
 export async function obterInfo(id, itags = [PROGRESSIVO_360]) {
   const yt = await obterSessao();
@@ -172,8 +203,14 @@ export async function obterInfo(id, itags = [PROGRESSIVO_360]) {
       const info = await yt.getBasicInfo(id, { client, ...(comToken ? { po_token: token } : {}) });
       const status = info.playability_status?.status;
       const formatos = todosFormatos(info);
-      if (status === "OK" && itags.every((itag) => temLink(formatoDoItag(formatos, itag)))) {
-        return { yt, info, token: comToken ? token : null };
+      const escolhidos = itags.map((itag) => formatoDoItag(formatos, itag));
+      if (status === "OK" && escolhidos.every(temLink)) {
+        const chave = (f) => `${client}|${comToken}|${id}|${f.itag}`;
+        const inteiros = await Promise.all(escolhidos.map((f) => baixaInteiro(yt, f, comToken ? token : null, chave(f))));
+        if (inteiros.every(Boolean)) return { yt, info, token: comToken ? token : null };
+        console.error(`youtube ${id} ${client}${comToken ? "+token" : ""}: link cortado depois do início`);
+        motivo = "youtube-bloqueado";
+        continue;
       }
       // LOGIN_REQUIRED: restrição de idade, vídeo privado ou o YouTube pedindo
       // "confirme que não é um robô" ao IP do servidor.
@@ -190,15 +227,16 @@ export async function obterInfo(id, itags = [PROGRESSIVO_360]) {
 }
 
 /**
- * Informações para montar a tabela: exige link para o áudio separado (sinal de
- * que os formatos separados — HD, 360p, MP3 — vieram com link); se não sair,
- * aceita só o MP4 360p progressivo — melhor uma opção do que nenhuma.
+ * Informações para montar a tabela: exige o áudio separado baixando inteiro
+ * (sinal de que os formatos separados — HD, MP3 — servem); se não sair, aceita
+ * só o MP4 360p progressivo, com `soProgressivo` — os outros links que vierem
+ * junto são cortados e não entram na tabela.
  */
 export async function obterInfoParaOpcoes(id) {
   try {
     return await obterInfo(id, [AUDIO_MP4]);
   } catch {
-    return obterInfo(id);
+    return { ...(await obterInfo(id)), soProgressivo: true };
   }
 }
 
@@ -229,9 +267,11 @@ const qualidadeDe = (f) => Math.min(f.width || f.height, f.height);
  *    em MP4/H.264 (toca em qualquer lugar); acima disso só existe VP9, em WebM;
  *  - áudio: MP3 (convertido no navegador a partir do Opus), M4A e WebM diretos.
  * Opções que passariam do limite de memória do navegador saem marcadas.
+ * Com `soProgressivo` (os formatos separados não baixam inteiros), fica só o
+ * 360p, e o MP3 sai do áudio dele.
  */
-export function opcoesDeDownload(id, info) {
-  const formatos = todosFormatos(info).filter(temLink);
+export function opcoesDeDownload(id, info, { soProgressivo = false } = {}) {
+  const formatos = todosFormatos(info).filter((f) => temLink(f) && (!soProgressivo || f.itag === PROGRESSIVO_360));
   const duracao = info.basic_info?.duration ?? 0;
   const porItag = (itag) => formatoDoItag(formatos, itag);
   const audioMp4 = porItag(AUDIO_MP4);
@@ -283,8 +323,9 @@ export function opcoesDeDownload(id, info) {
   const recomendada = opcoes.find((o) => o.altura <= 1080 && !o.indisponivel);
   if (recomendada) recomendada.recomendado = true;
 
-  if (audioWebm || audioMp4) {
-    const fonte = audioWebm ?? audioMp4;
+  // Sem áudio separado, o MP3 sai do 360p (o ffmpeg descarta a imagem).
+  if (audioWebm || audioMp4 || progressivo) {
+    const fonte = audioWebm ?? audioMp4 ?? progressivo;
     opcoes.push({
       id: "mp3",
       tipo: "audio",

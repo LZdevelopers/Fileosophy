@@ -123,6 +123,32 @@ test("YouTube: Short vertical usa o lado menor como qualidade (sem 360p repetido
   assert.equal(video[1].url, "/api/youtube?v=abcdefghijk&itag=18");
 });
 
+test("YouTube: formatos separados cortados → só o 360p, e o MP3 sai dele", () => {
+  const info = {
+    basic_info: { duration: 30 },
+    streaming_data: {
+      formats: [{ itag: 18, width: 640, height: 360, mime_type: 'video/mp4; codecs="avc1.42001E, mp4a.40.2"', url: "x", has_video: true, has_audio: true }],
+      adaptive_formats: [
+        { itag: 137, width: 1920, height: 1080, mime_type: 'video/mp4; codecs="avc1.640028"', url: "x", has_video: true, has_audio: false },
+        { itag: 140, mime_type: 'audio/mp4; codecs="mp4a.40.2"', url: "x", has_audio: true },
+      ],
+    },
+  };
+  const opcoes = opcoesDeDownload("abcdefghijk", info, { soProgressivo: true });
+  assert.deepEqual(opcoes.map((o) => o.id), ["v18", "mp3"]);
+  assert.equal(opcoes[1].processo.audio, "/api/youtube?v=abcdefghijk&itag=18");
+  // Sem o corte, tudo continua aparecendo (e o MP3 sai do áudio separado).
+  const todas = opcoesDeDownload("abcdefghijk", info);
+  assert.deepEqual(todas.map((o) => o.id), ["v137", "v18", "mp3", "a140"]);
+  assert.equal(todas[2].processo.audio, "/api/youtube?v=abcdefghijk&itag=140");
+});
+
+test("TikTok: qualidade com arquivo falso sai da lista", () => {
+  const b = (GearName, CodecType, Width, Height, extra = {}) => ({ GearName, CodecType, Bitrate: 1, PlayAddr: { Width, Height, DataSize: 10, UrlList: ["u"] }, ...extra });
+  const item = { video: { bitrateInfo: [b("adapt_lower_720_1", "h264", 720, 1280), b("normal_540_0", "h264", 576, 1024, { falso: true })] } };
+  assert.deepEqual(qualidades(item).map((q) => q.chave), ["adapt_lower_720_1"]);
+});
+
 test("TikTok: resolve o desafio anti-robô (prova de trabalho SHA-256)", async () => {
   const { createHash } = await import("node:crypto");
   const a = Buffer.from("prefixo-qualquer");

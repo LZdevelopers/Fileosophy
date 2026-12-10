@@ -9,16 +9,21 @@
 
 import { ErroHttp, exigirGet, parametros, rota } from "./_lib/http.js";
 import { cabecalhosDeArquivo, escrever, lerRange } from "./_lib/repasse.js";
-import { cabecalhosCdn, downloadAtivo, esquecerVideo, obterVideo, qualidades } from "./_lib/tiktok-cliente.js";
+import { cabecalhosCdn, downloadAtivo, esquecerVideo, obterVideo, qualidades, totalDoRange } from "./_lib/tiktok-cliente.js";
 
 const ID = /^\d{8,25}$/;
 const CHAVE = /^[a-z0-9_]{1,40}$/;
 
-/** Primeiro link da qualidade que o CDN aceita para o trecho pedido. */
-async function abrir(urls, cookies, inicio, fim, signal) {
+/**
+ * Primeiro link da qualidade que o CDN aceita para o trecho pedido — e que
+ * entrega o arquivo de verdade (o tamanho total bate com o da página; às vezes
+ * vem um arquivo falso de 20 bytes, ver marcarFalsos).
+ */
+async function abrir(urls, cookies, inicio, fim, tamanho, signal) {
   for (const url of urls) {
     const resposta = await fetch(url, { headers: { ...cabecalhosCdn(cookies), Range: `bytes=${inicio}-${fim}` }, signal }).catch(() => null);
-    if (resposta?.status === 206 && resposta.body) return resposta;
+    const total = resposta ? totalDoRange(resposta) : 0;
+    if (resposta?.status === 206 && resposta.body && (!total || total === tamanho)) return resposta;
     await resposta?.body?.cancel();
   }
   return null;
@@ -44,13 +49,13 @@ export default rota(async (req, res) => {
   const cancelar = new AbortController();
   res.on("close", () => cancelar.abort());
 
-  let resposta = await abrir(qualidade.urls, cookies, inicio, fim, cancelar.signal);
+  let resposta = await abrir(qualidade.urls, cookies, inicio, fim, qualidade.tamanho, cancelar.signal);
   if (!resposta) {
     // Links ou cookies vencidos: busca a página de novo, uma vez.
     esquecerVideo(id);
     ({ item, cookies } = await obterVideo(id));
     const nova = qualidades(item).find((q) => q.chave === chave);
-    resposta = nova && (await abrir(nova.urls, cookies, inicio, fim, cancelar.signal));
+    resposta = nova && (await abrir(nova.urls, cookies, inicio, fim, nova.tamanho, cancelar.signal));
     if (!resposta) throw new ErroHttp(502, "indisponivel");
   }
 

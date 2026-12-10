@@ -74,8 +74,9 @@ export const youtube = {
     if (!downloadAtivo()) return semDownload(video, "termos-youtube");
 
     let info;
+    let soProgressivo;
     try {
-      ({ info } = await obterInfoParaOpcoes(video.id));
+      ({ info, soProgressivo } = await obterInfoParaOpcoes(video.id));
     } catch (erro) {
       // Bloqueio do servidor ou vídeo sem reprodução: ainda mostramos o que é
       // público. "nao-encontrado" segue como erro de verdade.
@@ -88,7 +89,7 @@ export const youtube = {
     const duracao = basico.duration > 0 ? basico.duration : null;
     if (duracao && duracao > duracaoMaxima()) return semDownload(video, "muito-longo");
 
-    const formatos = opcoesDeDownload(video.id, info);
+    const formatos = opcoesDeDownload(video.id, info, { soProgressivo });
     if (!formatos.length) return semDownload(video, "indisponivel-youtube");
 
     return {
