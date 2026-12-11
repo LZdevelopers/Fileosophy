@@ -103,8 +103,14 @@ const FILME = (
   />
 )
 
-// O T de texto (o mesmo símbolo de 'texto' no site), cheio.
-const LETRA_T = <path d="M4.4 3.4h11.6a1.2 1.2 0 0 1 1.2 1.2v1.2a1.2 1.2 0 0 1-1.2 1.2h-4v9.8a1.2 1.2 0 0 1-1.2 1.2H9.6a1.2 1.2 0 0 1-1.2-1.2V7H4.4a1.2 1.2 0 0 1-1.2-1.2V4.6a1.2 1.2 0 0 1 1.2-1.2z" />
+// O T de texto: o mesmo desenho do ícone 'tipo' (Type) dos editores de vídeo e imagem.
+const LETRA_T = (
+  <g fill="none" stroke="currentColor" strokeWidth="2.9" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 4v16" />
+    <path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" />
+    <path d="M9 20h6" />
+  </g>
+)
 
 // Lápis em pé, com a ponta para baixo, centrado em (0, 0); o LAPIS_POS o deita.
 const LAPIS = (
@@ -116,15 +122,19 @@ const LAPIS = (
 )
 const LAPIS_POS = 'translate(17.9 17.3) rotate(45) scale(1.12)'
 
-// Base de cada editor: [desenho, onde ele fica para dar lugar ao lápis, deslocamento
-// que centraliza o conjunto (base + lápis) no quadrado; medido pela caixa do conjunto].
+// Centro ótico: põe o centro de massa do desenho (medido renderizando o ícone)
+// no meio do quadrado, com o conjunto a 90% para o lápis não encostar na borda.
+// Pela caixa (base + lápis) o ícone parecia torto: o lápis é fino e puxava tudo.
+const centrar = (x, y) => `translate(12 12) scale(.9) translate(${-x} ${-y})`
+
+// Base de cada editor: [desenho, onde ele fica para dar lugar ao lápis, centro de massa].
 const BASES = {
-  video: [FILME, 'translate(-.4 -.6)', 'translate(-.94 -1.54)'],
-  audio: [DESENHOS.audio, 'translate(.4 .4) scale(.78)', 'translate(-1.45 -.95)'],
-  imagem: [DESENHOS.imagem, 'translate(0 .2) scale(.86)', 'translate(-1.1 -1.34)'],
-  pdf: [DESENHOS.pdf, 'translate(-1.8 -.5) scale(.9)', 'translate(-1.57 -.57)'],
-  documentos: [DESENHOS.documentos, 'translate(-1.8 -.5) scale(.9)', 'translate(-1.57 -.57)'],
-  texto: [LETRA_T, '', 'translate(-1.64 -1.44)'],
+  video: [FILME, 'translate(-.4 -.6)', centrar(11.44, 11.84)],
+  audio: [DESENHOS.audio, 'translate(.4 .4) scale(.78)', centrar(12.66, 11.63)],
+  imagem: [DESENHOS.imagem, 'translate(0 .2) scale(.86)', centrar(11.61, 11.83)],
+  pdf: [DESENHOS.pdf, 'translate(-1.8 -.5) scale(.9)', centrar(10.5, 11.41)],
+  documentos: [DESENHOS.documentos, 'translate(-1.8 -.5) scale(.9)', centrar(10.5, 11.41)],
+  texto: [LETRA_T, 'translate(.6 .4) scale(.78)', centrar(12.78, 10.87)],
 }
 
 /** `base`: categoria (vídeo, áudio, imagem, pdf, documentos) ou 'texto'. */
