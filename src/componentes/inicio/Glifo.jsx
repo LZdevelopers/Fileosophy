@@ -99,7 +99,7 @@ export const temGlifo = (nome) => Object.hasOwn(DESENHOS, nome)
 const FILME = (
   <path
     fillRule="evenodd"
-    d="M5 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7.3 5.2v6.2h5.4V5.2zm0 7.4v6.2h5.4v-6.2zM4.4 4.8v1.6h1.3V4.8zm0 3.4v1.6h1.3V8.2zm0 3.4v1.6h1.3v-1.6zm0 3.4v1.6h1.3V15zm0 3.4V20h1.3v-1.6zm9.9-13.6v1.6h1.3V4.8zm0 3.4v1.6h1.3V8.2zm0 3.4v1.6h1.3v-1.6zm0 3.4v1.6h1.3V15zm0 3.4V20h1.3v-1.6z"
+    d="M4.4 4.2h12.4a2.2 2.2 0 0 1 2.2 2.2v10.6a2.2 2.2 0 0 1 -2.2 2.2h-12.4a2.2 2.2 0 0 1 -2.2 -2.2v-10.6a2.2 2.2 0 0 1 2.2 -2.2zM6.5 6.1v5.05h8.2v-5.05zM6.5 12.25v5.05h8.2v-5.05zM3.5 5.7v1.6h1.6v-1.6zM3.5 9.17v1.6h1.6v-1.6zM3.5 12.63v1.6h1.6v-1.6zM3.5 16.1v1.6h1.6v-1.6zM16.1 5.7v1.6h1.6v-1.6zM16.1 9.17v1.6h1.6v-1.6zM16.1 12.63v1.6h1.6v-1.6zM16.1 16.1v1.6h1.6v-1.6z"
   />
 )
 
@@ -111,15 +111,15 @@ const LAPIS = (
     <path d="M-1.8 2.9h3.6L0 6z" />
   </>
 )
-const LAPIS_POS = 'translate(18.4 17.2) rotate(45) scale(.88)'
+const LAPIS_POS = 'translate(17.9 17.3) rotate(45) scale(1.12)'
 
 // Base de cada editor e onde ela fica para dar lugar ao lápis.
 const BASES = {
-  video: [FILME, 'translate(.6 -.2)'],
-  audio: [DESENHOS.audio, 'translate(.4 .2) scale(.86)'],
-  imagem: [DESENHOS.imagem, 'translate(.3 .4) scale(.88)'],
-  pdf: [DESENHOS.pdf, 'translate(-1.2 .2) scale(.9)'],
-  documentos: [DESENHOS.documentos, 'translate(-1.2 .2) scale(.9)'],
+  video: [FILME, 'translate(-.4 -.6)'],
+  audio: [DESENHOS.audio, 'translate(.4 .4) scale(.78)'],
+  imagem: [DESENHOS.imagem, 'translate(0 .2) scale(.86)'],
+  pdf: [DESENHOS.pdf, 'translate(-1.8 -.5) scale(.9)'],
+  documentos: [DESENHOS.documentos, 'translate(-1.8 -.5) scale(.9)'],
 }
 
 export function GlifoEditor({ categoria, className = '', style }) {
