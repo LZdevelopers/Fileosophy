@@ -13,6 +13,7 @@ import { desenharElementos, matrizDaPagina } from '../../../motores/pdf/desenho'
 import { carregarVariante, embutir, medir } from '../../../motores/pdf/fontes'
 import { otimizarPdf, protegerPdf } from '../../../motores/pdf/otimizar'
 import { ErroAmigavel } from '../../../nucleo/tarefa'
+import { produto } from '../../../textos'
 import { aplicarFormulario } from './leitura'
 import { montarMargens } from './modelo'
 
@@ -167,7 +168,7 @@ export async function gerarPdfs({ p, selecao, arquivoDa, leituraDa, opcoes, nome
   final.setAuthor(m.autor || '')
   final.setSubject(m.assunto || '')
   final.setKeywords(m.palavras ? m.palavras.split(',').map((s) => s.trim()).filter(Boolean) : [])
-  final.setProducer('hipotetic')
+  final.setProducer(produto.nome)
 
   const partes = []
   const tamanhoGrupo = opcoes.separar === 'paginas' ? 1 : opcoes.separar === 'cada' ? Math.max(1, Math.floor(Number(opcoes.cada) || 1)) : 0

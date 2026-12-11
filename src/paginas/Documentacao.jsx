@@ -3,6 +3,7 @@ import { Icone } from '../componentes/Icone'
 import { SeloCategoria } from '../componentes/ui'
 import { PAGINAS, caminhoDa, categoriasComFerramentas, corDa, ferramentaPorSlug, ferramentas, ferramentasDaCategoria, normalizar } from '../ferramentas/catalogo'
 import { Link } from '../nucleo/roteador'
+import { produto, textos as rotulos } from '../textos'
 
 /*
  * Documentação: como o site funciona e o que cada ferramenta faz. No jeito da
@@ -66,12 +67,13 @@ const SECOES = [
     conteudo: (
       <>
         <p>
-          O hipotetic reúne ferramentas para tudo o que você faz com arquivos: converter, comprimir, cortar, juntar, editar e organizar vídeos, áudios, imagens, PDFs,
+          O {produto.nome} reúne ferramentas para tudo o que você faz com arquivos: converter, comprimir, cortar, juntar, editar e organizar vídeos, áudios, imagens, PDFs,
           documentos e arquivos compactados. São {ferramentas.length} ferramentas, todas grátis.
         </p>
         <p>
-          Há dois tipos. Os <strong>editores</strong> (vídeo, áudio, imagem e PDF) ocupam a tela inteira e fazem muita coisa num lugar só. As outras ferramentas fazem uma
-          tarefa específica e direta, como baixar um vídeo, comprimir um PDF ou criar um QR Code. O <LinkFerramenta slug="converter">Conversor de arquivos</LinkFerramenta>{' '}
+          Há dois tipos. Os <strong>editores</strong> (vídeo, áudio, imagem, PDF e documentos) ocupam a tela inteira e fazem muita coisa num lugar só. Várias funções
+          deles também têm página própria, como Recortar imagem, Cortar vídeo ou Unir PDFs: abrem o editor já na ferramenta certa. As outras ferramentas fazem uma
+          tarefa específica e direta, como baixar um vídeo, comprimir um PDF ou criar um QR Code. O <LinkFerramenta slug="converter">Converter arquivos</LinkFerramenta>{' '}
           transforma quase qualquer formato em outro.
         </p>
       </>
@@ -88,7 +90,7 @@ const SECOES = [
           Quase tudo roda <strong>no seu navegador</strong>, com WebAssembly e a aceleração de vídeo do próprio aparelho. O arquivo é lido, transformado e baixado sem sair do
           seu computador ou celular: não há envio para servidor nenhum.
         </p>
-        <p>As exceções avisam na própria página, com o selo “Usa o servidor”:</p>
+        <p>As exceções avisam na própria página, com o selo “{rotulos.noServidor}”:</p>
         <ul>
           <li>
             <LinkFerramenta slug="video/baixar" /> e <LinkFerramenta slug="audio/baixar" />: o link passa pelo nosso servidor para buscar o vídeo na plataforma. Nada fica guardado.

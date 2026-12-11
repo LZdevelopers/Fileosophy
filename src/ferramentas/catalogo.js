@@ -142,7 +142,7 @@ const TODAS = [
     modulo: 'conversor/converter',
     isolada: true,
     libreoffice: true,
-    nome: 'Conversor de arquivos',
+    nome: 'Converter arquivos',
     titulo: 'Conversor de arquivos online',
     resumo: 'Solte qualquer arquivo e escolha o formato: vídeo, áudio, imagem, PDF, documento.',
     descricao: 'Converta vídeos, áudios, imagens, PDFs, documentos e compactados: solte o arquivo, o formato é reconhecido e você escolhe para qual converter. Grátis.',
@@ -203,7 +203,7 @@ const TODAS = [
     telaCheia: true,
     nome: 'Editor de vídeo',
     novo: true,
-    titulo: 'Editor de vídeo online: juntar, cortar, recortar, texto e música',
+    titulo: 'Editor de vídeo online: cortar, juntar, texto e música',
     resumo: 'Timeline com vídeos, imagens e GIFs, crop, camadas, texto, blur e áudio.',
     descricao: 'Timeline com vídeos, imagens e GIFs: trim, crop, velocidade, camadas, texto com várias fontes, blur e áudio (noise reduction, LUFS, ducking). Prévia ao vivo.',
     termos: ['editar', 'editor', 'juntar', 'cortar', 'aparar', 'dividir', 'recortar', 'crop', 'proporção', 'vertical', 'reels', 'velocidade', 'acelerar', 'câmera lenta', 'texto', 'legenda', 'logo', 'marca d’água', 'picture in picture', 'desfoque', 'borrar rosto', 'música', 'trilha', 'girar', 'cores', 'fade', 'capcut', 'trim', 'blur', 'pixelate', 'mosaico', 'chroma key', 'fonte', 'ducking', 'loudness', 'ruído', 'imagem', 'gif', 'slideshow'],
@@ -255,7 +255,7 @@ const TODAS = [
     editor: 'video/editor',
     abre: { ferramenta: 'velocidade' },
     grupo: 'editar',
-    nome: 'Mudar a velocidade',
+    nome: 'Mudar velocidade do vídeo',
     titulo: 'Acelerar vídeo ou deixar em câmera lenta',
     resumo: 'Câmera lenta, acelerar, curvas de velocidade e reverso.',
     descricao: 'Acelere um vídeo ou deixe em câmera lenta, com velocidade constante ou em curva, e faça tocar de trás para frente. Grátis e direto no navegador.',
@@ -320,7 +320,7 @@ const TODAS = [
     editor: 'video/editor',
     abre: { ferramenta: 'fundo' },
     grupo: 'criar',
-    nome: 'Tirar fundo verde',
+    nome: 'Trocar fundo verde',
     titulo: 'Chroma key: tirar o fundo verde do vídeo',
     resumo: 'Tire o fundo verde e troque por imagem ou vídeo.',
     descricao: 'Tire o fundo verde (ou de outra cor) do vídeo com chroma key e coloque uma imagem ou outro vídeo no lugar. Grátis e direto no navegador.',
@@ -333,7 +333,7 @@ const TODAS = [
     rota: 'video/merge-split',
     grupo: 'editar',
     modulo: 'video/juntar-dividir',
-    nome: 'Juntar e dividir',
+    nome: 'Juntar e dividir vídeos',
     titulo: 'Juntar vídeos ou dividir um vídeo em partes',
     resumo: 'Una vários vídeos ou corte um em partes.',
     descricao: 'Junte vários vídeos em um, mesmo de tamanhos diferentes, ou divida um vídeo em partes iguais, a cada X segundos ou em tempos escolhidos.',
@@ -367,7 +367,7 @@ const TODAS = [
     modulo: 'audio/editor',
     telaCheia: true,
     nome: 'Editor de áudio',
-    titulo: 'Editor de áudio online: cortar, efeitos, voz, EQ e várias faixas',
+    titulo: 'Editor de áudio online: cortar, efeitos e várias faixas',
     resumo: 'Corte, efeitos de voz, EQ, limpeza, gravação e mixagem.',
     descricao: 'Corte e junte áudios em várias faixas, mude velocidade e tom, aplique efeitos de voz, EQ e redução de ruído, grave do microfone e exporte em MP3, WAV, OGG ou FLAC.',
     termos: ['cortar', 'aparar', 'toque', 'ringtone', 'fade', 'volume', 'normalizar', 'silêncio', 'velocidade', 'acelerar', 'podcast', 'efeitos', 'voz', 'robô', 'eco', 'reverb', 'equalizador', 'eq', 'tom', 'pitch', 'multipista', 'mixar', 'gravar', 'ruído'],
@@ -393,7 +393,7 @@ const TODAS = [
     editor: 'audio/editor',
     abre: { ferramenta: 'tempo' },
     grupo: 'editar',
-    nome: 'Velocidade e tom',
+    nome: 'Mudar velocidade e tom',
     titulo: 'Mudar a velocidade e o tom de um áudio',
     resumo: 'Acelere, desacelere ou mude o tom, um sem mexer no outro.',
     descricao: 'Acelere ou desacelere um áudio sem mudar o tom, ou mude o tom sem mudar a velocidade, e ajuste a duração exata. Grátis e no navegador.',
@@ -498,7 +498,7 @@ const TODAS = [
     rota: 'audio/merge-split',
     grupo: 'editar',
     modulo: 'audio/juntar-dividir',
-    nome: 'Juntar e dividir',
+    nome: 'Juntar e dividir áudios',
     titulo: 'Juntar áudios ou dividir um áudio em partes',
     resumo: 'Una faixas, ou divida nas pausas, por tempo ou em partes iguais.',
     descricao: 'Junte músicas e gravações com pausa ou transição suave, ou divida um áudio longo nas pausas, a cada X minutos ou em partes iguais, sem perder qualidade.',
@@ -510,7 +510,7 @@ const TODAS = [
     rota: 'audio/tag-editor',
     grupo: 'musica',
     modulo: 'audio/tags',
-    nome: 'Tags e capa',
+    nome: 'Editar tags e capa',
     novo: true,
     titulo: 'Editar tags de música: título, artista, álbum e capa',
     resumo: 'Título, artista, álbum, ano e capa de MP3, M4A e FLAC.',
@@ -541,7 +541,7 @@ const TODAS = [
     telaCheia: true,
     nome: 'Editor de imagem',
     novo: true,
-    titulo: 'Editor de imagem online: remover fundo, apagar objetos, recortar e filtros',
+    titulo: 'Editor de fotos online: remover fundo, recortar e filtros',
     resumo: 'Remova o fundo, apague objetos, recorte, ajuste cores e escreva.',
     descricao: 'Edite fotos no navegador: remova o fundo e apague objetos com IA, recorte, estique, gire, ajuste luz e cor, desenhe e escreva. Nada é enviado.',
     termos: ['editar', 'editor', 'photopea', 'photoshop', 'remover fundo', 'tirar fundo', 'remove bg', 'fundo transparente', 'apagar objeto', 'remover objeto', 'apagar pessoa', 'recortar', 'cortar', 'crop', 'girar', 'endireitar', 'espelhar', 'redimensionar', 'resize', 'esticar', 'tamanho', 'instagram', 'redes sociais', 'brilho', 'contraste', 'exposição', 'temperatura', 'nitidez', 'vinheta', 'filtro', 'preto e branco', 'pincel', 'desenhar', 'texto', 'escrever na foto', 'perspectiva', 'distorcer', 'inclinar', 'logo na camiseta', 'mockup', 'camadas'],
@@ -671,7 +671,7 @@ const TODAS = [
     rota: 'image/metadata',
     grupo: 'otimizar',
     modulo: 'imagem/metadados',
-    nome: 'Metadados de imagem',
+    nome: 'Metadados da imagem',
     titulo: 'Ver e remover metadados EXIF e GPS de fotos',
     resumo: 'Veja câmera, data e GPS, e remova sem perder qualidade.',
     descricao: 'Veja formato, dimensões e os metadados EXIF de fotos (câmera, data, localização GPS) e remova tudo sem recomprimir a imagem.',
@@ -724,7 +724,7 @@ const TODAS = [
     telaCheia: true,
     nome: 'Editor de PDF',
     novo: true,
-    titulo: 'Editor de PDF online: editar texto e imagens, anotar, assinar e organizar',
+    titulo: 'Editor de PDF online: editar texto, assinar e organizar',
     resumo: 'Edite o texto e as imagens do PDF, anote, assine e organize numa tela só.',
     descricao: 'Edite o texto que já está no PDF (sem tarja branca), mova e troque imagens, anote, assine, preencha formulários, faça OCR e organize as páginas, no navegador.',
     termos: ['editor', 'editar', 'editar texto', 'alterar texto', 'corrigir pdf', 'trocar imagem', 'formulário', 'preencher formulário', 'ocr', 'buscar', 'comentário', 'carimbo', 'cabeçalho', 'rodapé', 'organizar', 'reordenar', 'girar', 'rotacionar', 'excluir páginas', 'apagar páginas', 'duplicar', 'adicionar páginas', 'página em branco', 'juntar', 'unir', 'extrair páginas', 'assinar', 'assinatura', 'escrever', 'preencher', 'anotar', 'destacar', 'imagem', 'nota', 'rubrica', 'numerar', 'número de página', 'marca d’água', 'metadados', 'título', 'autor', 'senha', 'proteger'],
@@ -808,7 +808,7 @@ const TODAS = [
     editor: 'pdf/editor',
     abre: { ferramenta: 'paginas', topico: 'marca' },
     grupo: 'conteudo',
-    nome: 'Marca d’água',
+    nome: 'Marca d’água no PDF',
     titulo: 'Colocar marca d’água em PDF',
     resumo: 'Um texto em todas as páginas, com transparência e inclinação.',
     descricao: 'Escreva um texto como marca d’água em todas as páginas do PDF, como “CONFIDENCIAL” ou “CÓPIA”, com transparência e inclinação. Grátis e no navegador.',
@@ -959,7 +959,7 @@ const TODAS = [
     slug: 'documentos/texto',
     rota: 'documents/word-count',
     modulo: 'documentos/texto',
-    nome: 'Texto e contagem',
+    nome: 'Contar palavras',
     titulo: 'Extrair texto e contar palavras de documentos',
     resumo: 'Texto de DOCX, PDF e ODT, palavras e caracteres.',
     descricao: 'Extraia o texto de DOCX, ODT, RTF e PDF e conte palavras, caracteres, frases e tempo de leitura, ou cole um texto para contar.',
@@ -1067,7 +1067,7 @@ const TODAS = [
     slug: 'utilitarios/calculadoras',
     rota: 'utilities/file-size-calculator',
     modulo: 'utilitarios/calculadoras',
-    nome: 'Calculadoras',
+    nome: 'Calculadora de tamanho',
     titulo: 'Converter KB, MB e GB e calcular tempo de download',
     resumo: 'Unidades de tamanho, download e compressão.',
     descricao: 'Converta tamanhos entre bytes, KB, MB, GB, TB e KiB/MiB/GiB, e calcule o tempo de download e a taxa de compressão.',
@@ -1135,8 +1135,9 @@ export const caminhoDaCategoria = (categoria) => `${PAGINAS.ferramentas}#${categ
 const porSlug = new Map(ferramentas.map((f) => [f.slug, f]))
 const porRota = new Map(ferramentas.map((f) => [f.rota, f]))
 
-/** Endereço do conversor (o link "Converter arquivos" do menu, do rodapé…). */
+/** O conversor (o link "Converter arquivos" do menu, do rodapé…): endereço e nome. */
 export const CAMINHO_CONVERSOR = caminhoDa(porSlug.get('converter'))
+export const NOME_CONVERSOR = porSlug.get('converter').nome
 
 /**
  * Endereços antigos → endereço atual (sem a barra inicial). Abrem a página
@@ -1196,30 +1197,141 @@ export const categoriasComFerramentas = () => categorias.filter((c) => ferrament
 export const normalizar = (texto) =>
   String(texto ?? '')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 
+// ─── Busca ──────────────────────────────────────────────────────────────────
+
+/** Palavras que não ajudam a achar a ferramenta ("diminuir o tamanho DO pdf"). */
+const VAZIAS = new Set('a o as os um uma uns umas de do da dos das d em no na nos nas num numa para pra pro pros por pelo pela com sem e ou que como meu minha meus minhas seu sua seus suas esse essa este esta isso isto quero queria preciso fazer online gratis gratuito gratuita site ferramenta app aplicativo'.split(' '))
+
 /**
- * Busca por nome, resumo e sinônimos. Cada palavra digitada precisa aparecer
- * em algum campo; acertos no nome valem mais.
+ * Sinônimos: quem digita uma palavra do grupo acha as ferramentas que usam
+ * qualquer outra do mesmo grupo. Só palavras já normalizadas (sem acento) e no
+ * singular. Para a busca entender um jeito novo de pedir, acrescente aqui (ou
+ * nos `termos` da ferramenta, se for só dela).
+ */
+const SINONIMOS = [
+  ['tirar', 'remover', 'apagar', 'excluir', 'eliminar', 'deletar', 'retirar', 'limpar'],
+  ['diminuir', 'reduzir', 'comprimir', 'compactar', 'encolher', 'otimizar', 'menor', 'leve'],
+  ['aumentar', 'ampliar', 'maior'],
+  ['juntar', 'unir', 'mesclar', 'combinar', 'agrupar', 'emendar', 'merge'],
+  ['dividir', 'separar', 'partir', 'quebrar', 'split'],
+  ['cortar', 'recortar', 'aparar', 'crop', 'trim'],
+  ['girar', 'rotacionar', 'virar', 'rodar'],
+  ['transformar', 'converter', 'conversor', 'passar', 'mudar formato', 'trocar formato'],
+  ['mudar', 'alterar', 'trocar', 'modificar', 'ajustar', 'editar', 'mexer'],
+  ['colocar', 'adicionar', 'inserir', 'botar', 'por', 'incluir', 'escrever'],
+  ['baixar', 'download', 'salvar', 'descarregar'],
+  ['imagem', 'foto', 'figura', 'jpg', 'jpeg', 'png', 'webp', 'picture'],
+  ['video', 'filme', 'clipe', 'mp4', 'gravacao de tela'],
+  ['audio', 'som', 'musica', 'mp3', 'cancao', 'podcast'],
+  ['voz', 'fala', 'narracao'],
+  ['fundo', 'background'],
+  ['texto', 'letra', 'legenda', 'frase', 'escrita'],
+  ['velocidade', 'acelerar', 'rapido', 'lento', 'devagar', 'slow'],
+  ['volume', 'alto', 'baixo', 'ganho'],
+  ['tom', 'pitch', 'tonalidade'],
+  ['desfocar', 'borrar', 'embacar', 'blur', 'pixelar', 'censurar'],
+  ['senha', 'proteger', 'bloquear', 'cadeado', 'criptografar'],
+  ['desbloquear', 'destravar', 'abrir'],
+  ['assinar', 'assinatura', 'rubrica'],
+  ['powerpoint', 'pptx', 'ppt', 'slide', 'apresentacao'],
+  ['word', 'docx', 'doc', 'documento'],
+  ['excel', 'xlsx', 'planilha'],
+  ['zip', 'rar', '7z', 'compactado', 'zipado'],
+  ['tamanho', 'peso', 'mb', 'kb', 'dimensao'],
+  ['redimensionar', 'resize', 'dimensao', 'resolucao'],
+  ['qr', 'qrcode'],
+  ['marca dagua', 'watermark'],
+  ['ruido', 'chiado', 'barulho', 'zumbido'],
+  ['pagina', 'folha'],
+  ['numerar', 'numero', 'numeracao', 'paginar'],
+  ['filtro', 'efeito'],
+]
+const GRUPO_DE = new Map(SINONIMOS.flatMap((g) => g.map((p) => [p, g])))
+
+/** Texto para a busca: sem acento, sem apóstrofo ("d’água" → "dagua"), pontuação vira espaço. */
+const paraBusca = (texto) =>
+  normalizar(texto)
+    .replace(/['’‘`´]/g, '')
+    .replace(/[^a-z0-9#+]+/g, ' ')
+    .trim()
+
+/** Singular aproximado: "imagens" → "imagem", "conversoes" → "conversao", "pdfs" → "pdf". */
+function singular(p) {
+  if (p.length <= 3) return p
+  if (p.endsWith('oes') || p.endsWith('aes')) return `${p.slice(0, -3)}ao`
+  if (p.endsWith('ns')) return `${p.slice(0, -2)}m`
+  if (p.endsWith('is') && p.length > 4) return `${p.slice(0, -2)}l`
+  if (p.endsWith('s') && !p.endsWith('ss')) return p.slice(0, -1)
+  return p
+}
+
+/** Formas que contam como a palavra digitada (já no singular): ela e os sinônimos. */
+function formas(palavra) {
+  return [...new Set([palavra, ...(GRUPO_DE.get(palavra) ?? []).map((x) => x.split(' ').map(singular).join(' '))])]
+}
+/** O texto da ferramenta no mesmo formato da consulta: cada palavra no singular. */
+const indexar = (texto) => ` ${paraBusca(texto).split(' ').map(singular).join(' ')} `
+
+/** Palavras da consulta (sem as vazias), juntando expressões de sinônimos ("marca d agua"). */
+function palavrasDa(consulta) {
+  const texto = paraBusca(consulta).replace(/\bmarca d agua\b/g, 'marca dagua')
+  return texto.split(' ').filter((p) => p && !VAZIAS.has(p)).map(singular)
+}
+
+// Campos de cada ferramenta, já preparados (o catálogo não muda em tempo de execução).
+const indice = new Map()
+const camposDe = (f) => {
+  if (!indice.has(f)) {
+    indice.set(f, {
+      nome: indexar(f.nome),
+      forte: indexar([f.titulo, ...(f.termos ?? [])].join(' ')),
+      fraco: indexar([f.resumo, f.descricao, categoriaDa(f)?.nome, categoriaDa(f)?.rota].join(' ')),
+    })
+  }
+  return indice.get(f)
+}
+/** Onde a palavra aparece: começo de palavra vale mais que meio ("cortar" acha "recortar"). */
+const acerto = (campo, forma) => (campo.includes(` ${forma}`) ? 2 : campo.includes(forma) ? 1 : 0)
+
+function pontuar(f, palavras) {
+  const c = camposDe(f)
+  let pontos = 0
+  let faltam = 0
+  for (const p of palavras) {
+    let melhor = 0
+    for (const forma of formas(p)) {
+      // A palavra exata vale mais que o sinônimo.
+      const peso = forma === p ? 1 : 0.8
+      melhor = Math.max(melhor, peso * Math.max(acerto(c.nome, forma) * 3, acerto(c.forte, forma) * 1.5, acerto(c.fraco, forma) * 0.5))
+    }
+    if (melhor) pontos += melhor
+    else faltam += 1
+  }
+  return { pontos, faltam }
+}
+
+/** Tipos e formatos de arquivo: "pdf para word", "foto em pdf" e "mp4 para gif" pedem o conversor. */
+const FORMATO = '(pdf|word|docx?|odt|rtf|txt|html|markdown|md|excel|xlsx?|planilhas?|powerpoint|pptx?|slides?|jpe?g|png|webp|avif|gif|svg|bmp|heic|ico|imagem|imagens|fotos?|mp4|mov|mkv|webm|avi|videos?|mp3|wav|m4a|flac|ogg|opus|aac|audios?|zip|rar|7z|tar)'
+const CONVERSAO = new RegExp(`\\b${FORMATO} (para|pra|em|to) ${FORMATO}\\b`)
+
+/**
+ * Busca por nome, título, termos, resumo e descrição, com sinônimos, plural
+ * e sem as palavras vazias. Toda palavra precisa aparecer; numa frase longa
+ * (3+ palavras), uma pode faltar, mas quem tem todas vem antes.
  */
 export function buscarFerramentas(consulta, limite = 12) {
-  const palavras = normalizar(consulta).split(/\s+/).filter(Boolean)
+  const palavras = palavrasDa(consulta)
   if (!palavras.length) return []
+  const tolerancia = palavras.length >= 3 ? 1 : 0
+  const converter = CONVERSAO.test(paraBusca(consulta))
   const resultados = []
   for (const f of ferramentas) {
-    const nome = normalizar(f.nome)
-    const resto = normalizar([f.titulo, f.resumo, categoriaDa(f)?.nome, ...(f.termos ?? [])].join(' '))
-    let pontos = 0
-    for (const p of palavras) {
-      if (nome.includes(p)) pontos += nome.startsWith(p) ? 4 : 3
-      else if (resto.includes(p)) pontos += 1
-      else {
-        pontos = 0
-        break
-      }
-    }
-    if (pontos) resultados.push({ f, pontos })
+    const { pontos, faltam } = pontuar(f, palavras)
+    const bonus = converter && f.slug === 'converter' ? 20 : 0
+    if (pontos && faltam <= tolerancia) resultados.push({ f, pontos: pontos + bonus - faltam * 100 })
   }
   return resultados
     .sort((a, b) => b.pontos - a.pontos || (b.f.popular ? 1 : 0) - (a.f.popular ? 1 : 0))

@@ -66,7 +66,7 @@ export async function decodificar(arquivo, { sinal, progresso, usado = 0 } = {})
   if (!frames) throw new ErroAmigavel('Este arquivo não tem áudio.')
   const bytes = frames * canais.length * 4
   if (usado + bytes > MAX_BYTES) {
-    throw new ErroAmigavel(`Com este arquivo, o projeto passaria de ${Math.round(MAX_BYTES / (TAXA * 2 * 4 * 60))} minutos de áudio em estéreo — mais do que o navegador consegue editar de uma vez. Corte o arquivo em partes antes (Juntar e dividir) ou use menos arquivos.`)
+    throw new ErroAmigavel(`Com este arquivo, o projeto passaria de ${Math.round(MAX_BYTES / (TAXA * 2 * 4 * 60))} minutos de áudio em estéreo — mais do que o navegador consegue editar de uma vez. Corte o arquivo em partes antes (Juntar e dividir áudios) ou use menos arquivos.`)
   }
   return { canais, frames, duracao: frames / TAXA }
 }

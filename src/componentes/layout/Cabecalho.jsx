@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CAMINHO_CONVERSOR, PAGINAS, categoriasComFerramentas, caminhoDa, ferramentasDaCategoria, gruposDaCategoria } from '../../ferramentas/catalogo'
+import { CAMINHO_CONVERSOR, NOME_CONVERSOR, PAGINAS, categoriasComFerramentas, caminhoDa, ferramentasDaCategoria, gruposDaCategoria } from '../../ferramentas/catalogo'
 import { definirTema, useTema } from '../../nucleo/preferencias'
 import { Link, useRota } from '../../nucleo/roteador'
 import { textos } from '../../textos'
@@ -57,7 +57,7 @@ function MenuCelular({ aberto, aoFechar }) {
       <nav className="flex flex-col gap-5 overflow-y-auto p-4">
         <Link para={CAMINHO_CONVERSOR} className="flex items-center gap-2.5 rounded-lg py-1 text-sm font-semibold text-tinta">
           <SeloCategoria categoria="conversor" icone="conversor" tamanho="p" />
-          Conversor de arquivos
+          {NOME_CONVERSOR}
         </Link>
         <Link para={PAGINAS.ferramentas} className="flex items-center gap-2.5 rounded-lg py-1 text-sm font-semibold text-tinta">
           <SeloCategoria categoria="utilitarios" icone="lista" tamanho="p" />
@@ -167,7 +167,7 @@ function MenuCategoria({ categoria, ativo }) {
           >
             <SeloCategoria categoria="conversor" icone="conversor" tamanho="p" />
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-tinta">Converter arquivos</span>
+              <span className="block text-sm font-semibold text-tinta">{NOME_CONVERSOR}</span>
               <span className="block text-xs leading-snug text-fraca">Qualquer formato para outro: vídeo, áudio, imagem, PDF…</span>
             </span>
           </Link>

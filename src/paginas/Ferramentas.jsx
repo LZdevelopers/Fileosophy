@@ -3,7 +3,7 @@ import { Icone } from '../componentes/Icone'
 import { GradeCartoes } from '../componentes/ListaFerramentas'
 import { ehEditor } from '../componentes/ferramenta/Atalhos'
 import { SeloCategoria } from '../componentes/ui'
-import { PAGINAS, caminhoDaCategoria, categoriaPorId, categoriasComFerramentas, ferramentaPorSlug, ferramentas, ferramentasDaCategoria, gruposDaCategoria, normalizar } from '../ferramentas/catalogo'
+import { PAGINAS, buscarFerramentas, caminhoDaCategoria, categoriaDa, categoriaPorId, categoriasComFerramentas, ferramentaPorSlug, ferramentas, ferramentasDaCategoria, gruposDaCategoria, normalizar } from '../ferramentas/catalogo'
 
 /**
  * Todas as ferramentas, no jeito do iLovePDF: título grande, filtros em
@@ -31,10 +31,11 @@ export function Ferramentas() {
 
   const termo = normalizar(busca.trim())
   const lista = useMemo(() => {
-    const confere = (f) => !termo || termo.split(/\s+/).every((p) => normalizar([f.nome, f.resumo, ...(f.termos ?? [])].join(' ')).includes(p))
+    // Com busca: a mesma do topo do site (sinônimos, plural…), na ordem de relevância.
+    if (termo) return buscarFerramentas(busca, Infinity).filter((f) => aba === 'todas' || categoriaDa(f)?.id === aba)
     const conversor = ferramentaPorSlug('converter')
     const todas = [...(aba === 'todas' && conversor ? [conversor] : []), ...cats.filter((c) => aba === 'todas' || c.id === aba).flatMap((c) => [...ferramentasDaCategoria(c.id)].sort((x, y) => Number(ehEditor(y)) - Number(ehEditor(x))))]
-    return todas.filter(confere)
+    return todas
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aba, termo])
 

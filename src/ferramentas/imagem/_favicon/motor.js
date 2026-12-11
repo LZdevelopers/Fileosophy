@@ -6,6 +6,7 @@
  */
 import { reduzir } from '../../../motores/imagem/efeitos'
 import { caminhoForma, linhaDoGradiente, pinturaDa } from '../_editor/formas'
+import { produto } from '../../../textos'
 
 export const LADO_DOC = 512
 export const TAMANHOS_FAVICON = [16, 32, 48, 64, 128, 180, 192, 512]
@@ -230,7 +231,7 @@ export async function gerarPacote(mestre, o, progresso) {
     itens.push({ nome: 'site.webmanifest', blob: new Blob([JSON.stringify(manifesto, null, 2)], { type: 'application/manifest+json' }) })
   }
   const html = codigoHtml({ svg: Boolean(o.svg), pngs: lados.filter((l) => l === 16 || l === 32 || (o.lados.includes(l) && l <= 128)), apple, android, tema: o.tema })
-  const instrucoes = `<!-- Favicon gerado no hipotetic. Coloque os arquivos na raiz do site (a mesma pasta do index.html)\n     e cole estas linhas dentro do <head> de cada página: -->\n${html}\n`
+  const instrucoes = `<!-- Favicon gerado no ${produto.nome}. Coloque os arquivos na raiz do site (a mesma pasta do index.html)\n     e cole estas linhas dentro do <head> de cada página: -->\n${html}\n`
   itens.push({ nome: 'favicon-head.html', blob: new Blob([instrucoes], { type: 'text/html' }), detalhe: 'as tags para colar no <head>' })
   passo()
   return { itens, html }
