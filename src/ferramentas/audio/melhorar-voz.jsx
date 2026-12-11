@@ -77,7 +77,7 @@ function Previa({ arquivo, o }) {
           <MiniPlayer url={lado === 'antes' ? antes : depois} rotulo={lado === 'antes' ? 'original' : 'melhorado'} />
           <p className="text-xs text-fraca">Troque entre Antes e Depois tocando: continua do mesmo ponto. Prévia dos primeiros {SEGUNDOS_PREVIA} s.</p>
           {desatualizada ? (
-            <Botao variante="secundario" tamanho="p" icone="refazer" onClick={gerar} className="self-start">
+            <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={gerar} className="self-start">
               Atualizar a prévia com os ajustes novos
             </Botao>
           ) : null}
@@ -162,7 +162,7 @@ function Ajustador({ arquivo, aoTrocar }) {
           </p>
           <p className="text-xs text-fraca tabular-nums">{duracao > 0 ? formatarDuracao(duracao) : '…'}{video ? ' · vídeo: a imagem fica igual, só o som muda' : ''}</p>
         </div>
-        <Botao variante="fantasma" tamanho="p" icone="refazer" onClick={aoTrocar} disabled={processando}>
+        <Botao variante="fantasma" tamanho="p" icone="recomecar" onClick={aoTrocar} disabled={processando}>
           Trocar arquivo
         </Botao>
       </div>

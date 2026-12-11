@@ -659,10 +659,10 @@ export const PRESETS_EQ = Object.entries(PRESETS_EQ_BANDAS).map(([id, x]) => ({
 /* ─── O catálogo ──────────────────────────────────────────────────────────── */
 
 export const CATEGORIAS = [
-  { id: 'voz', rotulo: 'Voz', icone: 'microfone' },
+  { id: 'voz', rotulo: 'Voz', icone: 'microfoneVoz' },
   { id: 'audio', rotulo: 'Efeitos', icone: 'efeitos' },
-  { id: 'eq', rotulo: 'EQ e dinâmica', icone: 'ajustar' },
-  { id: 'limpeza', rotulo: 'Limpeza', icone: 'magica' },
+  { id: 'eq', rotulo: 'EQ e dinâmica', icone: 'compressor' },
+  { id: 'limpeza', rotulo: 'Limpeza', icone: 'vassoura' },
 ]
 
 const pct = { unidade: '%', escala: 100 } // guardado 0–1, mostrado 0–100 %

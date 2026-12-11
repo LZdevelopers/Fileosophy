@@ -207,7 +207,7 @@ const TODAS = [
     resumo: 'Timeline com vídeos, imagens e GIFs, crop, camadas, texto, blur e áudio.',
     descricao: 'Timeline com vídeos, imagens e GIFs: trim, crop, velocidade, camadas, texto com várias fontes, blur e áudio (noise reduction, LUFS, ducking). Prévia ao vivo.',
     termos: ['editar', 'editor', 'juntar', 'cortar', 'aparar', 'dividir', 'recortar', 'crop', 'proporção', 'vertical', 'reels', 'velocidade', 'acelerar', 'câmera lenta', 'texto', 'legenda', 'logo', 'marca d’água', 'picture in picture', 'desfoque', 'borrar rosto', 'música', 'trilha', 'girar', 'cores', 'fade', 'capcut', 'trim', 'blur', 'pixelate', 'mosaico', 'chroma key', 'fonte', 'ducking', 'loudness', 'ruído', 'imagem', 'gif', 'slideshow'],
-    icone: 'filme',
+    icone: 'editor',
     popular: true,
   },  // Páginas do Editor de vídeo: cada uma abre o editor já na ferramenta certa.
   {
@@ -273,7 +273,7 @@ const TODAS = [
     resumo: 'Títulos e legendas com várias fontes e animações.',
     descricao: 'Escreva títulos e legendas no vídeo com várias fontes, contorno, sombra e animação de entrada e saída, ou importe um arquivo .srt. No navegador.',
     termos: ['texto', 'escrever', 'legenda', 'legendar', 'titulo', 'srt', 'fonte', 'letreiro', 'caption'],
-    icone: 'texto',
+    icone: 'tipo',
   },
   {
     slug: 'video/musica',
@@ -325,7 +325,7 @@ const TODAS = [
     resumo: 'Tire o fundo verde e troque por imagem ou vídeo.',
     descricao: 'Tire o fundo verde (ou de outra cor) do vídeo com chroma key e coloque uma imagem ou outro vídeo no lugar. Grátis e direto no navegador.',
     termos: ['chroma key', 'fundo verde', 'tela verde', 'green screen', 'tirar fundo', 'remover fundo', 'trocar fundo'],
-    icone: 'magica',
+    icone: 'borracha',
   },
 
   {
@@ -371,7 +371,7 @@ const TODAS = [
     resumo: 'Corte, efeitos de voz, EQ, limpeza, gravação e mixagem.',
     descricao: 'Corte e junte áudios em várias faixas, mude velocidade e tom, aplique efeitos de voz, EQ e redução de ruído, grave do microfone e exporte em MP3, WAV, OGG ou FLAC.',
     termos: ['cortar', 'aparar', 'toque', 'ringtone', 'fade', 'volume', 'normalizar', 'silêncio', 'velocidade', 'acelerar', 'podcast', 'efeitos', 'voz', 'robô', 'eco', 'reverb', 'equalizador', 'eq', 'tom', 'pitch', 'multipista', 'mixar', 'gravar', 'ruído'],
-    icone: 'onda',
+    icone: 'editor',
     popular: true,
   },  // Páginas do Editor de áudio: cada uma abre o editor já na ferramenta certa.
   {
@@ -491,7 +491,7 @@ const TODAS = [
     resumo: 'Tire chiado e zumbido, deixe a voz clara e no volume certo.',
     descricao: 'Remova ruído de fundo, chiado e zumbido, deixe a voz mais clara e o volume no padrão de podcasts. Compare antes e depois. Funciona com áudio e vídeo.',
     termos: ['ruído', 'chiado', 'barulho', 'zumbido', 'limpar', 'melhorar', 'voz', 'podcast', 'aula', 'redução de ruído', 'noise', 'volume', 'loudness', 'lufs'],
-    icone: 'magica',
+    icone: 'vassoura',
   },
   {
     slug: 'audio/juntar-dividir',
@@ -545,7 +545,7 @@ const TODAS = [
     resumo: 'Remova o fundo, apague objetos, recorte, ajuste cores e escreva.',
     descricao: 'Edite fotos no navegador: remova o fundo e apague objetos com IA, recorte, estique, gire, ajuste luz e cor, desenhe e escreva. Nada é enviado.',
     termos: ['editar', 'editor', 'photopea', 'photoshop', 'remover fundo', 'tirar fundo', 'remove bg', 'fundo transparente', 'apagar objeto', 'remover objeto', 'apagar pessoa', 'recortar', 'cortar', 'crop', 'girar', 'endireitar', 'espelhar', 'redimensionar', 'resize', 'esticar', 'tamanho', 'instagram', 'redes sociais', 'brilho', 'contraste', 'exposição', 'temperatura', 'nitidez', 'vinheta', 'filtro', 'preto e branco', 'pincel', 'desenhar', 'texto', 'escrever na foto', 'perspectiva', 'distorcer', 'inclinar', 'logo na camiseta', 'mockup', 'camadas'],
-    icone: 'ajustar',
+    icone: 'editor',
     popular: true,
   },  // Páginas do Editor de imagem: cada uma abre o editor já na ferramenta certa.
   {
@@ -598,7 +598,7 @@ const TODAS = [
     resumo: 'Filtros prontos e ajustes de luz, cor e detalhe.',
     descricao: 'Aplique filtros prontos (cinema, vintage, preto e branco e outros) ou ajuste brilho, contraste, saturação, temperatura e nitidez da foto. No navegador.',
     termos: ['filtro', 'filtros', 'ajustar', 'brilho', 'contraste', 'saturacao', 'temperatura', 'nitidez', 'preto e branco', 'vintage', 'clarear', 'escurecer', 'cores'],
-    icone: 'paleta',
+    icone: 'filtro',
   },
   {
     slug: 'imagem/texto',
@@ -728,7 +728,7 @@ const TODAS = [
     resumo: 'Edite o texto e as imagens do PDF, anote, assine e organize numa tela só.',
     descricao: 'Edite o texto que já está no PDF (sem tarja branca), mova e troque imagens, anote, assine, preencha formulários, faça OCR e organize as páginas, no navegador.',
     termos: ['editor', 'editar', 'editar texto', 'alterar texto', 'corrigir pdf', 'trocar imagem', 'formulário', 'preencher formulário', 'ocr', 'buscar', 'comentário', 'carimbo', 'cabeçalho', 'rodapé', 'organizar', 'reordenar', 'girar', 'rotacionar', 'excluir páginas', 'apagar páginas', 'duplicar', 'adicionar páginas', 'página em branco', 'juntar', 'unir', 'extrair páginas', 'assinar', 'assinatura', 'escrever', 'preencher', 'anotar', 'destacar', 'imagem', 'nota', 'rubrica', 'numerar', 'número de página', 'marca d’água', 'metadados', 'título', 'autor', 'senha', 'proteger'],
-    icone: 'pdf',
+    icone: 'editor',
     popular: true,
     perguntas: [
       { p: 'Dá para editar o texto que já está no PDF?', r: 'Sim, na ferramenta Texto: o texto antigo sai do arquivo e o novo entra no mesmo lugar, com uma fonte de medidas iguais (ou a mais parecida, quando a original não pode ser reaproveitada; o painel avisa). Texto inclinado, dentro de grupos ou com fontes sem medidas aparece travado, com o motivo.' },
@@ -761,7 +761,7 @@ const TODAS = [
     resumo: 'Um PDF por página, a cada N páginas ou só as que escolher.',
     descricao: 'Separe um PDF em vários arquivos: um por página, a cada N páginas ou só as páginas que você escolher. Grátis, sem cadastro e no navegador.',
     termos: ['dividir', 'separar', 'extrair paginas', 'cortar', 'split', 'partes', 'paginas separadas', 'quebrar'],
-    icone: 'dividir',
+    icone: 'separar',
   },
   {
     slug: 'pdf/organizar',
@@ -935,7 +935,7 @@ const TODAS = [
     resumo: 'Edite DOCX, ODT e RTF com o layout do arquivo.',
     descricao: 'Abra e edite documentos do Word, ODT, RTF e TXT com o layout original, como no LibreOffice. Baixe em DOCX, ODT, PDF ou RTF. Grátis, sem instalar nada.',
     termos: ['editor', 'editar', 'word', 'docx', 'doc', 'odt', 'rtf', 'editar word', 'editar docx', 'editar odt', 'editor de texto', 'documento', 'libreoffice', 'google docs', 'escrever', 'tcc', 'abnt', 'margens', 'número de página', 'tabela', 'docx para pdf', 'word para pdf'],
-    icone: 'editarTexto',
+    icone: 'editor',
     popular: true,
     perguntas: [
       { p: 'O documento fica igual ao original?', r: 'Fica como no LibreOffice instalado no computador: é o próprio LibreOffice, rodando dentro do navegador. Documentos do Word muito elaborados podem ter pequenas diferenças, as mesmas que teriam no LibreOffice.' },
@@ -976,7 +976,7 @@ const TODAS = [
     resumo: 'Autor, empresa, datas e revisões do arquivo.',
     descricao: 'Veja quem criou e editou um DOCX ou ODT, a empresa, as datas e o tempo de edição, e remova esses dados sem mexer no conteúdo.',
     termos: ['metadados', 'autor', 'propriedades', 'remover autor', 'privacidade', 'docx', 'odt'],
-    icone: 'borracha',
+    icone: 'info',
   },
   {
     slug: 'documentos/markdown',

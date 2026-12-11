@@ -238,8 +238,8 @@ export function PainelPaginas({ nSel, total, acoes, margens, marca, mudar }) {
           <p className="text-xs text-fraca">Na coluna de miniaturas: arraste para reordenar; Ctrl+clique seleciona várias.</p>
           <Grupo titulo={nSel ? 'Com as selecionadas' : 'Selecione páginas nas miniaturas'}>
             <Bloqueavel ativo={nSel > 0} className="grid grid-cols-2 gap-1.5">
-              <Botao variante="secundario" tamanho="p" icone="girarAnti" onClick={() => acoes.girar(-90)}>Girar ←</Botao>
-              <Botao variante="secundario" tamanho="p" icone="girar" onClick={() => acoes.girar(90)}>Girar →</Botao>
+              <Botao variante="secundario" tamanho="p" icone="girarAnti" onClick={() => acoes.girar(-90)}>90° esquerda</Botao>
+              <Botao variante="secundario" tamanho="p" icone="girar" onClick={() => acoes.girar(90)}>90° direita</Botao>
               <Botao variante="secundario" tamanho="p" icone="duplicar" onClick={acoes.duplicar}>Duplicar</Botao>
               <Botao variante="secundario" tamanho="p" icone="extrair" onClick={acoes.extrair}>Extrair</Botao>
               <Botao variante="secundario" tamanho="p" icone="substituir" onClick={acoes.substituir}>Substituir</Botao>

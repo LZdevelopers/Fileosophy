@@ -674,7 +674,7 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
         <span className="pointer-events-none relative truncate rounded bg-black/30 px-1">
           {nome}
           {vel !== 1 ? ` · ${vel.toLocaleString('pt-BR')}×` : ''}
-          {cam.reverso ? ' · ⟲' : ''}
+          {cam.reverso ? ' · reverso' : ''}
           {cam.repetir ? ' · loop' : ''}
           {cam.ducking ? ' · ducking' : ''}
         </span>
@@ -701,7 +701,7 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
   return (
     <div className="flex min-h-0 flex-col" onContextMenu={menu({ tipo: 'linha' })}>
       <div className="flex items-center gap-1 border-b border-borda px-3 py-1">
-        <BotaoLinha rotulo="Dividir no cursor (S)" icone="cortar" onClick={aoDividir} disabled={!total}>
+        <BotaoLinha rotulo="Dividir no cursor (S)" icone="separar" onClick={aoDividir} disabled={!total}>
           <span className="max-md:hidden">Dividir</span>
         </BotaoLinha>
         <BotaoLinha rotulo="Duplicar selecionado (Ctrl+D)" icone="copiar" onClick={() => aoDuplicar(selecao)} disabled={!selTem}>
@@ -874,7 +874,7 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
                         {largo && fonte ? `${fonte.arquivo.name} · ` : ''}
                         {fonte?.tipo === 'imagem' ? 'imagem · ' : ''}
                         {curva ? 'curva · ' : c.velocidade !== 1 ? `${c.velocidade.toLocaleString('pt-BR')}× · ` : ''}
-                        {c.reverso ? '⟲ · ' : ''}
+                        {c.reverso ? 'reverso · ' : ''}
                         {c.mudo ? 'mudo · ' : ''}
                         {c.efeitos?.length ? 'fx · ' : ''}
                         {tempo(pos.dur)}

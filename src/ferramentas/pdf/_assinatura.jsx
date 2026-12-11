@@ -177,7 +177,7 @@ export function DialogoAssinatura({ aberto, aoFechar, aoConfirmar }) {
               setResultado(null)
             }}
             opcoes={[
-              { valor: 'desenhar', rotulo: 'Desenhar', icone: 'caneta' },
+              { valor: 'desenhar', rotulo: 'Desenhar', icone: 'pincel' },
               { valor: 'digitar', rotulo: 'Digitar', icone: 'tipo' },
               { valor: 'enviar', rotulo: 'Imagem', icone: 'imagem' },
             ]}

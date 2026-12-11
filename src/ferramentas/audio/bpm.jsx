@@ -680,7 +680,7 @@ function Detector({ arquivo, aoTrocar }) {
           </p>
           <p className="text-xs text-fraca tabular-nums">{som ? formatarDuracao(som.duracao) : '…'}</p>
         </div>
-        <Botao variante="fantasma" tamanho="p" icone="refazer" onClick={aoTrocar}>
+        <Botao variante="fantasma" tamanho="p" icone="recomecar" onClick={aoTrocar}>
           Trocar arquivo
         </Botao>
       </div>

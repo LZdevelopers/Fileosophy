@@ -27,6 +27,7 @@ import {
   FileAudio,
   FileCode2,
   FileDiff,
+  FileDigit,
   FileDown,
   FileImage,
   FileKey,
@@ -80,10 +81,12 @@ import {
   Palette,
   PenLine,
   Pipette,
+  Repeat2,
   Mic,
   Pause,
   Redo2,
   RotateCcw,
+  RotateCcwSquare,
   Undo2,
   Play,
   Plus,
@@ -92,7 +95,7 @@ import {
   QrCode,
   RefreshCw,
   Replace,
-  RotateCw,
+  RotateCwSquare,
   Ruler,
   ScanText,
   Scale,
@@ -103,7 +106,9 @@ import {
   Signature,
   SlidersHorizontal,
   Sparkles,
-  Split,
+  StepBack,
+  StepForward,
+  SunMedium,
   SquareDashed,
   Stamp,
   Sun,
@@ -199,7 +204,6 @@ import {
   Square,
   CircleStop,
   SquareSplitHorizontal,
-  Merge,
   Equal,
   UnfoldVertical,
   FoldVertical,
@@ -248,6 +252,20 @@ import {
  * nomes em português, mais as marcas do YouTube e do TikTok, que o Lucide
  * não tem. Use sempre por aqui — trocar um ícone é mudar uma linha.
  */
+/**
+ * Ícones de traço (Lucide). Um nome por desenho e um desenho por ação: a
+ * mesma ação usa o mesmo ícone em todos os editores e ferramentas
+ * (testes/icones.test.mjs confere). Convenções:
+ *   Cortar (trecho)        cortar      Dividir (em partes)  separar
+ *   Recortar (área)        recortar    Juntar / Unir        unir
+ *   Girar                  girar       Duplicar             duplicar (copiar = área de transferência)
+ *   Texto                  tipo        Filtros              filtro (paleta = cor)
+ *   Remover/trocar fundo   borracha    Apagar objeto (IA)   magica
+ *   Limpar ruído           vassoura    Censurar/pixelar     censura
+ *   Metadados              info        Recomeçar/trocar     recomecar (refazerAcao = Ctrl+Y)
+ * Editores: o glifo da categoria com um lápis (SeloCategoria, icone "editor").
+ * Categorias e o conversor usam os glifos cheios (inicio/Glifo.jsx).
+ */
 const ICONES = {
   negrito: Bold,
   italico: Italic,
@@ -295,7 +313,7 @@ const ICONES = {
   claro: Sun,
   relogio: Clock,
   reduzir: Minimize2,
-  refazer: RefreshCw,
+  recomecar: RefreshCw,
   seguro: ShieldCheck,
   seta: ArrowRight,
   setaBaixo: ChevronDown,
@@ -343,17 +361,15 @@ const ICONES = {
   carimbo: Stamp,
   comparar: GitCompare,
   comprimir: Gauge,
-  conta_gotas: Pipette,
   cortar: Scissors,
   diferenca: FileDiff,
   disco: HardDrive,
-  dividir: Split,
   // Espelhar na horizontal: linha vertical, triângulos para os lados (no lucide 1.x os aliases Flip*2 ficaram trocados).
   espelhar: TrianglesCenterlineDashedVertical,
   extrair: PackageOpen,
   filme: Film,
   galeria: GalleryVerticalEnd,
-  girar: RotateCw,
+  girar: RotateCwSquare,
   gota: Droplets,
   hash: Hash,
   imagemBaixar: ImageDown,
@@ -364,7 +380,7 @@ const ICONES = {
   marcaTexto: Highlighter,
   moldura: Frame,
   musica: Music,
-  numeros: Hash,
+  numeros: FileDigit,
   ocr: ScanText,
   onda: AudioWaveform,
   pacote: Package,
@@ -391,7 +407,7 @@ const ICONES = {
   desbloquear: LockOpen,
   arquivoMorto: Archive,
   magica: WandSparkles,
-  brilho: Sparkles,
+  brilho: SunMedium,
   mao: Hand,
   circulo: Circle,
   triangulo: Triangle,
@@ -418,7 +434,7 @@ const ICONES = {
   alinharCentro: AlignCenter,
   alinharDireita: AlignRight,
   espelharV: TrianglesCenterlineDashedHorizontal,
-  girarAnti: RotateCcw,
+  girarAnti: RotateCcwSquare,
   centroH: AlignCenterVertical,
   centroV: AlignCenterHorizontal,
   formas: Shapes,
@@ -448,7 +464,7 @@ const ICONES = {
   microfoneVoz: MicVocal,
   reverb: Church,
   eco: Repeat1,
-  delay: Timer,
+  delay: Repeat2,
   coro: Users,
   flanger: Wind,
   phaser: Orbit,
@@ -483,7 +499,8 @@ const ICONES = {
   parar: Square,
   pararGravacao: CircleStop,
   separar: SquareSplitHorizontal,
-  juntar: Merge,
+  quadroAnterior: StepBack,
+  quadroSeguinte: StepForward,
   normalizar: Equal,
   zoomVerticalMais: UnfoldVertical,
   zoomVerticalMenos: FoldVertical,
@@ -535,6 +552,7 @@ export function Icone({ nome, tamanho = 18, colorido = false, className = '', ..
       </svg>
     )
   }
+  if (!ICONES[nome] && import.meta.env?.DEV) console.warn(`Ícone desconhecido: "${nome}" (veja src/componentes/Icone.jsx)`)
   const Componente = ICONES[nome] ?? FileStack
   return <Componente size={tamanho} strokeWidth={1.75} aria-hidden="true" className={`shrink-0 ${className}`} {...props} />
 }

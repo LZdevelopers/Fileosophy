@@ -108,7 +108,7 @@ function Painel({ arquivo, aoTrocar }) {
           </p>
         </div>
         <div className="ml-auto flex flex-wrap gap-2">
-          <Botao variante="secundario" tamanho="p" icone="refazer" onClick={aoTrocar}>
+          <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={aoTrocar}>
             Outro arquivo
           </Botao>
         </div>

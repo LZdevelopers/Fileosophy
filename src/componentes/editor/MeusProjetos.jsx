@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ferramentaPorSlug } from '../../ferramentas/catalogo'
+import { corDa, ferramentaPorSlug } from '../../ferramentas/catalogo'
 import { baixarBlob, formatarBytes } from '../../nucleo/arquivos'
 import {
   EXTENSAO_PROJETO,
@@ -18,7 +18,7 @@ import {
 import { haQuanto } from '../../nucleo/rascunho'
 import { Link } from '../../nucleo/roteador'
 import { Icone } from '../Icone'
-import { Aviso, Botao } from '../ui'
+import { Aviso, Botao, SeloCategoria } from '../ui'
 
 const ACEITA = `.${EXTENSAO_PROJETO},.zip`
 const ehArquivoDeProjeto = (a) => new RegExp(`\\.(${EXTENSAO_PROJETO}|zip)$`, 'i').test(a?.name ?? '')
@@ -254,7 +254,7 @@ function CartaoProjeto({ slug, projeto, ferramenta, aoAbrir }) {
           <img src={url} alt="" className="xadrez absolute inset-2 m-auto max-h-[calc(100%-1rem)] max-w-[calc(100%-1rem)] rounded-sm object-contain shadow-[var(--shadow-cartao)] transition-transform duration-200 group-hover:scale-[1.03]" draggable={false} />
         ) : (
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-fraca">
-            <Icone nome={ferramenta.icone} tamanho={30} />
+            <SeloCategoria categoria={corDa(ferramenta)} icone={ferramenta.icone} tamanho="g" className="opacity-60" />
             <span className="text-xs">{vazio ? 'Sem arquivo ainda' : 'Abra para gerar a prévia'}</span>
           </span>
         )}

@@ -129,7 +129,7 @@ function PainelEditar({ ed }) {
     { id: 'trecho', rotulo: 'Trecho', icone: 'selecao' },
     { id: 'clipe', rotulo: 'Clipe', icone: 'onda' },
     { id: 'silencio', rotulo: 'Silêncio', icone: 'semAudio' },
-    { id: 'juntar', rotulo: 'Juntar', icone: 'juntar' },
+    { id: 'juntar', rotulo: 'Juntar', icone: 'unir' },
   ]
   const [topico, setTopico] = useTopico('editar', itens)
   const [espaco, setEspaco] = useState(1)
@@ -239,7 +239,7 @@ function PainelEditar({ ed }) {
               <div className="flex flex-col gap-2">
                 <Titulo>Crossfade com o próximo</Titulo>
                 <Deslizante rotulo="Duração" valor={cruzar} aoMudar={setCruzar} min={0.1} max={10} passo={0.1} formatar={(v) => `${v.toLocaleString('pt-BR')} s`} />
-                <Botao variante="secundario" tamanho="p" icone="juntar" onClick={() => ed.mudar((p) => crossfade(p, clipe.id, proximo.id, cruzar))}>
+                <Botao variante="secundario" tamanho="p" icone="unir" onClick={() => ed.mudar((p) => crossfade(p, clipe.id, proximo.id, cruzar))}>
                   Sobrepor com crossfade
                 </Botao>
                 <p className="text-xs text-fraca">O próximo clipe (e o que vem depois) anda para trás; na sobreposição um some enquanto o outro entra, sem queda de volume.</p>
@@ -288,7 +288,7 @@ function PainelEditar({ ed }) {
         <>
           <p className="text-xs text-fraca">Abra mais áudios: em sequência na faixa (juntar) ou cada um numa faixa (para tocar junto e mixar). Também dá para arrastar arquivos direto para uma faixa.</p>
           <div className="grid grid-cols-2 gap-2">
-            <Botao variante="secundario" tamanho="p" icone="juntar" onClick={ed.escolher}>
+            <Botao variante="secundario" tamanho="p" icone="unir" onClick={ed.escolher}>
               Em sequência
             </Botao>
             <Botao

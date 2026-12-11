@@ -74,7 +74,7 @@ const GRUPOS = [
     id: 'foto',
     rotulo: 'Foto',
     itens: [
-      { id: 'filtros', rotulo: 'Filtros', icone: 'paleta', base: true, dica: 'Cinema, vintage, P&B, frios, quentes e mais. Personalizado: luz, cor, tons e detalhe.' },
+      { id: 'filtros', rotulo: 'Filtros', icone: 'filtro', base: true, dica: 'Cinema, vintage, P&B, frios, quentes e mais. Personalizado: luz, cor, tons e detalhe.' },
       { id: 'efeitos', rotulo: 'Efeitos', icone: 'efeitos', base: true, dica: 'Combine até 4: óleo, grão, glitch, vazamento de luz, tilt-shift e mais.' },
       { id: 'recortar', rotulo: 'Recortar', icone: 'recortar', base: true, dica: 'Escolha a área que fica.' },
       { id: 'girar', rotulo: 'Girar', icone: 'girar', base: true, dica: 'Girar 90°, espelhar e endireitar.' },
@@ -2260,10 +2260,10 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
               <Grupo titulo="Girar 90°">
                 <div className="grid grid-cols-2 gap-2">
                   <Botao variante="secundario" icone="girarAnti" onClick={() => girar90(-1)} disabled={ocupado} data-girar="anti">
-                    Anti-horário
+                    90° esquerda
                   </Botao>
                   <Botao variante="secundario" icone="girar" onClick={() => girar90(1)} disabled={ocupado} data-girar="horario">
-                    Horário
+                    90° direita
                   </Botao>
                 </div>
               </Grupo>

@@ -50,8 +50,8 @@ const FERRAMENTAS = [
   { id: 'transicoes', rotulo: 'Transições', icone: 'transicao', dica: 'Entre um clipe e o próximo', grupo: 'montar' },
   { id: 'filtros', rotulo: 'Filtros', icone: 'filtro', dica: 'Filtros prontos e ajustes de luz, cor e detalhe', grupo: 'imagem' },
   { id: 'efeitos', rotulo: 'Efeitos', icone: 'efeitos', dica: 'Glitch, VHS, grão, tremor, bloom…', grupo: 'imagem' },
-  { id: 'fundo', rotulo: 'Fundo', icone: 'magica', dica: 'Chroma key: tirar o fundo verde e trocar', grupo: 'imagem' },
-  { id: 'texto', rotulo: 'Texto', icone: 'texto', dica: 'Títulos, legendas e animações', grupo: 'criar' },
+  { id: 'fundo', rotulo: 'Fundo', icone: 'borracha', dica: 'Chroma key: tirar o fundo verde e trocar', grupo: 'imagem' },
+  { id: 'texto', rotulo: 'Texto', icone: 'tipo', dica: 'Títulos, legendas e animações', grupo: 'criar' },
   { id: 'elementos', rotulo: 'Elementos', icone: 'formas', dica: 'Imagem ou logo por cima, formas, censura e camada de ajuste', grupo: 'criar' },
   { id: 'audio', rotulo: 'Áudio', icone: 'musica', dica: 'Volume, música, narração, ruído e equalizador', grupo: 'criar' },
   { id: 'camadas', rotulo: 'Camadas', icone: 'camadas', dica: 'As trilhas e a ordem das camadas', grupo: 'camadas' },
@@ -1197,7 +1197,7 @@ export default function EditorVideo() {
       itens = [
         {
           rotulo: 'Dividir aqui',
-          icone: 'cortar',
+          icone: 'separar',
           atalho: 'S',
           acao: () => {
             if (alvo.t != null) buscar(alvo.t)
@@ -1212,7 +1212,7 @@ export default function EditorVideo() {
         { rotulo: 'Transição para o próximo…', icone: 'transicao', acao: () => selecionar({ tipo: 'transicao', id: c.id }), desativado: i === p.clipes.length - 1 },
         { rotulo: c.mudo ? 'Ativar o som' : 'Deixar mudo', icone: 'semAudio', acao: () => mudarClipe(c.id, { mudo: !c.mudo }), desativado: !fontes[c.fonte]?.temAudio },
         { rotulo: 'Separar o áudio', icone: 'onda', acao: () => acoes.separarAudio(c.id), desativado: !fontes[c.fonte]?.temAudio },
-        { rotulo: 'Duplicar', icone: 'copiar', atalho: 'Ctrl+D', acao: () => acoes.duplicar({ tipo: 'clipe', id: c.id }) },
+        { rotulo: 'Duplicar', icone: 'duplicar', atalho: 'Ctrl+D', acao: () => acoes.duplicar({ tipo: 'clipe', id: c.id }) },
         '-',
         { rotulo: 'Excluir clipe', icone: 'apagar', atalho: 'Del', perigo: true, acao: () => acoes.remover({ tipo: 'clipe', id: c.id }) },
       ]
@@ -1224,7 +1224,7 @@ export default function EditorVideo() {
       titulo = nomeDoItem(c, fontes)
       itens = [
         { rotulo: 'Dividir no cursor', icone: 'cortar', acao: () => acoes.dividirCamada(c.id), desativado: cursor <= c.inicio + 0.05 || cursor >= c.fim - 0.05 },
-        { rotulo: 'Duplicar', icone: 'copiar', atalho: 'Ctrl+D', acao: () => acoes.duplicar({ tipo: 'camada', id: c.id }) },
+        { rotulo: 'Duplicar', icone: 'duplicar', atalho: 'Ctrl+D', acao: () => acoes.duplicar({ tipo: 'camada', id: c.id }) },
         { rotulo: 'Copiar', icone: 'copiar', atalho: 'Ctrl+C', acao: () => (copiado.current = { tipo: 'camada', dado: c }) },
         '-',
         { rotulo: 'Começar no cursor', icone: 'tempo', acao: () => mudarCamada(c.id, { inicio: Math.min(cursor, c.fim - 0.1) }), desativado: cursor >= c.fim - 0.1 },
@@ -1263,7 +1263,7 @@ export default function EditorVideo() {
         { rotulo: 'Ir para cá', icone: 'seta', acao: () => buscar(alvo.t) },
         {
           rotulo: 'Dividir aqui',
-          icone: 'cortar',
+          icone: 'separar',
           acao: () => {
             buscar(alvo.t)
             requestAnimationFrame(acoes.dividir)
@@ -1723,17 +1723,17 @@ export default function EditorVideo() {
               <button type="button" onClick={() => buscar(0)} disabled={vazio} aria-label="Voltar ao início" title="Voltar ao início (Home)" className={botaoPlayer}>
                 <Icone nome="voltarInicio" tamanho={17} />
               </button>
-              <button type="button" onClick={() => quadroAQuadro(-1)} disabled={vazio} aria-label="Quadro anterior" title="Quadro anterior (,)" className={`${botaoPlayer} text-xs font-bold`}>
-                ‹|
+              <button type="button" onClick={() => quadroAQuadro(-1)} disabled={vazio} aria-label="Quadro anterior" title="Quadro anterior (,)" className={botaoPlayer}>
+                <Icone nome="quadroAnterior" tamanho={17} />
               </button>
               <button type="button" onClick={() => palco.current?.alternar()} disabled={vazio || !total || Boolean(rascunho)} aria-label={tocando ? 'Pausar' : 'Tocar'} title={`${tocando ? 'Pausar' : 'Tocar'} (espaço)`} className="grid size-11 place-items-center rounded-full bg-marca text-sobre-marca shadow-[var(--shadow-cartao)] transition-[background-color,transform] hover:bg-marca-hover active:scale-95 disabled:opacity-40" data-tocar="">
                 <Icone nome={tocando ? 'pausa' : 'play'} tamanho={20} className={tocando ? '' : 'translate-x-0.5'} fill="currentColor" />
               </button>
-              <button type="button" onClick={() => quadroAQuadro(1)} disabled={vazio} aria-label="Próximo quadro" title="Próximo quadro (.)" className={`${botaoPlayer} text-xs font-bold`}>
-                |›
+              <button type="button" onClick={() => quadroAQuadro(1)} disabled={vazio} aria-label="Próximo quadro" title="Próximo quadro (.)" className={botaoPlayer}>
+                <Icone nome="quadroSeguinte" tamanho={17} />
               </button>
               <button type="button" onClick={acoes.dividir} disabled={vazio} aria-label="Dividir no cursor" title="Dividir no cursor (S)" className={botaoPlayer}>
-                <Icone nome="cortar" tamanho={16} />
+                <Icone nome="separar" tamanho={16} />
               </button>
             </div>
             <div className="flex items-center gap-0.5">

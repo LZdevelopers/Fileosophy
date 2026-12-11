@@ -292,12 +292,30 @@ export function Grupo({ titulo, children, className = '' }) {
  * (mesmas cores e glifos dos blocos 3D), em tamanho pequeno. Se o ícone tem
  * glifo próprio (as categorias), usa o glifo; senão, o ícone de traço em branco.
  */
+/**
+ * Ícone dos editores: o glifo do tipo de arquivo (vídeo, áudio, imagem, PDF,
+ * documento) com um lápis no canto. Usado pelo selo com icone="editor".
+ */
+export function GlifoEditor({ categoria, tamanho }) {
+  const lapis = Math.round(tamanho * 0.62)
+  return (
+    <span className="relative block" style={{ width: tamanho, height: tamanho }} data-icone-editor="">
+      <Glifo nome={categoria} className="absolute top-0 left-0" style={{ width: tamanho * 0.86, height: tamanho * 0.86 }} />
+      <span className="absolute -right-[8%] -bottom-[8%] grid place-items-center rounded-full" style={{ width: lapis, height: lapis, background: 'var(--b)', boxShadow: '0 0 0 1.5px var(--b)' }}>
+        <Icone nome="lapis" tamanho={Math.round(lapis * 0.7)} strokeWidth={2.6} />
+      </span>
+    </span>
+  )
+}
+
 export function SeloCategoria({ categoria, icone, tamanho = 'm', className = '' }) {
   const medidas = { pp: ['size-7 rounded-[0.5rem]', 14], p: ['size-8 rounded-[0.6rem]', 16], m: ['size-10 rounded-xl', 19], g: ['size-12 rounded-[0.9rem]', 22], gg: ['size-14 rounded-2xl', 26] }[tamanho]
   const [a, b] = CORES_3D[categoria] ?? CORES_3D.documentos
   return (
     <span aria-hidden="true" className={`selo-bloco grid shrink-0 place-items-center ${medidas[0]} ${className}`} style={{ '--a': a, '--b': b }}>
-      {temGlifo(icone) ? (
+      {icone === 'editor' ? (
+        <GlifoEditor categoria={categoria} tamanho={medidas[1] * 1.2} />
+      ) : temGlifo(icone) ? (
         <Glifo nome={icone} className="relative" style={{ width: medidas[1] * 1.15, height: medidas[1] * 1.15 }} />
       ) : (
         <Icone nome={icone} tamanho={medidas[1]} strokeWidth={2.2} colorido={icone === 'youtube'} className="relative" />

@@ -34,7 +34,7 @@ class LimiteErro extends Component {
         tom="erro"
         titulo={falhaDeRede ? 'Não foi possível carregar a ferramenta' : 'A ferramenta encontrou um erro'}
         acao={
-          <Botao variante="secundario" tamanho="p" icone="refazer" onClick={() => location.reload()}>
+          <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={() => location.reload()}>
             Recarregar a página
           </Botao>
         }

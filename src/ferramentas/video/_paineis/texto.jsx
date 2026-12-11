@@ -58,7 +58,7 @@ export const paraSrt = (itens) =>
 
 const TOPICOS_TEXTO = [
   { id: 'estilos', rotulo: 'Estilos', icone: 'magica', titulo: 'Estilos prontos' },
-  { id: 'texto', rotulo: 'Texto', icone: 'texto', titulo: 'Fonte, tamanho, cor e alinhamento' },
+  { id: 'texto', rotulo: 'Texto', icone: 'tipo', titulo: 'Fonte, tamanho, cor e alinhamento' },
   { id: 'contorno', rotulo: 'Contorno', icone: 'caneta', titulo: 'Contorno, sombra e caixa de fundo' },
   { id: 'animar', rotulo: 'Animar', icone: 'transicao', titulo: 'Entrada e saída' },
   { id: 'legendas', rotulo: 'Legendas', icone: 'lista', titulo: 'Importar e exportar legendas (.srt)' },
@@ -236,7 +236,7 @@ export function ControlesAnimacao({ c, m, texto = false }) {
 /* ─── Elementos: imagem por cima, formas, censura, camada de ajuste ─────── */
 
 const TOPICOS_ELEMENTOS = [
-  { id: 'imagem', rotulo: 'Imagem', icone: 'imagemMais', titulo: 'Imagem, logo, GIF ou vídeo por cima do vídeo' },
+  { id: 'imagem', rotulo: 'Imagem', icone: 'imagem', titulo: 'Imagem, logo, GIF ou vídeo por cima do vídeo' },
   { id: 'formas', rotulo: 'Formas', icone: 'formas', titulo: 'Retângulo, círculo, seta, balão…' },
   { id: 'censura', rotulo: 'Censura', icone: 'censura', titulo: 'Pixelar, desfocar ou tarjar uma área' },
   { id: 'ajuste', rotulo: 'Ajuste', icone: 'ajustar', titulo: 'Filtro e efeitos só num trecho' },

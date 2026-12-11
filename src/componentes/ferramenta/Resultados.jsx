@@ -87,7 +87,7 @@ function ListaResultados({ chave, itens, aoReiniciar, aoAjustar, duracao, rotulo
             </Botao>
           ) : null}
           {aoReiniciar ? (
-            <Botao variante="secundario" tamanho="p" icone="refazer" onClick={aoReiniciar}>
+            <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={aoReiniciar}>
               {rotuloNovo}
             </Botao>
           ) : null}

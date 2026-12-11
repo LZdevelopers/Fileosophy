@@ -104,7 +104,7 @@ function Resultado({ r, aoReiniciar }) {
             { valor: 'visual', rotulo: 'Visual' },
           ]}
         />
-        <Botao variante="secundario" tamanho="p" icone="refazer" onClick={aoReiniciar}>
+        <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={aoReiniciar}>
           Comparar outros
         </Botao>
       </div>

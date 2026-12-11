@@ -93,7 +93,7 @@ const TOPICOS_FILTROS = [
 ]
 const SECOES_AJUSTES = [
   { id: 'luz', rotulo: 'Luz', icone: 'brilho' },
-  { id: 'cor', rotulo: 'Cor', icone: 'gota' },
+  { id: 'cor', rotulo: 'Cor', icone: 'paleta' },
   { id: 'tons', rotulo: 'Tons', icone: 'paleta' },
   { id: 'detalhe', rotulo: 'Detalhe', icone: 'brilhoUm' },
 ]

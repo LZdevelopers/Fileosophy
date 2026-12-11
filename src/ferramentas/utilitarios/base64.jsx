@@ -68,7 +68,7 @@ function Codificar() {
         <p className="text-sm text-suave">
           <strong className="text-tinta">{arquivo.name}</strong> · {formatarBytes(arquivo.size)} → {formatarBytes(saida.length)} de texto
         </p>
-        <Botao variante="secundario" tamanho="p" icone="refazer" onClick={() => setArquivos([])}>
+        <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={() => setArquivos([])}>
           Outro arquivo
         </Botao>
       </div>

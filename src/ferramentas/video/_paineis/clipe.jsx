@@ -260,11 +260,11 @@ export function PainelCortar({ cab, ed }) {
         <Botao variante="secundario" tamanho="p" onClick={() => acoes.aparar('depois')} title="Corta do cursor até o fim do clipe (W)">
           Cortar depois (W)
         </Botao>
-        <Botao variante="secundario" tamanho="p" onClick={() => acoes.mover(clipe.id, -1)} disabled={i <= 0}>
-          ← Para antes
+        <Botao variante="secundario" tamanho="p" onClick={() => acoes.mover(clipe.id, -1)} disabled={i <= 0} icone="setaEsquerda">
+          Para antes
         </Botao>
-        <Botao variante="secundario" tamanho="p" onClick={() => acoes.mover(clipe.id, 1)} disabled={i >= p.clipes.length - 1}>
-          Para depois →
+        <Botao variante="secundario" tamanho="p" onClick={() => acoes.mover(clipe.id, 1)} disabled={i >= p.clipes.length - 1} iconeDireita="setaDireita">
+          Para depois
         </Botao>
       </div>
       <Botao variante="secundario" tamanho="p" icone="camera" className="self-start" onClick={acoes.salvarQuadro} title="Salva o quadro do cursor como imagem PNG, com tudo por cima">

@@ -13,7 +13,7 @@ import { EFEITOS as EFEITOS_IMAGEM, INTENSIDADE_PADRAO, aplicarEfeito } from '..
 
 export const GRUPOS_EFEITO = [
   { id: 'retro', rotulo: 'Retrô', icone: 'filme', titulo: 'Grão, ruído, VHS, glitch, aberração cromática, separação RGB' },
-  { id: 'movimento', rotulo: 'Movimento', icone: 'velocidade', titulo: 'Tremor de câmera, desfoque de movimento, rastro, zoom pulsante' },
+  { id: 'movimento', rotulo: 'Movimento', icone: 'arrastar', titulo: 'Tremor de câmera, desfoque de movimento, rastro, zoom pulsante' },
   { id: 'lente', rotulo: 'Lente', icone: 'abertura', titulo: 'Desfoque, distorção, onda, pixelização, miniatura' },
   { id: 'luz', rotulo: 'Luz', icone: 'brilho', titulo: 'Brilho, bloom, vinheta, vazamento de luz, flash, neon' },
   { id: 'artistico', rotulo: 'Artísticos', icone: 'pincel', titulo: 'Pôster, lápis, meio-tom, relevo, óleo, duotone' },

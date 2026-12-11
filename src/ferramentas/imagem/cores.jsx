@@ -174,15 +174,15 @@ function Painel({ arquivo, aoTrocar }) {
           <img src={url} alt="Clique para pegar uma cor" onClick={conta} className="max-h-[55vh] max-w-full object-contain" style={{ cursor: CURSOR_CONTA_GOTAS }} />
         </div>
         <p className="flex items-center gap-2 text-xs text-fraca">
-          <Icone nome="conta_gotas" tamanho={14} />
+          <Icone nome="contaGotas" tamanho={14} />
           Clique na imagem para pegar a cor de um ponto exato.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Botao variante="secundario" tamanho="p" icone="refazer" onClick={aoTrocar}>
+          <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={aoTrocar}>
             Outra imagem
           </Botao>
           {temConta ? (
-            <Botao variante="secundario" tamanho="p" icone="conta_gotas" onClick={contaTela}>
+            <Botao variante="secundario" tamanho="p" icone="contaGotas" onClick={contaTela}>
               Pegar cor da tela
             </Botao>
           ) : null}

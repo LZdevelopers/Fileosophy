@@ -487,7 +487,7 @@ export function Conversor() {
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             {terminou ? (
-              <Botao variante="secundario" icone="refazer" onClick={recomecar}>
+              <Botao variante="secundario" icone="recomecar" onClick={recomecar}>
                 Converter outros arquivos
               </Botao>
             ) : (

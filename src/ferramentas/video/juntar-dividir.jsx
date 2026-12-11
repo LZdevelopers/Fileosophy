@@ -8,7 +8,7 @@ export default function JuntarDividir() {
     <Modos
       modos={[
         { valor: 'juntar', rotulo: 'Juntar', icone: 'unir', Componente: Unir },
-        { valor: 'dividir', rotulo: 'Dividir', icone: 'dividir', Componente: Dividir },
+        { valor: 'dividir', rotulo: 'Dividir', icone: 'separar', Componente: Dividir },
       ]}
     />
   )

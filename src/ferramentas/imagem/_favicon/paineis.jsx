@@ -258,7 +258,7 @@ export function PainelLogo({ cab, logo, analise, extensoes, aoEnviar, aoTrocar, 
 
 const TOPICOS_BIBLIOTECA = [
   { id: 'icones', rotulo: 'Ícones', icone: 'estrela', titulo: 'Ícones prontos' },
-  { id: 'estilo', rotulo: 'Estilo', icone: 'caneta', titulo: 'Cor, traço e preenchimento do ícone' },
+  { id: 'estilo', rotulo: 'Estilo', icone: 'paleta', titulo: 'Cor, traço e preenchimento do ícone' },
   { id: 'letras', rotulo: 'Letras', icone: 'tipo', titulo: 'Letras, monogramas, símbolos e emojis' },
   { id: 'cores', rotulo: 'Cores', icone: 'paleta', titulo: 'Paletas de cores' },
 ]

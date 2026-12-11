@@ -46,7 +46,7 @@ function Painel({ arquivo, aoTrocar }) {
         <p className="min-w-0 flex-1 truncate text-sm font-semibold text-tinta">
           {arquivo.name} <span className="font-normal text-fraca">· {formatarBytes(arquivo.size)}</span>
         </p>
-        <Botao variante="secundario" tamanho="p" icone="refazer" onClick={aoTrocar}>
+        <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={aoTrocar}>
           Outro documento
         </Botao>
       </div>

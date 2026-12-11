@@ -176,7 +176,7 @@ function Editor({ arquivo, aoTrocar }) {
         <p className="min-w-0 flex-1 truncate text-sm font-semibold text-tinta" title={arquivo.name}>
           {arquivo.name}
         </p>
-        <Botao variante="fantasma" tamanho="p" icone="refazer" onClick={aoTrocar} disabled={processando}>
+        <Botao variante="fantasma" tamanho="p" icone="recomecar" onClick={aoTrocar} disabled={processando}>
           Trocar arquivo
         </Botao>
       </div>
