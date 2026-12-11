@@ -3,11 +3,11 @@ import { Icone } from '../componentes/Icone'
 import { GradeCartoes } from '../componentes/ListaFerramentas'
 import { ehEditor } from '../componentes/ferramenta/Atalhos'
 import { SeloCategoria } from '../componentes/ui'
-import { categoriaPorId, categoriasComFerramentas, ferramentaPorSlug, ferramentasDaCategoria, gruposDaCategoria, normalizar } from '../ferramentas/catalogo'
+import { PAGINAS, caminhoDaCategoria, categoriaPorId, categoriasComFerramentas, ferramentaPorSlug, ferramentas, ferramentasDaCategoria, gruposDaCategoria, normalizar } from '../ferramentas/catalogo'
 
 /**
  * Todas as ferramentas, no jeito do iLovePDF: título grande, filtros em
- * pílulas no centro e uma grade de cartões. /ferramentas#audio abre filtrado.
+ * pílulas no centro e uma grade de cartões. /tools#audio abre filtrado.
  */
 export function Ferramentas() {
   const cats = categoriasComFerramentas()
@@ -16,8 +16,8 @@ export function Ferramentas() {
 
   useEffect(() => {
     const ler = () => {
-      const id = decodeURIComponent(location.hash.slice(1))
-      if (categoriaPorId(id)) setAba(id)
+      const c = categoriaPorId(decodeURIComponent(location.hash.slice(1)))
+      if (c) setAba(c.id)
     }
     ler()
     addEventListener('hashchange', ler)
@@ -26,7 +26,7 @@ export function Ferramentas() {
 
   const escolher = (id) => {
     setAba(id)
-    history.replaceState(null, '', id === 'todas' ? '/ferramentas' : `/ferramentas#${id}`)
+    history.replaceState(null, '', id === 'todas' ? PAGINAS.ferramentas : caminhoDaCategoria(categoriaPorId(id)))
   }
 
   const termo = normalizar(busca.trim())
@@ -42,7 +42,8 @@ export function Ferramentas() {
   const grupos = aba !== 'todas' && !termo ? gruposDaCategoria(aba) : null
   const editores = grupos ? lista.filter(ehEditor) : []
 
-  const contagem = (id) => (id === 'todas' ? cats.reduce((s, c) => s + ferramentasDaCategoria(c.id).length, 1) : ferramentasDaCategoria(id).length)
+  // Cada página que aparece no menu conta uma vez (o conversor, que não tem categoria, entra em "Todas").
+  const contagem = (id) => (id === 'todas' ? ferramentas.length : ferramentasDaCategoria(id).length)
 
   return (
     <div className="mx-auto w-full max-w-[118rem] px-4 pt-8 sm:px-8 sm:pt-10">

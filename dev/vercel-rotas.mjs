@@ -1,0 +1,79 @@
+// Endereços do site para a Vercel, gerados a partir do catálogo
+// (src/ferramentas/catalogo.js):
+//  - redirects: cada endereço antigo (em português, ferramentas renomeadas,
+//    categorias) leva ao atual com 301;
+//  - cabeçalhos das páginas isoladas (COOP/COEP) e das que usam o LibreOffice
+//    no navegador (CSP com o zetaoffice).
+//
+// Uso: node dev/vercel-rotas.mjs           (reescreve o vercel.json)
+//      node dev/vercel-rotas.mjs --conferir (só confere; sai com erro se estiver desatualizado)
+//
+// O vite.config.js usa as mesmas listas no `npm run dev` e no `npm run preview`
+// (os redirecionamentos também valem localmente) e a pré-renderização confere
+// o vercel.json: um endereço novo sem redirecionamento quebra o build.
+
+import { readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { APELIDOS, caminhoDa, ferramentas } from '../src/ferramentas/catalogo.js'
+
+const VERCEL = fileURLToPath(new URL('../vercel.json', import.meta.url))
+
+/** [{ de: '/pdf/unir', para: '/pdf/merge' }, …] */
+export const redirecionamentos = () => Object.entries(APELIDOS).map(([de, para]) => ({ de: `/${de}`, para: `/${para}` }))
+
+/** Páginas com isolamento entre origens (IA com várias threads, LibreOffice). */
+export const paginasIsoladas = () => ferramentas.filter((f) => f.isolada).map(caminhoDa)
+
+/** Páginas que carregam o LibreOffice do navegador (CSP liberada para o zetaoffice). */
+export const paginasLibreOffice = () => ferramentas.filter((f) => f.libreoffice).map(caminhoDa)
+
+const lista = (caminhos) => caminhos.map((c) => c.slice(1)).join('|')
+
+/** O vercel.json com os redirecionamentos e as regras de cabeçalho em dia. */
+export function vercelAtualizado(config) {
+  const novo = structuredClone(config)
+  novo.redirects = redirecionamentos().map(({ de, para }) => ({ source: de, destination: para, permanent: true }))
+  const temCabecalho = (regra, chave) => regra.headers.some((h) => h.key === chave)
+  const csp = (regra) => regra.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? ''
+  // Regras que dependem da lista de páginas (identificadas pelo conteúdo):
+  const isolamento = { source: `/(${lista(paginasIsoladas())})`, headers: [{ key: 'Cross-Origin-Opener-Policy', value: 'same-origin' }, { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' }] }
+  const comOffice = lista(paginasLibreOffice())
+  const cabecalhos = []
+  let isolamentoPosto = false
+  for (const regra of novo.headers) {
+    if (temCabecalho(regra, 'Cross-Origin-Opener-Policy')) {
+      if (!isolamentoPosto) cabecalhos.push(isolamento)
+      isolamentoPosto = true
+      continue
+    }
+    if (csp(regra).includes('zetaoffice')) regra.source = `/(${comOffice})`
+    else if (csp(regra)) regra.source = `/((?!${comOffice}).*)`
+    cabecalhos.push(regra)
+  }
+  if (!isolamentoPosto) throw new Error('vercel.json sem a regra de isolamento (Cross-Origin-Opener-Policy)')
+  novo.headers = cabecalhos
+  return novo
+}
+
+const texto = (config) => `${JSON.stringify(config, null, 2)}\n`
+
+/** null se o vercel.json está em dia; senão, a explicação. */
+export function conferirVercel() {
+  const atual = readFileSync(VERCEL, 'utf8')
+  return atual.replace(/\r\n/g, '\n') === texto(vercelAtualizado(JSON.parse(atual))) ? null : 'vercel.json desatualizado em relação ao catálogo: rode "node dev/vercel-rotas.mjs"'
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  if (process.argv.includes('--conferir')) {
+    const erro = conferirVercel()
+    if (erro) {
+      console.error(erro)
+      process.exit(1)
+    }
+    console.log('vercel.json em dia.')
+  } else {
+    const config = JSON.parse(readFileSync(VERCEL, 'utf8'))
+    writeFileSync(VERCEL, texto(vercelAtualizado(config)))
+    console.log(`vercel.json: ${redirecionamentos().length} redirecionamentos, ${paginasIsoladas().length} páginas isoladas.`)
+  }
+}

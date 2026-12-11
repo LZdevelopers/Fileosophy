@@ -785,6 +785,13 @@ export default function EditorPdf() {
     setFerramenta(id)
     if (id === 'assinatura' && !assinatura) setDialogo('assinatura')
   }
+  // Veio pela página "Assinar PDF": assim que o PDF abre, já pede a assinatura (se ainda não tem uma).
+  const pediuAssinatura = useRef(false)
+  useEffect(() => {
+    if (atalho?.ferramenta !== 'assinatura' || ferramenta !== 'assinatura' || vazio || assinatura || pediuAssinatura.current) return
+    pediuAssinatura.current = true
+    setDialogo('assinatura')
+  }, [atalho, ferramenta, vazio, assinatura])
 
   /* ─── Busca ─────────────────────────────────────────────────────────── */
 

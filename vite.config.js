@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
+import { paginasIsoladas, redirecionamentos } from './dev/vercel-rotas.mjs'
 
 const API = fileURLToPath(new URL('./api', import.meta.url))
 const DIST = fileURLToPath(new URL('./dist', import.meta.url))
@@ -43,8 +44,20 @@ const rotaDaApi = (url) => {
  *   vercel.json (CSP incluída) e as URLs limpas (/pdf/unir → pdf/unir.html)
  *   — o ensaio mais próximo da produção.
  */
-// Mesma lista de ISOLADAS (src/nucleo/roteador.jsx) e do vercel.json.
-const ISOLADAS_DEV = new Set(['/imagem/editor', '/documentos/editor', '/converter'])
+// Mesmas listas do vercel.json (geradas do catálogo por dev/vercel-rotas.mjs).
+const ISOLADAS_DEV = new Set(paginasIsoladas())
+const REDIRECIONAR = new Map(redirecionamentos().map(({ de, para }) => [de, para]))
+
+/** Endereço antigo (/pdf/unir): responde 301 para o atual, como a Vercel. */
+function redirecionar(req, res) {
+  const [caminho, busca] = (req.url ?? '/').split('?')
+  const para = REDIRECIONAR.get(caminho.replace(/\/+$/, ''))
+  if (!para) return false
+  res.statusCode = 301
+  res.setHeader('Location', para + (busca ? `?${busca}` : ''))
+  res.end()
+  return true
+}
 
 function vercelFunctions() {
   return {
@@ -53,6 +66,7 @@ function vercelFunctions() {
       server.middlewares.use(async (req, res, next) => {
         // Isolamento das páginas da IA (como no vercel.json). No dev os módulos
         // e workers vêm de /src e /node_modules: todos levam o COEP.
+        if (redirecionar(req, res)) return
         const caminhoReq = (req.url ?? '/').split('?')[0].replace(/\/+$/, '')
         if (req.headers['sec-fetch-dest'] !== 'document') res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
         else if (ISOLADAS_DEV.has(caminhoReq)) {
@@ -75,6 +89,7 @@ function vercelFunctions() {
       // Só as regras sem condição (`has`) — as de host não valem em localhost.
       const regras = headers.filter((h) => !h.has).map((h) => ({ padrao: new RegExp(`^${h.source}$`), headers: h.headers }))
       server.middlewares.use(async (req, res, next) => {
+        if (redirecionar(req, res)) return
         const caminhoReq = (req.url ?? '/').split('?')[0].replace(/\.html$/, '')
         for (const r of regras) {
           if (!r.padrao.test(caminhoReq)) continue

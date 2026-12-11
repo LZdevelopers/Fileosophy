@@ -1,47 +1,32 @@
-import { APELIDOS, caminhoDa, categoriaDa, categorias, ferramentaPorSlug, ferramentas } from '../ferramentas/catalogo'
+import { APELIDOS, PAGINAS, caminhoDa, caminhoDaCategoria, categoriaDa, categorias, ferramentaPorCaminho, ferramentas } from '../ferramentas/catalogo'
 import { paginas, produto } from '../textos'
 import { normalizarCaminho } from './roteador'
 
 /**
  * Resolve um caminho em uma rota:
  *   /                     → início
- *   /pdf/unir             → ferramenta
- *   /privacidade, /termos → páginas de texto
+ *   /pdf/merge            → ferramenta (ou página de editor)
+ *   /privacy, /terms      → páginas de texto
+ *   /pdf/unir (antigo)    → redirecionar para o endereço atual
  *   resto                 → 404
  */
 export function resolverRota(caminhoBruto) {
   const caminho = normalizarCaminho(caminhoBruto)
-  if (caminho === '/') return { tipo: 'inicio', caminho }
-  const partes = caminho.slice(1).split('/')
-  if (partes.length === 1) {
-    if (paginas[partes[0]]) return { tipo: 'texto', caminho, pagina: partes[0] }
-    if (partes[0] === 'ferramentas') return { tipo: 'ferramentas', caminho }
-    if (partes[0] === 'documentacao') return { tipo: 'documentacao', caminho }
-    const geral = ferramentaPorSlug(partes[0])
-    if (geral) return { tipo: 'ferramenta', caminho, ferramenta: geral }
-  }
-  if (partes.length === 2) {
-    const ferramenta = ferramentaPorSlug(partes.join('/'))
-    if (ferramenta) return { tipo: 'ferramenta', caminho, ferramenta }
-    const nova = ferramentaPorSlug(APELIDOS[partes.join('/')])
-    if (nova) return { tipo: 'ferramenta', caminho: caminhoDa(nova), ferramenta: nova }
-  }
+  if (caminho === PAGINAS.inicio) return { tipo: 'inicio', caminho }
+  if (caminho === PAGINAS.ferramentas) return { tipo: 'ferramentas', caminho }
+  if (caminho === PAGINAS.documentacao) return { tipo: 'documentacao', caminho }
+  const texto = Object.keys(paginas).find((p) => PAGINAS[p] === caminho)
+  if (texto) return { tipo: 'texto', caminho, pagina: texto }
+  const ferramenta = ferramentaPorCaminho(caminho)
+  if (ferramenta && caminhoDa(ferramenta) === caminho) return { tipo: 'ferramenta', caminho, ferramenta }
+  const apelido = APELIDOS[caminho.slice(1)]
+  if (apelido) return { tipo: 'redirecionar', caminho, para: `/${apelido}` }
   return { tipo: '404', caminho }
 }
 
-/** Endereço antigo que abre outra ferramenta (pré-renderizado, mas fora do sitemap). */
-export const ehApelido = (caminho) => Boolean(APELIDOS[String(caminho).slice(1)])
-
 /** Todos os endereços para pré-renderizar e para o sitemap. */
 export function todasAsRotas() {
-  return [
-    '/',
-    '/ferramentas',
-    '/documentacao',
-    ...ferramentas.map(caminhoDa),
-    ...Object.keys(APELIDOS).map((s) => `/${s}`),
-    ...Object.keys(paginas).map((p) => `/${p}`),
-  ]
+  return [PAGINAS.inicio, PAGINAS.ferramentas, PAGINAS.documentacao, ...ferramentas.map(caminhoDa), ...Object.keys(paginas).map((p) => PAGINAS[p])]
 }
 
 const sufixo = ` · ${produto.nome}`
@@ -65,7 +50,7 @@ export function metadadosDa(rota) {
         name: produto.nome,
         url: `${produto.url}/`,
         description: produto.descricao,
-        inLanguage: 'pt-BR',
+        inLanguage: produto.idioma,
       },
     }
   }
@@ -86,7 +71,7 @@ export function metadadosDa(rota) {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Início', item: `${produto.url}/` },
-        ...(c ? [{ '@type': 'ListItem', position: 2, name: c.nome, item: `${produto.url}/ferramentas#${c.id}` }] : []),
+        ...(c ? [{ '@type': 'ListItem', position: 2, name: c.nome, item: `${produto.url}${caminhoDaCategoria(c)}` }] : []),
         { '@type': 'ListItem', position: c ? 3 : 2, name: f.nome, item: url },
       ],
     }
@@ -96,14 +81,22 @@ export function metadadosDa(rota) {
       name: f.titulo,
       description: f.descricao,
       url,
-      applicationCategory: 'MultimediaApplication',
+      applicationCategory: ['video', 'audio', 'imagem'].includes(c?.id) ? 'MultimediaApplication' : 'UtilitiesApplication',
       operatingSystem: 'Qualquer (navegador)',
       browserRequirements: 'Requer JavaScript e um navegador atual.',
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' },
-      inLanguage: 'pt-BR',
+      inLanguage: produto.idioma,
     }
-    return { ...base, titulo: `${f.titulo}${sufixo}`, descricao: f.descricao, jsonld: [migalhas, app] }
+    // Perguntas frequentes: só onde elas aparecem na página (os editores de tela cheia não mostram).
+    const faq = f.perguntas?.length && !f.telaCheia
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: f.perguntas.map(({ p, r }) => ({ '@type': 'Question', name: p, acceptedAnswer: { '@type': 'Answer', text: r } })),
+        }
+      : null
+    return { ...base, titulo: `${f.titulo}${sufixo}`, descricao: f.descricao, jsonld: [migalhas, app, faq].filter(Boolean) }
   }
 
   if (rota.tipo === 'documentacao') {
@@ -118,6 +111,8 @@ export function metadadosDa(rota) {
     const p = paginas[rota.pagina]
     return { ...base, titulo: `${p.titulo}${sufixo}`, descricao: p.descricao }
   }
+
+  if (rota.tipo === 'redirecionar') return { ...base, indexar: false, titulo: produto.nome, descricao: produto.descricao }
 
   return { ...base, indexar: false, titulo: `Página não encontrada${sufixo}`, descricao: produto.descricao }
 }

@@ -5,9 +5,9 @@
 import { StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
 import App from './App'
-import { ferramentas } from './ferramentas/catalogo'
+import { APELIDOS, ferramentaPorSlug, ferramentas } from './ferramentas/catalogo'
 import { existeModulo, precarregar } from './ferramentas/carregador'
-import { ehApelido, metadadosDa, resolverRota, todasAsRotas } from './nucleo/rotas'
+import { metadadosDa, resolverRota, todasAsRotas } from './nucleo/rotas'
 import { produto } from './textos'
 
 export async function renderizar(caminho) {
@@ -21,13 +21,19 @@ export async function renderizar(caminho) {
   return { html, meta: metadadosDa(rota), modulo: rota.tipo === 'ferramenta' ? rota.ferramenta.modulo : null }
 }
 
-/** Confere o catálogo: toda ferramenta listada precisa de um módulo real. */
+/** Confere o catálogo: toda ferramenta listada precisa de um módulo real, endereço próprio e textos. */
 export function conferirCatalogo() {
   const problemas = []
   const slugs = new Set()
+  const rotas = new Set()
   for (const f of ferramentas) {
     if (slugs.has(f.slug)) problemas.push(`slug repetido: ${f.slug}`)
     slugs.add(f.slug)
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)?$/.test(f.rota ?? '')) problemas.push(`${f.slug}: endereço inválido "${f.rota}" (inglês, minúsculas e hífens)`)
+    if (rotas.has(f.rota)) problemas.push(`endereço repetido: ${f.rota}`)
+    rotas.add(f.rota)
+    if (APELIDOS[f.rota]) problemas.push(`${f.rota}: também é um endereço antigo (redirecionaria para ${APELIDOS[f.rota]})`)
+    if (f.editor && (!ferramentaPorSlug(f.editor) || !f.abre)) problemas.push(`${f.slug}: página de editor sem editor ou sem "abre"`)
     if (!existeModulo(f.modulo)) problemas.push(`${f.slug}: módulo "${f.modulo}" não existe`)
     if (!f.nome || !f.titulo || !f.resumo || !f.descricao) problemas.push(`${f.slug}: faltam textos`)
     if (f.descricao && f.descricao.length > 170) problemas.push(`${f.slug}: descrição com ${f.descricao.length} caracteres (máx. 170)`)
@@ -35,4 +41,4 @@ export function conferirCatalogo() {
   return problemas
 }
 
-export { ehApelido, todasAsRotas, produto }
+export { todasAsRotas, produto }

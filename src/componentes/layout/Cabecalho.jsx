@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { categoriasComFerramentas, caminhoDa, ferramentasDaCategoria, gruposDaCategoria } from '../../ferramentas/catalogo'
+import { CAMINHO_CONVERSOR, PAGINAS, categoriasComFerramentas, caminhoDa, ferramentasDaCategoria, gruposDaCategoria } from '../../ferramentas/catalogo'
 import { definirTema, useTema } from '../../nucleo/preferencias'
 import { Link, useRota } from '../../nucleo/roteador'
 import { textos } from '../../textos'
@@ -55,11 +55,11 @@ function MenuCelular({ aberto, aoFechar }) {
         </button>
       </div>
       <nav className="flex flex-col gap-5 overflow-y-auto p-4">
-        <Link para="/converter" className="flex items-center gap-2.5 rounded-lg py-1 text-sm font-semibold text-tinta">
+        <Link para={CAMINHO_CONVERSOR} className="flex items-center gap-2.5 rounded-lg py-1 text-sm font-semibold text-tinta">
           <SeloCategoria categoria="conversor" icone="conversor" tamanho="p" />
           Conversor de arquivos
         </Link>
-        <Link para="/ferramentas" className="flex items-center gap-2.5 rounded-lg py-1 text-sm font-semibold text-tinta">
+        <Link para={PAGINAS.ferramentas} className="flex items-center gap-2.5 rounded-lg py-1 text-sm font-semibold text-tinta">
           <SeloCategoria categoria="utilitarios" icone="lista" tamanho="p" />
           Todas as ferramentas
         </Link>
@@ -160,7 +160,7 @@ function MenuCategoria({ categoria, ativo }) {
       >
         <div className="overflow-hidden rounded-2xl border border-borda bg-superficie shadow-[var(--shadow-flutuante)]">
           <Link
-            para="/converter"
+            para={CAMINHO_CONVERSOR}
             onClick={() => fechar(0)}
             tabIndex={aberto ? 0 : -1}
             className="flex items-start gap-3 border-b border-borda bg-fundo-suave px-4 py-3 transition-colors hover:bg-superficie-2"
@@ -223,7 +223,7 @@ function MenuCategoria({ categoria, ativo }) {
             ))}
           </ul>
           )}
-          <Link para="/ferramentas" onClick={() => fechar(0)} tabIndex={aberto ? 0 : -1} className="flex items-center justify-between border-t border-borda bg-fundo-suave px-4 py-2.5 text-xs font-semibold text-suave hover:text-tinta">
+          <Link para={PAGINAS.ferramentas} onClick={() => fechar(0)} tabIndex={aberto ? 0 : -1} className="flex items-center justify-between border-t border-borda bg-fundo-suave px-4 py-2.5 text-xs font-semibold text-suave hover:text-tinta">
             Todas as ferramentas
             <Icone nome="seta" tamanho={14} />
           </Link>

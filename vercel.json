@@ -4,7 +4,9 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
-  "regions": ["gru1"],
+  "regions": [
+    "gru1"
+  ],
   "functions": {
     "api/midia.js": {
       "maxDuration": 60
@@ -30,8 +32,213 @@
   },
   "redirects": [
     {
+      "source": "/converter",
+      "destination": "/convert",
+      "permanent": true
+    },
+    {
+      "source": "/video/baixar",
+      "destination": "/video/download",
+      "permanent": true
+    },
+    {
+      "source": "/video/comprimir",
+      "destination": "/video/compress",
+      "permanent": true
+    },
+    {
+      "source": "/video/juntar-dividir",
+      "destination": "/video/merge-split",
+      "permanent": true
+    },
+    {
+      "source": "/audio/baixar",
+      "destination": "/audio/download",
+      "permanent": true
+    },
+    {
+      "source": "/audio/gravador",
+      "destination": "/audio/voice-recorder",
+      "permanent": true
+    },
+    {
+      "source": "/audio/melhorar-voz",
+      "destination": "/audio/enhance-voice",
+      "permanent": true
+    },
+    {
+      "source": "/audio/juntar-dividir",
+      "destination": "/audio/merge-split",
+      "permanent": true
+    },
+    {
+      "source": "/audio/tags",
+      "destination": "/audio/tag-editor",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/comprimir",
+      "destination": "/image/compress",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/editor",
+      "destination": "/image/editor",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/metadados",
+      "destination": "/image/metadata",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/favicon",
+      "destination": "/image/favicon",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/miniatura",
+      "destination": "/image/thumbnail",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/cores",
+      "destination": "/image/color-palette",
+      "permanent": true
+    },
+    {
+      "source": "/pdf/unir",
+      "destination": "/pdf/merge",
+      "permanent": true
+    },
+    {
+      "source": "/pdf/dividir",
+      "destination": "/pdf/split",
+      "permanent": true
+    },
+    {
       "source": "/pdf/organizar",
-      "destination": "/pdf/editor",
+      "destination": "/pdf/organize",
+      "permanent": true
+    },
+    {
+      "source": "/pdf/assinar",
+      "destination": "/pdf/sign",
+      "permanent": true
+    },
+    {
+      "source": "/pdf/numerar",
+      "destination": "/pdf/page-numbers",
+      "permanent": true
+    },
+    {
+      "source": "/pdf/marca-dagua",
+      "destination": "/pdf/watermark",
+      "permanent": true
+    },
+    {
+      "source": "/pdf/preencher",
+      "destination": "/pdf/fill-form",
+      "permanent": true
+    },
+    {
+      "source": "/pdf/comprimir",
+      "destination": "/pdf/compress",
+      "permanent": true
+    },
+    {
+      "source": "/pdf/senha",
+      "destination": "/pdf/password",
+      "permanent": true
+    },
+    {
+      "source": "/pdf/comparar",
+      "destination": "/pdf/compare",
+      "permanent": true
+    },
+    {
+      "source": "/pdf/assinatura-digital",
+      "destination": "/pdf/digital-signature",
+      "permanent": true
+    },
+    {
+      "source": "/pdf/extrair-imagens",
+      "destination": "/pdf/extract-images",
+      "permanent": true
+    },
+    {
+      "source": "/pdf/metadados",
+      "destination": "/pdf/metadata",
+      "permanent": true
+    },
+    {
+      "source": "/documentos/editor",
+      "destination": "/documents/editor",
+      "permanent": true
+    },
+    {
+      "source": "/documentos/visualizar",
+      "destination": "/documents/viewer",
+      "permanent": true
+    },
+    {
+      "source": "/documentos/texto",
+      "destination": "/documents/word-count",
+      "permanent": true
+    },
+    {
+      "source": "/documentos/metadados",
+      "destination": "/documents/metadata",
+      "permanent": true
+    },
+    {
+      "source": "/documentos/markdown",
+      "destination": "/documents/markdown-to-html",
+      "permanent": true
+    },
+    {
+      "source": "/compactados/compactar",
+      "destination": "/archives/create",
+      "permanent": true
+    },
+    {
+      "source": "/compactados/extrair",
+      "destination": "/archives/extract",
+      "permanent": true
+    },
+    {
+      "source": "/utilitarios/qr-code",
+      "destination": "/utilities/qr-code",
+      "permanent": true
+    },
+    {
+      "source": "/utilitarios/hash",
+      "destination": "/utilities/hash",
+      "permanent": true
+    },
+    {
+      "source": "/utilitarios/identificar",
+      "destination": "/utilities/file-type",
+      "permanent": true
+    },
+    {
+      "source": "/utilitarios/comparar",
+      "destination": "/utilities/compare-files",
+      "permanent": true
+    },
+    {
+      "source": "/utilitarios/calculadoras",
+      "destination": "/utilities/file-size-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/utilitarios/texto",
+      "destination": "/utilities/text-editor",
+      "permanent": true
+    },
+    {
+      "source": "/utilitarios/base64",
+      "destination": "/utilities/base64",
       "permanent": true
     },
     {
@@ -40,83 +247,113 @@
       "permanent": true
     },
     {
-      "source": "/pdf/unir",
-      "destination": "/pdf/editor",
-      "permanent": true
-    },
-    {
-      "source": "/pdf/dividir",
-      "destination": "/pdf/editor",
-      "permanent": true
-    },
-    {
       "source": "/pdf/numerar-marca-dagua",
-      "destination": "/pdf/editor",
-      "permanent": true
-    },
-    {
-      "source": "/video/converter",
-      "destination": "/converter",
-      "permanent": true
-    },
-    {
-      "source": "/audio/converter",
-      "destination": "/converter",
-      "permanent": true
-    },
-    {
-      "source": "/imagem/converter",
-      "destination": "/converter",
-      "permanent": true
-    },
-    {
-      "source": "/pdf/converter",
-      "destination": "/converter",
-      "permanent": true
-    },
-    {
-      "source": "/documentos/converter",
-      "destination": "/converter",
-      "permanent": true
-    },
-    {
-      "source": "/video",
-      "destination": "/ferramentas#video",
-      "permanent": true
-    },
-    {
-      "source": "/audio",
-      "destination": "/ferramentas#audio",
-      "permanent": true
-    },
-    {
-      "source": "/imagem",
-      "destination": "/ferramentas#imagem",
-      "permanent": true
-    },
-    {
-      "source": "/pdf",
-      "destination": "/ferramentas#pdf",
-      "permanent": true
-    },
-    {
-      "source": "/documentos",
-      "destination": "/ferramentas#documentos",
-      "permanent": true
-    },
-    {
-      "source": "/compactados",
-      "destination": "/ferramentas#compactados",
-      "permanent": true
-    },
-    {
-      "source": "/utilitarios",
-      "destination": "/ferramentas#utilitarios",
+      "destination": "/pdf/page-numbers",
       "permanent": true
     },
     {
       "source": "/audio/juntar",
-      "destination": "/audio/juntar-dividir",
+      "destination": "/audio/merge-split",
+      "permanent": true
+    },
+    {
+      "source": "/video/converter",
+      "destination": "/convert",
+      "permanent": true
+    },
+    {
+      "source": "/audio/converter",
+      "destination": "/convert",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/converter",
+      "destination": "/convert",
+      "permanent": true
+    },
+    {
+      "source": "/pdf/converter",
+      "destination": "/convert",
+      "permanent": true
+    },
+    {
+      "source": "/documentos/converter",
+      "destination": "/convert",
+      "permanent": true
+    },
+    {
+      "source": "/ferramentas",
+      "destination": "/tools",
+      "permanent": true
+    },
+    {
+      "source": "/documentacao",
+      "destination": "/docs",
+      "permanent": true
+    },
+    {
+      "source": "/privacidade",
+      "destination": "/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/termos",
+      "destination": "/terms",
+      "permanent": true
+    },
+    {
+      "source": "/video",
+      "destination": "/tools#video",
+      "permanent": true
+    },
+    {
+      "source": "/audio",
+      "destination": "/tools#audio",
+      "permanent": true
+    },
+    {
+      "source": "/imagem",
+      "destination": "/tools#image",
+      "permanent": true
+    },
+    {
+      "source": "/image",
+      "destination": "/tools#image",
+      "permanent": true
+    },
+    {
+      "source": "/pdf",
+      "destination": "/tools#pdf",
+      "permanent": true
+    },
+    {
+      "source": "/documentos",
+      "destination": "/tools#documents",
+      "permanent": true
+    },
+    {
+      "source": "/documents",
+      "destination": "/tools#documents",
+      "permanent": true
+    },
+    {
+      "source": "/compactados",
+      "destination": "/tools#archives",
+      "permanent": true
+    },
+    {
+      "source": "/archives",
+      "destination": "/tools#archives",
+      "permanent": true
+    },
+    {
+      "source": "/utilitarios",
+      "destination": "/tools#utilities",
+      "permanent": true
+    },
+    {
+      "source": "/utilities",
+      "destination": "/tools#utilities",
       "permanent": true
     }
   ],
@@ -162,7 +399,7 @@
       ]
     },
     {
-      "source": "/((?!converter|documentos/editor).*)",
+      "source": "/((?!convert|documents/editor).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -171,7 +408,7 @@
       ]
     },
     {
-      "source": "/(converter|documentos/editor)",
+      "source": "/(convert|documents/editor)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -180,33 +417,7 @@
       ]
     },
     {
-      "source": "/imagem/editor",
-      "headers": [
-        {
-          "key": "Cross-Origin-Opener-Policy",
-          "value": "same-origin"
-        },
-        {
-          "key": "Cross-Origin-Embedder-Policy",
-          "value": "require-corp"
-        }
-      ]
-    },
-    {
-      "source": "/documentos/editor",
-      "headers": [
-        {
-          "key": "Cross-Origin-Opener-Policy",
-          "value": "same-origin"
-        },
-        {
-          "key": "Cross-Origin-Embedder-Policy",
-          "value": "require-corp"
-        }
-      ]
-    },
-    {
-      "source": "/converter",
+      "source": "/(convert|image/editor|documents/editor)",
       "headers": [
         {
           "key": "Cross-Origin-Opener-Policy",

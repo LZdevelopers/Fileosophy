@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icone } from '../componentes/Icone'
 import { SeloCategoria } from '../componentes/ui'
-import { caminhoDa, categoriasComFerramentas, corDa, ferramentaPorSlug, ferramentas, ferramentasDaCategoria, normalizar } from '../ferramentas/catalogo'
+import { PAGINAS, caminhoDa, categoriasComFerramentas, corDa, ferramentaPorSlug, ferramentas, ferramentasDaCategoria, normalizar } from '../ferramentas/catalogo'
 import { Link } from '../nucleo/roteador'
 
 /*
@@ -139,7 +139,7 @@ const SECOES = [
         <p>
           Use a busca no alto da página (ou <Tecla>Ctrl</Tecla> + <Tecla>K</Tecla>, <Tecla>⌘</Tecla> + <Tecla>K</Tecla> no Mac) e escreva o que quer fazer: “juntar pdf”,
           “mp4 para mp3”, “tirar fundo”. Os menus do topo mostram as ferramentas de cada tipo de arquivo, com o editor primeiro; a página{' '}
-          <Link para="/ferramentas" className="font-semibold text-tinta underline decoration-borda-forte underline-offset-4">
+          <Link para={PAGINAS.ferramentas} className="font-semibold text-tinta underline decoration-borda-forte underline-offset-4">
             Todas as ferramentas
           </Link>{' '}
           lista tudo, com filtro.
@@ -592,11 +592,11 @@ const SECOES = [
     conteudo: (
       <p>
         O hipotetic é um projeto da LZdev. Veja também a{' '}
-        <Link para="/privacidade" className="font-semibold text-tinta underline decoration-borda-forte underline-offset-4">
+        <Link para={PAGINAS.privacidade} className="font-semibold text-tinta underline decoration-borda-forte underline-offset-4">
           Privacidade
         </Link>{' '}
         e os{' '}
-        <Link para="/termos" className="font-semibold text-tinta underline decoration-borda-forte underline-offset-4">
+        <Link para={PAGINAS.termos} className="font-semibold text-tinta underline decoration-borda-forte underline-offset-4">
           Termos de uso
         </Link>
         .

@@ -14,11 +14,22 @@ página avisa: o download por link e a conversão de documentos (LibreOffice).
 O catálogo (`src/ferramentas/catalogo.js`) é a fonte única: navegação, busca,
 o índice da página inicial, SEO, sitemap e pré-renderização saem dele. **Uma
 ferramenta só entra no catálogo quando funciona** — não existe “em breve”.
-Não há páginas de categoria: `/ferramentas` mostra tudo (abas, busca) e `/ferramentas#audio` abre na categoria; no topo, as categorias só abrem o menu.
+Não há páginas de categoria: `/tools` mostra tudo (abas, busca) e `/tools#audio` abre na categoria; no topo, as categorias só abrem o menu.
+
+**Endereços em inglês** (`/pdf/merge`, `/image/editor`), pensando nas traduções:
+cada entrada tem um `slug` interno em português (estável: projetos e dados
+salvos usam ele) e uma `rota` pública. Os endereços antigos viram
+redirecionamentos 301 sozinhos: depois de mudar o catálogo, rode
+`node dev/vercel-rotas.mjs` (o build e `npm test` falham se o `vercel.json`
+ficar desatualizado). **Páginas de editor** (`editor` + `abre`, ex.: /pdf/merge)
+abrem o editor já na ferramenta certa, com título, descrição e endereço
+próprios. Cada página do menu conta como uma ferramenta: a contagem do site é
+o tamanho do catálogo. O nome e o endereço do site vêm de `VITE_SITE_NOME` e
+`VITE_SITE_URL` (o "hipotetic" é provisório).
 As ferramentas não têm "Como usar" — precisam se explicar sozinhas. Nos
 editores, com um arquivo aberto, a página mostra só o editor (`useEmEdicao`).
 
-**Conversão é uma página só** (`/converter`, como no Convertio): a pessoa solta
+**Conversão é uma página só** (`/convert`, como no Convertio): a pessoa solta
 qualquer arquivo, o tipo real é reconhecido pelos bytes e cada arquivo mostra
 só os formatos para os quais pode virar (`src/motores/conversor.js`). As demais
 ferramentas são poucas páginas que fazem muito: um editor por tipo, com as

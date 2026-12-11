@@ -1,4 +1,5 @@
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { caminhoDa, ferramentas } from '../ferramentas/catalogo'
 
 /**
  * Roteador mínimo. As rotas do site são estáticas (catálogo de ferramentas),
@@ -13,15 +14,15 @@ import { createContext, startTransition, useCallback, useContext, useEffect, use
 /**
  * Páginas servidas com isolamento entre origens (COOP/COEP, ver vercel.json):
  * libera várias threads para a IA no processador e o LibreOffice do navegador
- * (editor de documentos e conversor). O isolamento vale para o
+ * (editor de documentos e conversor). Vêm do catálogo (`isolada`). O isolamento vale para o
  * documento inteiro, então entrar ou sair delas recarrega a página (senão os
  * vídeos incorporados de outras páginas, como os do YouTube, quebrariam).
  */
-export const ISOLADAS = new Set(['/imagem/editor', '/documentos/editor', '/converter'])
+export const ISOLADAS = new Set(ferramentas.filter((f) => f.isolada).map(caminhoDa))
 
 const ContextoRota = createContext({ caminho: '/', navegar: () => {} })
 
-/** "/pdf/unir/" → "/pdf/unir"; "" → "/". */
+/** "/pdf/merge/" → "/pdf/merge"; "" → "/". */
 export function normalizarCaminho(caminho) {
   const limpo = String(caminho || '/').split(/[?#]/)[0].replace(/\/+$/, '')
   return limpo || '/'

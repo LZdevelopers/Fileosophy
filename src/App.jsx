@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { Cabecalho } from './componentes/layout/Cabecalho'
 import { Rodape } from './componentes/layout/Rodape'
-import { abrirPorCaminho } from './ferramentas/catalogo'
 import { Ferramenta } from './paginas/Ferramenta'
 import { Documentacao } from './paginas/Documentacao'
 import { Ferramentas } from './paginas/Ferramentas'
@@ -33,6 +32,13 @@ function RodapeDaPagina() {
   return <Rodape />
 }
 
+/** Endereço antigo (/pdf/unir): troca pelo atual sem criar entrada no histórico. */
+function Redirecionar({ para }) {
+  const { navegar } = useRota()
+  useEffect(() => navegar(para + location.search + location.hash, { substituir: true }), [navegar, para])
+  return null
+}
+
 function Conteudo() {
   const { caminho } = useRota()
   const rota = resolverRota(caminho)
@@ -45,12 +51,12 @@ function Conteudo() {
       return <Ferramentas />
     case 'documentacao':
       return <Documentacao />
-    case 'ferramenta': {
-      // Atalho que abre o editor numa ferramenta (/pdf/unir…): já entra num projeto novo.
-      // Cada atalho tem a sua chave: trocar de atalho recomeça no lugar certo.
-      const atalho = abrirPorCaminho(caminho) ? caminho : null
-      return <Ferramenta key={atalho ?? rota.ferramenta.slug} ferramenta={rota.ferramenta} novoProjeto={Boolean(atalho)} />
-    }
+    case 'ferramenta':
+      // Página de editor (/pdf/merge…): abre o editor já na ferramenta, num projeto novo.
+      // Cada página tem a sua chave: trocar de página recomeça no lugar certo.
+      return <Ferramenta key={rota.ferramenta.slug} ferramenta={rota.ferramenta} novoProjeto={Boolean(rota.ferramenta.abre)} />
+    case 'redirecionar':
+      return <Redirecionar para={rota.para} />
     case 'texto':
       return <Texto pagina={rota.pagina} />
     default:

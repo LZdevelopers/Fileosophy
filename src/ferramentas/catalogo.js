@@ -6,8 +6,22 @@
  * ferramenta SÓ entra aqui quando está implementada de verdade — nada de
  * "em breve" com interface fingindo funcionar.
  *
+ * Cada entrada é uma página do site e conta como uma ferramenta (a contagem
+ * do site é o tamanho desta lista: o que aparece no menu, conta).
+ *
  * Campos de uma ferramenta:
- *   slug       caminho da página, "categoria/nome"
+ *   slug       id interno estável, "categoria/nome" (em português). Os projetos
+ *              e o que fica salvo no navegador usam o slug: NÃO mudar.
+ *   rota       endereço público, em inglês: "pdf/merge" → /pdf/merge. Trocar
+ *              é seguro: o endereço antigo vira redirecionamento sozinho
+ *              (APELIDOS; rode node dev/vercel-rotas.mjs para o vercel.json).
+ *   editor     (páginas de editor) slug do editor que esta página abre, já em
+ *   abre       { ferramenta, topico?, … }: o editor começa nessa ferramenta.
+ *              A página herda do editor o código, a tela cheia e o isolamento.
+ *   isolada    página com isolamento entre origens (COOP/COEP): IA com várias
+ *              threads, LibreOffice. Entrar ou sair dela recarrega a página.
+ *   libreoffice  carrega o LibreOffice do navegador (CSP com o zetaoffice)
+ *   grupo      grupo dentro da categoria (só nas que têm `grupos`)
  *   modulo     arquivo em src/ferramentas/ que exporta o componente (default)
  *   predef     props extras para o componente (páginas que reaproveitam o
  *              mesmo motor com outro ponto de partida, como "MP4 para GIF")
@@ -35,6 +49,7 @@ const RECURSOS = {
 export const categorias = [
   {
     id: 'video',
+    rota: 'video',
     nome: 'Vídeo',
     titulo: 'Ferramentas de vídeo',
     descricao: 'Baixe do YouTube e do TikTok, edite com vários clipes, texto e música, comprima, junte e divida — direto no navegador.',
@@ -42,6 +57,7 @@ export const categorias = [
   },
   {
     id: 'audio',
+    rota: 'audio',
     nome: 'Áudio',
     titulo: 'Ferramentas de áudio',
     descricao: 'Edite, grave sua voz, limpe ruído, junte e divida áudios e edite as tags e a capa de músicas.',
@@ -49,6 +65,7 @@ export const categorias = [
   },
   {
     id: 'imagem',
+    rota: 'image',
     nome: 'Imagens',
     titulo: 'Ferramentas de imagem',
     descricao: 'Converta, comprima, redimensione, recorte e ajuste imagens em lote, sem enviar nada para servidores.',
@@ -56,6 +73,7 @@ export const categorias = [
   },
   {
     id: 'pdf',
+    rota: 'pdf',
     nome: 'PDF',
     titulo: 'Ferramentas de PDF',
     descricao: 'Una, divida, organize, comprima, proteja e converta PDFs. Tudo processado no seu navegador.',
@@ -72,6 +90,7 @@ export const categorias = [
   },
   {
     id: 'documentos',
+    rota: 'documents',
     nome: 'Documentos',
     titulo: 'Ferramentas de documentos',
     descricao: 'Edite DOCX e ODT com o layout do arquivo, converta documentos para PDF e entre si, transforme Markdown em HTML e conte palavras.',
@@ -79,6 +98,7 @@ export const categorias = [
   },
   {
     id: 'compactados',
+    rota: 'archives',
     nome: 'Compactados',
     titulo: 'Arquivos compactados',
     descricao: 'Crie ZIP e 7Z com senha, extraia ZIP, RAR, 7Z, TAR e GZ e veja o conteúdo antes de extrair.',
@@ -86,6 +106,7 @@ export const categorias = [
   },
   {
     id: 'utilitarios',
+    rota: 'utilities',
     nome: 'Utilitários',
     titulo: 'Utilitários de arquivos',
     descricao: 'QR Code, hashes MD5 e SHA, identificador de formato, comparador de arquivos e outras ferramentas rápidas.',
@@ -97,7 +118,10 @@ const TODAS = [
   // ─── Conversor único (todos os tipos de arquivo) ──────────────────────────
   {
     slug: 'converter',
+    rota: 'convert',
     modulo: 'conversor/converter',
+    isolada: true,
+    libreoffice: true,
     nome: 'Conversor de arquivos',
     titulo: 'Conversor de arquivos online',
     resumo: 'Solte qualquer arquivo e escolha o formato: vídeo, áudio, imagem, PDF, documento.',
@@ -122,6 +146,7 @@ const TODAS = [
   // ─── Vídeo ────────────────────────────────────────────────────────────────
   {
     slug: 'video/baixar',
+    rota: 'video/download',
     modulo: 'video/baixar',
     nome: 'Baixar vídeo',
     titulo: 'Baixar vídeos do YouTube e do TikTok',
@@ -139,6 +164,7 @@ const TODAS = [
   },
   {
     slug: 'video/comprimir',
+    rota: 'video/compress',
     modulo: 'video/comprimir',
     nome: 'Comprimir vídeo',
     titulo: 'Comprimir vídeo: reduzir o tamanho',
@@ -150,6 +176,7 @@ const TODAS = [
   },
   {
     slug: 'video/editor',
+    rota: 'video/editor',
     modulo: 'video/editor',
     telaCheia: true,
     nome: 'Editor de vídeo',
@@ -163,6 +190,7 @@ const TODAS = [
   },
   {
     slug: 'video/juntar-dividir',
+    rota: 'video/merge-split',
     modulo: 'video/juntar-dividir',
     nome: 'Juntar e dividir',
     titulo: 'Juntar vídeos ou dividir um vídeo em partes',
@@ -175,6 +203,7 @@ const TODAS = [
   // ─── Áudio ────────────────────────────────────────────────────────────────
   {
     slug: 'audio/baixar',
+    rota: 'audio/download',
     modulo: 'video/baixar',
     predef: { tipoInicial: 'audio' },
     nome: 'Baixar música (MP3)',
@@ -192,6 +221,7 @@ const TODAS = [
   },
   {
     slug: 'audio/editor',
+    rota: 'audio/editor',
     modulo: 'audio/editor',
     telaCheia: true,
     nome: 'Editor de áudio',
@@ -204,6 +234,7 @@ const TODAS = [
   },
   {
     slug: 'audio/bpm',
+    rota: 'audio/bpm',
     modulo: 'audio/bpm',
     nome: 'Descobrir o BPM',
     novo: true,
@@ -215,6 +246,7 @@ const TODAS = [
   },
   {
     slug: 'audio/gravador',
+    rota: 'audio/voice-recorder',
     modulo: 'audio/gravador',
     nome: 'Gravador de voz',
     novo: true,
@@ -227,6 +259,7 @@ const TODAS = [
   },
   {
     slug: 'audio/melhorar-voz',
+    rota: 'audio/enhance-voice',
     modulo: 'audio/melhorar-voz',
     nome: 'Limpar e melhorar voz',
     novo: true,
@@ -238,6 +271,7 @@ const TODAS = [
   },
   {
     slug: 'audio/juntar-dividir',
+    rota: 'audio/merge-split',
     modulo: 'audio/juntar-dividir',
     nome: 'Juntar e dividir',
     titulo: 'Juntar áudios ou dividir um áudio em partes',
@@ -248,6 +282,7 @@ const TODAS = [
   },
   {
     slug: 'audio/tags',
+    rota: 'audio/tag-editor',
     modulo: 'audio/tags',
     nome: 'Tags e capa',
     novo: true,
@@ -261,6 +296,7 @@ const TODAS = [
   // ─── Imagens ──────────────────────────────────────────────────────────────
   {
     slug: 'imagem/comprimir',
+    rota: 'image/compress',
     modulo: 'imagem/comprimir',
     nome: 'Comprimir imagens',
     titulo: 'Comprimir imagens JPG, PNG e WebP',
@@ -272,7 +308,9 @@ const TODAS = [
   },
   {
     slug: 'imagem/editor',
+    rota: 'image/editor',
     modulo: 'imagem/editor',
+    isolada: true,
     telaCheia: true,
     nome: 'Editor de imagem',
     novo: true,
@@ -285,6 +323,7 @@ const TODAS = [
   },
   {
     slug: 'imagem/metadados',
+    rota: 'image/metadata',
     modulo: 'imagem/metadados',
     nome: 'Metadados de imagem',
     titulo: 'Ver e remover metadados EXIF e GPS de fotos',
@@ -295,6 +334,7 @@ const TODAS = [
   },
   {
     slug: 'imagem/favicon',
+    rota: 'image/favicon',
     modulo: 'imagem/favicon',
     telaCheia: true,
     nome: 'Criar favicon',
@@ -306,6 +346,7 @@ const TODAS = [
   },
   {
     slug: 'imagem/miniatura',
+    rota: 'image/thumbnail',
     modulo: 'imagem/miniatura',
     nome: 'Criar miniatura',
     titulo: 'Criar miniatura (thumbnail) de imagem ou vídeo',
@@ -316,6 +357,7 @@ const TODAS = [
   },
   {
     slug: 'imagem/cores',
+    rota: 'image/color-palette',
     modulo: 'imagem/cores',
     nome: 'Paleta de cores',
     titulo: 'Extrair a paleta de cores de uma imagem',
@@ -328,6 +370,7 @@ const TODAS = [
   // ─── PDF ──────────────────────────────────────────────────────────────────
   {
     slug: 'pdf/editor',
+    rota: 'pdf/editor',
     modulo: 'pdf/editor',
     telaCheia: true,
     nome: 'Editor de PDF',
@@ -344,8 +387,101 @@ const TODAS = [
       { p: 'Se eu fechar a página, perco o que fiz?', r: 'Não. O projeto (os PDFs e tudo o que você fez) fica salvo só neste navegador e volta quando você abrir o editor de novo.' },
     ],
   },
+  // Páginas do Editor de PDF: cada uma abre o editor já na ferramenta certa.
+  {
+    slug: 'pdf/unir',
+    rota: 'pdf/merge',
+    editor: 'pdf/editor',
+    abre: { ferramenta: 'paginas', topico: 'organizar' },
+    grupo: 'organizar',
+    nome: 'Unir PDFs',
+    titulo: 'Unir PDFs: juntar vários arquivos em um',
+    resumo: 'Junte vários PDFs num só, na ordem que quiser.',
+    descricao: 'Junte vários PDFs num só arquivo, na ordem que quiser: arraste para reordenar e gire ou tire páginas antes de baixar. Grátis e no navegador.',
+    termos: ['unir', 'juntar', 'mesclar', 'combinar', 'agrupar', 'emendar', 'merge', 'varios pdfs', 'um so arquivo'],
+    icone: 'unir',
+  },
+  {
+    slug: 'pdf/dividir',
+    rota: 'pdf/split',
+    editor: 'pdf/editor',
+    abre: { ferramenta: 'paginas', topico: 'organizar', separar: 'paginas' },
+    grupo: 'organizar',
+    nome: 'Dividir PDF',
+    titulo: 'Dividir PDF: separar as páginas em vários arquivos',
+    resumo: 'Um PDF por página, a cada N páginas ou só as que escolher.',
+    descricao: 'Separe um PDF em vários arquivos: um por página, a cada N páginas ou só as páginas que você escolher. Grátis, sem cadastro e no navegador.',
+    termos: ['dividir', 'separar', 'extrair paginas', 'cortar', 'split', 'partes', 'paginas separadas', 'quebrar'],
+    icone: 'dividir',
+  },
+  {
+    slug: 'pdf/organizar',
+    rota: 'pdf/organize',
+    editor: 'pdf/editor',
+    abre: { ferramenta: 'paginas', topico: 'organizar' },
+    grupo: 'organizar',
+    nome: 'Organizar páginas',
+    titulo: 'Organizar páginas do PDF: reordenar, girar e excluir',
+    resumo: 'Reordene, gire, duplique, exclua e insira páginas.',
+    descricao: 'Reordene as páginas do PDF arrastando, gire, duplique e exclua páginas e insira páginas em branco ou de outro PDF. Grátis e no navegador.',
+    termos: ['organizar', 'reordenar', 'ordem', 'mover paginas', 'girar', 'rotacionar', 'virar', 'excluir paginas', 'apagar paginas', 'remover paginas', 'duplicar', 'inserir pagina', 'pagina em branco'],
+    icone: 'camadas',
+  },
+  {
+    slug: 'pdf/assinar',
+    rota: 'pdf/sign',
+    editor: 'pdf/editor',
+    abre: { ferramenta: 'assinatura' },
+    grupo: 'seguranca',
+    nome: 'Assinar PDF',
+    titulo: 'Assinar PDF: desenhe, digite ou envie a sua assinatura',
+    resumo: 'Desenhe, escreva ou envie a sua assinatura no documento.',
+    descricao: 'Assine um PDF desenhando com o mouse ou o dedo, digitando o nome ou enviando a imagem da sua assinatura, e coloque onde quiser. Grátis e no navegador.',
+    termos: ['assinar', 'assinatura', 'rubrica', 'assinar documento', 'assinar contrato', 'desenhar assinatura', 'imagem da assinatura'],
+    icone: 'assinatura',
+  },
+  {
+    slug: 'pdf/numerar',
+    rota: 'pdf/page-numbers',
+    editor: 'pdf/editor',
+    abre: { ferramenta: 'paginas', topico: 'margens' },
+    grupo: 'conteudo',
+    nome: 'Numerar páginas',
+    titulo: 'Numerar páginas do PDF, com cabeçalho e rodapé',
+    resumo: 'Número, cabeçalho e rodapé em todas as páginas.',
+    descricao: 'Coloque o número em todas as páginas do PDF (“1 / 10” ou “Página 1 de 10”), na posição que quiser, e escreva cabeçalho e rodapé. Grátis e no navegador.',
+    termos: ['numerar', 'numero de pagina', 'numeracao', 'paginar', 'cabecalho', 'rodape', 'pagina 1 de'],
+    icone: 'numeros',
+  },
+  {
+    slug: 'pdf/marca-dagua',
+    rota: 'pdf/watermark',
+    editor: 'pdf/editor',
+    abre: { ferramenta: 'paginas', topico: 'marca' },
+    grupo: 'conteudo',
+    nome: 'Marca d’água',
+    titulo: 'Colocar marca d’água em PDF',
+    resumo: 'Um texto em todas as páginas, com transparência e inclinação.',
+    descricao: 'Escreva um texto como marca d’água em todas as páginas do PDF, como “CONFIDENCIAL” ou “CÓPIA”, com transparência e inclinação. Grátis e no navegador.',
+    termos: ['marca d’agua', 'marca dagua', 'marca d agua', 'watermark', 'confidencial', 'copia', 'texto em todas as paginas'],
+    icone: 'carimbo',
+  },
+  {
+    slug: 'pdf/preencher',
+    rota: 'pdf/fill-form',
+    editor: 'pdf/editor',
+    abre: { ferramenta: 'formulario' },
+    grupo: 'conteudo',
+    nome: 'Preencher formulário',
+    titulo: 'Preencher formulário PDF online',
+    resumo: 'Preencha os campos do PDF e baixe com os valores.',
+    descricao: 'Preencha os campos de um formulário PDF (textos, listas, caixas de marcar e opções) e baixe o arquivo com os valores gravados. Grátis e no navegador.',
+    termos: ['preencher', 'formulario', 'campos', 'preencher pdf', 'ficha', 'inscricao', 'requerimento'],
+    icone: 'formulario',
+  },
   {
     slug: 'pdf/comprimir',
+    rota: 'pdf/compress',
     modulo: 'pdf/comprimir',
     grupo: 'otimizar',
     nome: 'Comprimir PDF',
@@ -358,6 +494,7 @@ const TODAS = [
   },
   {
     slug: 'pdf/ocr',
+    rota: 'pdf/ocr',
     modulo: 'pdf/ocr',
     grupo: 'conteudo',
     nome: 'OCR em PDF',
@@ -369,6 +506,7 @@ const TODAS = [
   },
   {
     slug: 'pdf/senha',
+    rota: 'pdf/password',
     modulo: 'pdf/senha',
     grupo: 'seguranca',
     nome: 'Senha do PDF',
@@ -380,6 +518,7 @@ const TODAS = [
   },
   {
     slug: 'pdf/comparar',
+    rota: 'pdf/compare',
     modulo: 'pdf/comparar',
     grupo: 'organizar',
     nome: 'Comparar PDFs',
@@ -391,6 +530,7 @@ const TODAS = [
   },
   {
     slug: 'pdf/assinatura-digital',
+    rota: 'pdf/digital-signature',
     modulo: 'pdf/assinatura-digital',
     grupo: 'seguranca',
     nome: 'Assinatura digital',
@@ -409,6 +549,7 @@ const TODAS = [
   },
   {
     slug: 'pdf/extrair-imagens',
+    rota: 'pdf/extract-images',
     modulo: 'pdf/extrair-imagens',
     grupo: 'conteudo',
     nome: 'Extrair imagens do PDF',
@@ -420,6 +561,7 @@ const TODAS = [
   },
   {
     slug: 'pdf/metadados',
+    rota: 'pdf/metadata',
     modulo: 'pdf/metadados',
     grupo: 'otimizar',
     nome: 'Metadados do PDF',
@@ -433,7 +575,10 @@ const TODAS = [
   // ─── Documentos ───────────────────────────────────────────────────────────
   {
     slug: 'documentos/editor',
+    rota: 'documents/editor',
     modulo: 'documentos/editor',
+    isolada: true,
+    libreoffice: true,
     telaCheia: true,
     novo: true,
     nome: 'Editor de documentos',
@@ -452,6 +597,7 @@ const TODAS = [
   },
   {
     slug: 'documentos/visualizar',
+    rota: 'documents/viewer',
     modulo: 'documentos/visualizar',
     nome: 'Visualizar documento',
     titulo: 'Abrir DOCX e outros documentos sem o Word',
@@ -462,6 +608,7 @@ const TODAS = [
   },
   {
     slug: 'documentos/texto',
+    rota: 'documents/word-count',
     modulo: 'documentos/texto',
     nome: 'Texto e contagem',
     titulo: 'Extrair texto e contar palavras de documentos',
@@ -473,6 +620,7 @@ const TODAS = [
   },
   {
     slug: 'documentos/metadados',
+    rota: 'documents/metadata',
     modulo: 'documentos/metadados',
     nome: 'Metadados do documento',
     titulo: 'Ver e remover metadados de DOCX e ODT',
@@ -483,6 +631,7 @@ const TODAS = [
   },
   {
     slug: 'documentos/markdown',
+    rota: 'documents/markdown-to-html',
     modulo: 'documentos/markdown',
     nome: 'Markdown para HTML',
     titulo: 'Converter Markdown para HTML (e PDF)',
@@ -495,6 +644,7 @@ const TODAS = [
   // ─── Compactados ──────────────────────────────────────────────────────────
   {
     slug: 'compactados/compactar',
+    rota: 'archives/create',
     modulo: 'compactados/compactar',
     nome: 'Compactar arquivos',
     titulo: 'Compactar arquivos e pastas em ZIP, 7Z ou TAR.GZ',
@@ -507,6 +657,7 @@ const TODAS = [
   },
   {
     slug: 'compactados/extrair',
+    rota: 'archives/extract',
     modulo: 'compactados/extrair',
     nome: 'Extrair arquivos',
     titulo: 'Extrair ZIP, RAR, 7Z, TAR e GZ',
@@ -520,6 +671,7 @@ const TODAS = [
   // ─── Utilitários ──────────────────────────────────────────────────────────
   {
     slug: 'utilitarios/qr-code',
+    rota: 'utilities/qr-code',
     modulo: 'utilitarios/qr-code',
     nome: 'QR Code',
     titulo: 'Gerador de QR Code (link, Wi-Fi, WhatsApp)',
@@ -531,6 +683,7 @@ const TODAS = [
   },
   {
     slug: 'utilitarios/hash',
+    rota: 'utilities/hash',
     modulo: 'utilitarios/hash',
     nome: 'Hash de arquivos',
     titulo: 'Gerar e verificar hash MD5, SHA-1, SHA-256 e SHA-512',
@@ -541,6 +694,7 @@ const TODAS = [
   },
   {
     slug: 'utilitarios/identificar',
+    rota: 'utilities/file-type',
     modulo: 'utilitarios/identificar',
     nome: 'Identificar arquivo',
     titulo: 'Identificar o tipo real e as propriedades de um arquivo',
@@ -551,6 +705,7 @@ const TODAS = [
   },
   {
     slug: 'utilitarios/comparar',
+    rota: 'utilities/compare-files',
     modulo: 'utilitarios/comparar-arquivos',
     nome: 'Comparar arquivos',
     titulo: 'Comparar dois arquivos',
@@ -561,6 +716,7 @@ const TODAS = [
   },
   {
     slug: 'utilitarios/calculadoras',
+    rota: 'utilities/file-size-calculator',
     modulo: 'utilitarios/calculadoras',
     nome: 'Calculadoras',
     titulo: 'Converter KB, MB e GB e calcular tempo de download',
@@ -571,6 +727,7 @@ const TODAS = [
   },
   {
     slug: 'utilitarios/texto',
+    rota: 'utilities/text-editor',
     modulo: 'utilitarios/texto',
     nome: 'Editor de texto',
     titulo: 'Abrir e criar arquivos de texto (TXT, CSV, JSON)',
@@ -581,6 +738,7 @@ const TODAS = [
   },
   {
     slug: 'utilitarios/base64',
+    rota: 'utilities/base64',
     modulo: 'utilitarios/base64',
     nome: 'Base64',
     titulo: 'Converter arquivo para Base64 e Base64 para arquivo',
@@ -591,61 +749,96 @@ const TODAS = [
   },
 ]
 
-export const ferramentas = TODAS.filter((f) => !f.requer || RECURSOS[f.requer])
+/**
+ * Páginas de editor (com `editor`) herdam do editor o código, a tela cheia e
+ * o isolamento: são o mesmo editor, aberto já na ferramenta de `abre`.
+ */
+const comEditor = (lista) => {
+  const porId = new Map(lista.map((f) => [f.slug, f]))
+  return lista.map((f) => {
+    if (!f.editor) return f
+    const e = porId.get(f.editor)
+    return e ? { ...f, modulo: e.modulo, telaCheia: e.telaCheia, isolada: e.isolada, libreoffice: e.libreoffice, servidor: e.servidor } : f
+  })
+}
 
-// ─── Consultas ──────────────────────────────────────────────────────────────
+export const ferramentas = comEditor(TODAS.filter((f) => !f.requer || RECURSOS[f.requer])).filter((f) => !f.editor || f.modulo)
+
+// ─── Endereços ──────────────────────────────────────────────────────────────
+
+/**
+ * Páginas fixas do site (fora do catálogo de ferramentas). Os endereços são em
+ * inglês (o site vai ganhar outros idiomas); o texto continua em português.
+ */
+export const PAGINAS = {
+  inicio: '/',
+  ferramentas: '/tools',
+  documentacao: '/docs',
+  privacidade: '/privacy',
+  termos: '/terms',
+}
+
+/** Endereço da página de uma ferramenta: /pdf/merge. */
+export const caminhoDa = (ferramenta) => `/${ferramenta.rota}`
+/** Lista de todas as ferramentas, já filtrada numa categoria: /tools#pdf. */
+export const caminhoDaCategoria = (categoria) => `${PAGINAS.ferramentas}#${categoria.rota}`
 
 const porSlug = new Map(ferramentas.map((f) => [f.slug, f]))
+const porRota = new Map(ferramentas.map((f) => [f.rota, f]))
+
+/** Endereço do conversor (o link "Converter arquivos" do menu, do rodapé…). */
+export const CAMINHO_CONVERSOR = caminhoDa(porSlug.get('converter'))
 
 /**
- * Atalhos para uma parte do Editor de PDF: o endereço abre o editor já na
- * ferramenta (e no tópico) certa. `abre`: { ferramenta, topico?, separar? }
- * (separar = como o Baixar vem marcado). Aparecem nos grupos da categoria.
+ * Endereços antigos → endereço atual (sem a barra inicial). Abrem a página
+ * nova: a Vercel redireciona (vercel.json, gerado por dev/sincronizar-vercel.mjs)
+ * e, no navegador, o roteador faz o mesmo.
  */
-export const ATALHOS = [
-  { slug: 'pdf/unir', nome: 'Unir PDFs', resumo: 'Junte vários PDFs num só, na ordem que quiser.', icone: 'unir', grupo: 'organizar', abre: { ferramenta: 'paginas', topico: 'organizar' } },
-  { slug: 'pdf/dividir', nome: 'Dividir PDF', resumo: 'Um PDF por página, a cada N páginas ou só as que escolher.', icone: 'dividir', grupo: 'organizar', abre: { ferramenta: 'paginas', topico: 'organizar', separar: 'paginas' } },
-  { slug: 'pdf/organizar', nome: 'Organizar páginas', resumo: 'Reordene, gire, duplique, exclua e insira páginas.', icone: 'camadas', grupo: 'organizar', abre: { ferramenta: 'paginas', topico: 'organizar' } },
-  { slug: 'pdf/assinar', nome: 'Assinar com imagem', resumo: 'Desenhe, escreva ou envie a sua assinatura no documento.', icone: 'assinatura', grupo: 'seguranca', abre: { ferramenta: 'assinatura' } },
-  { slug: 'pdf/numerar', nome: 'Numerar páginas', resumo: 'Número, cabeçalho e rodapé em todas as páginas.', icone: 'numeros', grupo: 'conteudo', abre: { ferramenta: 'paginas', topico: 'margens' } },
-  { slug: 'pdf/marca-dagua', nome: 'Marca d’água', resumo: 'Um texto em todas as páginas, com transparência e inclinação.', icone: 'carimbo', grupo: 'conteudo', abre: { ferramenta: 'paginas', topico: 'marca' } },
-  { slug: 'pdf/preencher', nome: 'Preencher formulário', resumo: 'Preencha os campos do PDF e baixe com os valores.', icone: 'formulario', grupo: 'conteudo', abre: { ferramenta: 'formulario' } },
-]
-
-/** Endereços antigos que viraram outra ferramenta (continuam abrindo a nova). */
 export const APELIDOS = {
+  // Endereços em português de cada ferramenta (o slug é o id interno e não muda).
+  ...Object.fromEntries(ferramentas.filter((f) => f.slug !== f.rota).map((f) => [f.slug, f.rota])),
+  // Ferramentas que viraram outra.
   'pdf/editar': 'pdf/editor',
-  'pdf/numerar-marca-dagua': 'pdf/editor',
-  ...Object.fromEntries(ATALHOS.map((a) => [a.slug, 'pdf/editor'])),
-}
-
-/** O que o editor abre por um endereço (`/pdf/unir` → { ferramenta, topico… }), ou null. */
-export function abrirPorCaminho(caminho) {
-  const slug = String(caminho ?? '').replace(/^\/+|\/+$/g, '')
-  if (slug === 'pdf/numerar-marca-dagua') return { ferramenta: 'paginas', topico: 'margens' }
-  return ATALHOS.find((a) => a.slug === slug)?.abre ?? null
-}
-
-/**
- * Grupos da categoria com as ferramentas e os atalhos de cada um:
- * [{ id, nome, itens }], ou null se a categoria não tem grupos.
- */
-export function gruposDaCategoria(id) {
-  const c = categoriaPorId(id)
-  if (!c?.grupos) return null
-  const todas = [...ferramentasDaCategoria(id), ...ATALHOS.filter((a) => a.slug.split('/')[0] === id)]
-  const posicao = (f) => (c.ordem?.includes(f.slug) ? c.ordem.indexOf(f.slug) : Infinity)
-  return c.grupos.map((g) => ({ ...g, itens: todas.filter((f) => f.grupo === g.id).sort((a, b) => posicao(a) - posicao(b)) })).filter((g) => g.itens.length)
+  'pdf/numerar-marca-dagua': 'pdf/page-numbers',
+  'audio/juntar': 'audio/merge-split',
+  ...Object.fromEntries(['video', 'audio', 'imagem', 'pdf', 'documentos'].map((c) => [`${c}/converter`, 'convert'])),
+  // Páginas fixas.
+  ...Object.fromEntries(Object.entries(PAGINAS).filter(([id, c]) => c !== '/' && `/${id}` !== c).map(([id, c]) => [id, c.slice(1)])),
+  // Categorias: /pdf, /imagem, /image… levam à lista filtrada.
+  ...Object.fromEntries(categorias.flatMap((c) => [...new Set([c.id, c.rota])].map((x) => [x, caminhoDaCategoria(c).slice(1)]))),
 }
 
 export const ferramentaPorSlug = (slug) => porSlug.get(slug) ?? null
-export const categoriaPorId = (id) => categorias.find((c) => c.id === id) ?? null
+/** Ferramenta pelo endereço atual (/pdf/merge) ou por um antigo (/pdf/unir). */
+export function ferramentaPorCaminho(caminho) {
+  const rota = String(caminho ?? '').replace(/^\/+|\/+$/g, '')
+  return porRota.get(rota) ?? porRota.get(APELIDOS[rota]) ?? null
+}
+
+/** O que o editor abre por um endereço (/pdf/merge → { ferramenta, topico… }), ou null. */
+export const abrirPorCaminho = (caminho) => ferramentaPorCaminho(caminho)?.abre ?? null
+
+/** O editor por trás de uma página (a página de editor aponta para ele; as outras, para si mesmas). */
+export const editorDa = (ferramenta) => (ferramenta.editor ? (porSlug.get(ferramenta.editor) ?? ferramenta) : ferramenta)
+
+export const categoriaPorId = (id) => categorias.find((c) => c.id === id || c.rota === id) ?? null
 export const ferramentasDaCategoria = (id) => ferramentas.filter((f) => f.slug.split('/')[0] === id)
 export const categoriaDa = (ferramenta) => (ferramenta.slug.includes('/') ? categoriaPorId(ferramenta.slug.split('/')[0]) : null)
 /** Cor do selo da ferramenta: a da categoria, ou a do conversor (que não tem categoria). */
 export const corDa = (ferramenta) => categoriaDa(ferramenta)?.id ?? 'conversor'
-export const caminhoDa = (ferramenta) => `/${ferramenta.slug}`
 export const populares = () => ferramentas.filter((f) => f.popular)
+
+/**
+ * Grupos da categoria com as suas ferramentas: [{ id, nome, itens }], ou null
+ * se a categoria não tem grupos. O editor fica de fora (vai em destaque).
+ */
+export function gruposDaCategoria(id) {
+  const c = categoriaPorId(id)
+  if (!c?.grupos) return null
+  const todas = ferramentasDaCategoria(c.id)
+  const posicao = (f) => (c.ordem?.includes(f.slug) ? c.ordem.indexOf(f.slug) : Infinity)
+  return c.grupos.map((g) => ({ ...g, itens: todas.filter((f) => f.grupo === g.id).sort((a, b) => posicao(a) - posicao(b)) })).filter((g) => g.itens.length)
+}
 
 /** Só as categorias que já têm ao menos uma ferramenta. */
 export const categoriasComFerramentas = () => categorias.filter((c) => ferramentasDaCategoria(c.id).length > 0)

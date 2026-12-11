@@ -13,9 +13,12 @@ const RAIZ = fileURLToPath(new URL('..', import.meta.url))
 const DIST = join(RAIZ, 'dist')
 const SSR = join(RAIZ, 'dist-ssr')
 
-const { renderizar, todasAsRotas, conferirCatalogo, produto, ehApelido } = await import(pathToFileURL(join(SSR, 'servidor.js')).href)
+const { renderizar, todasAsRotas, conferirCatalogo, produto } = await import(pathToFileURL(join(SSR, 'servidor.js')).href)
+const { conferirVercel } = await import('./vercel-rotas.mjs')
 
 const problemas = conferirCatalogo()
+const vercel = conferirVercel()
+if (vercel) problemas.push(vercel)
 if (problemas.length) {
   console.error('Catálogo com problemas:\n- ' + problemas.join('\n- '))
   process.exit(1)
@@ -42,9 +45,12 @@ function cabeca(meta, modulo) {
     `<title>${escapar(meta.titulo)}</title>`,
     `<meta name="description" content="${escapar(meta.descricao)}" />`,
     `<link rel="canonical" href="${escapar(meta.url)}" />`,
+    // Um idioma por enquanto; com traduções, cada versão entra aqui (hreflang).
+    meta.indexar ? `<link rel="alternate" hreflang="${produto.idioma}" href="${escapar(meta.url)}" />` : '',
+    meta.indexar ? `<link rel="alternate" hreflang="x-default" href="${escapar(meta.url)}" />` : '',
     meta.indexar ? '' : '<meta name="robots" content="noindex" />',
     `<meta property="og:type" content="website" />`,
-    `<meta property="og:locale" content="pt_BR" />`,
+    `<meta property="og:locale" content="${produto.idioma.replace('-', '_')}" />`,
     `<meta property="og:site_name" content="${escapar(produto.nome)}" />`,
     `<meta property="og:title" content="${escapar(meta.titulo)}" />`,
     `<meta property="og:description" content="${escapar(meta.descricao)}" />`,
@@ -75,7 +81,7 @@ const rotas = todasAsRotas()
 for (const caminho of rotas) {
   const { html, meta, modulo } = await renderizar(caminho)
   const pagina = modelo.replace('<!--cabeca-->', cabeca(meta, modulo)).replace('<!--app-->', html)
-  // /pdf/unir → dist/pdf/unir.html (a Vercel serve sem a extensão: cleanUrls).
+  // /pdf/merge → dist/pdf/merge.html (a Vercel serve sem a extensão: cleanUrls).
   gravar(caminho === '/' ? join(DIST, 'index.html') : join(DIST, `${caminho.slice(1)}.html`), pagina)
 }
 
@@ -90,7 +96,7 @@ gravar(
   join(DIST, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${rotas.filter((r) => !ehApelido(r)).map((r) => `  <url><loc>${produto.url}${r === '/' ? '/' : r}</loc><lastmod>${hoje}</lastmod></url>`).join('\n')}
+${rotas.map((r) => `  <url><loc>${produto.url}${r === '/' ? '/' : r}</loc><lastmod>${hoje}</lastmod></url>`).join('\n')}
 </urlset>
 `,
 )

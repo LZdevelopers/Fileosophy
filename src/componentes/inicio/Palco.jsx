@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CAMINHO_CONVERSOR } from '../../ferramentas/catalogo'
 import { entregar } from '../../nucleo/entrega'
 import { useRota } from '../../nucleo/roteador'
 import { inicio } from '../../textos'
@@ -66,7 +67,7 @@ function JanelaConversor() {
   const enviar = (lista) => {
     if (!lista?.length) return
     entregar('converter', [...lista])
-    navegar('/converter')
+    navegar(CAMINHO_CONVERSOR)
   }
   const ex = EXEMPLOS[n]
 

@@ -2,7 +2,7 @@ import { Icone } from '../componentes/Icone'
 import { Pilulas } from '../componentes/ListaFerramentas'
 import { Anel, Bloco3D, Faisca, useInclinacao } from '../componentes/inicio/Objetos3D'
 import { PalcoAbertura } from '../componentes/inicio/Palco'
-import { caminhoDa, categoriasComFerramentas, ferramentaPorSlug, ferramentas, ferramentasDaCategoria } from '../ferramentas/catalogo'
+import { PAGINAS, caminhoDa, caminhoDaCategoria, categoriasComFerramentas, ferramentaPorSlug, ferramentas, ferramentasDaCategoria } from '../ferramentas/catalogo'
 import { useRecentes } from '../nucleo/preferencias'
 import { Link } from '../nucleo/roteador'
 import { inicio, textos } from '../textos'
@@ -61,7 +61,7 @@ function Abertura() {
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-suave sm:text-lg">{inicio.subtitulo}</p>
           <Link
-            para="/ferramentas"
+            para={PAGINAS.ferramentas}
             className="group mt-9 inline-flex h-12 items-center gap-2.5 rounded-[var(--radius-controle)] bg-marca px-5 text-[0.9375rem] font-semibold text-sobre-marca transition-colors hover:bg-marca-hover"
           >
             {inicio.explorar(ferramentas.length)}
@@ -183,7 +183,7 @@ function Categorias() {
               const quantas = inicio.categorias.quantas(ferramentasDaCategoria(c.id).length)
               return (
                 <li key={c.id}>
-                  <Link para={`/ferramentas#${c.id}`} aria-label={`${c.nome}: ${quantas}`} className="bloco3d-link group flex flex-col items-center gap-7 rounded-3xl">
+                  <Link para={caminhoDaCategoria(c)} aria-label={`${c.nome}: ${quantas}`} className="bloco3d-link group flex flex-col items-center gap-7 rounded-3xl">
                     <Bloco3D cor={c.id} rotulo={c.nome} tamanho="clamp(5.75rem, 10.5vw, 8.5rem)" rot={[12, (meio - i) * 7, 0]} atraso={i * 0.8} />
                     <span className="text-sm font-medium text-suave transition-colors group-hover:text-tinta">{quantas}</span>
                   </Link>

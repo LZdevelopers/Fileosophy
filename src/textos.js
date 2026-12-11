@@ -4,11 +4,19 @@
  * arquivos são o ponto de partida — nenhum texto global fica no JSX.
  */
 
-// TODO: nome provisório. Quando a marca for definida, trocar só aqui.
+/**
+ * Nome e endereço do site. "hipotetic" é provisório: quando a marca e o
+ * domínio forem definidos, basta configurar VITE_SITE_NOME e VITE_SITE_URL
+ * (no painel da Vercel ou no .env) e publicar de novo; canonical, sitemap,
+ * Open Graph e dados estruturados usam estes valores.
+ */
+const ambiente = import.meta.env ?? {}
 export const produto = {
-  nome: 'hipotetic',
-  // Endereço canônico (SEO, Open Graph, sitemap). Trocar ao ter domínio próprio.
-  url: 'https://hipotetic.vercel.app',
+  nome: ambiente.VITE_SITE_NOME || 'hipotetic',
+  // Endereço canônico (SEO, Open Graph, sitemap), sem a barra final.
+  url: (ambiente.VITE_SITE_URL || 'https://hipotetic.vercel.app').replace(/\/+$/, ''),
+  // Idioma das páginas. Com mais idiomas, cada um ganha um prefixo (/en/pdf/merge).
+  idioma: 'pt-BR',
   slogan: 'Ferramentas de arquivo, sem instalar nada',
   descricao:
     'Converta, comprima e edite vídeos, áudios, imagens, PDFs, documentos e arquivos compactados direto no navegador. Grátis, sem cadastro e sem anúncios.',
@@ -31,6 +39,7 @@ export const textos = {
   inicio: 'Início',
   duvidas: 'Ficou com alguma dúvida?',
   relacionadas: 'Ferramentas relacionadas',
+  perguntas: 'Perguntas frequentes',
   noNavegador: 'Processado no seu navegador',
   noNavegadorDetalhe: 'Seus arquivos não saem do seu aparelho.',
   noServidor: 'Usa o nosso servidor',
@@ -93,9 +102,9 @@ export const inicio = {
 export const rodape = {
   frase: 'Ferramentas de arquivo gratuitas, privadas e honestas sobre o que fazem.',
   links: [
-    { rotulo: 'Documentação', para: '/documentacao' },
-    { rotulo: 'Privacidade', para: '/privacidade' },
-    { rotulo: 'Termos de uso', para: '/termos' },
+    { rotulo: 'Documentação', pagina: 'documentacao' },
+    { rotulo: 'Privacidade', pagina: 'privacidade' },
+    { rotulo: 'Termos de uso', pagina: 'termos' },
   ],
 }
 

@@ -1,8 +1,9 @@
+import { CAMINHO_CONVERSOR, PAGINAS } from '../../ferramentas/catalogo'
 import { Link } from '../../nucleo/roteador'
 import { rodape } from '../../textos'
 import { AssinaturaLzdev, Marca } from './Marca'
 
-const LINKS = [{ rotulo: 'Converter arquivos', para: '/converter' }, { rotulo: 'Todas as ferramentas', para: '/ferramentas' }, ...rodape.links]
+const LINKS = [{ rotulo: 'Converter arquivos', para: CAMINHO_CONVERSOR }, { rotulo: 'Todas as ferramentas', para: PAGINAS.ferramentas }, ...rodape.links.map((l) => ({ rotulo: l.rotulo, para: PAGINAS[l.pagina] }))]
 
 /** Rodapé compacto: marca e assinatura de um lado, links do outro. */
 export function Rodape() {

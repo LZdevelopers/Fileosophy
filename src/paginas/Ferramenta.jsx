@@ -4,7 +4,7 @@ import { MeusProjetos } from '../componentes/editor/MeusProjetos'
 import { Pilulas } from '../componentes/ListaFerramentas'
 import { Icone } from '../componentes/Icone'
 import { Aviso, Botao, SeloCategoria } from '../componentes/ui'
-import { categoriaDa, corDa, ferramentasDaCategoria, populares } from '../ferramentas/catalogo'
+import { PAGINAS, caminhoDaCategoria, categoriaDa, corDa, editorDa, ferramentasDaCategoria, populares } from '../ferramentas/catalogo'
 import { ComponenteFerramenta } from '../ferramentas/carregador'
 import { ContextoEdicao } from '../nucleo/edicao'
 import { temEntrega } from '../nucleo/entrega'
@@ -104,7 +104,9 @@ export function Ferramenta({ ferramenta, novoProjeto = false }) {
     .filter((f) => f.slug !== ferramenta.slug)
     .slice(0, 8)
   const [emEdicao, setEmEdicao] = useState(false)
-  const slug = ferramenta.slug
+  // Página de editor (/pdf/merge): os projetos, o código e o que fica salvo são os do editor.
+  const editor = editorDa(ferramenta)
+  const slug = editor.slug
 
   // Editores: primeiro "Meus projetos"; cada edição salva no espaço do seu projeto.
   const comProjetos = Boolean(ferramenta.telaCheia)
@@ -201,7 +203,10 @@ export function Ferramenta({ ferramenta, novoProjeto = false }) {
           </p>
         </header>
       ) : null}
-      <nav aria-label="Você está em" className={`pt-6 text-[0.8125rem] text-fraca ${cheia ? 'hidden' : ''}`}>
+      {/* Editores de tela cheia: só o título compacto acima (um <h1> por página). */}
+      {cheia ? null : (
+      <>
+      <nav aria-label="Você está em" className="pt-6 text-[0.8125rem] text-fraca">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>
             <Link para="/" className="hover:text-tinta">
@@ -212,7 +217,7 @@ export function Ferramenta({ ferramenta, novoProjeto = false }) {
             <>
               <li aria-hidden="true">/</li>
               <li>
-                <Link para={`/ferramentas#${categoria.id}`} className="hover:text-tinta">
+                <Link para={caminhoDaCategoria(categoria)} className="hover:text-tinta">
                   {categoria.nome}
                 </Link>
               </li>
@@ -225,7 +230,7 @@ export function Ferramenta({ ferramenta, novoProjeto = false }) {
         </ol>
       </nav>
 
-      <header className={`mt-6 mb-8 flex flex-col gap-4 sm:flex-row sm:items-start ${cheia ? 'hidden' : ''}`}>
+      <header className="mt-6 mb-8 flex flex-col gap-4 sm:flex-row sm:items-start">
         <SeloCategoria categoria={corDa(ferramenta)} icone={ferramenta.icone} tamanho="g" />
         <div className="min-w-0 flex-1">
           <h1 className="text-[clamp(1.6rem,3.4vw,2.25rem)]">{ferramenta.titulo}</h1>
@@ -242,6 +247,8 @@ export function Ferramenta({ ferramenta, novoProjeto = false }) {
           </p>
         </div>
       </header>
+      </>
+      )}
 
       {semEspaco ? (
         <Aviso tom="erro" className="mb-3" aoFechar={() => setSemEspaco(false)} titulo="O navegador ficou sem espaço para salvar">
@@ -255,14 +262,14 @@ export function Ferramenta({ ferramenta, novoProjeto = false }) {
           <Carregando />
         </div>
       ) : comProjetos && !aberto ? (
-        <MeusProjetos ferramenta={ferramenta} aoAbrir={abrirProjeto} />
+        <MeusProjetos ferramenta={editor} aoAbrir={abrirProjeto} />
       ) : (
         <LimiteErro key={`${slug}:${aberto ?? ''}`}>
           <ContextoEdicao.Provider value={setEmEdicao}>
             <ContextoProjeto.Provider value={projeto}>
               <ContextoSalvo.Provider value={salvo}>
                 <Suspense fallback={<Carregando />}>
-                  <ComponenteFerramenta key={`${geracao}:${aberto ?? ''}`} ferramenta={ferramenta} />
+                  <ComponenteFerramenta key={`${geracao}:${aberto ?? ''}`} ferramenta={editor} />
                 </Suspense>
               </ContextoSalvo.Provider>
             </ContextoProjeto.Provider>
@@ -270,12 +277,31 @@ export function Ferramenta({ ferramenta, novoProjeto = false }) {
         </LimiteErro>
       )}
 
-      {/* Antes de começar (ou fora dos editores): link para a documentação e ferramentas relacionadas. Editando: só a ferramenta. */}
+      {/* Antes de começar (ou fora dos editores): perguntas, documentação e ferramentas relacionadas. Editando: só a ferramenta. */}
+      {!emEdicao && !cheia && ferramenta.perguntas?.length ? (
+        <section aria-labelledby="titulo-perguntas" className="mt-16 max-w-3xl">
+          <h2 id="titulo-perguntas" className="mb-4 text-xl">
+            {textos.perguntas}
+          </h2>
+          <div className="flex flex-col divide-y divide-borda rounded-[var(--radius-cartao)] border border-borda bg-superficie">
+            {ferramenta.perguntas.map((q) => (
+              <details key={q.p} className="group px-4 py-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[0.9375rem] font-semibold text-tinta">
+                  {q.p}
+                  <Icone nome="setaBaixo" tamanho={16} className="shrink-0 text-fraca transition-transform group-open:rotate-180" />
+                </summary>
+                <p className="mt-2 text-sm text-suave">{q.r}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {!emEdicao && !cheia ? (
         <p className={`mt-16 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-suave ${cheia ? 'container-pagina' : ''}`}>
           <Icone nome="ajuda" tamanho={16} className="text-fraca" />
           {textos.duvidas}
-          <Link para={`/documentacao#${ancoraDaFerramenta(ferramenta)}`} className="inline-flex items-center gap-1 font-semibold text-tinta underline decoration-borda-forte underline-offset-4 hover:decoration-tinta">
+          <Link para={`${PAGINAS.documentacao}#${ancoraDaFerramenta(ferramenta)}`} className="inline-flex items-center gap-1 font-semibold text-tinta underline decoration-borda-forte underline-offset-4 hover:decoration-tinta">
             Veja na documentação
             <Icone nome="seta" tamanho={14} />
           </Link>
