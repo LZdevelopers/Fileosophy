@@ -10,7 +10,7 @@ import { lerRange, nomeArquivo } from "../api/youtube.js";
 import { ErroHttp } from "../api/_lib/http.js";
 import { qualidades, resolverDesafio } from "../api/_lib/tiktok-cliente.js";
 import { opcoesDeDownload } from "../api/_lib/youtube-cliente.js";
-import { formatoExternoValido, opcoesExternas, progressoExterno, registrarPedido } from "../api/_lib/youtube-externo.js";
+import { formatoExternoValido, lerDuracao, opcoesExternas, progressoExterno, registrarPedido } from "../api/_lib/youtube-externo.js";
 import { validarUrl } from "../api/_lib/url.js";
 
 const codigo = (fn) => {
@@ -217,4 +217,16 @@ test("YouTube externo: limite de pedidos por pessoa", () => {
   for (let i = 0; i < 12; i++) registrarPedido("203.0.113.9");
   assert.equal(codigo(() => registrarPedido("203.0.113.9")), "limite-pessoa");
   registrarPedido("203.0.113.10");
+});
+
+test("YouTube externo: duração do serviço e tamanho estimado", () => {
+  assert.equal(lerDuracao("4:13"), 253);
+  assert.equal(lerDuracao("1:02:03"), 3723);
+  assert.equal(lerDuracao("ao vivo"), null);
+  assert.equal(lerDuracao(282), 282);
+  assert.equal(lerDuracao(null), null);
+  const [x1080, , , , mp3] = opcoesExternas("abcdefghijk", { duracao: 253 });
+  // MP3 a 320 kbps: 253 s → ~10,1 MB (o arquivo real do teste deu 9,8 MiB).
+  assert.equal(mp3.tamanho, 10_120_000);
+  assert.ok(x1080.tamanho > mp3.tamanho && x1080.tamanhoEstimado);
 });

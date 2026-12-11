@@ -25,13 +25,16 @@ export const externoAtivo = () => Boolean(process.env.RAPIDAPI_KEY) && process.e
 // Formatos que o serviço aceita e que oferecemos. Num vídeo sem a qualidade
 // pedida, ele entrega a melhor que existir (1080p de um vídeo 240p → 240p).
 // (Lista, não objeto: chaves numéricas num objeto saem em ordem crescente.)
+// `taxa`: bits por segundo do arquivo que o serviço entrega, para estimar o
+// tamanho pela duração — medido nos arquivos reais (dez/2026): MP3 a 320 kbps,
+// 480p ~0,8 Mbps e 1080p ~3,3 Mbps com o áudio; 720p e 360p interpolados.
 const FORMATOS = [
-  ["1080", { tipo: "video", extensao: "mp4", rotulo: "Até 1080p", altura: 1080 }],
-  ["720", { tipo: "video", extensao: "mp4", rotulo: "Até 720p", altura: 720 }],
-  ["480", { tipo: "video", extensao: "mp4", rotulo: "Até 480p", altura: 480 }],
-  ["360", { tipo: "video", extensao: "mp4", rotulo: "360p", altura: 360 }],
-  ["mp3", { tipo: "audio", extensao: "mp3", rotulo: "MP3" }],
-  ["m4a", { tipo: "audio", extensao: "m4a", rotulo: "M4A" }],
+  ["1080", { tipo: "video", extensao: "mp4", rotulo: "Até 1080p", altura: 1080, taxa: 3_200_000 }],
+  ["720", { tipo: "video", extensao: "mp4", rotulo: "Até 720p", altura: 720, taxa: 1_700_000 }],
+  ["480", { tipo: "video", extensao: "mp4", rotulo: "Até 480p", altura: 480, taxa: 850_000 }],
+  ["360", { tipo: "video", extensao: "mp4", rotulo: "360p", altura: 360, taxa: 600_000 }],
+  ["mp3", { tipo: "audio", extensao: "mp3", rotulo: "MP3 · 320 kbps", taxa: 320_000 }],
+  ["m4a", { tipo: "audio", extensao: "m4a", rotulo: "M4A", taxa: 130_000 }],
 ];
 const VALIDOS = new Set(FORMATOS.map(([formato]) => formato));
 
@@ -40,8 +43,9 @@ export const formatoExternoValido = (formato) => VALIDOS.has(formato);
 /**
  * Linhas da tabela preparadas pelo serviço externo. `acima` deixa só os vídeos
  * acima dessa altura (quando o 360p e o MP3 já saem pelo caminho direto).
+ * Com a `duracao` (segundos), cada linha leva o tamanho estimado.
  */
-export function opcoesExternas(id, { acima = 0, audio = true } = {}) {
+export function opcoesExternas(id, { acima = 0, audio = true, duracao = null } = {}) {
   return FORMATOS.filter(([, f]) => (f.tipo === "video" ? f.altura > acima : audio))
     .map(([formato, f]) => ({
       id: `x${formato}`,
@@ -50,10 +54,41 @@ export function opcoesExternas(id, { acima = 0, audio = true } = {}) {
       rotulo: f.rotulo,
       detalhe: f.tipo === "video" ? "MP4 com áudio · preparado por um serviço parceiro" : "Preparado por um serviço parceiro",
       ...(f.altura ? { altura: f.altura } : {}),
-      tamanho: null,
+      tamanho: duracao ? Math.round((f.taxa / 8) * duracao) : null,
+      tamanhoEstimado: true,
       externo: true,
       processo: { acao: "externo", v: id, formato },
     }));
+}
+
+/**
+ * "4:13" ou "1:02:03" → segundos; null se não der para ler. Às vezes (vídeo
+ * com `apiIssue` do lado deles) a duração já vem em segundos, como número.
+ */
+export function lerDuracao(texto) {
+  if (typeof texto === "number") return Number.isFinite(texto) && texto > 0 ? Math.round(texto) : null;
+  if (typeof texto !== "string" || !/^\d+(:\d{1,2}){1,2}$/.test(texto.trim())) return null;
+  const s = texto.trim().split(":").reduce((total, parte) => total * 60 + Number(parte), 0);
+  return s > 0 ? s : null;
+}
+
+/**
+ * Duração do vídeo (segundos) pela consulta de informações do serviço — que
+ * não gasta cota. Serve para estimar os tamanhos e recusar vídeos longos
+ * demais antes do clique. null se não vier (nunca lança).
+ */
+export async function duracaoExterna(id) {
+  try {
+    const resposta = await fetch(`https://${HOST}/ajax/api.php?function=i&u=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`, {
+      headers: { "x-rapidapi-key": process.env.RAPIDAPI_KEY, "x-rapidapi-host": HOST },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!resposta.ok) return null;
+    const dados = await resposta.json();
+    return lerDuracao(dados?.duration);
+  } catch {
+    return null;
+  }
 }
 
 const TAREFA = /^[A-Za-z0-9_-]{6,80}$/;

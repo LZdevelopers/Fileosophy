@@ -132,10 +132,12 @@ function Linha({ formato, titulo }) {
   } else if (estado.fase === 'erro' && AVISO_EXTERNO[estado.codigo]) {
     acao = <span className="text-xs text-fraca" data-aviso-externo={estado.codigo}>{AVISO_EXTERNO[estado.codigo]}</span>
   } else if (blob || estado.link) {
+    // Já salvo (a etiqueta "Baixado" diz isso): o botão é o de sempre e salva
+    // de novo na hora, sem preparar nem gastar nada.
     acao = (
-      <button type="button" onClick={() => (blob ? baixarBlob(blob, nome) : salvarLink(estado.link))} className={`${ACAO} border border-sucesso/40 bg-sucesso/10 text-sucesso hover:bg-sucesso/15`} data-baixar-formato={formato.id} data-baixado="">
-        <Icone nome="check" tamanho={14} />
-        Baixado · de novo
+      <button type="button" onClick={() => (blob ? baixarBlob(blob, nome) : salvarLink(estado.link))} className={`${ACAO} bg-marca text-sobre-marca hover:bg-marca-hover`} data-baixar-formato={formato.id} data-baixado="">
+        <Icone nome="baixar" tamanho={14} />
+        Baixar
       </button>
     )
   } else {
@@ -154,6 +156,11 @@ function Linha({ formato, titulo }) {
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-tinta">
           {formato.rotulo}
           {formato.recomendado ? <Etiqueta tom="sucesso">Recomendado</Etiqueta> : null}
+          {blob || estado.link ? (
+            <Etiqueta tom="info" icone="check">
+              Baixado
+            </Etiqueta>
+          ) : null}
         </span>
         {formato.detalhe ? <span className="block text-xs text-fraca">{formato.detalhe}</span> : null}
       </td>

@@ -17,7 +17,7 @@ import { ErroHttp } from "../http.js";
 import { buscarJson, texto, urlSegura } from "../externo.js";
 import { hostBase } from "../url.js";
 import { downloadAtivo, duracaoMaxima, obterInfoParaOpcoes, opcoesDeDownload } from "../youtube-cliente.js";
-import { externoAtivo, opcoesExternas } from "../youtube-externo.js";
+import { duracaoExterna, externoAtivo, opcoesExternas } from "../youtube-externo.js";
 
 const HOSTS = new Set(["youtube.com", "youtu.be", "music.youtube.com", "youtube-nocookie.com"]);
 const ID = /^[A-Za-z0-9_-]{11}$/;
@@ -49,8 +49,9 @@ const player = (video) => ({
 async function semDownload(video, motivo) {
   // Bloqueio do nosso servidor: o serviço externo ainda consegue.
   if (motivo === "youtube-bloqueado" && externoAtivo()) {
-    const cartao = await cartaoOembed(video);
-    return { ...cartao, formatos: opcoesExternas(video.id), download: { disponivel: true, motivo: null } };
+    const [cartao, duracao] = await Promise.all([cartaoOembed(video), duracaoExterna(video.id)]);
+    if (duracao && duracao > duracaoMaxima()) return { ...cartao, duracao, download: { disponivel: false, motivo: "muito-longo" } };
+    return { ...cartao, duracao, formatos: opcoesExternas(video.id, { duracao }), download: { disponivel: true, motivo: null } };
   }
   return { ...(await cartaoOembed(video)), download: { disponivel: false, motivo } };
 }
@@ -104,7 +105,7 @@ export const youtube = {
 
     const formatos = opcoesDeDownload(video.id, info, { soProgressivo });
     // Só o 360p sai direto: as qualidades acima vêm do serviço externo.
-    if (soProgressivo && externoAtivo()) formatos.unshift(...opcoesExternas(video.id, { acima: 360, audio: false }));
+    if (soProgressivo && externoAtivo()) formatos.unshift(...opcoesExternas(video.id, { acima: 360, audio: false, duracao }));
     if (!formatos.length) return semDownload(video, "indisponivel-youtube");
 
     return {
