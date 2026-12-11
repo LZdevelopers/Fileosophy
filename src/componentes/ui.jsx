@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Link } from '../nucleo/roteador'
 import { Icone } from './Icone'
-import { CORES_3D, Glifo, temGlifo } from './inicio/Glifo'
+import { CORES_3D, Glifo, GlifoEditor, temGlifo } from './inicio/Glifo'
 
 /* ==========================================================================
    Primitivas de interface. Todas as ferramentas usam só estas peças, o que
@@ -287,22 +287,6 @@ export function Grupo({ titulo, children, className = '' }) {
 }
 
 /**
- * Ícone dos editores: o glifo do tipo de arquivo (vídeo, áudio, imagem, PDF,
- * documento) um pouco à esquerda e um lápis solto ao lado, sem fundo, sem
- * cobrir o glifo. Usado pelo selo com icone="editor".
- */
-export function GlifoEditor({ categoria, tamanho }) {
-  const glifo = tamanho * 0.78
-  const lapis = Math.round(tamanho * 0.46)
-  return (
-    <span className="relative block" style={{ width: tamanho, height: tamanho }} data-icone-editor="">
-      <Glifo nome={categoria} className="absolute left-[-6%]" style={{ width: glifo, height: glifo, top: (tamanho - glifo) / 2 }} />
-      <Icone nome="lapis" tamanho={lapis} strokeWidth={2.6} className="absolute right-[-10%] bottom-[2%]" />
-    </span>
-  )
-}
-
-/**
  * Ícone de ferramenta/categoria: o mesmo "bloco" brilhante da página inicial
  * (mesmas cores e glifos dos blocos 3D), em tamanho pequeno. Se o ícone tem
  * glifo próprio (as categorias), usa o glifo; senão, o ícone de traço em branco.
@@ -313,7 +297,7 @@ export function SeloCategoria({ categoria, icone, tamanho = 'm', className = '' 
   return (
     <span aria-hidden="true" className={`selo-bloco grid shrink-0 place-items-center ${medidas[0]} ${className}`} style={{ '--a': a, '--b': b }}>
       {icone === 'editor' ? (
-        <GlifoEditor categoria={categoria} tamanho={medidas[1] * 1.2} />
+        <GlifoEditor categoria={categoria} className="relative" style={{ width: medidas[1] * 1.2, height: medidas[1] * 1.2 }} />
       ) : temGlifo(icone) ? (
         <Glifo nome={icone} className="relative" style={{ width: medidas[1] * 1.15, height: medidas[1] * 1.15 }} />
       ) : (

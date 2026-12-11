@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 /**
  * Glifos cheios (não de traço) para os objetos 3D da página inicial e os
  * ícones coloridos do cabeçalho. Branco por padrão (currentColor); onde o
@@ -87,6 +89,57 @@ const DESENHOS = {
 }
 
 export const temGlifo = (nome) => Object.hasOwn(DESENHOS, nome)
+
+/* ─── Ícones dos editores ───────────────────────────────────────────────
+ * Um desenho só: o glifo do tipo de arquivo (no vídeo, o filme, que era o
+ * ícone antigo do editor) com um lápis cheio no canto de baixo à direita. O
+ * lápis abre um recorte no glifo (máscara), então os dois se encaixam em vez
+ * de um ficar colado por cima do outro. */
+
+const FILME = (
+  <path
+    fillRule="evenodd"
+    d="M5 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7.3 5.2v6.2h5.4V5.2zm0 7.4v6.2h5.4v-6.2zM4.4 4.8v1.6h1.3V4.8zm0 3.4v1.6h1.3V8.2zm0 3.4v1.6h1.3v-1.6zm0 3.4v1.6h1.3V15zm0 3.4V20h1.3v-1.6zm9.9-13.6v1.6h1.3V4.8zm0 3.4v1.6h1.3V8.2zm0 3.4v1.6h1.3v-1.6zm0 3.4v1.6h1.3V15zm0 3.4V20h1.3v-1.6z"
+  />
+)
+
+// Lápis em pé, com a ponta para baixo, centrado em (0, 0); o LAPIS_POS o deita.
+const LAPIS = (
+  <>
+    <rect x="-1.8" y="-6" width="3.6" height="2.1" rx=".9" />
+    <rect x="-1.8" y="-3.2" width="3.6" height="5.4" />
+    <path d="M-1.8 2.9h3.6L0 6z" />
+  </>
+)
+const LAPIS_POS = 'translate(18.4 17.2) rotate(45) scale(.88)'
+
+// Base de cada editor e onde ela fica para dar lugar ao lápis.
+const BASES = {
+  video: [FILME, 'translate(.6 -.2)'],
+  audio: [DESENHOS.audio, 'translate(.4 .2) scale(.86)'],
+  imagem: [DESENHOS.imagem, 'translate(.3 .4) scale(.88)'],
+  pdf: [DESENHOS.pdf, 'translate(-1.2 .2) scale(.9)'],
+  documentos: [DESENHOS.documentos, 'translate(-1.2 .2) scale(.9)'],
+}
+
+export function GlifoEditor({ categoria, className = '', style }) {
+  const id = 'lapis' + useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const [base, posicao] = BASES[categoria] ?? BASES.documentos
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className={className} style={style} data-icone-editor="">
+      <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24" visibility="visible">
+        <rect width="24" height="24" fill="#fff" />
+        <g transform={LAPIS_POS} fill="#000" stroke="#000" strokeWidth="2.8" strokeLinejoin="round">
+          {LAPIS}
+        </g>
+      </mask>
+      <g mask={`url(#${id})`}>
+        <g transform={posicao}>{base}</g>
+      </g>
+      <g transform={LAPIS_POS}>{LAPIS}</g>
+    </svg>
+  )
+}
 
 export function Glifo({ nome, className = '', style }) {
   const desenho = DESENHOS[nome]
