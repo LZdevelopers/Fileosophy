@@ -4,7 +4,7 @@ import { Painel } from '../../imagem/_editor/painel'
 import { PAPEIS, cabeNaTrilha, itensDaTrilha } from '../_projeto'
 import { Vazio, nomeDoItem } from './comum'
 
-const ICONES = { texto: 'texto', imagem: 'imagem', video: 'arquivoVideo', desfoque: 'censura', forma: 'formas', audio: 'musica', ajuste: 'ajustar' }
+const ICONES = { texto: 'tipo', imagem: 'imagem', video: 'arquivoVideo', desfoque: 'censura', forma: 'formas', audio: 'musica', ajuste: 'ajustar' }
 
 function BotaoIcone({ icone, rotulo, ativo, ...props }) {
   return (

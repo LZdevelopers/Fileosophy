@@ -965,7 +965,7 @@ const TODAS = [
     resumo: 'Texto de DOCX, PDF e ODT, palavras e caracteres.',
     descricao: 'Extraia o texto de DOCX, ODT, RTF e PDF e conte palavras, caracteres, frases e tempo de leitura, ou cole um texto para contar.',
     termos: ['texto', 'extrair texto', 'txt', 'contar palavras', 'contador', 'caracteres', 'tcc', 'redação', 'tempo de leitura'],
-    icone: 'texto',
+    icone: 'tipo',
     popular: true,
   },
   {
@@ -1084,7 +1084,7 @@ const TODAS = [
     resumo: 'Abra com a codificação certa ou crie um novo.',
     descricao: 'Abra TXT, CSV, JSON e LOG com busca e a codificação certa (acentos corrigidos), ou escreva e salve um novo arquivo de texto.',
     termos: ['texto', 'txt', 'abrir', 'criar', 'csv', 'json', 'log', 'codificação', 'acentos', 'utf-8', 'bloco de notas'],
-    icone: 'texto',
+    icone: 'editorTexto',
   },
   {
     slug: 'utilitarios/base64',

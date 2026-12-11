@@ -103,6 +103,9 @@ const FILME = (
   />
 )
 
+// O T de texto (o mesmo símbolo de 'texto' no site), cheio.
+const LETRA_T = <path d="M4.4 3.4h11.6a1.2 1.2 0 0 1 1.2 1.2v1.2a1.2 1.2 0 0 1-1.2 1.2h-4v9.8a1.2 1.2 0 0 1-1.2 1.2H9.6a1.2 1.2 0 0 1-1.2-1.2V7H4.4a1.2 1.2 0 0 1-1.2-1.2V4.6a1.2 1.2 0 0 1 1.2-1.2z" />
+
 // Lápis em pé, com a ponta para baixo, centrado em (0, 0); o LAPIS_POS o deita.
 const LAPIS = (
   <>
@@ -113,30 +116,35 @@ const LAPIS = (
 )
 const LAPIS_POS = 'translate(17.9 17.3) rotate(45) scale(1.12)'
 
-// Base de cada editor e onde ela fica para dar lugar ao lápis.
+// Base de cada editor: [desenho, onde ele fica para dar lugar ao lápis, deslocamento
+// que centraliza o conjunto (base + lápis) no quadrado; medido pela caixa do conjunto].
 const BASES = {
-  video: [FILME, 'translate(-.4 -.6)'],
-  audio: [DESENHOS.audio, 'translate(.4 .4) scale(.78)'],
-  imagem: [DESENHOS.imagem, 'translate(0 .2) scale(.86)'],
-  pdf: [DESENHOS.pdf, 'translate(-1.8 -.5) scale(.9)'],
-  documentos: [DESENHOS.documentos, 'translate(-1.8 -.5) scale(.9)'],
+  video: [FILME, 'translate(-.4 -.6)', 'translate(-.94 -1.54)'],
+  audio: [DESENHOS.audio, 'translate(.4 .4) scale(.78)', 'translate(-1.45 -.95)'],
+  imagem: [DESENHOS.imagem, 'translate(0 .2) scale(.86)', 'translate(-1.1 -1.34)'],
+  pdf: [DESENHOS.pdf, 'translate(-1.8 -.5) scale(.9)', 'translate(-1.57 -.57)'],
+  documentos: [DESENHOS.documentos, 'translate(-1.8 -.5) scale(.9)', 'translate(-1.57 -.57)'],
+  texto: [LETRA_T, '', 'translate(-1.64 -1.44)'],
 }
 
-export function GlifoEditor({ categoria, className = '', style }) {
+/** `base`: categoria (vídeo, áudio, imagem, pdf, documentos) ou 'texto'. */
+export function GlifoEditor({ base: qual, className = '', style }) {
   const id = 'lapis' + useId().replace(/[^a-zA-Z0-9_-]/g, '')
-  const [base, posicao] = BASES[categoria] ?? BASES.documentos
+  const [base, posicao, centro] = BASES[qual] ?? BASES.documentos
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className={className} style={style} data-icone-editor="">
-      <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24" visibility="visible">
-        <rect width="24" height="24" fill="#fff" />
+      <mask id={id} maskUnits="userSpaceOnUse" x="-4" y="-4" width="32" height="32" visibility="visible">
+        <rect x="-4" y="-4" width="32" height="32" fill="#fff" />
         <g transform={LAPIS_POS} fill="#000" stroke="#000" strokeWidth="2.8" strokeLinejoin="round">
           {LAPIS}
         </g>
       </mask>
-      <g mask={`url(#${id})`}>
-        <g transform={posicao}>{base}</g>
+      <g transform={centro}>
+        <g mask={`url(#${id})`}>
+          <g transform={posicao || undefined}>{base}</g>
+        </g>
+        <g transform={LAPIS_POS}>{LAPIS}</g>
       </g>
-      <g transform={LAPIS_POS}>{LAPIS}</g>
     </svg>
   )
 }

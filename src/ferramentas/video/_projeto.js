@@ -307,7 +307,7 @@ export function tamanhoFinal(p, fontes, extra = {}) {
  * quando algo é colocado nela e some quando fica vazia.
  */
 export const PAPEIS = {
-  texto: { tipo: 'visual', nome: 'Texto', icone: 'texto' },
+  texto: { tipo: 'visual', nome: 'Texto', icone: 'tipo' },
   grafico: { tipo: 'visual', nome: 'Elementos', icone: 'imagem' },
   sobreposicao: { tipo: 'visual', nome: 'Vídeo por cima', icone: 'filme' },
   musica: { tipo: 'audio', nome: 'Música', icone: 'musica' },

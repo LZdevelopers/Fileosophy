@@ -14,7 +14,7 @@ const blocoIcones = fonte.slice(fonte.indexOf('const ICONES = {'), fonte.indexOf
 const ICONES = Object.fromEntries([...blocoIcones.matchAll(/^\s+([a-zA-Z0-9]+): ([A-Za-z0-9]+),/gm)].map((m) => [m[1], m[2]]))
 const MARCAS = [...fonte.slice(fonte.indexOf('const MARCAS')).matchAll(/^\s{2}([a-z]+): \{/gm)].map((m) => m[1])
 const GLIFOS = [...ler('src/componentes/inicio/Glifo.jsx').matchAll(/^\s{2}([a-z]+): [(<]/gm)].map((m) => m[1])
-const VALIDOS = new Set([...Object.keys(ICONES), ...MARCAS, ...GLIFOS, 'editor'])
+const VALIDOS = new Set([...Object.keys(ICONES), ...MARCAS, ...GLIFOS, 'editor', 'editorTexto'])
 
 const arquivos = []
 const andar = (d) => {
@@ -71,7 +71,17 @@ test('nada de caracteres fazendo papel de ícone', () => {
 
 test('editores usam o ícone de editor (tipo de arquivo + lápis)', async () => {
   const { ferramentas } = await import('../src/ferramentas/catalogo.js')
-  const editores = ferramentas.filter((f) => f.slug.endsWith('/editor'))
-  assert.ok(editores.length >= 5)
-  for (const e of editores) assert.equal(e.icone, 'editor', e.slug)
+  const editores = ferramentas.filter((f) => f.slug.endsWith('/editor') || /^Editor /.test(f.nome))
+  assert.ok(editores.length >= 6)
+  for (const e of editores) assert.ok(['editor', 'editorTexto'].includes(e.icone), `${e.slug} usa ${e.icone}`)
+  // O editor de texto puro usa o T (o símbolo de texto no site) com o lápis.
+  assert.equal(ferramentas.find((f) => f.slug === 'utilitarios/texto').icone, 'editorTexto')
+})
+
+test('texto é sempre o T', () => {
+  // O desenho de linhas (Text) saiu: texto, em qualquer lugar, é o ícone tipo.
+  assert.equal(ICONES.texto, undefined)
+  const erros = []
+  for (const [arquivo, texto] of arquivos) for (const m of texto.matchAll(/\btexto: '([a-zA-Z]+)'/g)) if (/ICONE/.test(texto.slice(Math.max(0, m.index - 80), m.index)) && m[1] !== 'tipo') erros.push(`${arquivo}: texto -> ${m[1]}`)
+  assert.deepEqual(erros, [])
 })

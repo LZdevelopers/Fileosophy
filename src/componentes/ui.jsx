@@ -296,8 +296,8 @@ export function SeloCategoria({ categoria, icone, tamanho = 'm', className = '' 
   const [a, b] = CORES_3D[categoria] ?? CORES_3D.documentos
   return (
     <span aria-hidden="true" className={`selo-bloco grid shrink-0 place-items-center ${medidas[0]} ${className}`} style={{ '--a': a, '--b': b }}>
-      {icone === 'editor' ? (
-        <GlifoEditor categoria={categoria} className="relative" style={{ width: medidas[1] * 1.2, height: medidas[1] * 1.2 }} />
+      {icone === 'editor' || icone === 'editorTexto' ? (
+        <GlifoEditor base={icone === 'editor' ? categoria : 'texto'} className="relative" style={{ width: medidas[1] * 1.2, height: medidas[1] * 1.2 }} />
       ) : temGlifo(icone) ? (
         <Glifo nome={icone} className="relative" style={{ width: medidas[1] * 1.15, height: medidas[1] * 1.15 }} />
       ) : (

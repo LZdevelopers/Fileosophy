@@ -25,7 +25,7 @@ import { useUrlObjeto } from '../../nucleo/url'
 const MAXIMO = 50
 
 const CATEGORIA = { imagem: 'imagem', video: 'video', audio: 'audio', pdf: 'pdf', documento: 'documentos', markdown: 'documentos', texto: 'documentos', compactado: 'compactados' }
-const ICONE = { imagem: 'arquivoImagem', video: 'arquivoVideo', audio: 'arquivoAudio', pdf: 'pdf', documento: 'documentos', markdown: 'arquivoCodigo', texto: 'texto', compactado: 'pastaCompactada' }
+const ICONE = { imagem: 'arquivoImagem', video: 'arquivoVideo', audio: 'arquivoAudio', pdf: 'pdf', documento: 'documentos', markdown: 'arquivoCodigo', texto: 'tipo', compactado: 'pastaCompactada' }
 const EXEMPLOS = ['MP4', 'MOV', 'MP3', 'WAV', 'JPG', 'PNG', 'WEBP', 'GIF', 'PDF', 'DOCX', 'ZIP', 'RAR']
 
 let proximoId = 0

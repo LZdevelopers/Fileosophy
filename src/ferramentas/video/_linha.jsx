@@ -4,7 +4,7 @@ import { tempo } from '../../componentes/editor/Comum'
 import { transicaoInfo } from './_motor/transicoes'
 import { PAPEIS, cabeNaTrilha, duracaoClipe, duracaoTotal, duracaoTransicao, iniciosNaLinha, tempoNoArquivo } from './_projeto'
 
-const ICONES = { texto: 'texto', imagem: 'imagem', video: 'arquivoVideo', desfoque: 'censura', forma: 'formas', audio: 'musica', ajuste: 'ajustar' }
+const ICONES = { texto: 'tipo', imagem: 'imagem', video: 'arquivoVideo', desfoque: 'censura', forma: 'formas', audio: 'musica', ajuste: 'ajustar' }
 const NOMES = { texto: 'Texto', imagem: 'Imagem', video: 'Vídeo', desfoque: 'Censura', forma: 'Forma', audio: 'Áudio', ajuste: 'Ajuste' }
 const CORES = {
   texto: 'var(--color-cat-documentos)',

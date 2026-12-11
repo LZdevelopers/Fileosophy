@@ -134,7 +134,7 @@ export default function TextoDocumento() {
           {tarefa.fase === 'processando' ? (
             <Progresso valor={tarefa.progresso} rotulo={tarefa.rotulo} />
           ) : (
-            <Botao tamanho="g" icone="texto" className="self-start" onClick={extrair} disabled={!arquivos.length}>
+            <Botao tamanho="g" icone="tipo" className="self-start" onClick={extrair} disabled={!arquivos.length}>
               Ler documento
             </Botao>
           )}

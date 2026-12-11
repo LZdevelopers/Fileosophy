@@ -1249,7 +1249,7 @@ export default function EditorVideo() {
         itens = [
           { rotulo: palco.current?.tocando() ? 'Pausar' : 'Tocar', icone: palco.current?.tocando() ? 'pausa' : 'play', atalho: 'Espaço', acao: () => palco.current?.alternar() },
           '-',
-          { rotulo: 'Texto aqui', icone: 'texto', acao: () => novaCamada('texto', alvo.pos ? { x: Math.min(Math.max(0, alvo.pos.x - 0.3), 0.4), y: Math.min(alvo.pos.y, 0.9), w: 0.6 } : {}) },
+          { rotulo: 'Texto aqui', icone: 'tipo', acao: () => novaCamada('texto', alvo.pos ? { x: Math.min(Math.max(0, alvo.pos.x - 0.3), 0.4), y: Math.min(alvo.pos.y, 0.9), w: 0.6 } : {}) },
           { rotulo: 'Censura aqui', icone: 'censura', acao: () => novaCamada('desfoque', alvo.pos ? { x: Math.min(Math.max(0, alvo.pos.x - 0.15), 0.7), y: Math.min(Math.max(0, alvo.pos.y - 0.15), 0.7) } : {}) },
           { rotulo: 'Imagem ou vídeo por cima', icone: 'imagemMais', acao: () => importar('sobreposicao') },
           '-',
@@ -1271,7 +1271,7 @@ export default function EditorVideo() {
         },
         {
           rotulo: 'Texto aqui',
-          icone: 'texto',
+          icone: 'tipo',
           acao: () => {
             buscar(alvo.t)
             requestAnimationFrame(() => novaCamada('texto'))
