@@ -17,6 +17,8 @@ import { BotaoSalvarSair } from '../../componentes/editor/SalvarSair'
 import { useProjeto, useProjetoSalvo } from '../../nucleo/projetos'
 import { apagarTudo, guardar, ler } from '../../nucleo/rascunho'
 import { usePrefixoSalvo } from '../../nucleo/salvo'
+import { useRota } from '../../nucleo/roteador'
+import { abrirPorCaminho } from '../catalogo'
 import { ContextoTopicos } from '../imagem/_editor/painel'
 import { TAXA } from './_editor/dsp.js'
 import { analisar, decodificar, picoNaFonte, silenciosNaFonte } from './_editor/fontes.js'
@@ -157,8 +159,11 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
   const [aviso, setAviso] = useState(null)
   const [nome, setNome] = useState(inicial?.nome ?? null)
 
-  const [ferramenta, setFerramenta] = useState('editar')
-  const [topicos, setTopicos] = useState({})
+  // Página do editor (/audio/trim, /audio/change-speed…): abre já na ferramenta e no tópico dela.
+  const { caminho } = useRota()
+  const [atalho] = useState(() => abrirPorCaminho(caminho))
+  const [ferramenta, setFerramenta] = useState(atalho?.ferramenta ?? 'editar')
+  const [topicos, setTopicos] = useState(() => atalho?.topicos ?? {})
   const ctxTopicos = useMemo(() => ({ ler: (k) => topicos[k], definir: (k, v) => setTopicos((t) => ({ ...t, [k]: v })) }), [topicos])
 
   const [vista, setVista] = useState({ inicio: 0, pps: 40 })

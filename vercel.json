@@ -47,6 +47,51 @@
       "permanent": true
     },
     {
+      "source": "/video/cortar",
+      "destination": "/video/trim",
+      "permanent": true
+    },
+    {
+      "source": "/video/recortar",
+      "destination": "/video/crop",
+      "permanent": true
+    },
+    {
+      "source": "/video/girar",
+      "destination": "/video/rotate",
+      "permanent": true
+    },
+    {
+      "source": "/video/velocidade",
+      "destination": "/video/change-speed",
+      "permanent": true
+    },
+    {
+      "source": "/video/texto",
+      "destination": "/video/add-text",
+      "permanent": true
+    },
+    {
+      "source": "/video/musica",
+      "destination": "/video/add-music",
+      "permanent": true
+    },
+    {
+      "source": "/video/filtros",
+      "destination": "/video/filters",
+      "permanent": true
+    },
+    {
+      "source": "/video/censurar",
+      "destination": "/video/blur",
+      "permanent": true
+    },
+    {
+      "source": "/video/fundo-verde",
+      "destination": "/video/green-screen",
+      "permanent": true
+    },
+    {
       "source": "/video/juntar-dividir",
       "destination": "/video/merge-split",
       "permanent": true
@@ -54,6 +99,31 @@
     {
       "source": "/audio/baixar",
       "destination": "/audio/download",
+      "permanent": true
+    },
+    {
+      "source": "/audio/cortar",
+      "destination": "/audio/trim",
+      "permanent": true
+    },
+    {
+      "source": "/audio/velocidade",
+      "destination": "/audio/change-speed",
+      "permanent": true
+    },
+    {
+      "source": "/audio/voz",
+      "destination": "/audio/voice-changer",
+      "permanent": true
+    },
+    {
+      "source": "/audio/equalizador",
+      "destination": "/audio/equalizer",
+      "permanent": true
+    },
+    {
+      "source": "/audio/efeitos",
+      "destination": "/audio/effects",
       "permanent": true
     },
     {
@@ -84,6 +154,51 @@
     {
       "source": "/imagem/editor",
       "destination": "/image/editor",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/recortar",
+      "destination": "/image/crop",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/redimensionar",
+      "destination": "/image/resize",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/girar",
+      "destination": "/image/rotate",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/filtros",
+      "destination": "/image/filters",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/texto",
+      "destination": "/image/add-text",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/remover-fundo",
+      "destination": "/image/remove-background",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/apagar-objeto",
+      "destination": "/image/remove-object",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/desfocar-fundo",
+      "destination": "/image/blur-background",
+      "permanent": true
+    },
+    {
+      "source": "/imagem/pixelar",
+      "destination": "/image/pixelate",
       "permanent": true
     },
     {
@@ -417,7 +532,7 @@
       ]
     },
     {
-      "source": "/(convert|image/editor|documents/editor)",
+      "source": "/(convert|image/editor|image/crop|image/resize|image/rotate|image/filters|image/add-text|image/remove-background|image/remove-object|image/blur-background|image/pixelate|documents/editor)",
       "headers": [
         {
           "key": "Cross-Origin-Opener-Policy",

@@ -5,7 +5,7 @@
 import { StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
 import App from './App'
-import { APELIDOS, ferramentaPorSlug, ferramentas } from './ferramentas/catalogo'
+import { APELIDOS, categoriaDa, ferramentaPorSlug, ferramentas } from './ferramentas/catalogo'
 import { existeModulo, precarregar } from './ferramentas/carregador'
 import { metadadosDa, resolverRota, todasAsRotas } from './nucleo/rotas'
 import { produto } from './textos'
@@ -34,6 +34,9 @@ export function conferirCatalogo() {
     rotas.add(f.rota)
     if (APELIDOS[f.rota]) problemas.push(`${f.rota}: também é um endereço antigo (redirecionaria para ${APELIDOS[f.rota]})`)
     if (f.editor && (!ferramentaPorSlug(f.editor) || !f.abre)) problemas.push(`${f.slug}: página de editor sem editor ou sem "abre"`)
+    // Categoria com grupos: quem não tem grupo some do menu (o editor vai em destaque, fora dos grupos).
+    const grupos = categoriaDa(f)?.grupos
+    if (grupos && !f.slug.endsWith('/editor') && !grupos.some((g) => g.id === f.grupo)) problemas.push(`${f.slug}: sem grupo da categoria (fica fora do menu)`)
     if (!existeModulo(f.modulo)) problemas.push(`${f.slug}: módulo "${f.modulo}" não existe`)
     if (!f.nome || !f.titulo || !f.resumo || !f.descricao) problemas.push(`${f.slug}: faltam textos`)
     if (f.descricao && f.descricao.length > 170) problemas.push(`${f.slug}: descrição com ${f.descricao.length} caracteres (máx. 170)`)

@@ -14,6 +14,8 @@ import { useEmEdicao } from '../../nucleo/edicao'
 import { useProjeto, useProjetoSalvo } from '../../nucleo/projetos'
 import { apagar, apagarTudo, guardar, lerSeguro } from '../../nucleo/rascunho'
 import { usePrefixoSalvo } from '../../nucleo/salvo'
+import { useRota } from '../../nucleo/roteador'
+import { abrirPorCaminho } from '../catalogo'
 import { useTarefa } from '../../nucleo/tarefa'
 import { ContextoTopicos } from '../imagem/_editor/painel'
 import { PADRAO_CENSURA } from '../imagem/_editor/censura'
@@ -290,8 +292,13 @@ export default function EditorVideo() {
   const setP = useCallback((v) => setPBruto((x) => limparTrilhas(typeof v === 'function' ? v(x) : v)), [])
   const [fontes, setFontes] = useState({})
   const [selecao, setSelecao] = useState(null)
-  const [ferramenta, setFerramenta] = useState('midia')
-  const [topicos, setTopicos] = useState({})
+  // Página do editor (/video/trim, /video/add-music…): abre já na ferramenta e no tópico dela.
+  const { caminho } = useRota()
+  const [atalho] = useState(() => abrirPorCaminho(caminho))
+  const [ferramenta, setFerramenta] = useState(atalho?.ferramenta ?? 'midia')
+  const [topicos, setTopicos] = useState(() => atalho?.topicos ?? {})
+  // A primeira mídia enviada não tira a pessoa da ferramenta que a página abriu.
+  const manterFerramenta = useRef(Boolean(atalho))
   const [verAjustes, setVerAjustes] = useState(false) // Filtros: "Prontos" ou "Personalizado" (ajustes à mão)
   const [rascunho, setRascunho] = useState(null) // recorte em edição (clipe selecionado)
   const [razaoRecorte, setRazaoRecorte] = useState(null)
@@ -650,7 +657,8 @@ export default function EditorVideo() {
       }
     }
     setP(x)
-    if (sel) selecionar(sel)
+    if (sel) selecionar(sel, manterFerramenta.current)
+    manterFerramenta.current = false
   }
 
   const importar = (destino) => {

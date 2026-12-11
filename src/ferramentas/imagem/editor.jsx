@@ -15,6 +15,8 @@ import { useEmEdicao } from '../../nucleo/edicao'
 import { BotaoSalvarSair } from '../../componentes/editor/SalvarSair'
 import { useProjetoSalvo } from '../../nucleo/projetos'
 import { useSalvo } from '../../nucleo/salvo'
+import { useRota } from '../../nucleo/roteador'
+import { abrirPorCaminho } from '../catalogo'
 import { ErroAmigavel, useTarefa } from '../../nucleo/tarefa'
 import { CorDeFundo } from './_comum'
 import { ListaCamadas, MenuAdicionar } from './_editor/Camadas'
@@ -204,8 +206,11 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
   const [previa, setPrevia] = useState(null)
   const [previaAlta, setPreviaAlta] = useState(null) // { canvas, versao }
   const [versaoPrevia, setVersaoPrevia] = useState(0)
+  // Página do editor (/image/crop, /image/remove-background…): abre já na ferramenta dela.
+  const { caminho } = useRota()
+  const [atalho] = useState(() => abrirPorCaminho(caminho))
   // Tudo o que a pessoa escolheu nas ferramentas também fica salvo: saiu e voltou, está igual.
-  const [ferramenta, setFerramenta] = useSalvo('ferramenta', 'filtros')
+  const [ferramenta, setFerramenta] = useSalvo('ferramenta', atalho?.ferramenta ?? 'filtros')
   useEffect(() => {
     if (ferramenta === 'marca') return setFerramenta('filtros') // o removedor de marca d'água saiu
     if (ferramenta === 'exportar' || ferramenta === 'revisar') return setFerramenta('camadas') // exportar virou a janela do botão Exportar; o Revisar saiu (revisa-se na prévia ao vivo)
@@ -792,7 +797,7 @@ export default function EditorImagem({ modo = 'imagem' } = {}) {
 
   /* ─── Abrir ────────────────────────────────────────────────────────── */
   /** Começa o documento (uma imagem aberta ou uma tela em branco). */
-  const comecar = (novo, ferramentaInicial = 'filtros') => {
+  const comecar = (novo, ferramentaInicial = (!p && atalho?.ferramenta) || 'filtros') => {
     // Abrir outra também entra no Ctrl+Z (volta para a imagem anterior, com tudo o que tinha).
     if (!p) historico.reiniciar()
     setFerramenta(ferramentaInicial)
