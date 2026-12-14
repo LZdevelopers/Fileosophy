@@ -158,10 +158,10 @@ const TODAS = [
     icone: 'conversor',
     popular: true,
     perguntas: [
-      { p: 'Meus arquivos são enviados para algum servidor?', r: 'Vídeos, áudios, imagens, PDFs, textos e compactados são convertidos no seu próprio aparelho e não saem dele. Só documentos do Office (DOCX, ODT, RTF…) vão ao nosso servidor, onde o LibreOffice converte e apaga o arquivo na hora.' },
+      { p: 'Meus arquivos são enviados para algum servidor?', r: 'Não. Vídeos, áudios, imagens, PDFs, documentos e compactados são convertidos no seu próprio aparelho e não saem dele. Para documentos do Office (DOCX, ODT, XLSX, PPTX…), da internet vem só o programa, o LibreOffice (cerca de 50 MB, na primeira vez).' },
       { p: 'Quais formatos posso converter?', r: 'Vídeo (MP4, MOV, MKV, WebM, AVI, GIF…), áudio (MP3, WAV, M4A, FLAC, OGG, OPUS…), imagem (JPG, PNG, WebP, AVIF, SVG, GIF…), PDF (para Word, ODT, PowerPoint, Excel, imagem, SVG ou texto), TXT para PDF, documentos (DOCX, ODT, RTF, Markdown) e compactados (ZIP, RAR, 7Z, TAR).' },
       { p: 'Converter PDF em Word, PowerPoint ou Excel fica igual ao PDF?', r: 'Depende do destino. No PowerPoint, o modo “Equilibrado” fica quase igual e deixa o texto editável; “Fidelidade visual” fica idêntico, mas como imagem. No Word e no ODT, o texto, as imagens e as tabelas simples ficam editáveis, mas desenhos e colunas não são recriados. No Excel, as tabelas viram linhas e colunas. Antes de converter, mostramos o que pode mudar.' },
-      { p: 'Tem limite de tamanho?', r: 'O limite é a memória do aparelho: vídeos até cerca de 2 GB, imagens até 60 MB. Documentos convertidos no servidor vão até 4,4 MB.' },
+      { p: 'Tem limite de tamanho?', r: 'O limite é a memória do aparelho: vídeos até cerca de 2 GB, imagens até 60 MB e documentos até 100 MB.' },
     ],
   },
   // ─── Vídeo ────────────────────────────────────────────────────────────────

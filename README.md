@@ -218,7 +218,7 @@ Depois do deploy, confira:
 curl -I https://fileosophy.lzdev.com.br/              # 200
 curl -I https://fileosophy.lzdev.com.br/pdf/unir      # 308 → /pdf/merge
 curl -I https://fileosophy.lzdev.com.br/nao-existe    # 404 com a página própria
-curl -I https://hipotetic.vercel.app/ | grep -i robots  # noindex (só o domínio oficial é indexado)
+curl -I https://hipotetic.vercel.app/pdf/merge   # 308 → https://fileosophy.lzdev.com.br/pdf/merge
 ```
 
 ## Variáveis de ambiente
@@ -247,9 +247,11 @@ Localmente ficam num `.env` (modelo em `.env.example`, fora do Git). O
 `node dev/vercel-rotas.mjs`):
 
 - `cleanUrls: true` e sem barra final.
+- O endereço antigo  redireciona (308) para o mesmo
+  caminho em .
 - 88 redirecionamentos permanentes dos endereços antigos em português.
-- `X-Robots-Tag: noindex` em qualquer host `*.vercel.app` (prévias e o
-  endereço antigo): só o domínio oficial é indexado.
+- `X-Robots-Tag: noindex` em qualquer host `*.vercel.app` (prévias): só o
+  domínio oficial é indexado.
 - Segurança em todas as rotas: CSP restritiva, `X-Content-Type-Options`,
   `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` e HSTS. As
   páginas com LibreOffice têm uma CSP própria, liberada para o ZetaOffice.

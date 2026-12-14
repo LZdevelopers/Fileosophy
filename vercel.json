@@ -32,6 +32,17 @@
   },
   "redirects": [
     {
+      "source": "/:caminho*",
+      "has": [
+        {
+          "type": "host",
+          "value": "hipotetic.vercel.app"
+        }
+      ],
+      "destination": "https://fileosophy.lzdev.com.br/:caminho*",
+      "permanent": true
+    },
+    {
       "source": "/converter",
       "destination": "/convert",
       "permanent": true

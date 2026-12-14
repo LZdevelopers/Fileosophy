@@ -15,8 +15,11 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { APELIDOS, caminhoDa, ferramentas } from '../src/ferramentas/catalogo.js'
+import { produto } from '../src/textos.js'
 
 const VERCEL = fileURLToPath(new URL('../vercel.json', import.meta.url))
+/** Endereço de antes do domínio próprio; redireciona para produto.url. */
+const HOST_ANTIGO = 'hipotetic.vercel.app'
 
 /** [{ de: '/pdf/unir', para: '/pdf/merge' }, …] */
 export const redirecionamentos = () => Object.entries(APELIDOS).map(([de, para]) => ({ de: `/${de}`, para: `/${para}` }))
@@ -32,7 +35,11 @@ const lista = (caminhos) => caminhos.map((c) => c.slice(1)).join('|')
 /** O vercel.json com os redirecionamentos e as regras de cabeçalho em dia. */
 export function vercelAtualizado(config) {
   const novo = structuredClone(config)
-  novo.redirects = redirecionamentos().map(({ de, para }) => ({ source: de, destination: para, permanent: true }))
+  novo.redirects = [
+    // O endereço antigo da Vercel leva ao domínio oficial, no mesmo caminho.
+    { source: '/:caminho*', has: [{ type: 'host', value: HOST_ANTIGO }], destination: `${produto.url}/:caminho*`, permanent: true },
+    ...redirecionamentos().map(({ de, para }) => ({ source: de, destination: para, permanent: true })),
+  ]
   const temCabecalho = (regra, chave) => regra.headers.some((h) => h.key === chave)
   const csp = (regra) => regra.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? ''
   // Regras que dependem da lista de páginas (identificadas pelo conteúdo):
