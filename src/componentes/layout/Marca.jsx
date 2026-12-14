@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { produto } from '../../textos'
 import { Link } from '../../nucleo/roteador'
 
@@ -9,32 +8,6 @@ import { Link } from '../../nucleo/roteador'
  */
 const PROPORCAO = 375 / 663
 const ALTURA = 44
-
-/**
- * Favicons em teste: abra qualquer página com ?favicon=1, 2, 3, 4 ou 5 para ver
- * na aba (a escolha fica guardada neste navegador; ?favicon=padrao volta ao
- * do index.html). Escolhido o favicon, ele vira o padrão e isto sai.
- */
-const FAVICONS = ['1', '2', '3', '4', '5']
-const CHAVE_FAVICON = 'favicon-em-teste'
-
-function useFaviconEmTeste() {
-  useEffect(() => {
-    try {
-      const pedido = new URLSearchParams(window.location.search).get('favicon')
-      if (pedido === 'padrao') localStorage.removeItem(CHAVE_FAVICON)
-      else if (FAVICONS.includes(pedido)) localStorage.setItem(CHAVE_FAVICON, pedido)
-      const escolhido = localStorage.getItem(CHAVE_FAVICON)
-      if (!FAVICONS.includes(escolhido)) return
-      for (const link of document.querySelectorAll('link[rel="icon"]')) {
-        link.setAttribute('href', `/logos/favicon-atlas-${escolhido}.svg`)
-        link.setAttribute('type', 'image/svg+xml')
-      }
-    } catch {
-      // sem localStorage (modo privado restrito): fica o favicon do index.html
-    }
-  }, [])
-}
 
 export function Simbolo({ altura = ALTURA, className = '' }) {
   const url = 'url(/logos/logo-atlas.svg)'
@@ -49,7 +22,6 @@ export function Simbolo({ altura = ALTURA, className = '' }) {
 }
 
 export function Marca({ className = '' }) {
-  useFaviconEmTeste()
   return (
     <Link para="/" className={`inline-flex items-center gap-2.5 rounded-lg ${className}`} aria-label={`${produto.nome} — página inicial`}>
       <Simbolo />
