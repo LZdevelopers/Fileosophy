@@ -57,10 +57,13 @@ export function vercelAtualizado(config) {
 
 const texto = (config) => `${JSON.stringify(config, null, 2)}\n`
 
-/** null se o vercel.json está em dia; senão, a explicação. */
+/**
+ * null se o vercel.json está em dia; senão, a explicação. Compara o conteúdo,
+ * não o texto: no build da Vercel o arquivo chega reescrito numa linha só.
+ */
 export function conferirVercel() {
-  const atual = readFileSync(VERCEL, 'utf8')
-  return atual.replace(/\r\n/g, '\n') === texto(vercelAtualizado(JSON.parse(atual))) ? null : 'vercel.json desatualizado em relação ao catálogo: rode "node dev/vercel-rotas.mjs"'
+  const atual = JSON.parse(readFileSync(VERCEL, 'utf8'))
+  return JSON.stringify(atual) === JSON.stringify(vercelAtualizado(atual)) ? null : 'vercel.json desatualizado em relação ao catálogo: rode "node dev/vercel-rotas.mjs"'
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
