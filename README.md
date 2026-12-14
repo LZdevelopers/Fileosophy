@@ -1,159 +1,313 @@
-# hipotetic (nome provisório)
+<div align="center">
 
-Plataforma da LZdev de ferramentas de arquivo: vídeo, áudio, imagens, PDF,
-documentos, arquivos compactados e utilitários — mais o download de vídeos do
-YouTube e do TikTok. Gratuita, sem anúncios, sem cadastro.
+<img src="public/logos/logo-readme.png" alt="Fileosophy" width="320" />
 
-**Princípio:** quase tudo roda **no navegador do usuário** (WebAssembly e a
-aceleração de vídeo do navegador). O arquivo não sai do aparelho, não há custo
-de servidor e não há limite de 4,5 MB. Só duas coisas usam servidor, e a
-página avisa: o download por link e a conversão de documentos (LibreOffice).
+**Tudo o que você faz com arquivos, num só lugar.**
+Converter, editar, comprimir e baixar vídeo, áudio, imagens, PDF, documentos e
+compactados — no navegador, gratuito, sem anúncios e sem cadastro.
+
+[fileosophy.lzdev.com.br](https://fileosophy.lzdev.com.br)
+
+</div>
+
+---
+
+## Sumário
+
+- [Visão geral](#visão-geral)
+- [Ferramentas](#ferramentas)
+- [Conversor](#conversor)
+- [Download por link](#download-por-link)
+- [Documentos do Office](#documentos-do-office)
+- [Identidade visual](#identidade-visual)
+- [Como executar localmente](#como-executar-localmente)
+- [Testes](#testes)
+- [Publicação na Vercel](#publicação-na-vercel)
+- [Variáveis de ambiente](#variáveis-de-ambiente)
+- [Rotas e cabeçalhos](#rotas-e-cabeçalhos)
+- [Segurança e privacidade](#segurança-e-privacidade)
+- [Limitações conhecidas](#limitações-conhecidas)
+- [Estrutura do repositório](#estrutura-do-repositório)
+- [Autores](#autores)
+
+## Visão geral
+
+O Fileosophy (antes "hipotetic", nome provisório) é a plataforma de
+ferramentas de arquivo da LZdev. É um site React pré-renderizado, publicado na
+Vercel com algumas funções Node em `api/`. Não há contas nem banco de dados.
+
+Princípios:
+
+- **O arquivo não sai do aparelho:** quase tudo roda no navegador do usuário
+  (WebAssembly, WebCodecs, Web Workers, Web Audio). Não há custo de servidor
+  por arquivo nem o limite de 4,5 MB das funções. Só o download por link usa
+  servidor, e a página avisa.
+- **Uma ferramenta só entra quando funciona:** não existe "em breve". O
+  catálogo (`src/ferramentas/catalogo.js`) é a fonte única: menu, busca,
+  página inicial, SEO, sitemap, pré-renderização e redirecionamentos saem
+  dele. A contagem de ferramentas do site é o tamanho do catálogo.
+- **Páginas que se explicam sozinhas:** sem "Como usar". Nos editores, com um
+  arquivo aberto, a página mostra só o editor (`useEmEdicao`).
+- **Poucas páginas que fazem muito:** um editor por tipo de arquivo; as
+  ferramentas avulsas do menu (ex.: `/video/trim`) abrem o editor já na
+  função certa, com título, descrição e endereço próprios.
+- **Privacidade:** sem rastreadores e sem cadastro. Preferências, rascunhos e
+  projetos ficam no navegador (`localStorage` e IndexedDB).
 
 ## Ferramentas
 
-O catálogo (`src/ferramentas/catalogo.js`) é a fonte única: navegação, busca,
-o índice da página inicial, SEO, sitemap e pré-renderização saem dele. **Uma
-ferramenta só entra no catálogo quando funciona** — não existe “em breve”.
-Não há páginas de categoria: `/tools` mostra tudo (abas, busca) e `/tools#audio` abre na categoria; no topo, as categorias só abrem o menu.
+71 páginas, com **endereços em inglês** (pensando nas traduções). Cada entrada
+do catálogo tem um `slug` interno em português (estável: projetos e dados
+salvos usam ele) e uma `rota` pública; os endereços antigos em português viram
+redirecionamentos 301.
 
-**Endereços em inglês** (`/pdf/merge`, `/image/editor`), pensando nas traduções:
-cada entrada tem um `slug` interno em português (estável: projetos e dados
-salvos usam ele) e uma `rota` pública. Os endereços antigos viram
-redirecionamentos 301 sozinhos: depois de mudar o catálogo, rode
-`node dev/vercel-rotas.mjs` (o build e `npm test` falham se o `vercel.json`
-ficar desatualizado). **Páginas de editor** (`editor` + `abre`, ex.: /pdf/merge)
-abrem o editor já na ferramenta certa, com título, descrição e endereço
-próprios. Cada página do menu conta como uma ferramenta: a contagem do site é
-o tamanho do catálogo. O nome e o endereço do site vêm de `VITE_SITE_NOME` e
-`VITE_SITE_URL` (o "hipotetic" é provisório).
-As ferramentas não têm "Como usar" — precisam se explicar sozinhas. Nos
-editores, com um arquivo aberto, a página mostra só o editor (`useEmEdicao`).
+| Categoria | Páginas | Motor |
+|---|---|---|
+| Conversor | `/convert` — uma página para qualquer arquivo (ver abaixo) | todos os motores |
+| Vídeo (13) | baixar · comprimir · **editor** (vários clipes, aparar/dividir, recorte, velocidade, girar, cores, fades, texto, imagem e vídeo por cima, desfoque, fundo verde, música) · cortar · recortar · girar · velocidade · texto · música · filtros · desfocar parte · fundo verde · juntar e dividir | Mediabunny (WebCodecs) + ffmpeg.wasm |
+| Áudio (13) | baixar música (MP3) · **editor** multipista · cortar · velocidade e tom · volume · efeitos de voz · equalizador · efeitos · BPM · gravador de voz · limpar e melhorar voz · juntar e dividir · tags e capa | Web Audio + MediaRecorder + ffmpeg.wasm |
+| Imagens (15) | comprimir · **editor** · recortar · redimensionar · girar · filtros · escrever · remover fundo · apagar objeto · desfocar fundo · pixelar · metadados · favicon · miniatura · paleta de cores | Workers + OffscreenCanvas + jSquash; IA com ONNX Runtime Web |
+| PDF (15) | **editor** (texto rico, imagens, grupos) · unir · dividir · organizar · assinar · numerar · marca d'água · preencher formulário · comprimir · OCR · senha · comparar · assinatura digital (certificado A1) · extrair imagens · metadados | pdf-lib, pdf.js, qpdf-wasm, tesseract.js |
+| Documentos (5) | **editor** (DOCX, ODT, XLSX, PPTX…) · visualizar · contar palavras · metadados · Markdown para HTML | LibreOffice no navegador (ZetaOffice) |
+| Compactados (2) | compactar (ZIP/7Z/TAR/TAR.GZ, senha AES-256) · extrair (ZIP/RAR/7Z/TAR/GZ…) | 7-Zip em WebAssembly |
+| Utilitários (7) | QR Code · hash · identificar arquivo · comparar arquivos · calculadora de tamanho · editor de texto · Base64 | navegador |
 
-**Conversão é uma página só** (`/convert`, como no Convertio): a pessoa solta
-qualquer arquivo, o tipo real é reconhecido pelos bytes e cada arquivo mostra
-só os formatos para os quais pode virar (`src/motores/conversor.js`). As demais
-ferramentas são poucas páginas que fazem muito: um editor por tipo, com as
-operações em abas ou opções.
+Não há páginas de categoria: `/tools` mostra tudo (abas e busca) e
+`/tools#audio` abre na categoria; no topo, as categorias só abrem o menu.
 
-| Conversor | De → para | Motor |
+Depois de mudar rotas no catálogo, rode `node dev/vercel-rotas.mjs`: ele
+reescreve os redirecionamentos e os cabeçalhos do `vercel.json`. O build e o
+`npm test` falham se o `vercel.json` ficar desatualizado.
+
+## Conversor
+
+`/convert` funciona como o Convertio: a pessoa solta qualquer arquivo, o tipo
+real é reconhecido pelos bytes e cada arquivo mostra só os formatos para os
+quais pode virar (`src/motores/conversor.js`).
+
+| Tipo | De → para | Motor |
 |---|---|---|
 | Imagem | JPG, PNG, WebP, AVIF, GIF, BMP, SVG, ICO → JPG, PNG, WebP, AVIF, PDF (GIF → MP4/WebM) | Workers + jSquash, pdf-lib |
 | Vídeo | MP4, MOV, MKV, WebM, AVI… → MP4, WebM, MOV, MKV, GIF, MP3, M4A, WAV, FLAC, OGG, OPUS | Mediabunny + ffmpeg.wasm |
 | Áudio | MP3, WAV, M4A, AAC, FLAC, OGG, OPUS… → os mesmos | ffmpeg.wasm |
-| PDF | → JPG, PNG, WebP (uma imagem por página; várias em ZIP), TXT | pdf.js |
-| Documentos | DOCX, DOC, ODT, RTF, HTML, TXT, Markdown → PDF, DOCX, ODT, RTF, TXT, HTML | LibreOffice no servidor; Markdown→HTML e texto no navegador |
+| PDF | → JPG, PNG, WebP (várias páginas em ZIP), TXT, DOCX, ODT, PPTX, XLSX, SVG | pdf.js + LibreOffice no navegador |
+| Documentos | DOCX, DOC, ODT, RTF, XLSX, ODS, PPTX, ODP, HTML, TXT, Markdown → PDF e formatos do Office | LibreOffice no navegador |
 | Compactados | ZIP, RAR, 7Z, TAR, GZ… → ZIP, 7Z, TAR, TAR.GZ | 7-Zip em WebAssembly |
 
-| Demais ferramentas | Páginas | Motor |
-|---|---|---|
-| Vídeo | baixar (YouTube/TikTok) · comprimir · editor (vários clipes em sequência, aparar/dividir/duplicar, recorte livre, velocidade livre, girar/espelhar, cores, fades, camadas de texto, imagem, vídeo por cima e desfoque, música; player e linha do tempo próprios) · juntar e dividir | Mediabunny (WebCodecs) + ffmpeg.wasm |
-| Áudio | editor (player próprio, prévia ao vivo, velocidade livre, desfazer) · gravador de voz · limpar e melhorar voz (ruído, zumbido, clareza, volume padrão; também em vídeo) · juntar e dividir (inclusive nas pausas) · tags e capa | Web Audio + MediaRecorder + ffmpeg.wasm |
-| Imagens | comprimir · editor (recortar, girar, tamanho/redes sociais, cores e filtros, formato) · metadados (ver EXIF/GPS e remover sem recomprimir) · favicon · miniatura · paleta de cores | Web Workers + OffscreenCanvas + jSquash |
-| PDF | unir · dividir · organizar · editar e assinar · comprimir · OCR · numerar e marca d’água · senha (colocar/remover) · comparar · metadados | pdf-lib, pdf.js, qpdf-wasm, tesseract.js |
-| Documentos | visualizar DOCX · texto e contagem · metadados · Markdown→HTML/PDF | navegador + função LibreOffice |
-| Compactados | compactar (ZIP/7Z/TAR/TAR.GZ, senha AES-256) · extrair (ZIP/RAR/7Z/TAR/GZ…) | 7-Zip em WebAssembly |
-| Utilitários | QR Code · hash · identificar arquivo · comparar arquivos · calculadoras (unidades, download) · editor de texto · Base64 | navegador |
+## Download por link
 
-## Stack e estrutura
+`/video/download` e `/audio/download` baixam do YouTube e do TikTok
+(`api/youtube.js`, `api/tiktok.js`, `api/midia.js`). Os bytes passam pelas
+funções da Vercel, então há um freio de duração (`YOUTUBE_MAX_MINUTOS`).
 
-React 19 · Vite 7 · Tailwind CSS v4 · funções Node da Vercel em `api/`.
-Roteamento próprio (History API) e **pré-renderização no build**: cada
-ferramenta é um HTML estático com título, descrição, canonical, Open Graph e
-JSON-LD (`dev/prerenderizar.mjs`), hidratado no navegador.
+O YouTube bloqueia IPs de datacenter. Quando o nosso servidor é bloqueado, o
+download passa por um serviço parceiro (RapidAPI, `api/youtube-externo.js`),
+com a chave só no servidor (`RAPIDAPI_KEY`). Sem a chave, a página mostra o
+player oficial e avisa. Cada download pode ser desligado sem mexer no código
+(`YOUTUBE_DOWNLOAD=off`, `TIKTOK_DOWNLOAD=off`, `YOUTUBE_EXTERNO=off`).
 
-```
-src/
-  ferramentas/catalogo.js       categorias e ferramentas (textos, SEO, ícones)
-  ferramentas/<categoria>/*.jsx  uma ferramenta por arquivo (chunk próprio)
-  componentes/ferramenta/       modelo padrão: seletor, configurações, progresso, resultados
-  motores/                      ffmpeg, mídia (Mediabunny), imagem (workers), pdf, ocr, compactados, documentos
-  nucleo/                       roteador, rotas/metadados, arquivos, tarefa, preferências
-  textos.js                     textos globais (pt-BR, pronto para tradução)
-api/                            download por link (YouTube/TikTok) e miniatura
-api/documentos/converter.js     conversão de documentos (LibreOffice dentro da função)
-servicos/libreoffice/           gera o pacote do LibreOffice para a função (Docker)
-dev/                            pré-renderização e testes em navegador real
-```
+## Documentos do Office
 
-## Comandos
+DOCX, ODT, XLSX, PPTX e afins abrem, são editados e convertidos **no
+navegador**, com o LibreOffice compilado para WebAssembly (ZetaOffice +
+zetajs, `src/motores/office/`). Da internet vem só o programa (~52 MB na
+primeira vez, depois fica no cache); o documento não sai do aparelho. O
+LibreOffice usa threads, então essas páginas têm isolamento entre origens
+(COOP + COEP), declarado no catálogo (`isolada`, `libreoffice`).
+
+Existe também uma conversão no servidor, hoje **desligada**: o LibreOffice
+dentro de uma função da Vercel (`api/documentos/converter.js`). Ela só volta
+com `VITE_DOCUMENTOS=1` e o pacote publicado (`servicos/libreoffice/pacote.json`;
+`npm run empacotar:libreoffice` gera o pacote com Docker). Sem isso o build
+segue normalmente, sem as ferramentas que dependem dela.
+
+## Identidade visual
+
+O visual segue os princípios do site da [LZdev](https://lzdev.com.br/), como
+o [GlobalTime](https://global-time.lzdev.com.br/): monocromia, tipografia
+**Plus Jakarta Sans** (títulos) + **Inter** (texto), cantos generosos, bordas
+discretas e botões em pílula. A tinta quase preta (`#0b0b0d`) é a cor da marca
+e o azul (`#1d5bd8`) é o acento funcional. Há tema escuro. Os tokens (cores,
+fontes, raios) ficam no início de `src/estilos/app.css`.
+
+**Nome:** Fileosophy, de *file* + *philosophy*. Identificadores internos
+(chaves do navegador, banco IndexedDB, extensão `.hipotetic` dos projetos)
+continuam com o nome antigo para não perder o que já foi salvo.
+
+**Logo:** Atlas carregando um arquivo, em vez do mundo. Fica em
+`public/logos/logo-atlas.svg` e entra no cabeçalho como máscara CSS, então
+acompanha a cor do tema (`src/componentes/layout/Marca.jsx`).
+
+**Favicon:** a logo é detalhada demais para 16 px, então o favicon é um
+símbolo próprio: um arquivo apoiado no capitel de uma coluna grega, desenhado
+na grade de 32 com coordenadas pares, para ficar nítido na aba.
+
+`node dev/gerar-icones.mjs` gera todos os arquivos de marca em `public/`:
+
+- `favicon.svg` e `favicon.ico` (16/32/48) — o arquivo sobre a coluna;
+- `apple-touch-icon.png`, `icone-192.png`, `icone-512.png`;
+- `og.png` — imagem de compartilhamento (1200×630) com a logo Atlas e o nome;
+- `logos/logo-readme.png` — logo + nome sobre cartão branco, para o topo deste
+  README ficar legível também no tema escuro do GitHub.
+
+## Como executar localmente
+
+Requisito: **Node.js 24 ou superior**.
 
 ```bash
+git clone https://github.com/luizeh/hipotetic.git
+cd hipotetic
 npm install
-npm run dev                # site + funções /api em http://localhost:5173
-npm run build              # build de produção (dist/ com páginas pré-renderizadas)
-npm run preview            # serve o build como a Vercel (URLs limpas, CSP)
-npm test                   # testes da API (sem rede)
-npm run test:paginas       # todas as páginas em Chrome real: erros, CSP, layout no celular
+npm run dev
+```
+
+Acesse `http://localhost:5173`. O `npm run dev` serve o site e as funções de
+`/api`, com os mesmos redirecionamentos e cabeçalhos da Vercel (o
+`vite.config.js` usa as listas de `dev/vercel-rotas.mjs`).
+
+```bash
+npm run build     # build de produção: dist/ com as páginas pré-renderizadas
+npm run preview   # serve o build como a Vercel (URLs limpas, CSP, isolamento)
+```
+
+O build é Vite (cliente) + Vite SSR + `dev/prerenderizar.mjs`, que gera um
+HTML estático por página com título, descrição, canonical, Open Graph e
+JSON-LD, além do `sitemap.xml` e do `robots.txt`. No navegador, a página é
+hidratada pelo React.
+
+## Testes
+
+```bash
+npm test                   # testes unitários (node:test), sem rede
+npm run test:paginas       # todas as páginas em Chrome real (precisa do build)
 npm run test:ferramentas   # cada ferramenta processa arquivos reais e o resultado é conferido
 ```
 
-## Conversão de documentos (LibreOffice)
+- **Unitários** (`testes/`): catálogo e redirecionamentos, busca, ícones,
+  funções da API, formatos do Office e o motor de PDF (edição, texto rico,
+  exportação, limpeza, assinatura digital).
+- **Páginas** (`dev/testar-paginas.mjs`): abre cada página em desktop e
+  celular; falha com erros de JavaScript, de console (hidratação, CSP), de
+  rede, rolagem horizontal e título ou `<h1>` ausente, e salva capturas de
+  tela. `SO=/pdf/merge` testa uma página só, `TEMA=dark` usa o tema escuro,
+  `SAIDA=/pasta` escolhe onde salvar as capturas e `CHROME=` aponta o
+  navegador se ele não for encontrado.
+- **Ferramentas** (`dev/testar-ferramentas.mjs`, cenários em `dev/cenarios/`):
+  usa cada ferramenta de verdade e confere o arquivo gerado.
 
-Converter DOCX/ODT/DOC/RTF com fidelidade exige um processador de texto
-completo. Para não pagar contêiner, o LibreOffice roda **dentro de uma função
-comum da Vercel** (`api/documentos/converter.js`, gratuita no plano Hobby):
+## Publicação na Vercel
 
-1. `npm run empacotar:libreoffice` (precisa do Docker) monta um LibreOffice
-   enxuto — sem interface, ajuda, Python, bancos de dados — com as bibliotecas
-   de sistema e fontes métrico-compatíveis com as do Office (Liberation,
-   Carlito, Caladea), e gera `servicos/libreoffice/saida/lo.tar.br`
-   (~430 MB aberto, Brotli). Esse arquivo não vai para o Git.
-2. A função leva o pacote (`includeFiles` no `vercel.json`) e, na primeira
-   chamada de cada instância, o descompacta em `/tmp/lo` (alguns segundos);
-   as chamadas seguintes reaproveitam. A página “acorda” a função ao abrir.
-3. Cada conversão usa uma pasta temporária exclusiva, apagada na hora. Limites:
-   4,5 MB por arquivo (corpo das funções), 100 s por conversão, uma por vez por
-   instância, 20 por IP a cada 10 min; macros e links externos desativados;
-   tipo validado pelo conteúdo.
+O projeto `hipotetic` na Vercel (região `gru1`, São Paulo) publica pela CLI,
+não a cada push. Para atualizar:
 
-O build ativa as ferramentas de documentos sozinho quando o pacote existe
-(ou com `VITE_DOCUMENTOS=1`). Testando localmente num ambiente igual ao da
-Vercel (Amazon Linux + Node 24, sem LibreOffice instalado):
+1. `npm test`, commit e push na `main`;
+2. a partir de uma cópia limpa da `main` (ex.: `git archive main`), sem
+   arquivos que não estão no Git: `vercel deploy --prod`.
+
+A Vercel instala e compila tudo lá (`npm run build`); `testes/`, `dist/` e
+segredos não sobem (`.vercelignore`).
+
+**Domínio:** `fileosophy.lzdev.com.br`, com um CNAME no Cloudflare apontando
+para a Vercel, com o proxy desligado ("DNS only") para a Vercel emitir o
+HTTPS. O endereço oficial fica em `src/textos.js` (`produto.url`, ou
+`VITE_SITE_URL`) e é usado em canonical, Open Graph, sitemap e robots.
+
+Depois do deploy, confira:
 
 ```bash
-npm run empacotar:libreoffice
-docker build -f servicos/libreoffice/teste.Dockerfile -t hipotetic-lo-teste .
-docker run --rm -p 8090:8090 --tmpfs /tmp:size=512m,exec hipotetic-lo-teste
-npm run build
-DOCUMENTOS_URL=http://localhost:8090 SO=documentos npm run test:ferramentas
+curl -I https://fileosophy.lzdev.com.br/              # 200
+curl -I https://fileosophy.lzdev.com.br/pdf/unir      # 308 → /pdf/merge
+curl -I https://fileosophy.lzdev.com.br/nao-existe    # 404 com a página própria
+curl -I https://hipotetic.vercel.app/ | grep -i robots  # noindex (só o domínio oficial é indexado)
 ```
 
 ## Variáveis de ambiente
 
+Todas opcionais: sem nenhuma, o site funciona (o download do YouTube só fica
+sem o plano B).
+
 | Nome | Para quê |
 |---|---|
-| `VITE_DOCUMENTOS` | `1` força as ferramentas de conversão de documentos (o build já ativa sozinho se o pacote existir). |
-| `DOCUMENTOS_URL` | em desenvolvimento, repassa `/api/documentos` para outro servidor (ex.: o contêiner de teste). |
-| `YOUTUBE_DOWNLOAD` | `off` desliga o download do YouTube. |
+| `RAPIDAPI_KEY` | chave do serviço parceiro do YouTube. **Só no painel da Vercel**, nunca no código. |
+| `YOUTUBE_DOWNLOAD` | `off` desliga o download do YouTube (fica só a prévia). |
+| `YOUTUBE_EXTERNO` | `off` desliga o plano B do YouTube. |
 | `YOUTUBE_MAX_MINUTOS` | duração máxima para download do YouTube (padrão 120). |
 | `TIKTOK_DOWNLOAD` | `off` desliga o download do TikTok. |
+| `VITE_SITE_NOME` / `VITE_SITE_URL` | nome e endereço do site (padrão: Fileosophy, fileosophy.lzdev.com.br). |
+| `VITE_DOCUMENTOS` | `1` liga a conversão de documentos no servidor (precisa do pacote). |
+| `DOCUMENTOS_URL` | em desenvolvimento, repassa `/api/documentos` para outro servidor. |
+| `LO_PACOTE` | `off` faz o build ignorar o pacote do LibreOffice do servidor. |
 
-Localmente, ficam num `.env` (modelo em `.env.example`; fora do Git). O
-`vite.config.js` carrega o `.env` também para as funções de `/api` no `npm run
-dev` e no `npm run preview`; na Vercel, elas vêm do painel do projeto.
+Localmente ficam num `.env` (modelo em `.env.example`, fora do Git). O
+`vite.config.js` carrega o `.env` também para as funções de `/api`.
+
+## Rotas e cabeçalhos
+
+`vercel.json` (redirecionamentos e regras por página gerados por
+`node dev/vercel-rotas.mjs`):
+
+- `cleanUrls: true` e sem barra final.
+- 88 redirecionamentos permanentes dos endereços antigos em português.
+- `X-Robots-Tag: noindex` em qualquer host `*.vercel.app` (prévias e o
+  endereço antigo): só o domínio oficial é indexado.
+- Segurança em todas as rotas: CSP restritiva, `X-Content-Type-Options`,
+  `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` e HSTS. As
+  páginas com LibreOffice têm uma CSP própria, liberada para o ZetaOffice.
+- Isolamento entre origens (COOP + COEP) nas páginas que usam threads: IA de
+  imagem e LibreOffice.
+- Funções: `api/youtube.js` e `api/tiktok.js` até 300 s, com cancelamento.
 
 ## Segurança e privacidade
 
 - Arquivos processados no navegador nunca saem do aparelho.
-- Validação do **tipo real** pelos bytes em todo envio; limites de tamanho por
-  ferramenta; nomes de arquivo sanitizados.
-- Compactados: proteção contra bombas de descompactação (tamanho total e taxa),
-  caminhos sem `..`, sem links simbólicos, limite de itens.
+- Validação do **tipo real** pelos bytes; limites de tamanho por ferramenta;
+  nomes de arquivo sanitizados.
+- Compactados: proteção contra bombas de descompactação (tamanho total e
+  taxa), caminhos sem `..`, sem links simbólicos, limite de itens.
 - PDF: desbloqueio só com a senha; restrições só com a senha do dono.
-- CSP rígida em `vercel.json`; bibliotecas pesadas (pdf.js, OCR) servidas pelo
-  próprio site. Do jsDelivr vêm só o núcleo do ffmpeg e os modelos de idioma
-  do OCR — nenhum arquivo do usuário.
+- Bibliotecas pesadas (pdf.js, OCR, ONNX Runtime) servidas pelo próprio site.
+  De fora vêm só programas e modelos, baixados pelo navegador: o núcleo do
+  ffmpeg e os idiomas do OCR (jsDelivr), os modelos de IA de imagem (Hugging
+  Face) e o LibreOffice (ZetaOffice) — nenhum arquivo do usuário sai.
 - `api/miniatura.js` só busca hosts de capa conhecidos (sem SSRF); o download
   por link valida a URL e recusa hosts internos.
 
 ## Limitações conhecidas
 
-- **YouTube bloqueia IPs de datacenter**: na Vercel o download do YouTube falha
-  (“confirme que não é um robô”). Informações e player funcionam. Ver o
-  histórico de decisões; o TikTok funciona.
-- Vídeo em WebAssembly (AVI, GIF, velocidade, juntar) é mais lento que pela
-  aceleração do navegador; o limite prático é a memória (≈2 GB).
-- Textos em PDF usam a Helvetica padrão: letras com acento funcionam; emojis e
-  outros alfabetos não.
+- Vídeo em WebAssembly (AVI, GIF, juntar) é mais lento que pela aceleração do
+  navegador; o limite prático é a memória (≈2 GB).
+- O LibreOffice do navegador baixa ~52 MB na primeira vez, e os modelos de
+  IA de imagem também são baixados na primeira vez que se usa cada um.
 - RAR só se extrai (formato proprietário).
-- Plano Hobby da Vercel é para uso pessoal e não comercial.
+- O plano Hobby da Vercel é para uso pessoal e não comercial.
+
+## Estrutura do repositório
+
+```
+hipotetic/
+├── src/
+│   ├── ferramentas/catalogo.js      # categorias e ferramentas (rotas, textos, SEO, ícones)
+│   ├── ferramentas/<categoria>/     # uma ferramenta ou editor por arquivo (chunk próprio)
+│   ├── componentes/                 # layout (cabeçalho, marca, rodapé), modelo de ferramenta, editores, ícones
+│   ├── motores/                     # ffmpeg, mídia, imagem, pdf, ocr, office, compactados, conversor
+│   ├── nucleo/                      # roteador, rotas e metadados, arquivos, tarefas, preferências, projetos
+│   ├── paginas/                     # início, /tools, documentação, privacidade, termos, 404
+│   ├── estilos/app.css              # tokens e estilos (Tailwind v4)
+│   ├── textos.js                    # nome, endereço e textos globais (pt-BR)
+│   └── servidor.jsx                 # entrada da pré-renderização
+├── api/                             # funções da Vercel: download por link, miniatura, documentos
+│   └── _lib/                        # clientes do YouTube/TikTok, repasse, HTTP (não é rota)
+├── public/                          # favicon, ícones, og.png, logos/
+├── servicos/libreoffice/            # pacote do LibreOffice para o servidor (Docker; desligado)
+├── dev/                             # pré-renderização, rotas da Vercel, ícones, testes em navegador
+├── testes/                          # testes unitários (node:test)
+├── vercel.json, .vercelignore, vite.config.js, package.json
+└── index.html
+```
+
+## Autores
+
+**Enzinxz, Luizeh** — um projeto da [LZdev](https://lzdev.com.br/).
+
+[@destypc](https://github.com/destypc) ·
+[@luizeh](https://github.com/luizeh)

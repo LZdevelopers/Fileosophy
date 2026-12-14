@@ -1,7 +1,7 @@
 // Gera os ícones e a imagem de compartilhamento a partir do símbolo do favicon
-// (o arquivo sobre a coluna, abaixo), renderizando no Chrome headless:
+// (o arquivo sobre a coluna, abaixo) e da logo Atlas, renderizando no Chrome headless:
 //   public/favicon.svg, favicon.ico (16/32/48), apple-touch-icon.png (180),
-//   icone-192.png, icone-512.png e og.png (1200×630).
+//   icone-192.png, icone-512.png, og.png (1200×630) e logos/logo-readme.png.
 // Uso: node dev/gerar-icones.mjs  (rodar de novo quando a marca mudar)
 
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -87,6 +87,26 @@ const og = await capturar(
   630,
 )
 writeFileSync(join(PUBLICO, 'og.png'), og)
+
+// Logo do topo do README: Atlas + nome (como no cabeçalho do site, em Plus
+// Jakarta Sans) sobre um cartão branco de cantos arredondados, para ficar
+// legível também no tema escuro do GitHub.
+const JAKARTA = 'data:font/woff2;base64,' + readFileSync(fileURLToPath(new URL('../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2', import.meta.url))).toString('base64')
+const ALTURA_README = 304
+await capturar(
+  `<html><head><style>
+    @font-face{font-family:Jakarta;src:url(${JAKARTA}) format('woff2');font-weight:200 800}
+    body{margin:0}
+    .cartao{display:inline-flex;align-items:center;gap:30px;height:${ALTURA_README}px;padding:0 64px 0 58px;box-sizing:border-box;background:#fff;border-radius:40px}
+    .atlas{width:${Math.round(212 * 375 / 663)}px;height:212px;background:#0b0b0d;-webkit-mask:url(${ATLAS}) center/contain no-repeat;mask:url(${ATLAS}) center/contain no-repeat}
+    .nome{font-family:Jakarta;font-weight:800;font-size:112px;letter-spacing:-.03em;color:#0b0b0d;line-height:1}
+  </style></head><body><div class="cartao"><span class="atlas"></span><span class="nome">${NOME}</span></div></body></html>`,
+  1400,
+  ALTURA_README,
+)
+const larguraReadme = Math.ceil(await s.avaliar("document.querySelector('.cartao').getBoundingClientRect().width"))
+const { data: readme } = await s.enviar('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: larguraReadme, height: ALTURA_README, scale: 1 } })
+writeFileSync(join(PUBLICO, 'logos/logo-readme.png'), Buffer.from(readme, 'base64'))
 
 await s.fechar()
 console.log('Ícones e og.png gerados em public/.')
