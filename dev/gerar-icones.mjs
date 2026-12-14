@@ -1,5 +1,5 @@
-// Gera os ícones e a imagem de compartilhamento a partir do símbolo da marca
-// (o mesmo SVG do componente Marca), renderizando no Chrome headless:
+// Gera os ícones e a imagem de compartilhamento a partir do símbolo do favicon
+// (o arquivo sobre a coluna, abaixo), renderizando no Chrome headless:
 //   public/favicon.svg, favicon.ico (16/32/48), apple-touch-icon.png (180),
 //   icone-192.png, icone-512.png e og.png (1200×630).
 // Uso: node dev/gerar-icones.mjs  (rodar de novo quando a marca mudar)
@@ -12,11 +12,15 @@ import { abrirNavegador, esperar } from './navegador.mjs'
 const PUBLICO = fileURLToPath(new URL('../public/', import.meta.url))
 const NOME = 'Fileosophy' // o mesmo de src/textos.js
 
+// Favicon: um arquivo apoiado no capitel de uma coluna grega. Tudo em
+// coordenadas pares na grade de 32, para cada borda cair num pixel inteiro
+// em 16 px (a aba do navegador) e o desenho não borrar.
 const simbolo = (fundo = '#0b0b0d', frente = '#ffffff') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="8" fill="${fundo}"/>
-  <path d="M9 9.5A1.5 1.5 0 0 1 10.5 8H16l4 4v7.5a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 9 19.5z" fill="${frente}" opacity="0.38"/>
-  <path d="M13 12.5a1.5 1.5 0 0 1 1.5-1.5H20l4 4v8.5a1.5 1.5 0 0 1-1.5 1.5h-8a1.5 1.5 0 0 1-1.5-1.5z" fill="${frente}"/>
-  <path d="M17 19.2h3.6m0 0-1.5-1.5m1.5 1.5-1.5 1.5" stroke="${fundo}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="32" height="32" rx="7" fill="${fundo}"/>
+  <path d="M8 2h10l6 6v8H8z" fill="${frente}"/>
+  <path d="M18 2v6h6z" fill="${fundo}" opacity=".5"/>
+  <path d="M12 8h4v2h-4zM12 12h8v2h-8z" fill="${fundo}"/>
+  <path d="M4 18h24v2H4zM6 20h20v2H6zM8 22h4v4H8zM14 22h4v4h-4zM20 22h4v4h-4zM4 26h24v2H4zM2 28h28v2H2z" fill="${frente}"/>
 </svg>`
 
 const s = await abrirNavegador()
