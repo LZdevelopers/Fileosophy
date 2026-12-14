@@ -248,8 +248,9 @@ export function Cabecalho() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-borda bg-fundo/85 backdrop-blur-md supports-[not(backdrop-filter:blur(0))]:bg-fundo">
-      {/* Logo à esquerda, categorias no centro, busca e tema à direita. */}
-      <div className="flex h-15 w-full items-center gap-4 px-4 sm:px-6 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:gap-6">
+      {/* Logo à esquerda, categorias no centro, busca e tema à direita, numa
+          coluna central (como no LZdev e no GlobalTime). */}
+      <div className="mx-auto flex h-15 w-full max-w-[88rem] items-center gap-4 px-4 sm:px-6 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:gap-6">
         <Marca className="shrink-0 xl:justify-self-start" />
 
         <nav aria-label="Categorias" className="hidden items-center gap-0.5 xl:flex">

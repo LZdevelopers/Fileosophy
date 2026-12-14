@@ -7,7 +7,7 @@ import { Link } from '../../nucleo/roteador'
  * claro). PROPORCAO = largura / altura do desenho.
  */
 const PROPORCAO = 375 / 663
-const ALTURA = 44
+const ALTURA = 48
 
 export function Simbolo({ altura = ALTURA, className = '' }) {
   const url = 'url(/logos/logo-atlas.svg)'
@@ -25,7 +25,7 @@ export function Marca({ className = '' }) {
   return (
     <Link para="/" className={`inline-flex items-center gap-2.5 rounded-lg ${className}`} aria-label={`${produto.nome} — página inicial`}>
       <Simbolo />
-      <span className="font-display text-[1.15rem] leading-none font-extrabold tracking-[-0.03em] text-tinta">{produto.nome}</span>
+      <span className="font-display text-[1.3rem] leading-none font-extrabold tracking-[-0.03em] text-tinta">{produto.nome}</span>
     </Link>
   )
 }
