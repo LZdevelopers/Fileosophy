@@ -4,16 +4,16 @@ import { Link } from '../../nucleo/roteador'
 
 /**
  * Logos em teste (public/logos/). Abra qualquer página com ?logo=atlas,
- * ?logo=filosofo, ?logo=pensador ou ?logo=criacao para ver o logo e o favicon
+ * ?logo=pensador, ?logo=sisifo ou ?logo=retrato para ver o logo e o favicon
  * dele; a escolha fica guardada neste navegador. ?logo=padrao volta ao símbolo
  * atual. Quando a marca for escolhida, ela vira o padrão e isto sai.
  * `proporcao` = largura / altura do desenho; `altura` em px no cabeçalho.
  */
 export const LOGOS = {
   atlas: { nome: 'Atlas', proporcao: 375 / 663, altura: 44 },
-  filosofo: { nome: 'Filósofo', proporcao: 717 / 1012, altura: 44 },
   pensador: { nome: 'Pensador', proporcao: 448 / 910, altura: 44 },
-  criacao: { nome: 'Criação', proporcao: 1293 / 341, altura: 30 },
+  sisifo: { nome: 'Sísifo', proporcao: 983 / 772, altura: 40 },
+  retrato: { nome: 'Retrato', proporcao: 528 / 594, altura: 44 },
 }
 const CHAVE_LOGO = 'logo-em-teste'
 
