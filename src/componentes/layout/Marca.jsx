@@ -59,9 +59,9 @@ export function Marca({ className = '' }) {
 }
 
 /**
- * Assinatura "Um projeto LZdev [símbolo]": o símbolo oficial (estrela branca sem
- * fundo; no tema claro é invertida para preto) fica logo depois do nome, os dois
- * formam o link e a estrela gira um pouco ao passar o mouse.
+ * Assinatura "Um projeto LZdev [símbolo]": o símbolo oficial (a estrela, usada como
+ * máscara para ter a cor do texto) fica logo depois do nome; os dois formam o
+ * link e, ao passar o mouse, mudam juntos de cor com uma transição suave.
  */
 export function AssinaturaLzdev() {
   return (
@@ -71,10 +71,14 @@ export function AssinaturaLzdev() {
         href="https://lzdev.com.br"
         target="_blank"
         rel="noopener noreferrer"
-        className="group inline-flex items-center gap-1.5 rounded-sm font-display font-extrabold text-tinta underline-offset-4 transition-colors hover:text-acento"
+        className="group inline-flex items-center gap-1.5 rounded-sm font-display font-extrabold text-tinta underline-offset-4 transition-colors duration-300 hover:text-acento"
       >
         <span className="group-hover:underline">LZdev</span>
-        <img src="/lzdev-marca.png" alt="" width="28" height="28" className="size-7 invert transition-transform duration-500 ease-out escuro:invert-0 group-hover:scale-110 group-hover:rotate-[72deg] motion-reduce:transition-none" />
+        <span
+          aria-hidden="true"
+          className="block size-7 bg-current transition-colors duration-300"
+          style={{ maskImage: 'url(/lzdev-marca.png)', WebkitMaskImage: 'url(/lzdev-marca.png)', maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat' }}
+        />
       </a>
     </p>
   )
