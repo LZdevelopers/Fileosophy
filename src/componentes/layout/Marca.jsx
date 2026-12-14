@@ -11,11 +11,11 @@ const PROPORCAO = 375 / 663
 const ALTURA = 44
 
 /**
- * Favicons em teste: abra qualquer página com ?favicon=1, 2, 3 ou 4 para ver
+ * Favicons em teste: abra qualquer página com ?favicon=1, 2, 3, 4 ou 5 para ver
  * na aba (a escolha fica guardada neste navegador; ?favicon=padrao volta ao
  * do index.html). Escolhido o favicon, ele vira o padrão e isto sai.
  */
-const FAVICONS = ['1', '2', '3', '4']
+const FAVICONS = ['1', '2', '3', '4', '5']
 const CHAVE_FAVICON = 'favicon-em-teste'
 
 function useFaviconEmTeste() {
