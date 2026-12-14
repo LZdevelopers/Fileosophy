@@ -1,87 +1,58 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { produto } from '../../textos'
 import { Link } from '../../nucleo/roteador'
 
 /**
- * Logos em teste (public/logos/). Abra qualquer página com ?logo=atlas,
- * ?logo=pensador, ?logo=sisifo ou ?logo=retrato para ver o logo e o favicon
- * dele; a escolha fica guardada neste navegador. ?logo=padrao volta ao símbolo
- * atual. Quando a marca for escolhida, ela vira o padrão e isto sai.
- * `proporcao` = largura / altura do desenho; `altura` em px no cabeçalho.
+ * Logo: Atlas segurando um arquivo (public/logos/logo-atlas.svg), desenhado na
+ * cor do texto por máscara CSS, então segue o tema (branco no escuro, preto no
+ * claro). PROPORCAO = largura / altura do desenho.
  */
-export const LOGOS = {
-  atlas: { nome: 'Atlas', proporcao: 375 / 663, altura: 44 },
-  pensador: { nome: 'Pensador', proporcao: 448 / 910, altura: 44 },
-  sisifo: { nome: 'Sísifo', proporcao: 983 / 772, altura: 40 },
-  retrato: { nome: 'Retrato', proporcao: 528 / 594, altura: 44 },
-}
-const CHAVE_LOGO = 'logo-em-teste'
+const PROPORCAO = 375 / 663
+const ALTURA = 44
 
-function trocarFavicon(href) {
-  for (const link of document.querySelectorAll('link[rel="icon"]')) {
-    link.dataset.original ??= link.getAttribute('href')
-    link.setAttribute('href', href ?? link.dataset.original)
-    if (href) link.setAttribute('type', 'image/svg+xml')
-  }
-}
+/**
+ * Favicons em teste: abra qualquer página com ?favicon=1, 2, 3 ou 4 para ver
+ * na aba (a escolha fica guardada neste navegador; ?favicon=padrao volta ao
+ * do index.html). Escolhido o favicon, ele vira o padrão e isto sai.
+ */
+const FAVICONS = ['1', '2', '3', '4']
+const CHAVE_FAVICON = 'favicon-em-teste'
 
-/** Logo em teste: lê ?logo= (ou a última escolha) depois de montar, para não quebrar a hidratação. */
-function useLogoEmTeste() {
-  const [logo, setLogo] = useState(null)
+function useFaviconEmTeste() {
   useEffect(() => {
     try {
-      const pedido = new URLSearchParams(window.location.search).get('logo')
-      if (pedido === 'padrao') localStorage.removeItem(CHAVE_LOGO)
-      else if (LOGOS[pedido]) localStorage.setItem(CHAVE_LOGO, pedido)
-      const escolhido = localStorage.getItem(CHAVE_LOGO)
-      const valido = LOGOS[escolhido] ? escolhido : null
-      setLogo(valido)
-      trocarFavicon(valido ? `/logos/favicon-${valido}.svg` : null)
+      const pedido = new URLSearchParams(window.location.search).get('favicon')
+      if (pedido === 'padrao') localStorage.removeItem(CHAVE_FAVICON)
+      else if (FAVICONS.includes(pedido)) localStorage.setItem(CHAVE_FAVICON, pedido)
+      const escolhido = localStorage.getItem(CHAVE_FAVICON)
+      if (!FAVICONS.includes(escolhido)) return
+      for (const link of document.querySelectorAll('link[rel="icon"]')) {
+        link.setAttribute('href', `/logos/favicon-atlas-${escolhido}.svg`)
+        link.setAttribute('type', 'image/svg+xml')
+      }
     } catch {
-      // sem localStorage (modo privado restrito): fica o símbolo atual
+      // sem localStorage (modo privado restrito): fica o favicon do index.html
     }
   }, [])
-  return logo
 }
 
-/** Desenho do logo na cor do texto (máscara CSS: o SVG vira a forma, a cor vem do tema). */
-function LogoDesenho({ id }) {
-  const { proporcao, altura } = LOGOS[id]
-  const url = `url(/logos/logo-${id}.svg)`
+export function Simbolo({ altura = ALTURA, className = '' }) {
+  const url = 'url(/logos/logo-atlas.svg)'
   return (
     <span
       aria-hidden="true"
-      data-logo={id}
-      className="block shrink-0 bg-current text-tinta"
-      style={{ width: Math.round(altura * proporcao), height: altura, maskImage: url, WebkitMaskImage: url, maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat', maskPosition: 'center', WebkitMaskPosition: 'center' }}
+      data-logo="atlas"
+      className={`block shrink-0 bg-current text-tinta ${className}`}
+      style={{ width: Math.round(altura * PROPORCAO), height: altura, maskImage: url, WebkitMaskImage: url, maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat', maskPosition: 'center', WebkitMaskPosition: 'center' }}
     />
   )
 }
 
-/**
- * Símbolo provisório: duas folhas sobrepostas (arquivo entrando → arquivo
- * saindo), na cor de ação do tema. Nome e símbolo mudam só aqui e em
- * src/textos.js quando a marca for definida.
- */
-export function Simbolo({ tamanho = 28, className = '' }) {
-  return (
-    <svg viewBox="0 0 32 32" width={tamanho} height={tamanho} aria-hidden="true" className={`shrink-0 ${className}`}>
-      <rect width="32" height="32" rx="8" className="fill-marca" />
-      <path d="M9 9.5A1.5 1.5 0 0 1 10.5 8H16l4 4v7.5a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 9 19.5z" className="fill-sobre-marca" opacity="0.38" />
-      <path
-        d="M13 12.5a1.5 1.5 0 0 1 1.5-1.5H20l4 4v8.5a1.5 1.5 0 0 1-1.5 1.5h-8a1.5 1.5 0 0 1-1.5-1.5z"
-        className="fill-sobre-marca"
-      />
-      <path d="M17 19.2h3.6m0 0-1.5-1.5m1.5 1.5-1.5 1.5" className="stroke-marca" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
 export function Marca({ className = '' }) {
-  const logo = useLogoEmTeste()
+  useFaviconEmTeste()
   return (
     <Link para="/" className={`inline-flex items-center gap-2.5 rounded-lg ${className}`} aria-label={`${produto.nome} — página inicial`}>
-      {logo ? <LogoDesenho id={logo} /> : <Simbolo />}
+      <Simbolo />
       <span className="font-display text-[1.15rem] leading-none font-extrabold tracking-[-0.03em] text-tinta">{produto.nome}</span>
     </Link>
   )
