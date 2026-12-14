@@ -59,24 +59,23 @@ export function Marca({ className = '' }) {
 }
 
 /**
- * Assinatura "Um projeto LZdev" com o símbolo oficial (estrela branca sem
- * fundo; no tema claro é invertida para preto). Só "LZdev" é link.
+ * Assinatura "Um projeto LZdev [símbolo]": o símbolo oficial (estrela branca sem
+ * fundo; no tema claro é invertida para preto) fica logo depois do nome, os dois
+ * formam o link e a estrela gira um pouco ao passar o mouse.
  */
 export function AssinaturaLzdev() {
   return (
-    <p className="inline-flex items-center gap-2.5 text-sm text-fraca">
-      <img src="/lzdev-marca.png" alt="" width="28" height="28" className="size-7 invert escuro:invert-0" />
-      <span>
-        Um projeto{' '}
-        <a
-          href="https://lzdev.com.br"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-sm font-display font-extrabold text-tinta underline-offset-4 transition-colors hover:text-acento hover:underline"
-        >
-          LZdev
-        </a>
-      </span>
+    <p className="inline-flex items-center gap-2 text-sm text-fraca">
+      <span>Um projeto</span>
+      <a
+        href="https://lzdev.com.br"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group inline-flex items-center gap-1.5 rounded-sm font-display font-extrabold text-tinta underline-offset-4 transition-colors hover:text-acento"
+      >
+        <span className="group-hover:underline">LZdev</span>
+        <img src="/lzdev-marca.png" alt="" width="28" height="28" className="size-7 invert transition-transform duration-500 ease-out escuro:invert-0 group-hover:scale-110 group-hover:rotate-[72deg] motion-reduce:transition-none" />
+      </a>
     </p>
   )
 }
