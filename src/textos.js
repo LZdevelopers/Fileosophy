@@ -5,14 +5,16 @@
  */
 
 /**
- * Nome e endereço do site. "hipotetic" é provisório: quando a marca e o
- * domínio forem definidos, basta configurar VITE_SITE_NOME e VITE_SITE_URL
- * (no painel da Vercel ou no .env) e publicar de novo; canonical, sitemap,
- * Open Graph e dados estruturados usam estes valores.
+ * Nome e endereço do site. O nome é Fileosophy (antes "hipotetic", provisório).
+ * O endereço ainda é o da Vercel: quando o domínio for definido, basta
+ * configurar VITE_SITE_URL (no painel da Vercel ou no .env) e publicar de novo;
+ * canonical, sitemap, Open Graph e dados estruturados usam estes valores.
+ * Identificadores internos (chaves salvas no navegador, extensão .hipotetic
+ * dos projetos) continuam com o nome antigo para não perder o que já foi salvo.
  */
 const ambiente = import.meta.env ?? {}
 export const produto = {
-  nome: ambiente.VITE_SITE_NOME || 'hipotetic',
+  nome: ambiente.VITE_SITE_NOME || 'Fileosophy',
   // Endereço canônico (SEO, Open Graph, sitemap), sem a barra final.
   url: (ambiente.VITE_SITE_URL || 'https://hipotetic.vercel.app').replace(/\/+$/, ''),
   // Idioma das páginas. Com mais idiomas, cada um ganha um prefixo (/en/pdf/merge).

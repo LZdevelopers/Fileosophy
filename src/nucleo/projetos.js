@@ -1,3 +1,4 @@
+import { produto } from '../textos'
 import { createContext, useContext, useEffect, useRef } from 'react'
 import { apagar, apagarTudo, copiarTudo, guardar, guardarVarios, ler, lerTudo } from './rascunho'
 
@@ -263,9 +264,9 @@ export async function importarProjeto(slug, arquivo) {
     pasta = unzipSync(new Uint8Array(await arquivo.arrayBuffer()))
     meta = JSON.parse(strFromU8(pasta['projeto.json']))
   } catch {
-    throw new ErroProjeto(`“${arquivo.name}” não é um arquivo de projeto do hipotetic.`)
+    throw new ErroProjeto(`“${arquivo.name}” não é um arquivo de projeto do ${produto.nome}.`)
   }
-  if (meta?.app !== 'hipotetic' || !Array.isArray(meta.chaves)) throw new ErroProjeto(`“${arquivo.name}” não é um arquivo de projeto do hipotetic.`)
+  if (meta?.app !== 'hipotetic' || !Array.isArray(meta.chaves)) throw new ErroProjeto(`“${arquivo.name}” não é um arquivo de projeto do ${produto.nome}.`)
   if (meta.formato > FORMATO) throw new ErroProjeto('Este projeto foi feito numa versão mais nova do site. Recarregue a página e tente de novo.')
   if (meta.editor !== slug) throw new ErroProjeto('Este projeto é de outro editor.', { editor: meta.editor })
   const id = novoIdProjeto()

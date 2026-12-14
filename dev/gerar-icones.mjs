@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { abrirNavegador, esperar } from './navegador.mjs'
 
 const PUBLICO = fileURLToPath(new URL('../public/', import.meta.url))
-const NOME = 'hipotetic' // TODO: nome provisório (src/textos.js)
+const NOME = 'Fileosophy' // o mesmo de src/textos.js
 
 const simbolo = (fundo = '#0b0b0d', frente = '#ffffff') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <rect width="32" height="32" rx="8" fill="${fundo}"/>

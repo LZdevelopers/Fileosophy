@@ -7,6 +7,7 @@
  * O espaço da assinatura (/Contents) é reservado com zeros; o /ByteRange
  * diz quais bytes ela cobre (o arquivo inteiro, menos esse espaço).
  */
+import { produto } from '../../../textos.js'
 import { ErroAmigavel } from '../../../nucleo/tarefa.js'
 
 const obterPdfLib = () => import('pdf-lib')
@@ -189,7 +190,7 @@ export async function prepararAssinatura(original, opcoes) {
     `/Name ${texto(nome)}`,
     motivo ? `/Reason ${texto(motivo)}` : null,
     local ? `/Location ${texto(local)}` : null,
-    '/Prop_Build << /App << /Name /Hipotetic >> >>',
+    `/Prop_Build << /App << /Name /${produto.nome.replace(/[^A-Za-z0-9]/g, '')} >> >>`,
     '>>',
   ]
     .filter(Boolean)

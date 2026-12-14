@@ -1,3 +1,4 @@
+import { produto } from '../../../textos'
 /**
  * Utilidades para montar arquivos de escritório (DOCX, PPTX, XLSX, ODT),
  * que são ZIPs de XML.
@@ -44,11 +45,11 @@ export async function empacotar(arquivos, mime) {
 /** Propriedades do documento (docProps/core.xml) do Office. */
 export function propriedadesOffice(titulo) {
   const agora = new Date().toISOString().replace(/\.\d+Z$/, 'Z')
-  return `${DECLARACAO}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xml(titulo)}</dc:title><dc:creator>Hipotetic</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${agora}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${agora}</dcterms:modified></cp:coreProperties>`
+  return `${DECLARACAO}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xml(titulo)}</dc:title><dc:creator>${xml(produto.nome)}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${agora}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${agora}</dcterms:modified></cp:coreProperties>`
 }
 
 export function aplicativoOffice() {
-  return `${DECLARACAO}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>Hipotetic</Application></Properties>`
+  return `${DECLARACAO}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>${xml(produto.nome)}</Application></Properties>`
 }
 
 export const RELS_RAIZ = (principal, tipo = 'officeDocument') =>

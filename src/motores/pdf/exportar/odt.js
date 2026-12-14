@@ -2,6 +2,7 @@
  * PDF → ODT (LibreOffice, Google Docs), no navegador. Mesmo conteúdo do
  * DOCX (motores/pdf/exportar/corrido.js), escrito em OpenDocument.
  */
+import { produto } from '../../../textos'
 import { documentoCorrido, detalheCorrido } from './corrido'
 import { empacotar, extImagem, xml } from './pacote'
 
@@ -100,7 +101,7 @@ export async function pdfParaOdt(arquivo, { paginas = '' } = {}, ctx = {}) {
 
   const { largura, altura, margens } = doc.pagina
   const estilos = `${DECL}<office:document-styles ${NS} office:version="1.3"><office:styles><style:default-style style:family="paragraph"><style:paragraph-properties fo:margin-top="0pt" fo:margin-bottom="0pt"/><style:text-properties fo:font-family="Arial" fo:font-size="${pt(doc.corpo)}" fo:language="pt" fo:country="BR"/></style:default-style><style:style style:name="Standard" style:family="paragraph" style:class="text"/></office:styles><office:automatic-styles><style:page-layout style:name="pm1"><style:page-layout-properties fo:page-width="${pt(largura)}" fo:page-height="${pt(altura)}" style:print-orientation="${largura > altura ? 'landscape' : 'portrait'}" fo:margin-top="${pt(margens.topo)}" fo:margin-bottom="${pt(margens.fundo)}" fo:margin-left="${pt(margens.esquerda)}" fo:margin-right="${pt(margens.direita)}"/></style:page-layout></office:automatic-styles><office:master-styles><style:master-page style:name="Standard" style:page-layout-name="pm1"/></office:master-styles></office:document-styles>`
-  const meta = `${DECL}<office:document-meta ${NS} office:version="1.3"><office:meta><meta:generator>Hipotetic</meta:generator><dc:title>${xml(arquivo.name.replace(/\.pdf$/i, ''))}</dc:title></office:meta></office:document-meta>`
+  const meta = `${DECL}<office:document-meta ${NS} office:version="1.3"><office:meta><meta:generator>${xml(produto.nome)}</meta:generator><dc:title>${xml(arquivo.name.replace(/\.pdf$/i, ''))}</dc:title></office:meta></office:document-meta>`
   const manifesto = `${DECL}<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3"><manifest:file-entry manifest:full-path="/" manifest:version="1.3" manifest:media-type="application/vnd.oasis.opendocument.text"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="meta.xml" manifest:media-type="text/xml"/>${midias.map(([c, , mime]) => `<manifest:file-entry manifest:full-path="${c}" manifest:media-type="${mime}"/>`).join('')}</manifest:manifest>`
 
   const blob = await empacotar(

@@ -2,6 +2,7 @@
  * Texto puro (TXT) → PDF, no navegador, com as fontes livres do editor de
  * PDF (acentos e outros alfabetos funcionam; o texto continua selecionável).
  */
+import { produto } from '../../textos'
 import { cancelado } from '../../nucleo/tarefa'
 import { carregarVariante, diagramar, embutir } from './fontes'
 import { obterPdfLib, salvarPdf } from './index'
@@ -26,8 +27,8 @@ export async function textoParaPdf(texto, { papel = 'a4', fonte = 'arimo', taman
   const largura = pw - 2 * MARGEM
   const doc = await PDFDocument.create()
   if (titulo) doc.setTitle(titulo)
-  doc.setCreator('Hipotetic')
-  doc.setProducer('Hipotetic')
+  doc.setCreator(produto.nome)
+  doc.setProducer(produto.nome)
 
   // "\f" (quebra de página) separa partes que começam numa página nova.
   const partes = limpo.split('\f')
