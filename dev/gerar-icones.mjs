@@ -4,7 +4,7 @@
 //   icone-192.png, icone-512.png e og.png (1200×630).
 // Uso: node dev/gerar-icones.mjs  (rodar de novo quando a marca mudar)
 
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { abrirNavegador, esperar } from './navegador.mjs'
@@ -66,17 +66,20 @@ tamanhos.forEach((l, i) => {
 })
 writeFileSync(join(PUBLICO, 'favicon.ico'), ico)
 
-// Imagem de compartilhamento (WhatsApp, X, LinkedIn…): 1200×630.
+// Imagem de compartilhamento (WhatsApp, X, LinkedIn…): 1200×630, com a logo
+// Atlas (a mesma do cabeçalho) pintada em claro por máscara.
+const ATLAS = 'data:image/svg+xml;base64,' + readFileSync(join(PUBLICO, 'logos/logo-atlas.svg')).toString('base64')
 const og = await capturar(
   `<html><head><style>
     body{margin:0;width:1200px;height:630px;background:#0b0b0d;color:#f4f5f6;font-family:"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;justify-content:space-between;padding:72px 80px;box-sizing:border-box}
-    .marca{display:flex;align-items:center;gap:20px;font-size:40px;font-weight:800;letter-spacing:-1px}
+    .marca{display:flex;align-items:center;gap:22px;font-size:46px;font-weight:800;letter-spacing:-1px}
+    .atlas{width:${Math.round(104 * 375 / 663)}px;height:104px;background:#f4f5f6;-webkit-mask:url(${ATLAS}) center/contain no-repeat;mask:url(${ATLAS}) center/contain no-repeat}
     h1{font-size:76px;line-height:1.04;letter-spacing:-2.5px;margin:0;font-weight:800;max-width:980px}
     h1 span{color:#8b909b}
     .cats{display:flex;gap:14px;flex-wrap:wrap}
     .cats span{border:1px solid #33363e;border-radius:999px;padding:10px 22px;font-size:26px;color:#dfe1e5}
   </style></head><body>
-    <div class="marca">${simbolo('#f4f5f6', '#0b0b0d').replace('<svg ', '<svg width="64" height="64" ')}${NOME}</div>
+    <div class="marca"><span class="atlas"></span>${NOME}</div>
     <h1>Tudo o que você faz com arquivos, <span>num só lugar</span></h1>
     <div class="cats"><span>Vídeo</span><span>Áudio</span><span>Imagens</span><span>PDF</span><span>Documentos</span><span>Compactados</span></div>
   </body></html>`,
