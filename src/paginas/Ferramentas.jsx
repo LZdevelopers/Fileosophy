@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { EspacoAnuncio } from '../anuncios/EspacoAnuncio'
 import { Icone } from '../componentes/Icone'
 import { GradeCartoes } from '../componentes/ListaFerramentas'
 import { ehEditor } from '../componentes/ferramenta/Atalhos'
@@ -109,6 +110,7 @@ export function Ferramentas() {
             </button>
           </p>
         )}
+        <EspacoAnuncio id="ferramentas-lista" className="mt-16" />
       </div>
     </div>
   )

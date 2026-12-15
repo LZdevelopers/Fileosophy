@@ -1,0 +1,346 @@
+{
+ "/": {
+  "resumo": "bee45662534029cd",
+  "data": "2026-12-14"
+ },
+ "/tools": {
+  "resumo": "02cc8516e1af0e0f",
+  "data": "2026-12-15"
+ },
+ "/docs": {
+  "resumo": "66a51b41a72f7c82",
+  "data": "2026-12-15"
+ },
+ "/convert": {
+  "resumo": "aa1259f54e15075b",
+  "data": "2026-12-14"
+ },
+ "/video/download": {
+  "resumo": "3f1dd67477145dc5",
+  "data": "2026-12-14"
+ },
+ "/video/compress": {
+  "resumo": "d014ad7a896b6009",
+  "data": "2026-12-14"
+ },
+ "/video/editor": {
+  "resumo": "4e1bb8b3c7caac0f",
+  "data": "2026-12-15"
+ },
+ "/video/trim": {
+  "resumo": "e5e9bdf5d0fea5b0",
+  "data": "2026-12-15"
+ },
+ "/video/crop": {
+  "resumo": "0f5b5819ab009ec6",
+  "data": "2026-12-15"
+ },
+ "/video/rotate": {
+  "resumo": "385b45bfa751b61b",
+  "data": "2026-12-15"
+ },
+ "/video/change-speed": {
+  "resumo": "3a65542a78fa0e19",
+  "data": "2026-12-15"
+ },
+ "/video/add-text": {
+  "resumo": "c349b8e58f47c430",
+  "data": "2026-12-15"
+ },
+ "/video/add-music": {
+  "resumo": "3e429cd977369527",
+  "data": "2026-12-15"
+ },
+ "/video/filters": {
+  "resumo": "40f559dc83a01660",
+  "data": "2026-12-15"
+ },
+ "/video/blur": {
+  "resumo": "17caf135d71cd0ff",
+  "data": "2026-12-15"
+ },
+ "/video/green-screen": {
+  "resumo": "668702db366db9d5",
+  "data": "2026-12-15"
+ },
+ "/video/merge-split": {
+  "resumo": "f8c32f97c8af7945",
+  "data": "2026-12-14"
+ },
+ "/audio/download": {
+  "resumo": "d76fe878aa1862c6",
+  "data": "2026-12-14"
+ },
+ "/audio/editor": {
+  "resumo": "4a63c3c32d3e5985",
+  "data": "2026-12-15"
+ },
+ "/audio/trim": {
+  "resumo": "7ad8993373a40c76",
+  "data": "2026-12-15"
+ },
+ "/audio/change-speed": {
+  "resumo": "553e69b63ac38e38",
+  "data": "2026-12-15"
+ },
+ "/audio/volume": {
+  "resumo": "1ca3a81306703bcf",
+  "data": "2026-12-15"
+ },
+ "/audio/voice-changer": {
+  "resumo": "8171f6b45c2fc727",
+  "data": "2026-12-15"
+ },
+ "/audio/equalizer": {
+  "resumo": "435680d839dee750",
+  "data": "2026-12-15"
+ },
+ "/audio/effects": {
+  "resumo": "450ec179788565e8",
+  "data": "2026-12-15"
+ },
+ "/audio/bpm": {
+  "resumo": "eb18e73690223101",
+  "data": "2026-12-14"
+ },
+ "/audio/voice-recorder": {
+  "resumo": "651c6325ace546ef",
+  "data": "2026-12-14"
+ },
+ "/audio/enhance-voice": {
+  "resumo": "792fca7bb4c1dda4",
+  "data": "2026-12-14"
+ },
+ "/audio/merge-split": {
+  "resumo": "87102a2034be34bb",
+  "data": "2026-12-14"
+ },
+ "/audio/tag-editor": {
+  "resumo": "de2ca88a425a3147",
+  "data": "2026-12-14"
+ },
+ "/image/compress": {
+  "resumo": "41fb67e7f6fa34d0",
+  "data": "2026-12-14"
+ },
+ "/image/editor": {
+  "resumo": "47db40e6b225b101",
+  "data": "2026-12-15"
+ },
+ "/image/crop": {
+  "resumo": "c5ec5fc2d1830749",
+  "data": "2026-12-15"
+ },
+ "/image/resize": {
+  "resumo": "3255f527a4d9a729",
+  "data": "2026-12-15"
+ },
+ "/image/rotate": {
+  "resumo": "914fca0055cc11ee",
+  "data": "2026-12-15"
+ },
+ "/image/filters": {
+  "resumo": "500df5068b4d2ff7",
+  "data": "2026-12-15"
+ },
+ "/image/add-text": {
+  "resumo": "64f49b811ee310e0",
+  "data": "2026-12-15"
+ },
+ "/image/remove-background": {
+  "resumo": "d20690580e07b12d",
+  "data": "2026-12-15"
+ },
+ "/image/remove-object": {
+  "resumo": "1cd54250d15a5d2f",
+  "data": "2026-12-15"
+ },
+ "/image/blur-background": {
+  "resumo": "76ebb972de2221d6",
+  "data": "2026-12-15"
+ },
+ "/image/pixelate": {
+  "resumo": "28e7664b400fa387",
+  "data": "2026-12-15"
+ },
+ "/image/metadata": {
+  "resumo": "7732d9a956a54272",
+  "data": "2026-12-14"
+ },
+ "/image/favicon": {
+  "resumo": "66addde791ce000e",
+  "data": "2026-12-15"
+ },
+ "/image/thumbnail": {
+  "resumo": "85e2b95efd06c89f",
+  "data": "2026-12-14"
+ },
+ "/image/color-palette": {
+  "resumo": "69d251d38f7692b7",
+  "data": "2026-12-14"
+ },
+ "/pdf/editor": {
+  "resumo": "806b6fb7aae881b3",
+  "data": "2026-12-15"
+ },
+ "/pdf/merge": {
+  "resumo": "a003ca61099e06e0",
+  "data": "2026-12-15"
+ },
+ "/pdf/split": {
+  "resumo": "1326ef960b57f636",
+  "data": "2026-12-15"
+ },
+ "/pdf/organize": {
+  "resumo": "5f99515c400a499b",
+  "data": "2026-12-15"
+ },
+ "/pdf/sign": {
+  "resumo": "18a579d2b7f69204",
+  "data": "2026-12-15"
+ },
+ "/pdf/page-numbers": {
+  "resumo": "fc663b28caf88aa6",
+  "data": "2026-12-15"
+ },
+ "/pdf/watermark": {
+  "resumo": "cffd7d552a2e2150",
+  "data": "2026-12-15"
+ },
+ "/pdf/fill-form": {
+  "resumo": "c55cc83dce74445b",
+  "data": "2026-12-15"
+ },
+ "/pdf/compress": {
+  "resumo": "fe3c71f632006ead",
+  "data": "2026-12-14"
+ },
+ "/pdf/ocr": {
+  "resumo": "d2eb10c3de22a73a",
+  "data": "2026-12-14"
+ },
+ "/pdf/password": {
+  "resumo": "6ddea12b36907682",
+  "data": "2026-12-14"
+ },
+ "/pdf/compare": {
+  "resumo": "a80b7c5d3b3e6e2c",
+  "data": "2026-12-14"
+ },
+ "/pdf/digital-signature": {
+  "resumo": "ad62d62af9cea6fe",
+  "data": "2026-12-14"
+ },
+ "/pdf/extract-images": {
+  "resumo": "e54433d143adc41e",
+  "data": "2026-12-14"
+ },
+ "/pdf/metadata": {
+  "resumo": "c21981aa8aa461d8",
+  "data": "2026-12-14"
+ },
+ "/documents/editor": {
+  "resumo": "b3486b05d3987cd9",
+  "data": "2026-12-15"
+ },
+ "/documents/viewer": {
+  "resumo": "ba66dbba383cf903",
+  "data": "2026-12-14"
+ },
+ "/documents/word-count": {
+  "resumo": "7efb1b27b6c604a5",
+  "data": "2026-12-14"
+ },
+ "/documents/metadata": {
+  "resumo": "40d41a7347c3bfc2",
+  "data": "2026-12-14"
+ },
+ "/documents/markdown-to-html": {
+  "resumo": "2749211f006de592",
+  "data": "2026-12-14"
+ },
+ "/archives/create": {
+  "resumo": "d26d75dfd9a0ebf8",
+  "data": "2026-12-14"
+ },
+ "/archives/extract": {
+  "resumo": "42d40c295c1347de",
+  "data": "2026-12-14"
+ },
+ "/utilities/qr-code": {
+  "resumo": "c757f0f452d702cb",
+  "data": "2026-12-14"
+ },
+ "/utilities/hash": {
+  "resumo": "4b7039cc8bd8bbc7",
+  "data": "2026-12-14"
+ },
+ "/utilities/file-type": {
+  "resumo": "f5af1950d7401f76",
+  "data": "2026-12-14"
+ },
+ "/utilities/compare-files": {
+  "resumo": "5bfe69546d8ea62e",
+  "data": "2026-12-14"
+ },
+ "/utilities/file-size-calculator": {
+  "resumo": "60875ef4a7c87025",
+  "data": "2026-12-14"
+ },
+ "/utilities/text-editor": {
+  "resumo": "2118ce9732f25efa",
+  "data": "2026-12-14"
+ },
+ "/utilities/base64": {
+  "resumo": "a7170b15c06cb056",
+  "data": "2026-12-14"
+ },
+ "/guides": {
+  "resumo": "31de80269e5f7d82",
+  "data": "2026-12-14"
+ },
+ "/guides/crop-images-without-losing-quality": {
+  "resumo": "8409d874189aef11",
+  "data": "2026-12-14"
+ },
+ "/guides/png-vs-jpg-vs-webp": {
+  "resumo": "ba97c76cac52013e",
+  "data": "2026-12-14"
+ },
+ "/guides/reduce-pdf-file-size": {
+  "resumo": "3cf4d5f4f8d41539",
+  "data": "2026-12-14"
+ },
+ "/guides/turn-documents-into-presentations": {
+  "resumo": "3c91009bada31526",
+  "data": "2026-12-14"
+ },
+ "/guides/convert-audio-files": {
+  "resumo": "da37e8ecabc86bd9",
+  "data": "2026-12-14"
+ },
+ "/guides/prepare-videos-for-social-media": {
+  "resumo": "1bf26868f0958100",
+  "data": "2026-12-14"
+ },
+ "/about": {
+  "resumo": "f3d47674c91bea82",
+  "data": "2026-12-14"
+ },
+ "/contact": {
+  "resumo": "c01c617470121c8d",
+  "data": "2026-12-14"
+ },
+ "/privacy": {
+  "resumo": "4f688d5eea9a607a",
+  "data": "2026-12-14"
+ },
+ "/cookies": {
+  "resumo": "4bd6ed1ef5af07b8",
+  "data": "2026-12-14"
+ },
+ "/terms": {
+  "resumo": "326d0da9302266ff",
+  "data": "2026-12-14"
+ }
+}

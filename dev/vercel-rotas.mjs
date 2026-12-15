@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { APELIDOS, caminhoDa, ferramentas } from '../src/ferramentas/catalogo.js'
 import { produto } from '../src/textos.js'
+import { CSP_ANUNCIOS, anunciosLigados } from '../src/anuncios/config.js'
 
 const VERCEL = fileURLToPath(new URL('../vercel.json', import.meta.url))
 /** Endereço de antes do domínio próprio; redireciona para produto.url. */
@@ -29,6 +30,24 @@ export const paginasIsoladas = () => ferramentas.filter((f) => f.isolada).map(ca
 
 /** Páginas que carregam o LibreOffice do navegador (CSP liberada para o zetaoffice). */
 export const paginasLibreOffice = () => ferramentas.filter((f) => f.libreoffice).map(caminhoDa)
+
+/**
+ * CSP das páginas comuns com (ou sem) os domínios do AdSense, conforme
+ * anuncios/config.js. As páginas com LibreOffice e as isoladas nunca têm anúncio.
+ */
+function cspComAnuncios(csp, ligar) {
+  return csp
+    .split(';')
+    .map((diretiva) => {
+      const [nome, ...valores] = diretiva.trim().split(/\s+/)
+      const extras = CSP_ANUNCIOS[nome]
+      if (!extras) return diretiva.trim()
+      const sem = valores.filter((v) => !extras.includes(v))
+      return [nome, ...sem, ...(ligar ? extras : [])].join(' ')
+    })
+    .filter(Boolean)
+    .join('; ')
+}
 
 const lista = (caminhos) => caminhos.map((c) => c.slice(1)).join('|')
 
@@ -54,7 +73,11 @@ export function vercelAtualizado(config) {
       continue
     }
     if (csp(regra).includes('zetaoffice')) regra.source = `/(${comOffice})`
-    else if (csp(regra)) regra.source = `/((?!${comOffice}).*)`
+    else if (csp(regra)) {
+      regra.source = `/((?!${comOffice}).*)`
+      const h = regra.headers.find((x) => x.key === 'Content-Security-Policy')
+      h.value = cspComAnuncios(h.value, anunciosLigados())
+    }
     cabecalhos.push(regra)
   }
   if (!isolamentoPosto) throw new Error('vercel.json sem a regra de isolamento (Cross-Origin-Opener-Policy)')

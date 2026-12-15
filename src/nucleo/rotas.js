@@ -1,4 +1,6 @@
 import { APELIDOS, PAGINAS, caminhoDa, caminhoDaCategoria, categoriaDa, categorias, ferramentaPorCaminho, ferramentas } from '../ferramentas/catalogo'
+import { conteudoDa } from '../ferramentas/conteudo'
+import { caminhoDoGuia, guiaPorSlug, guias } from '../guias'
 import { paginas, produto } from '../textos'
 import { normalizarCaminho } from './roteador'
 
@@ -15,6 +17,11 @@ export function resolverRota(caminhoBruto) {
   if (caminho === PAGINAS.inicio) return { tipo: 'inicio', caminho }
   if (caminho === PAGINAS.ferramentas) return { tipo: 'ferramentas', caminho }
   if (caminho === PAGINAS.documentacao) return { tipo: 'documentacao', caminho }
+  if (caminho === PAGINAS.guias) return { tipo: 'guias', caminho }
+  if (caminho.startsWith(`${PAGINAS.guias}/`)) {
+    const guia = guiaPorSlug(caminho.slice(PAGINAS.guias.length + 1))
+    if (guia) return { tipo: 'guia', caminho, guia }
+  }
   const texto = Object.keys(paginas).find((p) => PAGINAS[p] === caminho)
   if (texto) return { tipo: 'texto', caminho, pagina: texto }
   const ferramenta = ferramentaPorCaminho(caminho)
@@ -26,10 +33,29 @@ export function resolverRota(caminhoBruto) {
 
 /** Todos os endereços para pré-renderizar e para o sitemap. */
 export function todasAsRotas() {
-  return [PAGINAS.inicio, PAGINAS.ferramentas, PAGINAS.documentacao, ...ferramentas.map(caminhoDa), ...Object.keys(paginas).map((p) => PAGINAS[p])]
+  return [PAGINAS.inicio, PAGINAS.ferramentas, PAGINAS.documentacao, ...ferramentas.map(caminhoDa), PAGINAS.guias, ...guias.map(caminhoDoGuia), ...Object.keys(paginas).map((p) => PAGINAS[p])]
 }
 
 const sufixo = ` · ${produto.nome}`
+
+/** BreadcrumbList a partir de [nome, caminho]. */
+const migalhasDe = (itens) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: itens.map(([name, caminho], i) => ({ '@type': 'ListItem', position: i + 1, name, item: produto.url + (caminho === '/' ? '/' : caminho) })),
+})
+
+/** Quem publica o site (página inicial e artigos). Só dados reais: nome, endereço, logo e contato. */
+const ORGANIZACAO = {
+  '@type': 'Organization',
+  '@id': `${produto.url}/#organizacao`,
+  name: produto.nome,
+  url: `${produto.url}/`,
+  logo: `${produto.url}/icone-512.png`,
+  email: produto.email,
+  sameAs: [produto.organizacao.site],
+  parentOrganization: { '@type': 'Organization', name: produto.organizacao.nome, url: produto.organizacao.site },
+}
 
 /**
  * Metadados da página: <title>, description, canonical, Open Graph e dados
@@ -46,11 +72,7 @@ export function metadadosDa(rota) {
       descricao: produto.descricao,
       jsonld: {
         '@context': 'https://schema.org',
-        '@type': 'WebSite',
-        name: produto.nome,
-        url: `${produto.url}/`,
-        description: produto.descricao,
-        inLanguage: produto.idioma,
+        '@graph': [ORGANIZACAO, { '@type': 'WebSite', '@id': `${produto.url}/#site`, name: produto.nome, url: `${produto.url}/`, description: produto.descricao, inLanguage: produto.idioma, publisher: { '@id': ORGANIZACAO['@id'] } }],
       },
     }
   }
@@ -88,15 +110,53 @@ export function metadadosDa(rota) {
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' },
       inLanguage: produto.idioma,
     }
-    // Perguntas frequentes: só onde elas aparecem na página (os editores de tela cheia não mostram).
-    const faq = f.perguntas?.length && !f.telaCheia
+    // Perguntas frequentes: as mesmas que aparecem na página (SobreFerramenta).
+    // No build o conteúdo já está carregado; na navegação o JSON-LD não muda.
+    const perguntas = conteudoDa(f)?.perguntas ?? []
+    const faq = perguntas.length
       ? {
           '@context': 'https://schema.org',
           '@type': 'FAQPage',
-          mainEntity: f.perguntas.map(({ p, r }) => ({ '@type': 'Question', name: p, acceptedAnswer: { '@type': 'Answer', text: r } })),
+          mainEntity: perguntas.map(({ p, r }) => ({ '@type': 'Question', name: p, acceptedAnswer: { '@type': 'Answer', text: r } })),
         }
       : null
     return { ...base, titulo: `${f.titulo}${sufixo}`, descricao: f.descricao, jsonld: [migalhas, app, faq].filter(Boolean) }
+  }
+
+  if (rota.tipo === 'guias') {
+    return {
+      ...base,
+      titulo: `Guias: formatos, tamanho e qualidade de arquivos${sufixo}`,
+      descricao: 'Guias práticos sobre arquivos: qual formato de imagem usar, como reduzir um PDF, converter áudio, recortar fotos e preparar vídeos para as redes.',
+      jsonld: migalhasDe([['Início', '/'], ['Guias', PAGINAS.guias]]),
+    }
+  }
+
+  if (rota.tipo === 'guia') {
+    const g = rota.guia
+    return {
+      ...base,
+      titulo: `${g.titulo}${sufixo}`,
+      descricao: g.descricao,
+      tipoOg: 'article',
+      jsonld: [
+        migalhasDe([['Início', '/'], ['Guias', PAGINAS.guias], [g.titulo, rota.caminho]]),
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: g.titulo,
+          description: g.descricao,
+          url,
+          mainEntityOfPage: url,
+          image: `${produto.url}/og.png`,
+          datePublished: g.publicado,
+          dateModified: g.atualizado,
+          inLanguage: produto.idioma,
+          author: { '@type': 'Organization', name: produto.nome, url: `${produto.url}/` },
+          publisher: { '@type': 'Organization', name: produto.nome, url: `${produto.url}/`, logo: { '@type': 'ImageObject', url: `${produto.url}/icone-512.png` } },
+        },
+      ],
+    }
   }
 
   if (rota.tipo === 'documentacao') {

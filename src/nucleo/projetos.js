@@ -179,7 +179,11 @@ export const lerPrevia = (slug, id) => ler(chavePrevia(slug, id))
  * por referências) e os arquivos em "arquivos/N". Quem recebe abre em
  * "Meus projetos" e ganha uma cópia para editar. Nada passa por servidor.
  */
-export const EXTENSAO_PROJETO = 'hipotetic'
+export const EXTENSAO_PROJETO = 'fileosophy'
+// Projetos compartilhados antes da troca de nome (.hipotetic) continuam abrindo.
+export const EXTENSOES_PROJETO = [EXTENSAO_PROJETO, 'hipotetic']
+const APP = 'fileosophy'
+const APPS_ACEITOS = new Set([APP, 'hipotetic'])
 const FORMATO = 1
 // O resultado já processado (Baixar) não vai junto: refaz-se em segundos.
 const FICA_DE_FORA = new Set(['resultado'])
@@ -236,7 +240,7 @@ function desempacotar(valor, pasta) {
 /** Nome de arquivo seguro a partir do nome do projeto. */
 const nomeDeArquivo = (nome) => (nome || NOME_PADRAO).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'projeto'
 
-/** Gera o arquivo do projeto (File .hipotetic). */
+/** Gera o arquivo do projeto (File .fileosophy). */
 export async function exportarProjeto(slug, id) {
   const lista = await listarProjetos(slug)
   const projeto = lista.find((x) => x.id === id)
@@ -248,7 +252,7 @@ export async function exportarProjeto(slug, id) {
     .filter(([chave]) => !FICA_DE_FORA.has(chave))
     .map(([chave, valor]) => [chave, empacotar(valor, arquivos)])
   const previa = await lerPrevia(slug, id)
-  const meta = { app: 'hipotetic', formato: FORMATO, editor: slug, nome: projeto.nome, criado: projeto.criado, chaves, previa: previa ? empacotar(previa, arquivos) : null }
+  const meta = { app: APP, formato: FORMATO, editor: slug, nome: projeto.nome, criado: projeto.criado, chaves, previa: previa ? empacotar(previa, arquivos) : null }
   const { zipSync, strToU8 } = await import('fflate')
   const pasta = { 'projeto.json': strToU8(JSON.stringify(meta)) }
   for (let i = 0; i < arquivos.length; i += 1) pasta[`arquivos/${i}`] = [new Uint8Array(await arquivos[i].arrayBuffer()), { level: 0 }] // fotos e vídeos já vêm comprimidos
@@ -266,7 +270,7 @@ export async function importarProjeto(slug, arquivo) {
   } catch {
     throw new ErroProjeto(`“${arquivo.name}” não é um arquivo de projeto do ${produto.nome}.`)
   }
-  if (meta?.app !== 'hipotetic' || !Array.isArray(meta.chaves)) throw new ErroProjeto(`“${arquivo.name}” não é um arquivo de projeto do ${produto.nome}.`)
+  if (!APPS_ACEITOS.has(meta?.app) || !Array.isArray(meta.chaves)) throw new ErroProjeto(`“${arquivo.name}” não é um arquivo de projeto do ${produto.nome}.`)
   if (meta.formato > FORMATO) throw new ErroProjeto('Este projeto foi feito numa versão mais nova do site. Recarregue a página e tente de novo.')
   if (meta.editor !== slug) throw new ErroProjeto('Este projeto é de outro editor.', { editor: meta.editor })
   const id = novoIdProjeto()

@@ -6,7 +6,9 @@ import { Icone } from '../componentes/Icone'
 import { Aviso, Botao, SeloCategoria } from '../componentes/ui'
 import { PAGINAS, caminhoDaCategoria, categoriaDa, corDa, editorDa, ferramentasDaCategoria, populares } from '../ferramentas/catalogo'
 import { ComponenteFerramenta } from '../ferramentas/carregador'
-import { ContextoEdicao } from '../nucleo/edicao'
+import { SobreFerramenta } from '../componentes/ferramenta/SobreFerramenta'
+import { EspacoAnuncio } from '../anuncios/EspacoAnuncio'
+import { ContextoEdicao, ContextoEmEdicao } from '../nucleo/edicao'
 import { temEntrega } from '../nucleo/entrega'
 import { ContextoProjeto, NOME_PADRAO, atualizarProjeto, criarProjeto, descartarSeVazio, listarProjetos, ouvirProjetos, prefixoDoProjeto, renomearProjeto } from '../nucleo/projetos'
 import { apagarTudo, esperarGravacoes } from '../nucleo/rascunho'
@@ -88,7 +90,10 @@ function NomeDoProjeto({ slug, id }) {
   )
 }
 
-function Carregando() {
+/** Esqueleto enquanto a ferramenta carrega. Nos editores de tela cheia, ocupa a altura
+ *  que o editor vai ter (--altura-editor): a página não pula quando ele chega. */
+function Carregando({ cheia = false }) {
+  if (cheia) return <div className="esqueleto rounded-[var(--radius-cartao)]" style={{ height: 'var(--altura-editor)' }} aria-busy="true" aria-label={textos.carregandoFerramenta} />
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]" aria-busy="true" aria-label={textos.carregandoFerramenta}>
       <div className="esqueleto h-56 rounded-[var(--radius-cartao)]" />
@@ -190,6 +195,14 @@ export function Ferramenta({ ferramenta, novoProjeto = false }) {
   // Editores: ocupam a largura toda, com um título compacto.
   const cheia = Boolean(ferramenta.telaCheia)
 
+  // Editores de tela cheia escondem o rodapé enquanto há um arquivo aberto (o
+  // editor ocupa a janela); antes disso, a página rola até o texto e o rodapé.
+  useEffect(() => {
+    if (!cheia || !emEdicao) return undefined
+    document.documentElement.dataset.editando = ''
+    return () => delete document.documentElement.dataset.editando
+  }, [cheia, emEdicao])
+
   return (
     <div className={cheia ? 'w-full px-3 sm:px-4' : 'container-pagina'}>
       {cheia ? (
@@ -259,63 +272,43 @@ export function Ferramenta({ ferramenta, novoProjeto = false }) {
 
       {comProjetos && !aberto && abrindoNovo ? (
         <div data-abrindo-projeto="">
-          <Carregando />
+          <Carregando cheia={cheia} />
         </div>
       ) : comProjetos && !aberto ? (
         <MeusProjetos ferramenta={editor} aoAbrir={abrirProjeto} />
       ) : (
         <LimiteErro key={`${slug}:${aberto ?? ''}`}>
           <ContextoEdicao.Provider value={setEmEdicao}>
+            <ContextoEmEdicao.Provider value={emEdicao}>
             <ContextoProjeto.Provider value={projeto}>
               <ContextoSalvo.Provider value={salvo}>
-                <Suspense fallback={<Carregando />}>
+                <Suspense fallback={<Carregando cheia={cheia} />}>
                   <ComponenteFerramenta key={`${geracao}:${aberto ?? ''}`} ferramenta={editor} />
                 </Suspense>
               </ContextoSalvo.Provider>
             </ContextoProjeto.Provider>
+            </ContextoEmEdicao.Provider>
           </ContextoEdicao.Provider>
         </LimiteErro>
       )}
 
-      {/* Antes de começar (ou fora dos editores): perguntas, documentação e ferramentas relacionadas. Editando: só a ferramenta. */}
-      {!emEdicao && !cheia && ferramenta.perguntas?.length ? (
-        <section aria-labelledby="titulo-perguntas" className="mt-16 max-w-3xl">
-          <h2 id="titulo-perguntas" className="mb-4 text-xl">
-            {textos.perguntas}
-          </h2>
-          <div className="flex flex-col divide-y divide-borda rounded-[var(--radius-cartao)] border border-borda bg-superficie">
-            {ferramenta.perguntas.map((q) => (
-              <details key={q.p} className="group px-4 py-3">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[0.9375rem] font-semibold text-tinta">
-                  {q.p}
-                  <Icone nome="setaBaixo" tamanho={16} className="shrink-0 text-fraca transition-transform group-open:rotate-180" />
-                </summary>
-                <p className="mt-2 text-sm text-suave">{q.r}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {!emEdicao && !cheia ? (
-        <p className={`mt-16 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-suave ${cheia ? 'container-pagina' : ''}`}>
-          <Icone nome="ajuda" tamanho={16} className="text-fraca" />
-          {textos.duvidas}
-          <Link para={`${PAGINAS.documentacao}#${ancoraDaFerramenta(ferramenta)}`} className="inline-flex items-center gap-1 font-semibold text-tinta underline decoration-borda-forte underline-offset-4 hover:decoration-tinta">
-            Veja na documentação
-            <Icone nome="seta" tamanho={14} />
-          </Link>
-        </p>
-      ) : null}
-
-      {!emEdicao && !cheia && relacionadas.length ? (
-        <section aria-labelledby="titulo-relacionadas" className={`mt-16 ${cheia ? 'container-pagina' : ''}`}>
-          <h2 id="titulo-relacionadas" className="mb-4 text-xl">
-            {textos.relacionadas}
-          </h2>
-          <Pilulas lista={relacionadas} />
-        </section>
-      ) : null}
+      {/* Antes de começar: para que serve, como usar, perguntas e relacionadas. Editando: só a ferramenta. */}
+      {emEdicao ? null : (
+        <div className={cheia ? 'container-pagina pb-4' : ''}>
+          <Suspense fallback={null}>
+            <SobreFerramenta ferramenta={ferramenta} relacionadasPadrao={relacionadas} />
+          </Suspense>
+          <p className="mt-14 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-suave">
+            <Icone nome="ajuda" tamanho={16} className="text-fraca" />
+            {textos.duvidas}
+            <Link para={`${PAGINAS.documentacao}#${ancoraDaFerramenta(ferramenta)}`} className="inline-flex items-center gap-1 font-semibold text-tinta underline decoration-borda-forte underline-offset-4 hover:decoration-tinta">
+              Veja na documentação
+              <Icone nome="seta" tamanho={14} />
+            </Link>
+          </p>
+          <EspacoAnuncio id="ferramenta-fim" className="mt-14" />
+        </div>
+      )}
     </div>
   )
 }

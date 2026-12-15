@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { corDa, ferramentaPorSlug } from '../../ferramentas/catalogo'
 import { baixarBlob, formatarBytes } from '../../nucleo/arquivos'
 import {
-  EXTENSAO_PROJETO,
+  EXTENSOES_PROJETO,
   ErroProjeto,
   criarProjeto,
   duplicarProjeto,
@@ -20,8 +20,8 @@ import { Link } from '../../nucleo/roteador'
 import { Icone } from '../Icone'
 import { Aviso, Botao, SeloCategoria } from '../ui'
 
-const ACEITA = `.${EXTENSAO_PROJETO},.zip`
-const ehArquivoDeProjeto = (a) => new RegExp(`\\.(${EXTENSAO_PROJETO}|zip)$`, 'i').test(a?.name ?? '')
+const ACEITA = [...EXTENSOES_PROJETO, 'zip'].map((e) => `.${e}`).join(',')
+const ehArquivoDeProjeto = (a) => new RegExp(`\\.(${[...EXTENSOES_PROJETO, 'zip'].join('|')})$`, 'i').test(a?.name ?? '')
 
 /**
  * "Meus projetos": a primeira tela dos editores. Cada edição fica salva como
@@ -58,7 +58,7 @@ export function MeusProjetos({ ferramenta, aoAbrir }) {
     }
   }
 
-  /** Projeto recebido (arquivo .hipotetic): vira um projeto novo e já abre. */
+  /** Projeto recebido (arquivo .fileosophy, ou .hipotetic dos antigos): vira um projeto novo e já abre. */
   const importar = async (arquivo) => {
     if (!arquivo) return
     setErro(null)

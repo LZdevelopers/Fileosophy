@@ -7,12 +7,15 @@ import { renderToString } from 'react-dom/server'
 import App from './App'
 import { APELIDOS, categoriaDa, ferramentaPorSlug, ferramentas } from './ferramentas/catalogo'
 import { existeModulo, precarregar } from './ferramentas/carregador'
+import { conteudoDa, precarregarConteudo } from './ferramentas/conteudo'
+import { artigoDo, caminhoDoGuia, existeArtigo, guias, precarregarGuia } from './guias'
 import { metadadosDa, resolverRota, todasAsRotas } from './nucleo/rotas'
 import { produto } from './textos'
 
 export async function renderizar(caminho) {
   const rota = resolverRota(caminho)
-  if (rota.tipo === 'ferramenta') await precarregar(rota.ferramenta)
+  if (rota.tipo === 'ferramenta') await Promise.all([precarregar(rota.ferramenta), precarregarConteudo(rota.ferramenta)])
+  if (rota.tipo === 'guia') await precarregarGuia(rota.guia.slug)
   const html = renderToString(
     <StrictMode>
       <App caminho={caminho} />
@@ -21,8 +24,8 @@ export async function renderizar(caminho) {
   return { html, meta: metadadosDa(rota), modulo: rota.tipo === 'ferramenta' ? rota.ferramenta.modulo : null }
 }
 
-/** Confere o catálogo: toda ferramenta listada precisa de um módulo real, endereço próprio e textos. */
-export function conferirCatalogo() {
+/** Confere o catálogo: toda ferramenta listada precisa de um módulo real, endereço próprio, textos e conteúdo da página. */
+export async function conferirCatalogo() {
   const problemas = []
   const slugs = new Set()
   const rotas = new Set()
@@ -40,6 +43,19 @@ export function conferirCatalogo() {
     if (!existeModulo(f.modulo)) problemas.push(`${f.slug}: módulo "${f.modulo}" não existe`)
     if (!f.nome || !f.titulo || !f.resumo || !f.descricao) problemas.push(`${f.slug}: faltam textos`)
     if (f.descricao && f.descricao.length > 170) problemas.push(`${f.slug}: descrição com ${f.descricao.length} caracteres (máx. 170)`)
+    await precarregarConteudo(f)
+    const c = conteudoDa(f)
+    if (!c) problemas.push(`${f.slug}: sem conteúdo em src/ferramentas/conteudo/`)
+    else if (!c.palavraChave || !c.sobre?.length || !c.passos?.length || !c.perguntas?.length || !c.relacionadas?.length) problemas.push(`${f.slug}: conteúdo incompleto`)
+    else if (c.relacionadas.some((s) => s === f.slug || !ferramentaPorSlug(s))) problemas.push(`${f.slug}: relacionada inexistente ou ela mesma`)
+  }
+  for (const g of guias) {
+    if (!existeArtigo(g.slug)) { problemas.push(`guia ${g.slug}: sem artigo em src/guias/artigos/`); continue }
+    await precarregarGuia(g.slug)
+    if (!artigoDo(g.slug)?.secoes?.length) problemas.push(`guia ${g.slug}: artigo sem seções`)
+    if (g.ferramentas.some((s) => !ferramentaPorSlug(s))) problemas.push(`guia ${g.slug}: ferramenta inexistente`)
+    if (g.descricao.length > 170) problemas.push(`guia ${g.slug}: descrição longa demais`)
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(g.slug)) problemas.push(`guia ${caminhoDoGuia(g)}: endereço inválido`)
   }
   return problemas
 }

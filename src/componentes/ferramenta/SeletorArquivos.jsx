@@ -184,6 +184,7 @@ export function SeletorArquivos({
           type="file"
           accept={accept}
           multiple={multiplos}
+          aria-label={multiplos ? 'Escolher arquivos' : 'Escolher arquivo'}
           className="sr-only"
           onChange={(e) => {
             adicionar(e.target.files)
@@ -196,6 +197,7 @@ export function SeletorArquivos({
             type="file"
             webkitdirectory=""
             multiple
+            aria-label="Escolher pasta"
             className="sr-only"
             tabIndex={-1}
             onChange={(e) => {

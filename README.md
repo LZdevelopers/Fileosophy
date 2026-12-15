@@ -25,6 +25,7 @@ compactados — no navegador, gratuito, sem anúncios e sem cadastro.
 - [Publicação na Vercel](#publicação-na-vercel)
 - [Variáveis de ambiente](#variáveis-de-ambiente)
 - [Rotas e cabeçalhos](#rotas-e-cabeçalhos)
+- [SEO, guias e anúncios](#seo-guias-e-anúncios)
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Limitações conhecidas](#limitações-conhecidas)
 - [Estrutura do repositório](#estrutura-do-repositório)
@@ -46,8 +47,10 @@ Princípios:
   catálogo (`src/ferramentas/catalogo.js`) é a fonte única: menu, busca,
   página inicial, SEO, sitemap, pré-renderização e redirecionamentos saem
   dele. A contagem de ferramentas do site é o tamanho do catálogo.
-- **Páginas que se explicam sozinhas:** sem "Como usar". Nos editores, com um
-  arquivo aberto, a página mostra só o editor (`useEmEdicao`).
+- **A ferramenta primeiro:** a ferramenta fica no topo e já funciona. Abaixo
+  dela vem o texto para quem chega pela busca (para que serve, como usar,
+  formatos, perguntas). Nos editores, com um arquivo aberto, a página mostra
+  só o editor e o texto some (`useEmEdicao`).
 - **Poucas páginas que fazem muito:** um editor por tipo de arquivo; as
   ferramentas avulsas do menu (ex.: `/video/trim`) abrem o editor já na
   função certa, com título, descrição e endereço próprios.
@@ -131,8 +134,9 @@ e o azul (`#1d5bd8`) é o acento funcional. Há tema escuro. Os tokens (cores,
 fontes, raios) ficam no início de `src/estilos/app.css`.
 
 **Nome:** Fileosophy, de *file* + *philosophy*. Identificadores internos
-(chaves do navegador, banco IndexedDB, extensão `.hipotetic` dos projetos)
-continuam com o nome antigo para não perder o que já foi salvo.
+(chaves do navegador, banco IndexedDB) continuam com o nome antigo para não
+perder o que já foi salvo. Os projetos compartilhados agora são `.fileosophy`;
+os `.hipotetic` antigos continuam abrindo.
 
 **Logo:** Atlas carregando um arquivo, em vez do mundo. Fica em
 `public/logos/logo-atlas.svg` e entra no cabeçalho como máscara CSS, então
@@ -247,9 +251,10 @@ Localmente ficam num `.env` (modelo em `.env.example`, fora do Git). O
 `node dev/vercel-rotas.mjs`):
 
 - `cleanUrls: true` e sem barra final.
-- O endereço antigo  redireciona (308) para o mesmo
-  caminho em .
-- 88 redirecionamentos permanentes dos endereços antigos em português.
+- O endereço antigo `hipotetic.vercel.app` redireciona (308) para o mesmo
+  caminho em `fileosophy.lzdev.com.br`.
+- Redirecionamentos permanentes dos endereços antigos e em português
+  (`/pdf/unir`, `/sobre`, `/guias`…).
 - `X-Robots-Tag: noindex` em qualquer host `*.vercel.app` (prévias): só o
   domínio oficial é indexado.
 - Segurança em todas as rotas: CSP restritiva, `X-Content-Type-Options`,
@@ -258,6 +263,24 @@ Localmente ficam num `.env` (modelo em `.env.example`, fora do Git). O
 - Isolamento entre origens (COOP + COEP) nas páginas que usam threads: IA de
   imagem e LibreOffice.
 - Funções: `api/youtube.js` e `api/tiktok.js` até 300 s, com cancelamento.
+
+## SEO, guias e anúncios
+
+Detalhes e passo a passo (Search Console, Bing, AdSense) em
+[docs/seo-e-anuncios.md](docs/seo-e-anuncios.md).
+
+- Conteúdo de cada ferramenta em `src/ferramentas/conteudo/`, um arquivo por
+  categoria, carregado só com a ferramenta. O build falha se uma ferramenta
+  não tiver conteúdo.
+- Guias em `/guides` (`src/guias/`): artigos que respondem dúvidas e levam
+  às ferramentas, com dados estruturados `Article`.
+- JSON-LD igual ao que está na tela: `Organization`, `WebSite`,
+  `BreadcrumbList`, `WebApplication`, `FAQPage` e `Article`. Sem notas nem
+  avaliações inventadas.
+- Sitemap com `lastmod` real (`dev/datas-das-paginas.json`).
+- Anúncios **desligados**. A estrutura está pronta em `src/anuncios/`:
+  espaços reservados, aviso de consentimento (LGPD), CSP e `ads.txt`
+  gerados a partir da configuração, e nunca dentro dos editores.
 
 ## Segurança e privacidade
 
@@ -290,10 +313,14 @@ hipotetic/
 ├── src/
 │   ├── ferramentas/catalogo.js      # categorias e ferramentas (rotas, textos, SEO, ícones)
 │   ├── ferramentas/<categoria>/     # uma ferramenta ou editor por arquivo (chunk próprio)
+│   ├── ferramentas/conteudo/        # texto abaixo de cada ferramenta (para que serve, perguntas…)
+│   ├── guias/                       # guias (/guides): lista e artigos
+│   ├── anuncios/                    # anúncios (desligados): configuração, espaços, consentimento
+│   ├── seo/                         # verificação do Search Console e do Bing
 │   ├── componentes/                 # layout (cabeçalho, marca, rodapé), modelo de ferramenta, editores, ícones
 │   ├── motores/                     # ffmpeg, mídia, imagem, pdf, ocr, office, compactados, conversor
 │   ├── nucleo/                      # roteador, rotas e metadados, arquivos, tarefas, preferências, projetos
-│   ├── paginas/                     # início, /tools, documentação, privacidade, termos, 404
+│   ├── paginas/                     # início, /tools, guias, documentação, sobre, contato, privacidade, cookies, termos, 404
 │   ├── estilos/app.css              # tokens e estilos (Tailwind v4)
 │   ├── textos.js                    # nome, endereço e textos globais (pt-BR)
 │   └── servidor.jsx                 # entrada da pré-renderização
@@ -303,6 +330,7 @@ hipotetic/
 ├── servicos/libreoffice/            # pacote do LibreOffice para o servidor (Docker; desligado)
 ├── dev/                             # pré-renderização, rotas da Vercel, ícones, testes em navegador
 ├── testes/                          # testes unitários (node:test)
+├── docs/                            # SEO e anúncios
 ├── vercel.json, .vercelignore, vite.config.js, package.json
 └── index.html
 ```

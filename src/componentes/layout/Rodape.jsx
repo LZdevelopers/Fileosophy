@@ -1,14 +1,18 @@
 import { CAMINHO_CONVERSOR, NOME_CONVERSOR, PAGINAS } from '../../ferramentas/catalogo'
 import { Link } from '../../nucleo/roteador'
-import { rodape } from '../../textos'
+import { produto, rodape } from '../../textos'
 import { AssinaturaLzdev, Marca } from './Marca'
+import { precisaPerguntar, reabrirEscolha } from '../../anuncios/consentimento'
 
 const LINKS = [{ rotulo: NOME_CONVERSOR, para: CAMINHO_CONVERSOR }, { rotulo: 'Todas as ferramentas', para: PAGINAS.ferramentas }, ...rodape.links.map((l) => ({ rotulo: l.rotulo, para: PAGINAS[l.pagina] }))]
 
-/** Rodapé compacto: marca e assinatura de um lado, links do outro. */
+/**
+ * Rodapé compacto: marca e assinatura de um lado, links do outro. Some enquanto
+ * um editor de tela cheia está com um arquivo aberto (Ferramenta.jsx marca o <html>).
+ */
 export function Rodape() {
   return (
-    <footer className="mt-20 border-t border-borda bg-fundo-suave">
+    <footer className="mt-20 border-t border-borda bg-fundo-suave [html[data-editando]_&]:hidden">
       <div className="container-pagina flex flex-col gap-4 py-6 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <Marca />
@@ -27,9 +31,27 @@ export function Rodape() {
         </nav>
       </div>
       <div className="border-t border-borda">
-        <p className="container-pagina py-3 text-xs text-fraca">
-          © {new Date().getFullYear()} LZdev · {rodape.frase} Grátis, sem anúncios e sem cadastro.
-        </p>
+        <div className="container-pagina flex flex-col gap-2 py-3 text-xs text-fraca md:flex-row md:items-center md:justify-between">
+          <p>
+            © {new Date().getFullYear()} LZdev · {rodape.frase} Grátis{produto.semAnuncios ? ', sem anúncios' : ''} e sem cadastro.
+          </p>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {rodape.institucionais.map((l) => (
+              <li key={l.pagina}>
+                <Link para={PAGINAS[l.pagina]} className="transition-colors hover:text-tinta">
+                  {l.rotulo}
+                </Link>
+              </li>
+            ))}
+            {precisaPerguntar() ? (
+              <li>
+                <button type="button" onClick={reabrirEscolha} className="transition-colors hover:text-tinta">
+                  Preferências de anúncios
+                </button>
+              </li>
+            ) : null}
+          </ul>
+        </div>
       </div>
     </footer>
   )

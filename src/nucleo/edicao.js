@@ -7,6 +7,12 @@ import { createContext, useContext, useEffect } from 'react'
  */
 export const ContextoEdicao = createContext(null)
 
+/**
+ * Se há um arquivo em edição agora (dado pela página da ferramenta). undefined
+ * fora de uma página de ferramenta.
+ */
+export const ContextoEmEdicao = createContext(undefined)
+
 /** Chame no componente que só existe enquanto há um arquivo em edição. */
 export function useEmEdicao(ativo = true) {
   const definir = useContext(ContextoEdicao)

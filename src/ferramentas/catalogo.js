@@ -1,3 +1,5 @@
+import { anunciosLigados } from '../anuncios/config.js'
+
 /**
  * Catálogo da plataforma: categorias e ferramentas.
  *
@@ -36,7 +38,7 @@
  *   popular    aparece em "Mais usadas" na página inicial
  *   novo       mostra o selo "Novo" no cartão
  *   telaCheia  editor que ocupa a tela inteira (largura toda, título compacto)
- *   perguntas  perguntas frequentes da página [{ p, r }]
+ *   (perguntas frequentes, passo a passo e formatos ficam em conteudo/<categoria>.js)
  *   requer     recurso de infraestrutura necessário (ex.: 'documentos' = serviço
  *              LibreOffice). Sem o recurso ativo no build, a ferramenta NÃO aparece.
  */
@@ -157,12 +159,6 @@ const TODAS = [
     ],
     icone: 'conversor',
     popular: true,
-    perguntas: [
-      { p: 'Meus arquivos são enviados para algum servidor?', r: 'Não. Vídeos, áudios, imagens, PDFs, documentos e compactados são convertidos no seu próprio aparelho e não saem dele. Para documentos do Office (DOCX, ODT, XLSX, PPTX…), da internet vem só o programa, o LibreOffice (cerca de 50 MB, na primeira vez).' },
-      { p: 'Quais formatos posso converter?', r: 'Vídeo (MP4, MOV, MKV, WebM, AVI, GIF…), áudio (MP3, WAV, M4A, FLAC, OGG, OPUS…), imagem (JPG, PNG, WebP, AVIF, SVG, GIF…), PDF (para Word, ODT, PowerPoint, Excel, imagem, SVG ou texto), TXT para PDF, documentos (DOCX, ODT, RTF, Markdown) e compactados (ZIP, RAR, 7Z, TAR).' },
-      { p: 'Converter PDF em Word, PowerPoint ou Excel fica igual ao PDF?', r: 'Depende do destino. No PowerPoint, o modo “Equilibrado” fica quase igual e deixa o texto editável; “Fidelidade visual” fica idêntico, mas como imagem. No Word e no ODT, o texto, as imagens e as tabelas simples ficam editáveis, mas desenhos e colunas não são recriados. No Excel, as tabelas viram linhas e colunas. Antes de converter, mostramos o que pode mudar.' },
-      { p: 'Tem limite de tamanho?', r: 'O limite é a memória do aparelho: vídeos até cerca de 2 GB, imagens até 60 MB e documentos até 100 MB.' },
-    ],
   },
   // ─── Vídeo ────────────────────────────────────────────────────────────────
   {
@@ -179,10 +175,6 @@ const TODAS = [
     servidor: true,
     servidorDetalhe: 'O link passa pelo nosso servidor para buscar o vídeo. Nada fica guardado.',
     popular: true,
-    perguntas: [
-      { p: 'O vídeo do TikTok sai sem marca d’água?', r: 'Sim. Baixamos o arquivo original, sem a marca d’água e sem o @ do app.' },
-      { p: 'Posso usar o que eu baixar como quiser?', r: 'Não necessariamente. Direitos autorais continuam valendo: baixe seus próprios vídeos ou conteúdo que o autor permite usar.' },
-    ],
   },
   {
     slug: 'video/comprimir',
@@ -357,10 +349,6 @@ const TODAS = [
     icone: 'baixar',
     servidor: true,
     servidorDetalhe: 'O link passa pelo nosso servidor para buscar o vídeo. Nada fica guardado.',
-    perguntas: [
-      { p: 'Também dá para baixar o vídeo?', r: 'Sim: no resultado, a aba “Vídeo (MP4)” tem todas as qualidades. É a mesma ferramenta do Baixar vídeo.' },
-      { p: 'Posso usar o que eu baixar como quiser?', r: 'Não necessariamente. Direitos autorais continuam valendo: baixe seus próprios vídeos ou conteúdo que o autor permite usar.' },
-    ],
   },
   {
     slug: 'audio/editor',
@@ -582,7 +570,7 @@ const TODAS = [
     abre: { ferramenta: 'girar' },
     grupo: 'editar',
     nome: 'Girar imagem',
-    titulo: 'Girar, espelhar e endireitar imagem',
+    titulo: 'Girar imagem: espelhar e endireitar fotos',
     resumo: 'Gire 90°, espelhe e endireite a foto.',
     descricao: 'Gire fotos em 90° ou endireite o horizonte em qualquer ângulo, e espelhe na horizontal ou na vertical. Grátis, sem cadastro e no navegador.',
     termos: ['girar', 'rotacionar', 'virar', 'espelhar', 'inverter', 'endireitar', 'horizonte', 'de lado', 'de cabeca para baixo'],
@@ -712,7 +700,7 @@ const TODAS = [
     nome: 'Paleta de cores',
     titulo: 'Extrair a paleta de cores de uma imagem',
     resumo: 'Cores predominantes e conta-gotas em HEX e RGB.',
-    descricao: 'Descubra as cores predominantes de uma imagem e pegue cores com conta-gotas. Copie em HEX, RGB, HSL, CSS ou JSON.',
+    descricao: 'Descubra as cores predominantes de uma imagem e pegue cores com conta-gotas. Veja em HEX, RGB e HSL e copie em HEX, CSS ou JSON.',
     termos: ['cores', 'paleta', 'hex', 'rgb', 'hsl', 'conta-gotas', 'color picker'],
     icone: 'paleta',
   },
@@ -731,11 +719,6 @@ const TODAS = [
     termos: ['editor', 'editar', 'editar texto', 'alterar texto', 'corrigir pdf', 'trocar imagem', 'formulário', 'preencher formulário', 'ocr', 'buscar', 'comentário', 'carimbo', 'cabeçalho', 'rodapé', 'organizar', 'reordenar', 'girar', 'rotacionar', 'excluir páginas', 'apagar páginas', 'duplicar', 'adicionar páginas', 'página em branco', 'juntar', 'unir', 'extrair páginas', 'assinar', 'assinatura', 'escrever', 'preencher', 'anotar', 'destacar', 'imagem', 'nota', 'rubrica', 'numerar', 'número de página', 'marca d’água', 'metadados', 'título', 'autor', 'senha', 'proteger'],
     icone: 'editor',
     popular: true,
-    perguntas: [
-      { p: 'Dá para editar o texto que já está no PDF?', r: 'Sim, na ferramenta Texto: o texto antigo sai do arquivo e o novo entra no mesmo lugar, com uma fonte de medidas iguais (ou a mais parecida, quando a original não pode ser reaproveitada; o painel avisa). Texto inclinado, dentro de grupos ou com fontes sem medidas aparece travado, com o motivo.' },
-      { p: 'É uma assinatura digital com certificado?', r: 'Não. No editor, é a imagem da sua assinatura no documento, como assinar no papel. Para assinar com o seu certificado digital A1 (ICP-Brasil, .pfx), use a ferramenta Assinatura digital.' },
-      { p: 'Se eu fechar a página, perco o que fiz?', r: 'Não. O projeto (os PDFs e tudo o que você fez) fica salvo só neste navegador e volta quando você abrir o editor de novo.' },
-    ],
   },
   // Páginas do Editor de PDF: cada uma abre o editor já na ferramenta certa.
   {
@@ -890,12 +873,6 @@ const TODAS = [
     descricao: 'Assine PDFs com o seu certificado digital A1 (e-CPF, e-CNPJ, .pfx ou .p12) no padrão PAdES, com selo visível ou invisível. O certificado não sai do seu aparelho.',
     termos: ['assinatura digital', 'assinar com certificado', 'certificado digital', 'a1', 'pfx', 'p12', 'icp-brasil', 'e-cpf', 'ecpf', 'e-cnpj', 'ecnpj', 'pades', 'assinar pdf', 'assinatura eletrônica'],
     icone: 'pdfChave',
-    perguntas: [
-      { p: 'O meu certificado é enviado para algum lugar?', r: 'Não. O .pfx e a senha são lidos só no seu navegador, ficam na memória desta página e somem quando você sai dela. Nada é guardado.' },
-      { p: 'Funciona com certificado A3 (token ou cartão)?', r: 'Não. O navegador não tem acesso ao token nem ao cartão. Só certificados A1, que são um arquivo .pfx ou .p12.' },
-      { p: 'Quem recebe consegue conferir a assinatura?', r: 'Sim. A assinatura segue o padrão PAdES e aparece no painel de assinaturas do Adobe Acrobat Reader e de outros leitores, com o certificado de quem assinou.' },
-      { p: 'Se o PDF já estiver assinado, a assinatura antiga quebra?', r: 'Não. A nova assinatura é acrescentada no fim do arquivo, sem mexer no que já estava assinado.' },
-    ],
   },
   {
     slug: 'pdf/extrair-imagens',
@@ -938,12 +915,6 @@ const TODAS = [
     termos: ['editor', 'editar', 'word', 'docx', 'doc', 'odt', 'rtf', 'editar word', 'editar docx', 'editar odt', 'editor de texto', 'documento', 'libreoffice', 'google docs', 'escrever', 'tcc', 'abnt', 'margens', 'número de página', 'tabela', 'docx para pdf', 'word para pdf'],
     icone: 'editor',
     popular: true,
-    perguntas: [
-      { p: 'O documento fica igual ao original?', r: 'Fica como no LibreOffice instalado no computador: é o próprio LibreOffice, rodando dentro do navegador. Documentos do Word muito elaborados podem ter pequenas diferenças, as mesmas que teriam no LibreOffice.' },
-      { p: 'O arquivo é enviado para algum servidor?', r: 'Não. Da internet vem só o programa (cerca de 50 MB, na primeira vez); o documento é aberto, editado e gravado no seu aparelho.' },
-      { p: 'Se eu fechar a página, perco o que fiz?', r: 'Não. Pouco depois de cada mudança o documento é guardado neste navegador e volta quando você abrir o projeto de novo em Meus projetos.' },
-      { p: 'Dá para editar planilhas e apresentações?', r: 'O editor abre documentos de texto (DOCX, ODT, RTF, DOC e TXT). Planilhas (XLSX, ODS) e apresentações (PPTX, ODP) podem ser convertidas, inclusive para PDF, no Conversor de arquivos.' },
-    ],
   },
   {
     slug: 'documentos/visualizar',
@@ -1003,7 +974,6 @@ const TODAS = [
     termos: ['compactar', 'zipar', 'zip', '7z', 'tar', 'gz', 'pasta', 'senha', 'criar zip'],
     icone: 'pastaCompactada',
     popular: true,
-    perguntas: [{ p: 'Posso criar RAR?', r: 'Não. RAR é proprietário: só o WinRAR cria. Use ZIP (abre em tudo) ou 7Z (compressão maior).' }],
   },
   {
     slug: 'compactados/extrair',
@@ -1124,8 +1094,14 @@ export const PAGINAS = {
   inicio: '/',
   ferramentas: '/tools',
   documentacao: '/docs',
+  guias: '/guides',
   privacidade: '/privacy',
   termos: '/terms',
+  sobre: '/about',
+  contato: '/contact',
+  cookies: '/cookies',
+  // Só existe com anúncios ligados (anuncios/config.js).
+  ...(anunciosLigados() ? { publicidade: '/advertising' } : {}),
 }
 
 /** Endereço da página de uma ferramenta: /pdf/merge. */

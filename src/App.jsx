@@ -1,9 +1,11 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
+import { AvisoAnuncios } from './anuncios/AvisoAnuncios'
 import { Cabecalho } from './componentes/layout/Cabecalho'
 import { Rodape } from './componentes/layout/Rodape'
 import { Ferramenta } from './paginas/Ferramenta'
 import { Documentacao } from './paginas/Documentacao'
 import { Ferramentas } from './paginas/Ferramentas'
+import { Guia, Guias } from './paginas/Guias'
 import { Inicio } from './paginas/Inicio'
 import { NaoEncontrada, Texto } from './paginas/Outras'
 import { metadadosDa, resolverRota } from './nucleo/rotas'
@@ -22,14 +24,6 @@ function useMetadados(rota) {
     definir('meta[property="og:description"]', 'content', m.descricao)
     definir('meta[property="og:url"]', 'content', m.url)
   }, [rota])
-}
-
-/** Rodapé: some nos editores (tela cheia) — eles ocupam a tela toda, sem rolagem. */
-function RodapeDaPagina() {
-  const { caminho } = useRota()
-  const rota = resolverRota(caminho)
-  if (rota.tipo === 'ferramenta' && rota.ferramenta.telaCheia) return null
-  return <Rodape />
 }
 
 /** Endereço antigo (/pdf/unir): troca pelo atual sem criar entrada no histórico. */
@@ -55,6 +49,14 @@ function Conteudo() {
       // Página de editor (/pdf/merge…): abre o editor já na ferramenta, num projeto novo.
       // Cada página tem a sua chave: trocar de página recomeça no lugar certo.
       return <Ferramenta key={rota.ferramenta.slug} ferramenta={rota.ferramenta} novoProjeto={Boolean(rota.ferramenta.abre)} />
+    case 'guias':
+      return <Guias />
+    case 'guia':
+      return (
+        <Suspense fallback={null}>
+          <Guia key={rota.guia.slug} slug={rota.guia.slug} />
+        </Suspense>
+      )
     case 'redirecionar':
       return <Redirecionar para={rota.para} />
     case 'texto':
@@ -82,7 +84,8 @@ export default function App({ caminho }) {
       <main id="conteudo" className="min-h-[60vh]">
         <Conteudo />
       </main>
-      <RodapeDaPagina />
+      <Rodape />
+      <AvisoAnuncios />
     </Roteador>
   )
 }

@@ -111,7 +111,7 @@ const SECOES = [
     palavras: 'preço pago assinatura cadastro anúncio marca d’água',
     conteudo: (
       <p>
-        Não existe conta, cadastro, plano pago nem anúncios. O resultado sai sem marca d’água e sem limites artificiais: os únicos limites são os do seu aparelho (veja{' '}
+        Não existe conta, cadastro{produto.semAnuncios ? ', plano pago nem anúncios' : ' nem plano pago'}. O resultado sai sem marca d’água e sem limites artificiais: os únicos limites são os do seu aparelho (veja{' '}
         <a href="#limites" className="font-semibold text-tinta underline decoration-borda-forte underline-offset-4">Limites</a>).
       </p>
     ),
@@ -199,7 +199,7 @@ const SECOES = [
     grupo: 'Editores',
     id: 'meus-projetos',
     titulo: 'Meus projetos',
-    palavras: 'projetos salvar abrir renomear compartilhar enviar arquivo hipotetic duplicar excluir lista edições',
+    palavras: 'projetos salvar abrir renomear compartilhar enviar arquivo fileosophy duplicar excluir lista edições',
     conteudo: (
       <>
         <p>
@@ -213,9 +213,9 @@ const SECOES = [
             Excluir, com confirmação.
           </li>
           <li>
-            <em>Compartilhar</em> gera um arquivo <code>.hipotetic</code> com o projeto inteiro (arquivos e edições). No celular, <em>Enviar</em> abre o menu do aparelho
+            <em>Compartilhar</em> gera um arquivo <code>.fileosophy</code> com o projeto inteiro (arquivos e edições). No celular, <em>Enviar</em> abre o menu do aparelho
             (WhatsApp, e-mail…); no computador, baixe e mande como quiser. Quem recebe clica em <em>Abrir projeto recebido</em> (ou arrasta o arquivo para a lista) no
-            mesmo editor e continua editando uma cópia. O arquivo não passa por servidor nenhum.
+            mesmo editor e continua editando uma cópia. O arquivo não passa por servidor nenhum. Arquivos <code>.hipotetic</code>, do nome antigo do site, também abrem.
           </li>
           <li>O nome começa como o do primeiro arquivo aberto. Um projeto criado e deixado sem arquivo some da lista.</li>
           <li>O desfazer também fica salvo: reabriu o projeto, o Ctrl+Z continua voltando as últimas ações (até 60), e o Ctrl+Y refaz.</li>
@@ -593,7 +593,7 @@ const SECOES = [
     titulo: 'Sobre o projeto',
     conteudo: (
       <p>
-        O hipotetic é um projeto da LZdev. Veja também a{' '}
+        O {produto.nome} é um projeto da LZdev. Veja também a{' '}
         <Link para={PAGINAS.privacidade} className="font-semibold text-tinta underline decoration-borda-forte underline-offset-4">
           Privacidade
         </Link>{' '}
@@ -635,16 +635,6 @@ function secoesDasFerramentas() {
                 <Icone nome="seta" tamanho={13} />
               </Link>
             </p>
-            {f.perguntas?.length ? (
-              <dl className="mt-3 flex flex-col gap-2.5 border-l-2 border-borda pl-4">
-                {f.perguntas.map((q) => (
-                  <div key={q.p}>
-                    <dt className="text-sm font-semibold text-tinta">{q.p}</dt>
-                    <dd className="mt-0.5 text-sm text-suave">{q.r}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : null}
           </div>
         ))}
       </div>
@@ -756,7 +746,7 @@ export function Documentacao() {
       <article className="min-w-0 pb-10">
         <header className="mb-10">
           <p className="text-sm font-semibold text-fraca">Documentação</p>
-          <h1 className="mt-1 text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-extrabold tracking-[-0.03em]">Como usar o hipotetic</h1>
+          <h1 className="mt-1 text-[clamp(1.9rem,3.4vw,2.6rem)] leading-tight font-extrabold tracking-[-0.03em]">Como usar o {produto.nome}</h1>
           <p className="mt-3 max-w-2xl text-suave">Tudo sobre como o site funciona, o que cada ferramenta faz e as dúvidas mais comuns.</p>
         </header>
         <div className="flex flex-col">

@@ -67,6 +67,19 @@
   --animate-brilho: brilho 1.6s linear infinite;
 }
 
+/* Editores em tela cheia: altura antes de o JavaScript medir (useAlturaDaTela).
+   É onde o editor costuma começar + a margem de baixo; deixa o HTML
+   pré-renderizado com quase a mesma altura final, sem a página pular. */
+:root {
+  --altura-editor: max(320px, 100svh - 157px);
+  @media (min-width: 768px) {
+    --altura-editor: max(320px, 100svh - 149px);
+  }
+  @media (min-width: 1024px) {
+    --altura-editor: max(320px, 100svh - 129px);
+  }
+}
+
 :root[data-theme='dark'] {
   --color-fundo: #0b0b0d;
   --color-fundo-suave: #0f1013;
