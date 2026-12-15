@@ -44,7 +44,11 @@ function Conteudo() {
     case 'ferramentas':
       return <Ferramentas />
     case 'documentacao':
-      return <Documentacao />
+      return (
+        <Suspense fallback={null}>
+          <Documentacao />
+        </Suspense>
+      )
     case 'ferramenta':
       // Página de editor (/pdf/merge…): abre o editor já na ferramenta, num projeto novo.
       // Cada página tem a sua chave: trocar de página recomeça no lugar certo.

@@ -496,6 +496,126 @@
       "source": "/utilities",
       "destination": "/tools#utilities",
       "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "cookie",
+          "key": "idioma",
+          "value": "en"
+        }
+      ],
+      "destination": "/en",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "cookie",
+          "key": "idioma",
+          "value": "es"
+        }
+      ],
+      "destination": "/es",
+      "permanent": false
+    },
+    {
+      "source": "/:caminho((?!(?:en|es)(?:/|$)|api/|assets/)[^.]*)",
+      "has": [
+        {
+          "type": "cookie",
+          "key": "idioma",
+          "value": "en"
+        }
+      ],
+      "destination": "/en/:caminho",
+      "permanent": false
+    },
+    {
+      "source": "/:caminho((?!(?:en|es)(?:/|$)|api/|assets/)[^.]*)",
+      "has": [
+        {
+          "type": "cookie",
+          "key": "idioma",
+          "value": "es"
+        }
+      ],
+      "destination": "/es/:caminho",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "missing": [
+        {
+          "type": "cookie",
+          "key": "idioma"
+        }
+      ],
+      "has": [
+        {
+          "type": "header",
+          "key": "accept-language",
+          "value": "^(?![pP][tT](?:[-_,;].*)?$)(?![eE][sS](?:[-_,;].*)?$)[a-zA-Z].*"
+        }
+      ],
+      "destination": "/en",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "missing": [
+        {
+          "type": "cookie",
+          "key": "idioma"
+        }
+      ],
+      "has": [
+        {
+          "type": "header",
+          "key": "accept-language",
+          "value": "^[eE][sS](?:[-_,;].*)?"
+        }
+      ],
+      "destination": "/es",
+      "permanent": false
+    },
+    {
+      "source": "/:caminho((?!(?:en|es)(?:/|$)|api/|assets/)[^.]*)",
+      "missing": [
+        {
+          "type": "cookie",
+          "key": "idioma"
+        }
+      ],
+      "has": [
+        {
+          "type": "header",
+          "key": "accept-language",
+          "value": "^(?![pP][tT](?:[-_,;].*)?$)(?![eE][sS](?:[-_,;].*)?$)[a-zA-Z].*"
+        }
+      ],
+      "destination": "/en/:caminho",
+      "permanent": false
+    },
+    {
+      "source": "/:caminho((?!(?:en|es)(?:/|$)|api/|assets/)[^.]*)",
+      "missing": [
+        {
+          "type": "cookie",
+          "key": "idioma"
+        }
+      ],
+      "has": [
+        {
+          "type": "header",
+          "key": "accept-language",
+          "value": "^[eE][sS](?:[-_,;].*)?"
+        }
+      ],
+      "destination": "/es/:caminho",
+      "permanent": false
     }
   ],
   "headers": [
@@ -540,7 +660,7 @@
       ]
     },
     {
-      "source": "/((?!convert|documents/editor).*)",
+      "source": "/((?!(?:en/|es/)?(?:convert|documents/editor)).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -549,7 +669,7 @@
       ]
     },
     {
-      "source": "/(convert|documents/editor)",
+      "source": "/((?:en/|es/)?(?:convert|documents/editor))",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -558,7 +678,7 @@
       ]
     },
     {
-      "source": "/(convert|image/editor|image/crop|image/resize|image/rotate|image/filters|image/add-text|image/remove-background|image/remove-object|image/blur-background|image/pixelate|documents/editor)",
+      "source": "/((?:en/|es/)?(?:convert|image/editor|image/crop|image/resize|image/rotate|image/filters|image/add-text|image/remove-background|image/remove-object|image/blur-background|image/pixelate|documents/editor))",
       "headers": [
         {
           "key": "Cross-Origin-Opener-Policy",

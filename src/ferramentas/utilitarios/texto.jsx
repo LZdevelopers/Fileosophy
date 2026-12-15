@@ -5,9 +5,11 @@ import { useBaixarComNome } from '../../componentes/ferramenta/Baixar'
 import { AreaTexto, Aviso, Botao, Caixa, Entrada, Segmentado, Seletor } from '../../componentes/ui'
 import { baixarBlob, extensaoDe, formatarBytes, semExtensao } from '../../nucleo/arquivos'
 import { useSalvo } from '../../nucleo/salvo'
+import { t, tagIdioma, tn } from '../../i18n/index.js'
 
-const CODIFICACOES = [
-  { valor: 'auto', rotulo: 'Detectar automaticamente' },
+// Função (não constante): o rótulo de "auto" sai na língua da página.
+const codificacoes = () => [
+  { valor: 'auto', rotulo: t('Detectar automaticamente') },
   { valor: 'utf-8', rotulo: 'UTF-8' },
   { valor: 'windows-1252', rotulo: 'Windows-1252 (ANSI)' },
   { valor: 'iso-8859-1', rotulo: 'ISO-8859-1 (Latin-1)' },
@@ -69,7 +71,7 @@ function Visualizar() {
   const achados = busca ? linhas.filter((l) => l.toLowerCase().includes(busca.toLowerCase())).length : 0
   const c = contar(texto)
 
-  if (!arquivo) return <SeletorArquivos arquivos={arquivos} aoMudar={setArquivos} multiplos={false} limiteBytes={30 * 1024 * 1024} descricaoFormatos="TXT, CSV, JSON, MD, LOG, XML, código… até 30 MB" />
+  if (!arquivo) return <SeletorArquivos arquivos={arquivos} aoMudar={setArquivos} multiplos={false} limiteBytes={30 * 1024 * 1024} descricaoFormatos={t('TXT, CSV, JSON, MD, LOG, XML, código… até 30 MB')} />
 
   return (
     <div className="flex flex-col gap-4">
@@ -78,21 +80,21 @@ function Visualizar() {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-tinta">{arquivo.name}</p>
           <p className="text-xs text-fraca">
-            {formatarBytes(arquivo.size)} · {c.linhas.toLocaleString('pt-BR')} linhas · {c.palavras.toLocaleString('pt-BR')} palavras · {c.caracteres.toLocaleString('pt-BR')} caracteres · {usada.toUpperCase()}
+            {formatarBytes(arquivo.size)} · {tn(c.linhas, '1 linha', '{n} linhas', { n: c.linhas.toLocaleString(tagIdioma()) })} · {tn(c.palavras, '1 palavra', '{n} palavras', { n: c.palavras.toLocaleString(tagIdioma()) })} · {tn(c.caracteres, '1 caractere', '{n} caracteres', { n: c.caracteres.toLocaleString(tagIdioma()) })} · {usada.toUpperCase()}
           </p>
         </div>
-        <Seletor rotulo="Codificação" valor={codificacao} aoMudar={setCodificacao} opcoes={CODIFICACOES} className="w-56" />
-        <Entrada rotulo="Buscar" valor={busca} aoMudar={setBusca} className="w-48" direita={busca ? `${achados}` : undefined} />
-        <Caixa rotulo="Quebrar linhas" marcado={quebrar} aoMudar={setQuebrar} />
-        {json ? <Caixa rotulo="Formatar JSON" marcado={formatarJson} aoMudar={setFormatarJson} /> : null}
-        <Botao variante="secundario" tamanho="p" icone="baixar" onClick={() => pedirNome({ titulo: 'Salvar em UTF-8', nome: `${semExtensao(arquivo.name)}-utf8.${ext || 'txt'}`, gerar: new Blob([exibido], { type: 'text/plain;charset=utf-8' }) })}>
-          Salvar em UTF-8
+        <Seletor rotulo={t('Codificação')} valor={codificacao} aoMudar={setCodificacao} opcoes={codificacoes()} className="w-56" />
+        <Entrada rotulo={t('Buscar')} valor={busca} aoMudar={setBusca} className="w-48" direita={busca ? `${achados}` : undefined} />
+        <Caixa rotulo={t('Quebrar linhas')} marcado={quebrar} aoMudar={setQuebrar} />
+        {json ? <Caixa rotulo={t('Formatar JSON')} marcado={formatarJson} aoMudar={setFormatarJson} /> : null}
+        <Botao variante="secundario" tamanho="p" icone="baixar" onClick={() => pedirNome({ titulo: t('Salvar em UTF-8'), nome: `${semExtensao(arquivo.name)}-utf8.${ext || 'txt'}`, gerar: new Blob([exibido], { type: 'text/plain;charset=utf-8' }) })}>
+          {t('Salvar em UTF-8')}
         </Botao>
         <Botao variante="fantasma" tamanho="p" onClick={() => setArquivos([])}>
-          Outro arquivo
+          {t('Outro arquivo')}
         </Botao>
       </div>
-      {texto.includes('�') && usada === 'utf-8' ? <Aviso tom="alerta">Alguns caracteres não puderam ser lidos. Tente outra codificação.</Aviso> : null}
+      {texto.includes('�') && usada === 'utf-8' ? <Aviso tom="alerta">{t('Alguns caracteres não puderam ser lidos. Tente outra codificação.')}</Aviso> : null}
       <div className="cartao max-h-[70vh] overflow-auto">
         <table className="w-full border-collapse font-mono text-xs leading-relaxed">
           <tbody>
@@ -107,7 +109,7 @@ function Visualizar() {
             })}
           </tbody>
         </table>
-        {linhas.length > 20000 ? <p className="border-t border-borda p-3 text-xs text-fraca">Mostrando 20.000 de {linhas.length.toLocaleString('pt-BR')} linhas.</p> : null}
+        {linhas.length > 20000 ? <p className="border-t border-borda p-3 text-xs text-fraca">{t('Mostrando {limite} de {total} linhas.', { limite: (20000).toLocaleString(tagIdioma()), total: linhas.length.toLocaleString(tagIdioma()) })}</p> : null}
       </div>
     </div>
   )
@@ -117,7 +119,7 @@ const EXTENSOES_GERAR = ['txt', 'md', 'csv', 'json', 'html', 'xml', 'log', 'ini'
 
 function Gerar() {
   const [texto, setTexto] = useSalvo('gerar-texto', '')
-  const [nome, setNome] = useSalvo('gerar-nome', 'arquivo')
+  const [nome, setNome] = useSalvo('gerar-nome', t('arquivo'))
   const [ext, setExt] = useSalvo('gerar-ext', 'txt')
   const [fimLinha, setFimLinha] = useSalvo('gerar-fim-linha', 'lf')
   const [bom, setBom] = useSalvo('gerar-bom', false)
@@ -126,24 +128,24 @@ function Gerar() {
   const gerar = () => {
     const conteudo = fimLinha === 'crlf' ? texto.replace(/\r?\n/g, '\r\n') : texto.replace(/\r\n/g, '\n')
     const partes = bom ? ['﻿', conteudo] : [conteudo]
-    baixarBlob(new Blob(partes, { type: 'text/plain;charset=utf-8' }), `${nome.trim() || 'arquivo'}.${ext}`)
+    baixarBlob(new Blob(partes, { type: 'text/plain;charset=utf-8' }), `${nome.trim() || t('arquivo')}.${ext}`)
   }
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
       <div className="flex flex-col gap-2">
-        <AreaTexto rotulo="Conteúdo" valor={texto} aoMudar={setTexto} className="[&_textarea]:min-h-[50vh]" placeholder="Escreva ou cole o texto…" />
+        <AreaTexto rotulo={t('Conteúdo')} valor={texto} aoMudar={setTexto} className="[&_textarea]:min-h-[50vh]" placeholder={t('Escreva ou cole o texto…')} />
         <p className="text-xs text-fraca tabular-nums">
-          {c.palavras.toLocaleString('pt-BR')} palavras · {c.caracteres.toLocaleString('pt-BR')} caracteres · {c.linhas.toLocaleString('pt-BR')} linhas
+          {tn(c.palavras, '1 palavra', '{n} palavras', { n: c.palavras.toLocaleString(tagIdioma()) })} · {tn(c.caracteres, '1 caractere', '{n} caracteres', { n: c.caracteres.toLocaleString(tagIdioma()) })} · {tn(c.linhas, '1 linha', '{n} linhas', { n: c.linhas.toLocaleString(tagIdioma()) })}
         </p>
       </div>
       <aside className="cartao flex flex-col gap-4 p-4 lg:sticky lg:top-20">
         <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
-          <Entrada rotulo="Nome" valor={nome} aoMudar={setNome} />
-          <Seletor rotulo="Tipo" valor={ext} aoMudar={setExt} opcoes={EXTENSOES_GERAR.map((e) => ({ valor: e, rotulo: `.${e}` }))} />
+          <Entrada rotulo={t('Nome')} valor={nome} aoMudar={setNome} />
+          <Seletor rotulo={t('Tipo')} valor={ext} aoMudar={setExt} opcoes={EXTENSOES_GERAR.map((e) => ({ valor: e, rotulo: `.${e}` }))} />
         </div>
         <Segmentado
-          rotulo="Fim de linha"
+          rotulo={t('Fim de linha')}
           valor={fimLinha}
           aoMudar={setFimLinha}
           opcoes={[
@@ -151,9 +153,9 @@ function Gerar() {
             { valor: 'crlf', rotulo: 'CRLF (Windows)' },
           ]}
         />
-        <Caixa rotulo="UTF-8 com BOM" dica="Marque para CSV que vai abrir no Excel: sem o BOM, os acentos aparecem errados." marcado={bom} aoMudar={setBom} />
+        <Caixa rotulo={t('UTF-8 com BOM')} dica={t('Marque para CSV que vai abrir no Excel: sem o BOM, os acentos aparecem errados.')} marcado={bom} aoMudar={setBom} />
         <Botao tamanho="g" icone="baixar" onClick={gerar} disabled={!texto}>
-          Baixar arquivo
+          {t('Baixar arquivo')}
         </Botao>
       </aside>
     </div>
@@ -165,8 +167,8 @@ export default function Texto() {
   return (
     <Modos
       modos={[
-        { valor: 'abrir', rotulo: 'Abrir arquivo', icone: 'ver', Componente: Visualizar },
-        { valor: 'novo', rotulo: 'Escrever novo', icone: 'caneta', Componente: Gerar },
+        { valor: 'abrir', rotulo: t('Abrir arquivo'), icone: 'ver', Componente: Visualizar },
+        { valor: 'novo', rotulo: t('Escrever novo'), icone: 'caneta', Componente: Gerar },
       ]}
     />
   )

@@ -4,6 +4,7 @@ import { Icone } from '../componentes/Icone'
 import { GradeCartoes } from '../componentes/ListaFerramentas'
 import { ehEditor } from '../componentes/ferramenta/Atalhos'
 import { SeloCategoria } from '../componentes/ui'
+import { t } from '../i18n/index.js'
 import { PAGINAS, buscarFerramentas, caminhoDaCategoria, categoriaDa, categoriaPorId, categoriasComFerramentas, ferramentaPorSlug, ferramentas, ferramentasDaCategoria, gruposDaCategoria, normalizar } from '../ferramentas/catalogo'
 
 /**
@@ -50,13 +51,13 @@ export function Ferramentas() {
   return (
     <div className="mx-auto w-full max-w-[118rem] px-4 pt-8 sm:px-8 sm:pt-10">
       <header className="mx-auto max-w-4xl text-center">
-        <h1 className="text-[clamp(2.2rem,4.2vw,3.5rem)] leading-[1.06] font-extrabold tracking-[-0.03em]">Todas as ferramentas para os seus arquivos</h1>
-        <p className="mt-4 text-lg text-suave sm:text-xl">Vídeo, áudio, imagens, PDF, documentos e compactados. Grátis, sem cadastro e, quase sempre, sem enviar nada para ninguém.</p>
+        <h1 className="text-[clamp(2.2rem,4.2vw,3.5rem)] leading-[1.06] font-extrabold tracking-[-0.03em]">{t('Todas as ferramentas para os seus arquivos')}</h1>
+        <p className="mt-4 text-lg text-suave sm:text-xl">{t('Vídeo, áudio, imagens, PDF, documentos e compactados. Grátis, sem cadastro e, quase sempre, sem enviar nada para ninguém.')}</p>
       </header>
 
       <div className="mt-8 flex flex-col items-center gap-5">
-        <div role="tablist" aria-label="Categorias" className="flex max-w-full flex-wrap justify-center gap-2">
-          {[{ id: 'todas', nome: 'Todas' }, ...cats].map((c) => {
+        <div role="tablist" aria-label={t('Categorias')} className="flex max-w-full flex-wrap justify-center gap-2">
+          {[{ id: 'todas', nome: t('Todas') }, ...cats].map((c) => {
             const ativa = aba === c.id
             return (
               <button
@@ -75,13 +76,13 @@ export function Ferramentas() {
           })}
         </div>
         <label className="relative w-full max-w-md">
-          <span className="sr-only">Filtrar ferramentas</span>
+          <span className="sr-only">{t('Filtrar ferramentas')}</span>
           <Icone nome="buscar" tamanho={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-fraca" />
           <input
             type="search"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Filtrar: cortar, mp3, pdf…"
+            placeholder={t('Filtrar: cortar, mp3, pdf…')}
             className="h-12 w-full rounded-full border border-borda bg-superficie pr-4 pl-11 text-base text-tinta placeholder:text-fraca focus:border-acento focus:outline-none"
           />
         </label>
@@ -90,7 +91,7 @@ export function Ferramentas() {
       <div key={`${aba}|${termo}`} className="mt-10">
         {grupos ? (
           <div className="flex flex-col gap-12">
-            {editores.length ? <GradeCartoes lista={editores} rotulo="Editor" grande /> : null}
+            {editores.length ? <GradeCartoes lista={editores} rotulo={t('Editor')} grande /> : null}
             {grupos.map((g) => (
               <section key={g.id} aria-labelledby={`grupo-${g.id}`} data-grupo={g.id}>
                 <h2 id={`grupo-${g.id}`} className="mb-5 font-display text-2xl font-bold tracking-[-0.01em] text-tinta">
@@ -101,12 +102,12 @@ export function Ferramentas() {
             ))}
           </div>
         ) : lista.length ? (
-          <GradeCartoes lista={lista} rotulo="Ferramentas" grande />
+          <GradeCartoes lista={lista} rotulo={t('Ferramentas')} grande />
         ) : (
           <p className="py-16 text-center text-suave">
-            Nenhuma ferramenta com “{busca}”.{' '}
+            {t('Nenhuma ferramenta com “{busca}”.', { busca })}{' '}
             <button type="button" className="font-semibold text-tinta underline" onClick={() => setBusca('')}>
-              Limpar a busca
+              {t('Limpar a busca')}
             </button>
           </p>
         )}

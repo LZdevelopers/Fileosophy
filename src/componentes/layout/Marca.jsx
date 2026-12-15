@@ -1,5 +1,7 @@
 import { produto } from '../../textos'
 import { Link } from '../../nucleo/roteador'
+import { t } from '../../i18n/index.js'
+import { Trad } from '../../i18n/Trad.jsx'
 
 /**
  * Logo: Atlas segurando um arquivo (public/logos/logo-atlas.svg), desenhado na
@@ -23,7 +25,7 @@ export function Simbolo({ altura = ALTURA, className = '' }) {
 
 export function Marca({ className = '' }) {
   return (
-    <Link para="/" className={`inline-flex items-center gap-2.5 rounded-lg ${className}`} aria-label={`${produto.nome} — página inicial`}>
+    <Link para="/" className={`inline-flex items-center gap-2.5 rounded-lg ${className}`} aria-label={t('{nome} — página inicial', { nome: produto.nome })}>
       <Simbolo />
       <span className="font-display text-[1.3rem] leading-none font-extrabold tracking-[-0.03em] text-tinta">{produto.nome}</span>
     </Link>
@@ -38,20 +40,24 @@ export function Marca({ className = '' }) {
 export function AssinaturaLzdev() {
   return (
     <p className="inline-flex items-center gap-2 text-sm text-fraca">
-      <span>Um projeto</span>
-      <a
-        href="https://lzdev.com.br"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group inline-flex items-center gap-1.5 rounded-sm font-display font-extrabold text-tinta underline-offset-4 transition-colors duration-300 hover:text-acento"
-      >
-        <span className="group-hover:underline">LZdev</span>
-        <span
-          aria-hidden="true"
-          className="block size-7 bg-current transition-colors duration-300"
-          style={{ maskImage: 'url(/lzdev-marca.png)', WebkitMaskImage: 'url(/lzdev-marca.png)', maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat' }}
-        />
-      </a>
+      <Trad
+        texto="Um projeto {lzdev}"
+        lzdev={
+          <a
+            href="https://lzdev.com.br"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group inline-flex items-center gap-1.5 rounded-sm font-display font-extrabold text-tinta underline-offset-4 transition-colors duration-300 hover:text-acento"
+          >
+            <span className="group-hover:underline">LZdev</span>
+            <span
+              aria-hidden="true"
+              className="block size-7 bg-current transition-colors duration-300"
+              style={{ maskImage: 'url(/lzdev-marca.png)', WebkitMaskImage: 'url(/lzdev-marca.png)', maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat' }}
+            />
+          </a>
+        }
+      />
     </p>
   )
 }

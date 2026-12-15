@@ -6,6 +6,7 @@ import { EXTENSOES_TEXTO_DOC, extrairTextoDocumento } from '../../motores/docume
 import { semExtensao } from '../../nucleo/arquivos'
 import { contar } from '../utilitarios/texto'
 import { useSalvo, useTarefaSalva } from '../../nucleo/salvo'
+import { t, tagIdioma, tn } from '../../i18n/index.js'
 
 const VAZIAS = new Set('a o e de da do das dos em no na nos nas um uma uns umas para por com sem que se ao aos à às é são foi ser ter mais mas ou como seu sua seus suas ele ela eles elas isso este esta esse essa não sim the of and to in is it for on'.split(' '))
 
@@ -24,14 +25,14 @@ function Estatisticas({ texto }) {
   const frases = (texto.match(/[^.!?…]+[.!?…]+/g) ?? []).length || (texto.trim() ? 1 : 0)
   const fala = Math.max(c.palavras ? 1 : 0, Math.round(c.palavras / 130))
   const cards = [
-    ['Palavras', c.palavras],
-    ['Caracteres', c.caracteres],
-    ['Sem espaços', c.semEspacos],
-    ['Frases', frases],
-    ['Parágrafos', c.paragrafos],
-    ['Linhas', c.linhas],
-    ['Tempo de leitura', `${c.leitura} min`],
-    ['Tempo de fala', `${fala} min`],
+    [t('Palavras'), c.palavras],
+    [t('Caracteres'), c.caracteres],
+    [t('Sem espaços'), c.semEspacos],
+    [t('Frases'), frases],
+    [t('Parágrafos'), c.paragrafos],
+    [t('Linhas'), c.linhas],
+    [t('Tempo de leitura'), `${c.leitura} min`],
+    [t('Tempo de fala'), `${fala} min`],
   ]
   const top = frequentes(texto)
   return (
@@ -40,13 +41,13 @@ function Estatisticas({ texto }) {
         {cards.map(([r, v]) => (
           <div key={r} className="rounded-xl border border-borda bg-superficie p-3">
             <dt className="text-xs text-fraca">{r}</dt>
-            <dd className="mt-0.5 font-display text-xl font-bold text-tinta tabular-nums">{typeof v === 'number' ? v.toLocaleString('pt-BR') : v}</dd>
+            <dd className="mt-0.5 font-display text-xl font-bold text-tinta tabular-nums">{typeof v === 'number' ? v.toLocaleString(tagIdioma()) : v}</dd>
           </div>
         ))}
       </dl>
       {top.length ? (
         <div>
-          <p className="mb-2 text-xs font-semibold text-fraca uppercase">Palavras mais usadas</p>
+          <p className="mb-2 text-xs font-semibold text-fraca uppercase">{t('Palavras mais usadas')}</p>
           <ul className="flex flex-wrap gap-1.5">
             {top.map(([p, n]) => (
               <li key={p} className="rounded-md border border-borda bg-superficie-2 px-2 py-1 text-xs text-texto">
@@ -73,19 +74,20 @@ export default function TextoDocumento() {
 
   const extrair = () =>
     tarefa.executar(async ({ progresso }) => {
-      const { texto, tipo } = await extrairTextoDocumento(arquivos[0].arquivo, (v) => progresso(v, 'Lendo'))
+      const { texto, tipo } = await extrairTextoDocumento(arquivos[0].arquivo, (v) => progresso(v, t('Lendo')))
       return { texto, tipo }
-    }, 'Lendo o documento')
+    }, t('Lendo o documento'))
 
   const textoColadoMemo = useMemo(() => colado, [colado])
 
   if (tarefa.fase === 'pronto') {
     const { texto } = tarefa.resultado
+    const palavras = contar(texto).palavras
     return (
       <div className="flex flex-col gap-4">
-        {!texto.trim() ? <Aviso tom="alerta">Nenhum texto encontrado. Se for um PDF digitalizado, use o OCR de PDF.</Aviso> : <Estatisticas texto={texto} />}
+        {!texto.trim() ? <Aviso tom="alerta">{t('Nenhum texto encontrado. Se for um PDF digitalizado, use o OCR de PDF.')}</Aviso> : <Estatisticas texto={texto} />}
         <Resultados
-          itens={[{ nome: `${semExtensao(arquivos[0].arquivo.name)}.txt`, blob: new Blob([texto], { type: 'text/plain;charset=utf-8' }), detalhe: `${contar(texto).palavras.toLocaleString('pt-BR')} palavras` }]}
+          itens={[{ nome: `${semExtensao(arquivos[0].arquivo.name)}.txt`, blob: new Blob([texto], { type: 'text/plain;charset=utf-8' }), detalhe: tn(palavras, '1 palavra', '{n} palavras', { n: palavras.toLocaleString(tagIdioma()) }) }]}
           aoAjustar={tarefa.reiniciar}
           aoReiniciar={() => {
             setArquivos([])
@@ -107,13 +109,13 @@ export default function TextoDocumento() {
         }}
         className="max-w-sm"
         opcoes={[
-          { valor: 'arquivo', rotulo: 'Documento' },
-          { valor: 'texto', rotulo: 'Colar texto' },
+          { valor: 'arquivo', rotulo: t('Documento') },
+          { valor: 'texto', rotulo: t('Colar texto') },
         ]}
       />
       {origem === 'texto' ? (
         <>
-          <AreaTexto rotulo="Texto" valor={colado} aoMudar={setColado} className="[&_textarea]:min-h-48 [&_textarea]:font-sans" placeholder="Cole ou digite o texto…" />
+          <AreaTexto rotulo={t('Texto')} valor={colado} aoMudar={setColado} className="[&_textarea]:min-h-48 [&_textarea]:font-sans" placeholder={t('Cole ou digite o texto…')} />
           <Estatisticas texto={textoColadoMemo} />
         </>
       ) : (
@@ -135,7 +137,7 @@ export default function TextoDocumento() {
             <Progresso valor={tarefa.progresso} rotulo={tarefa.rotulo} />
           ) : (
             <Botao tamanho="g" icone="tipo" className="self-start" onClick={extrair} disabled={!arquivos.length}>
-              Ler documento
+              {t('Ler documento')}
             </Botao>
           )}
         </>

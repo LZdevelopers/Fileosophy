@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Icone } from './Icone'
+import { t } from '../i18n/index.js'
 
 /**
  * Seletor de cor do site (no lugar do <input type="color"> do sistema, que
@@ -84,7 +85,7 @@ function useArrasto(aoMover, aoSoltar) {
   }
 }
 
-export function SeletorCor({ valor, aoMudar, rotulo = 'Cor', dica }) {
+export function SeletorCor({ valor, aoMudar, rotulo = t('Cor'), dica }) {
   const id = useId()
   const [aberto, setAberto] = useState(false)
   const [hsv, setHsv] = useState(() => rgbParaHsv(...(hexParaRgb(valor) ?? [255, 255, 255])))
@@ -171,7 +172,7 @@ export function SeletorCor({ valor, aoMudar, rotulo = 'Cor', dica }) {
         id={id}
         type="button"
         aria-expanded={aberto}
-        aria-label={`${rotulo}: ${valor}. Escolher outra cor`}
+        aria-label={t('{rotulo}: {cor}. Escolher outra cor', { rotulo, cor: valor })}
         onClick={() => setAberto((a) => !a)}
         className="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-[var(--radius-controle)] border border-borda-forte bg-superficie px-2 text-left transition-colors hover:border-fraca/60 focus-visible:border-acento focus-visible:outline-none"
       >
@@ -188,8 +189,8 @@ export function SeletorCor({ valor, aoMudar, rotulo = 'Cor', dica }) {
           <div
             role="slider"
             tabIndex={0}
-            aria-label="Saturação e brilho"
-            aria-valuetext={`saturação ${Math.round(hsv[1] * 100)}%, brilho ${Math.round(hsv[2] * 100)}%`}
+            aria-label={t('Saturação e brilho')}
+            aria-valuetext={t('saturação {s}%, brilho {b}%', { s: Math.round(hsv[1] * 100), b: Math.round(hsv[2] * 100) })}
             onPointerDown={arrastarSv}
             onKeyDown={(e) => {
               const k = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]
@@ -209,7 +210,7 @@ export function SeletorCor({ valor, aoMudar, rotulo = 'Cor', dica }) {
           <div
             role="slider"
             tabIndex={0}
-            aria-label="Matiz"
+            aria-label={t('Matiz')}
             aria-valuemin={0}
             aria-valuemax={360}
             aria-valuenow={Math.round(hsv[0])}
@@ -235,29 +236,29 @@ export function SeletorCor({ valor, aoMudar, rotulo = 'Cor', dica }) {
               onBlur={() => (hexParaRgb(texto) ? guardarRecente(rgbParaHex(...hexParaRgb(texto))) : setTexto(valor))}
               spellCheck={false}
               maxLength={7}
-              aria-label="Código da cor (hex)"
+              aria-label={t('Código da cor (hex)')}
               className="h-9 min-w-0 flex-1 rounded-lg border border-borda-forte bg-superficie px-2.5 font-mono text-sm text-tinta uppercase focus:border-acento focus:outline-none"
             />
             {temContaGotas ? (
-              <button type="button" onClick={contaGotas} title="Pegar uma cor da tela" aria-label="Pegar uma cor da tela (conta-gotas)" className="grid size-9 shrink-0 place-items-center rounded-lg border border-borda-forte text-suave hover:text-tinta">
+              <button type="button" onClick={contaGotas} title={t('Pegar uma cor da tela')} aria-label={t('Pegar uma cor da tela (conta-gotas)')} className="grid size-9 shrink-0 place-items-center rounded-lg border border-borda-forte text-suave hover:text-tinta">
                 <Icone nome="gota" tamanho={16} />
               </button>
             ) : null}
           </div>
           {/* Prontas e recentes */}
           {[
-            ['Cores', PRONTAS],
-            ['Recentes', recentes],
-          ].map(([titulo, lista]) =>
+            ['cores', t('Cores'), PRONTAS],
+            ['recentes', t('Recentes'), recentes],
+          ].map(([chave, titulo, lista]) =>
             lista.length ? (
-              <div key={titulo} className="flex flex-col gap-1.5">
+              <div key={chave} className="flex flex-col gap-1.5">
                 <span className="text-[0.6875rem] font-semibold tracking-wide text-fraca uppercase">{titulo}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {lista.map((c) => (
                     <button
                       key={c}
                       type="button"
-                      aria-label={`Cor ${c}`}
+                      aria-label={t('Cor {cor}', { cor: c })}
                       aria-pressed={c === valor}
                       onClick={() => escolherHex(c)}
                       className={`size-6 rounded-md border transition-transform hover:scale-110 ${c === valor ? 'ring-2 ring-acento ring-offset-2 ring-offset-superficie-2' : 'border-borda-forte'}`}

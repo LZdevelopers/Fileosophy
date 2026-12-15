@@ -7,19 +7,20 @@
 import { reduzir } from '../../../motores/imagem/efeitos'
 import { caminhoForma, linhaDoGradiente, pinturaDa } from '../_editor/formas'
 import { produto } from '../../../textos'
+import { m, t } from '../../../i18n/index.js'
 
 export const LADO_DOC = 512
 export const TAMANHOS_FAVICON = [16, 32, 48, 64, 128, 180, 192, 512]
-/** Para que serve cada tamanho (dica no painel). */
+/** Para que serve cada tamanho (dica no painel; marcado com m(): quem mostra traduz). */
 export const USO_TAMANHO = {
-  16: 'aba do navegador',
-  32: 'aba em telas nítidas',
-  48: 'atalho do Windows',
-  64: 'atalhos, ICO grande',
-  128: 'atalhos grandes',
-  180: 'iPhone e iPad',
-  192: 'Android',
-  512: 'Android e PWA',
+  16: m('aba do navegador'),
+  32: m('aba em telas nítidas'),
+  48: m('atalho do Windows'),
+  64: m('atalhos, ICO grande'),
+  128: m('atalhos grandes'),
+  180: m('iPhone e iPad'),
+  192: m('Android'),
+  512: m('Android e PWA'),
 }
 
 const novo = (w, h) => new OffscreenCanvas(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)))
@@ -127,16 +128,16 @@ export async function rasterizarSvgTexto(svg, lado = 1024) {
 
 /** Por que o SVG não dá (ou null, se dá). */
 export function motivoSemSvg(camadas, { baseVisivel }) {
-  if (baseVisivel) return 'a imagem de fundo é uma foto'
+  if (baseVisivel) return t('a imagem de fundo é uma foto')
   const vis = camadas.filter((c) => c.visivel !== false)
-  if (!vis.length) return 'não há nada desenhado'
+  if (!vis.length) return t('não há nada desenhado')
   for (const c of vis) {
-    if (c.mistura && c.mistura !== 'normal') return 'há camada com mesclagem'
-    if (c.cantos) return 'há camada distorcida'
-    if (c.sombraCamada) return 'há camada com sombra'
+    if (c.mistura && c.mistura !== 'normal') return t('há camada com mesclagem')
+    if (c.cantos) return t('há camada distorcida')
+    if (c.sombraCamada) return t('há camada com sombra')
     if (c.tipo === 'forma') continue
     if (c.tipo === 'imagem' && c.icone && !c.recorte && !c.semFundo && !c.ajustes && !(c.efeitos ?? []).length) continue
-    return c.tipo === 'texto' ? 'há texto (a fonte pode não existir em outros aparelhos)' : 'há imagem, desenho ou efeito'
+    return c.tipo === 'texto' ? t('há texto (a fonte pode não existir em outros aparelhos)') : t('há imagem, desenho ou efeito')
   }
   return null
 }
@@ -189,33 +190,33 @@ export async function gerarPacote(mestre, o, progresso) {
   const pngs = {}
   const lados = [...new Set([16, 32, 48, ...o.lados])].sort((a, b) => a - b)
   let feitos = 0
-  const passo = () => progresso?.((feitos += 1) / (lados.length + 4), 'Gerando os ícones')
+  const passo = () => progresso?.((feitos += 1) / (lados.length + 4), t('Gerando os ícones'))
   for (const lado of lados) {
     pngs[lado] = await paraPng(tamanhoDe(mestre, lado))
     passo()
   }
   const ico = await montarIco([16, 32, 48].map((lado) => ({ lado, blob: pngs[lado] })))
-  if (o.svg) itens.push({ nome: 'favicon.svg', blob: new Blob([o.svg], { type: 'image/svg+xml' }), detalhe: 'vetorial (navegadores modernos)' })
-  itens.push({ nome: 'favicon.ico', blob: ico, detalhe: '16, 32 e 48 px' })
+  if (o.svg) itens.push({ nome: 'favicon.svg', blob: new Blob([o.svg], { type: 'image/svg+xml' }), detalhe: t('vetorial (navegadores modernos)') })
+  itens.push({ nome: 'favicon.ico', blob: ico, detalhe: t('16, 32 e 48 px') })
   for (const lado of lados) {
     if (lado === 180 || lado === 192 || lado === 512) continue
     if (!o.lados.includes(lado) && lado !== 16 && lado !== 32) continue
-    itens.push({ nome: `favicon-${lado}x${lado}.png`, blob: pngs[lado], detalhe: USO_TAMANHO[lado] })
+    itens.push({ nome: `favicon-${lado}x${lado}.png`, blob: pngs[lado], detalhe: t(USO_TAMANHO[lado]) })
   }
   const apple = o.lados.includes(180)
-  if (apple) itens.push({ nome: 'apple-touch-icon.png', blob: await paraPng(iconeApple(mestre, o.fundoApple)), detalhe: '180 px, com fundo (iPhone e iPad)' })
+  if (apple) itens.push({ nome: 'apple-touch-icon.png', blob: await paraPng(iconeApple(mestre, o.fundoApple)), detalhe: t('180 px, com fundo (iPhone e iPad)') })
   passo()
   const android = o.lados.includes(192) || o.lados.includes(512)
   if (o.lados.includes(192)) itens.push({ nome: 'android-chrome-192x192.png', blob: pngs[192] ?? (await paraPng(tamanhoDe(mestre, 192))) })
   if (o.lados.includes(512)) itens.push({ nome: 'android-chrome-512x512.png', blob: pngs[512] ?? (await paraPng(tamanhoDe(mestre, 512))) })
-  if (android) itens.push({ nome: 'android-chrome-maskable-512x512.png', blob: await paraPng(iconeMascaravel(mestre, o.fundoApp)), detalhe: 'ícone adaptável (o Android recorta em círculo, gota…)' })
+  if (android) itens.push({ nome: 'android-chrome-maskable-512x512.png', blob: await paraPng(iconeMascaravel(mestre, o.fundoApp)), detalhe: t('ícone adaptável (o Android recorta em círculo, gota…)') })
   passo()
   for (const lado of o.extras ?? []) {
     if (pngs[lado] || lado < 8 || lado > 2048) continue
-    itens.push({ nome: `favicon-${lado}x${lado}.png`, blob: await paraPng(tamanhoDe(mestre, lado)), detalhe: 'tamanho personalizado' })
+    itens.push({ nome: `favicon-${lado}x${lado}.png`, blob: await paraPng(tamanhoDe(mestre, lado)), detalhe: t('tamanho personalizado') })
   }
   if (android) {
-    const nome = o.nome?.trim() || 'Meu site'
+    const nome = o.nome?.trim() || t('Meu site')
     const manifesto = {
       name: nome,
       short_name: (o.curto?.trim() || nome).slice(0, 12),
@@ -231,8 +232,8 @@ export async function gerarPacote(mestre, o, progresso) {
     itens.push({ nome: 'site.webmanifest', blob: new Blob([JSON.stringify(manifesto, null, 2)], { type: 'application/manifest+json' }) })
   }
   const html = codigoHtml({ svg: Boolean(o.svg), pngs: lados.filter((l) => l === 16 || l === 32 || (o.lados.includes(l) && l <= 128)), apple, android, tema: o.tema })
-  const instrucoes = `<!-- Favicon gerado no ${produto.nome}. Coloque os arquivos na raiz do site (a mesma pasta do index.html)\n     e cole estas linhas dentro do <head> de cada página: -->\n${html}\n`
-  itens.push({ nome: 'favicon-head.html', blob: new Blob([instrucoes], { type: 'text/html' }), detalhe: 'as tags para colar no <head>' })
+  const instrucoes = `<!-- ${t('Favicon gerado no {nome}. Coloque os arquivos na raiz do site (a mesma pasta do index.html) e cole estas linhas dentro do <head> de cada página:', { nome: produto.nome })} -->\n${html}\n`
+  itens.push({ nome: 'favicon-head.html', blob: new Blob([instrucoes], { type: 'text/html' }), detalhe: t('as tags para colar no <head>') })
   passo()
   return { itens, html }
 }

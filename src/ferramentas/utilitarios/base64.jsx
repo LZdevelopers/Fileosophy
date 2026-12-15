@@ -5,6 +5,7 @@ import { Aviso, AreaTexto, Botao, Segmentado } from '../../componentes/ui'
 import { detectarTipo, formatarBytes, semExtensao } from '../../nucleo/arquivos'
 import { useUrlObjeto } from '../../nucleo/url'
 import { useSalvo } from '../../nucleo/salvo'
+import { t } from '../../i18n/index.js'
 
 function useCopiar() {
   const [copiado, setCopiado] = useState(false)
@@ -49,7 +50,7 @@ function Codificar() {
   }, [arquivo])
 
   if (!arquivo) {
-    return <SeletorArquivos arquivos={arquivos} aoMudar={setArquivos} multiplos={false} limiteBytes={20 * 1024 * 1024} descricaoFormatos="Qualquer arquivo até 20 MB (imagens, fontes, PDFs…)" aceitarColar />
+    return <SeletorArquivos arquivos={arquivos} aoMudar={setArquivos} multiplos={false} limiteBytes={20 * 1024 * 1024} descricaoFormatos={t('Qualquer arquivo até 20 MB (imagens, fontes, PDFs…)')} aceitarColar />
   }
 
   const uri = `data:${mime};base64,${b64}`
@@ -58,7 +59,7 @@ function Codificar() {
     puro: b64,
     css: `background-image: url("${uri}");`,
     html: `<img src="${uri}" alt="">`,
-    md: `![imagem](${uri})`,
+    md: `![${t('imagem')}](${uri})`,
   }[formato]
 
   return (
@@ -66,10 +67,10 @@ function Codificar() {
       {dialogoNome}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-suave">
-          <strong className="text-tinta">{arquivo.name}</strong> · {formatarBytes(arquivo.size)} → {formatarBytes(saida.length)} de texto
+          <strong className="text-tinta">{arquivo.name}</strong> · {formatarBytes(arquivo.size)} → {t('{tamanho} de texto', { tamanho: formatarBytes(saida.length) })}
         </p>
         <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={() => setArquivos([])}>
-          Outro arquivo
+          {t('Outro arquivo')}
         </Botao>
       </div>
       <Segmentado
@@ -77,20 +78,20 @@ function Codificar() {
         aoMudar={setFormato}
         opcoes={[
           { valor: 'uri', rotulo: 'Data URI' },
-          { valor: 'puro', rotulo: 'Só Base64' },
+          { valor: 'puro', rotulo: t('Só Base64') },
           { valor: 'css', rotulo: 'CSS' },
           { valor: 'html', rotulo: 'HTML' },
           { valor: 'md', rotulo: 'Markdown' },
         ]}
       />
-      {arquivo.size > 200 * 1024 ? <Aviso tom="alerta">Base64 aumenta o tamanho em cerca de 33%. Para arquivos grandes, prefira um arquivo separado.</Aviso> : null}
-      <textarea readOnly value={saida.length > 2_000_000 ? `${saida.slice(0, 2_000_000)}…` : saida} className="h-64 w-full rounded-[var(--radius-controle)] border border-borda-forte bg-fundo-suave p-3 font-mono text-xs break-all text-texto" aria-label="Resultado em Base64" />
+      {arquivo.size > 200 * 1024 ? <Aviso tom="alerta">{t('Base64 aumenta o tamanho em cerca de 33%. Para arquivos grandes, prefira um arquivo separado.')}</Aviso> : null}
+      <textarea readOnly value={saida.length > 2_000_000 ? `${saida.slice(0, 2_000_000)}…` : saida} className="h-64 w-full rounded-[var(--radius-controle)] border border-borda-forte bg-fundo-suave p-3 font-mono text-xs break-all text-texto" aria-label={t('Resultado em Base64')} />
       <div className="flex flex-wrap gap-2">
         <Botao icone={copiado ? 'check' : 'copiar'} onClick={() => copiar(saida)}>
-          {copiado ? 'Copiado' : 'Copiar'}
+          {copiado ? t('Copiado') : t('Copiar')}
         </Botao>
         <Botao variante="secundario" icone="baixar" onClick={() => pedirNome({ nome: `${semExtensao(arquivo.name)}.base64.txt`, gerar: new Blob([saida], { type: 'text/plain' }) })}>
-          Baixar como .txt
+          {t('Baixar como .txt')}
         </Botao>
       </div>
     </div>
@@ -112,15 +113,15 @@ function Decodificar() {
       return undefined
     }
     ;(async () => {
-      const m = /^data:([^;,]+)?(?:;[^,]*)?;base64,(.*)$/s.exec(limpo)
-      const dados = (m ? m[2] : limpo).replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/')
+      const dataUri = /^data:([^;,]+)?(?:;[^,]*)?;base64,(.*)$/s.exec(limpo)
+      const dados = (dataUri ? dataUri[2] : limpo).replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/')
       try {
         if (!/^[A-Za-z0-9+/]*={0,2}$/.test(dados)) throw new Error()
         const bin = atob(dados.padEnd(Math.ceil(dados.length / 4) * 4, '='))
         const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0))
         const blob = new Blob([bytes])
         const tipo = await detectarTipo(blob)
-        const mime = tipo?.mime ?? m?.[1] ?? 'application/octet-stream'
+        const mime = tipo?.mime ?? dataUri?.[1] ?? 'application/octet-stream'
         if (vivo) setResultado({ blob: new Blob([bytes], { type: mime }), mime, ext: EXT[mime] ?? tipo?.ext ?? 'bin' })
       } catch {
         if (vivo) setResultado({ erro: true })
@@ -136,27 +137,27 @@ function Decodificar() {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       {dialogoNome}
-      <AreaTexto rotulo="Cole o Base64 ou o data URI" valor={texto} aoMudar={setTexto} placeholder="data:image/png;base64,iVBORw0KGgo…" className="[&_textarea]:h-72" />
+      <AreaTexto rotulo={t('Cole o Base64 ou o data URI')} valor={texto} aoMudar={setTexto} placeholder="data:image/png;base64,iVBORw0KGgo…" className="[&_textarea]:h-72" />
       <div className="flex flex-col gap-3">
-        <p className="text-[0.8125rem] font-semibold text-tinta">Resultado</p>
+        <p className="text-[0.8125rem] font-semibold text-tinta">{t('Resultado')}</p>
         {!resultado ? (
-          <div className="grid h-72 place-items-center rounded-[var(--radius-cartao)] border border-dashed border-borda-forte text-sm text-fraca">A prévia aparece aqui</div>
+          <div className="grid h-72 place-items-center rounded-[var(--radius-cartao)] border border-dashed border-borda-forte text-sm text-fraca">{t('A prévia aparece aqui')}</div>
         ) : resultado.erro ? (
-          <Aviso tom="erro">Esse texto não é Base64 válido.</Aviso>
+          <Aviso tom="erro">{t('Esse texto não é Base64 válido.')}</Aviso>
         ) : (
           <>
             {url ? (
               <div className="xadrez grid h-72 place-items-center overflow-hidden rounded-[var(--radius-cartao)] border border-borda p-3">
-                <img src={url} alt="Imagem decodificada" className="max-h-full max-w-full object-contain" />
+                <img src={url} alt={t('Imagem decodificada')} className="max-h-full max-w-full object-contain" />
               </div>
             ) : (
-              <Aviso tom="info">Não é uma imagem ({resultado.mime}), mas você pode baixar o arquivo.</Aviso>
+              <Aviso tom="info">{t('Não é uma imagem ({tipo}), mas você pode baixar o arquivo.', { tipo: resultado.mime })}</Aviso>
             )}
             <p className="text-sm text-suave">
               {resultado.ext.toUpperCase()} · {formatarBytes(resultado.blob.size)}
             </p>
-            <Botao icone="baixar" className="self-start" onClick={() => pedirNome({ nome: `arquivo.${resultado.ext}`, gerar: resultado.blob })}>
-              Baixar arquivo
+            <Botao icone="baixar" className="self-start" onClick={() => pedirNome({ nome: `${t('arquivo')}.${resultado.ext}`, gerar: resultado.blob })}>
+              {t('Baixar arquivo')}
             </Botao>
           </>
         )}
@@ -174,8 +175,8 @@ export default function Base64({ modo: inicial = 'codificar' }) {
         aoMudar={setModo}
         className="max-w-md"
         opcoes={[
-          { valor: 'codificar', rotulo: 'Arquivo → Base64' },
-          { valor: 'decodificar', rotulo: 'Base64 → Arquivo' },
+          { valor: 'codificar', rotulo: t('Arquivo → Base64') },
+          { valor: 'decodificar', rotulo: t('Base64 → Arquivo') },
         ]}
       />
       {modo === 'codificar' ? <Codificar /> : <Decodificar />}

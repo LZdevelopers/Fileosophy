@@ -14,12 +14,13 @@
 import { extensaoDe, formatarDuracao } from '../nucleo/arquivos'
 import { ErroAmigavel, cancelado } from '../nucleo/tarefa'
 import { executarFfmpeg } from './ffmpeg'
+import { m, t } from '../i18n/index.js'
 
 export const LIMITE_VIDEO = 2 * 1024 * 1024 * 1024 // 2 GB: acima disso o navegador costuma ficar sem memória
 export const LIMITE_AUDIO = 1024 * 1024 * 1024
 export const EXTENSOES_VIDEO = ['mp4', 'webm', 'mov', 'mkv', 'avi', 'm4v', '3gp', 'ts', 'mpeg', 'mpg', 'wmv', 'flv', 'ogv']
 export const EXTENSOES_AUDIO = ['mp3', 'wav', 'ogg', 'oga', 'opus', 'flac', 'aac', 'm4a', 'weba', 'wma', 'aiff', 'aif', 'amr']
-export const DESCRICAO_VIDEO = 'MP4, WebM, MOV, MKV, AVI e outros'
+export const DESCRICAO_VIDEO = m('MP4, WebM, MOV, MKV, AVI e outros')
 export const DESCRICAO_AUDIO = 'MP3, WAV, OGG, FLAC, AAC, M4A, OPUS'
 
 const mediabunny = () => import('mediabunny')
@@ -70,7 +71,7 @@ async function infoPeloFfmpeg(arquivo) {
   const d = /Duration: (\d+):(\d+):([\d.]+)/.exec(texto)
   const v = /Stream #[^\n]*Video: ([a-z0-9]+)[^\n]*?, (\d{2,5})x(\d{2,5})/.exec(texto)
   const a = /Stream #[^\n]*Audio: ([a-z0-9]+)/.exec(texto)
-  if (!d && !v && !a) throw new ErroAmigavel('Não foi possível ler este arquivo de mídia. Ele pode estar corrompido.')
+  if (!d && !v && !a) throw new ErroAmigavel(t('Não foi possível ler este arquivo de mídia. Ele pode estar corrompido.'))
   return {
     duracao: d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : null,
     temVideo: Boolean(v),
@@ -148,7 +149,7 @@ export async function converterVideoMb(arquivo, o, { progresso, sinal }) {
     audio: o.semAudio || !codecAudio ? { discard: true } : { codec: codecAudio, quality: mb.QUALITY_HIGH },
   })
   // Sem trilha de vídeo utilizável (codec de entrada que o navegador não decodifica).
-  if (!conversao.isValid || !conversao.utilizedTracks.some((t) => t.type === 'video')) {
+  if (!conversao.isValid || !conversao.utilizedTracks.some((trilha) => trilha.type === 'video')) {
     input.dispose?.()
     return null
   }
@@ -159,7 +160,7 @@ export async function converterVideoMb(arquivo, o, { progresso, sinal }) {
   }
   const aoCancelar = () => conversao.cancel()
   sinal?.addEventListener('abort', aoCancelar, { once: true })
-  conversao.onProgress = (p) => progresso(Math.min(p, 0.99), 'Convertendo (aceleração do navegador)')
+  conversao.onProgress = (p) => progresso(Math.min(p, 0.99), t('Convertendo (aceleração do navegador)'))
   try {
     await conversao.execute()
   } catch (erro) {
@@ -259,10 +260,10 @@ export async function processarVideo(arquivo, o, ctx) {
     duracao: duracaoSaida > 0 ? duracaoSaida : undefined,
     aoProgredir: ctx.progresso,
     sinal: ctx.sinal,
-    rotulo: 'Convertendo (WebAssembly)',
+    rotulo: t('Convertendo (WebAssembly)'),
   }).catch((erro) => {
     if (erro?.name === 'AbortError') throw erro
-    throw new ErroAmigavel('Não foi possível converter este vídeo. O arquivo pode estar corrompido ou usar um codec sem suporte.')
+    throw new ErroAmigavel(t('Não foi possível converter este vídeo. O arquivo pode estar corrompido ou usar um codec sem suporte.'))
   })
   return { blob: new Blob([dados], { type: CONTEINERES[o.formato]?.mime ?? 'video/mp4' }), motor: 'webassembly' }
 }
@@ -305,10 +306,10 @@ export async function processarAudio(arquivo, { formato, bitrate = 192, filtros,
     duracao: duracaoEsperada,
     aoProgredir: progresso,
     sinal,
-    rotulo: 'Processando o áudio',
+    rotulo: t('Processando o áudio'),
   }).catch((erro) => {
     if (erro?.name === 'AbortError') throw erro
-    throw new ErroAmigavel('Não foi possível processar este arquivo. Ele pode não ter áudio ou estar corrompido.')
+    throw new ErroAmigavel(t('Não foi possível processar este arquivo. Ele pode não ter áudio ou estar corrompido.'))
   })
   return new Blob([dados], { type: destino.mime })
 }
@@ -327,14 +328,14 @@ export function medidasPara(info, ladoMenor) {
   return { largura: Math.round((info.largura * escala) / 2) * 2, altura: Math.round((info.altura * escala) / 2) * 2 }
 }
 
-export const nomeMotor = (motor) => (motor === 'navegador' ? 'acelerado pelo navegador' : 'convertido em WebAssembly')
+export const nomeMotor = (motor) => (motor === 'navegador' ? t('acelerado pelo navegador') : t('convertido em WebAssembly'))
 
 /** Áudio (ou o som de um vídeo) para `formato`. Devolve { blob, detalhe }. */
 export async function converterAudio(arquivo, { formato, bitrate = 192, canais }, ctx) {
   const info = await infoMidia(arquivo).catch(() => ({}))
-  if (info.temAudio === false) throw new ErroAmigavel(`“${arquivo.name}” não tem áudio.`)
+  if (info.temAudio === false) throw new ErroAmigavel(t('“{nome}” não tem áudio.', { nome: arquivo.name }))
   const blob = await processarAudio(arquivo, { formato, bitrate, canais: canais || undefined }, ctx, info.duracao)
-  const qualidade = FORMATOS_AUDIO[formato]?.semPerdas ? 'sem perdas' : `${bitrate} kbps`
+  const qualidade = FORMATOS_AUDIO[formato]?.semPerdas ? t('sem perdas') : `${bitrate} kbps`
   return { blob, detalhe: [info.duracao ? formatarDuracao(info.duracao) : null, qualidade].filter(Boolean).join(' · ') }
 }
 

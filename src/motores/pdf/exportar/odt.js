@@ -5,6 +5,7 @@
 import { produto } from '../../../textos'
 import { documentoCorrido, detalheCorrido } from './corrido'
 import { empacotar, extImagem, xml } from './pacote'
+import { t } from '../../../i18n/index.js'
 
 const NS = 'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" xmlns:dc="http://purl.org/dc/elements/1.1/"'
 const DECL = '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -26,7 +27,7 @@ function textoOdf(texto) {
 
 export async function pdfParaOdt(arquivo, { paginas = '' } = {}, ctx = {}) {
   const doc = await documentoCorrido(arquivo, { paginas }, { progresso: (v, r) => ctx.progresso?.(v * 0.92, r), sinal: ctx.sinal })
-  ctx.progresso?.(0.94, 'Montando o documento')
+  ctx.progresso?.(0.94, t('Montando o documento'))
 
   // Estilos automáticos: um por combinação (reaproveitados).
   const estilosP = new Map()
@@ -115,6 +116,6 @@ export async function pdfParaOdt(arquivo, { paginas = '' } = {}, ctx = {}) {
     ],
     'application/vnd.oasis.opendocument.text',
   )
-  ctx.progresso?.(1, 'Pronto')
+  ctx.progresso?.(1, t('Pronto'))
   return { blob, detalhe: detalheCorrido(doc.resumo) }
 }

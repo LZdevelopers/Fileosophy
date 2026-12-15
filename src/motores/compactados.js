@@ -12,9 +12,10 @@
  */
 import { formatarBytes, nomeSeguro } from '../nucleo/arquivos'
 import { ErroAmigavel } from '../nucleo/tarefa'
+import { m, t, tagIdioma } from '../i18n/index.js'
 
 export const EXTENSOES_COMPACTADOS = ['zip', 'rar', '7z', 'tar', 'gz', 'tgz', 'bz2', 'tbz2', 'xz', 'txz', 'iso', 'cab', 'lzh', 'arj', 'z', 'zst', 'wim', 'cpio', 'jar', 'apk', 'epub']
-export const DESCRICAO_COMPACTADOS = 'ZIP, RAR, 7Z, TAR, GZ, BZ2, XZ, ISO e outros'
+export const DESCRICAO_COMPACTADOS = m('ZIP, RAR, 7Z, TAR, GZ, BZ2, XZ, ISO e outros')
 export const LIMITE_COMPACTADO = 1024 * 1024 * 1024
 const LIMITE_DESCOMPACTADO = 2 * 1024 * 1024 * 1024 // o que cabe com folga na memória do navegador
 const LIMITE_ITENS = 20_000
@@ -25,8 +26,8 @@ async function criar7z() {
   const linhas = []
   const modulo = await SevenZip({
     locateFile: () => wasmUrl,
-    print: (t) => linhas.push(t),
-    printErr: (t) => linhas.push(t),
+    print: (linha) => linhas.push(linha),
+    printErr: (linha) => linhas.push(linha),
   })
   // O 7-Zip pediria a senha pelo teclado (stdin). Sem teclado, terminaria com erro; já o -p evita a pergunta.
   modulo.linhas = linhas
@@ -81,7 +82,7 @@ function lerListagem(saida) {
         .split(/\r?\n/)
         .map((l) => /^([A-Za-z ]+?) = (.*)$/.exec(l))
         .filter(Boolean)
-        .map((m) => [m[1], m[2]]),
+        .map((achado) => [achado[1], achado[2]]),
     )
     if (campos.Type && !campos.Size && !tipo) tipo = campos.Type
     if (campos.Path == null || campos.Size == null && campos.Folder == null) continue
@@ -112,7 +113,7 @@ export async function listar(arquivo, senha = '') {
   const r = executar(modulo, ['l', '-slt', `-p${senha}`, nome])
   if (erroSenha(r.saida)) return { itens: [], precisaSenha: true, senhaErrada: Boolean(senha) }
   if (r.codigo !== 0 && /Can not open the file as archive|is not archive/i.test(r.saida)) {
-    throw new ErroAmigavel('Este arquivo não é um compactado válido ou está corrompido.')
+    throw new ErroAmigavel(t('Este arquivo não é um compactado válido ou está corrompido.'))
   }
   const { itens, tipo } = lerListagem(r.saida)
   const arquivos = itens.filter((i) => !i.pasta)
@@ -134,12 +135,12 @@ export async function listar(arquivo, senha = '') {
 
 /** Recusa bombas de descompactação antes de extrair. */
 export function conferirSeguranca(listagem, tamanhoCompactado) {
-  if (listagem.itens.length > LIMITE_ITENS) throw new ErroAmigavel(`O compactado tem ${listagem.itens.length.toLocaleString('pt-BR')} arquivos — mais do que o navegador aguenta (máximo de ${LIMITE_ITENS.toLocaleString('pt-BR')}).`)
+  if (listagem.itens.length > LIMITE_ITENS) throw new ErroAmigavel(t('O compactado tem {n} arquivos — mais do que o navegador aguenta (máximo de {maximo}).', { n: listagem.itens.length.toLocaleString(tagIdioma()), maximo: LIMITE_ITENS.toLocaleString(tagIdioma()) }))
   if (listagem.total > LIMITE_DESCOMPACTADO) {
-    throw new ErroAmigavel(`Descompactado, ele teria ${formatarBytes(listagem.total)} — acima do limite seguro de ${formatarBytes(LIMITE_DESCOMPACTADO)} no navegador.`)
+    throw new ErroAmigavel(t('Descompactado, ele teria {tamanho} — acima do limite seguro de {limite} no navegador.', { tamanho: formatarBytes(listagem.total), limite: formatarBytes(LIMITE_DESCOMPACTADO) }))
   }
   if (listagem.total > 50 * 1024 * 1024 && listagem.total / Math.max(1, tamanhoCompactado) > TAXA_SUSPEITA) {
-    throw new ErroAmigavel(`Este arquivo se expande ${Math.round(listagem.total / tamanhoCompactado).toLocaleString('pt-BR')} vezes ao descompactar. Isso é típico de uma “bomba de descompactação” e foi bloqueado por segurança.`)
+    throw new ErroAmigavel(t('Este arquivo se expande {vezes} vezes ao descompactar. Isso é típico de uma “bomba de descompactação” e foi bloqueado por segurança.', { vezes: Math.round(listagem.total / tamanhoCompactado).toLocaleString(tagIdioma()) }))
   }
 }
 
@@ -167,8 +168,8 @@ export async function extrair(listagem, { senha = '', selecionados } = {}) {
   const args = ['x', nome, '-o/saida', `-p${senha}`, '-y', '-snl-'] // -snl-: não criar links simbólicos
   if (selecionados?.length) args.push(...selecionados)
   const r = executar(modulo, args)
-  if (erroSenha(r.saida)) throw new ErroAmigavel(senha ? 'Senha incorreta.' : 'Este arquivo é protegido por senha.', 'senha')
-  if (r.codigo >= 2) throw new ErroAmigavel('Não foi possível extrair: o arquivo pode estar corrompido ou incompleto.')
+  if (erroSenha(r.saida)) throw new ErroAmigavel(senha ? t('Senha incorreta.') : t('Este arquivo é protegido por senha.'), 'senha')
+  if (r.codigo >= 2) throw new ErroAmigavel(t('Não foi possível extrair: o arquivo pode estar corrompido ou incompleto.'))
   let extraidos
   try {
     extraidos = lerPasta(modulo, '/saida')
@@ -179,10 +180,10 @@ export async function extrair(listagem, { senha = '', selecionados } = {}) {
 }
 
 export const FORMATOS_CRIACAO = {
-  zip: { rotulo: 'ZIP', ext: 'zip', tipo: 'zip', senha: true, dica: 'Abre em qualquer computador e celular, sem instalar nada.' },
-  '7z': { rotulo: '7Z', ext: '7z', tipo: '7z', senha: true, dica: 'Compressão bem maior que o ZIP. Precisa do 7-Zip (ou similar) para abrir.' },
-  'tar.gz': { rotulo: 'TAR.GZ', ext: 'tar.gz', tipo: 'tar', senha: false, dica: 'Padrão em Linux e servidores. Mantém a estrutura de pastas.' },
-  tar: { rotulo: 'TAR', ext: 'tar', tipo: 'tar', senha: false, dica: 'Só empacota, sem comprimir.' },
+  zip: { rotulo: 'ZIP', ext: 'zip', tipo: 'zip', senha: true, dica: m('Abre em qualquer computador e celular, sem instalar nada.') },
+  '7z': { rotulo: '7Z', ext: '7z', tipo: '7z', senha: true, dica: m('Compressão bem maior que o ZIP. Precisa do 7-Zip (ou similar) para abrir.') },
+  'tar.gz': { rotulo: 'TAR.GZ', ext: 'tar.gz', tipo: 'tar', senha: false, dica: m('Padrão em Linux e servidores. Mantém a estrutura de pastas.') },
+  tar: { rotulo: 'TAR', ext: 'tar', tipo: 'tar', senha: false, dica: m('Só empacota, sem comprimir.') },
 }
 
 /**
@@ -195,8 +196,8 @@ export async function criar(arquivos, { formato = 'zip', nivel = 5, senha = '' }
   for (let i = 0; i < arquivos.length; i += 1) {
     const a = arquivos[i]
     const dados = a.dados instanceof Uint8Array ? a.dados : new Uint8Array(await a.dados.arrayBuffer())
-    escreverArquivo(modulo, `/entrada/${caminhoSeguro(a.caminho) || `arquivo-${i + 1}`}`, dados)
-    aoProgredir?.((i + 1) / arquivos.length * 0.4, 'Preparando os arquivos')
+    escreverArquivo(modulo, `/entrada/${caminhoSeguro(a.caminho) || t('arquivo-{n}', { n: i + 1 })}`, dados)
+    aoProgredir?.((i + 1) / arquivos.length * 0.4, t('Preparando os arquivos'))
   }
   const f = FORMATOS_CRIACAO[formato]
   modulo.FS.chdir('/entrada')
@@ -208,14 +209,14 @@ export async function criar(arquivos, { formato = 'zip', nivel = 5, senha = '' }
     if (formato === 'zip') args.push('-mem=AES256')
     if (formato === '7z') args.push('-mhe=on')
   }
-  aoProgredir?.(null, 'Compactando')
+  aoProgredir?.(null, t('Compactando'))
   let r = executar(modulo, args)
-  if (r.codigo >= 2) throw new ErroAmigavel('Não foi possível criar o arquivo compactado.', r.saida)
+  if (r.codigo >= 2) throw new ErroAmigavel(t('Não foi possível criar o arquivo compactado.'), r.saida)
   let saida = modulo.FS.readFile(alvo)
   if (formato === 'tar.gz') {
     modulo.FS.chdir('/')
     r = executar(modulo, ['a', '/saida.tar.gz', '/saida.tar', '-tgzip', `-mx=${nivel}`])
-    if (r.codigo >= 2) throw new ErroAmigavel('Não foi possível comprimir o TAR.', r.saida)
+    if (r.codigo >= 2) throw new ErroAmigavel(t('Não foi possível comprimir o TAR.'), r.saida)
     saida = modulo.FS.readFile('/saida.tar.gz')
   }
   return new Blob([saida], { type: formato === 'zip' ? 'application/zip' : formato === '7z' ? 'application/x-7z-compressed' : formato === 'tar' ? 'application/x-tar' : 'application/gzip' })

@@ -5,25 +5,26 @@ import { LIMITE_PDF, abrirEdicao, abrirLeitura, desenharPagina, obterPdfLib, sal
 import { fontePadrao, pontoNaPagina, tamanhoVisual, textoSeguro } from '../../motores/pdf/escrita'
 import { detectarTipo, semExtensao } from '../../nucleo/arquivos'
 import { ErroAmigavel, cancelado } from '../../nucleo/tarefa'
+import { t, tagIdioma, tn } from '../../i18n/index.js'
 
 const DPI = 200
 
 function Configuracoes({ opcoes, mudar }) {
   return (
     <div className="flex flex-col gap-5">
-      <Seletor rotulo="Idioma do documento" valor={opcoes.idioma} aoMudar={(v) => mudar('idioma', v)} opcoes={IDIOMAS_OCR} />
+      <Seletor rotulo={t('Idioma do documento')} valor={opcoes.idioma} aoMudar={(v) => mudar('idioma', v)} opcoes={IDIOMAS_OCR.map((o) => ({ ...o, rotulo: t(o.rotulo) }))} />
       <Segmentado
-        rotulo="Resultado"
+        rotulo={t('Resultado')}
         valor={opcoes.saida}
         aoMudar={(v) => mudar('saida', v)}
         opcoes={[
-          { valor: 'pdf', rotulo: 'PDF pesquisável' },
-          { valor: 'txt', rotulo: 'Só o texto' },
-          { valor: 'ambos', rotulo: 'Os dois' },
+          { valor: 'pdf', rotulo: t('PDF pesquisável') },
+          { valor: 'txt', rotulo: t('Só o texto') },
+          { valor: 'ambos', rotulo: t('Os dois') },
         ]}
-        dica={opcoes.saida === 'txt' ? 'Um arquivo .txt com o texto reconhecido.' : 'O mesmo documento, com o texto por trás da imagem: dá para buscar, selecionar e copiar.'}
+        dica={opcoes.saida === 'txt' ? t('Um arquivo .txt com o texto reconhecido.') : t('O mesmo documento, com o texto por trás da imagem: dá para buscar, selecionar e copiar.')}
       />
-      <p className="text-xs text-fraca">O reconhecimento roda no seu aparelho: leva de alguns segundos a meio minuto por página.</p>
+      <p className="text-xs text-fraca">{t('O reconhecimento roda no seu aparelho: leva de alguns segundos a meio minuto por página.')}</p>
     </div>
   )
 }
@@ -50,19 +51,19 @@ export default function Ocr() {
   return (
     <ModeloConversao
       extensoes={['pdf', 'jpg', 'jpeg', 'png', 'webp']}
-      descricaoFormatos="PDF digitalizado ou imagens (JPG, PNG)"
+      descricaoFormatos={t('PDF digitalizado ou imagens (JPG, PNG)')}
       limiteBytes={LIMITE_PDF}
       multiplos={false}
       opcoesIniciais={{ idioma: 'por', saida: 'pdf' }}
       Configuracoes={Configuracoes}
-      rotuloAcao="Reconhecer texto"
+      rotuloAcao={t('Reconhecer texto')}
       processar={async ([item], o, { progresso, sinal }) => {
         const tipo = (await detectarTipo(item.arquivo))?.ext
         let paginaAtual = 0
         let totalPaginas = 1
         const ocr = await criarOcr(o.idioma, (v, rotulo) => {
           if (rotulo) progresso(null, rotulo)
-          else progresso((paginaAtual + (v ?? 0)) / totalPaginas, `Reconhecendo a página ${paginaAtual + 1} de ${totalPaginas}`)
+          else progresso((paginaAtual + (v ?? 0)) / totalPaginas, t('Reconhecendo a página {n} de {total}', { n: paginaAtual + 1, total: totalPaginas }))
         })
         sinal?.addEventListener('abort', () => ocr.terminate(), { once: true })
         try {
@@ -75,7 +76,7 @@ export default function Ocr() {
             pdf = o.saida === 'txt' ? null : await abrirEdicao(item.arquivo)
             fonte = pdf ? await fontePadrao(pdf) : null
             totalPaginas = leitura.numPages
-            if (totalPaginas > 200) throw new ErroAmigavel('O OCR aceita até 200 páginas por vez. Divida o PDF antes.')
+            if (totalPaginas > 200) throw new ErroAmigavel(t('O OCR aceita até 200 páginas por vez. Divida o PDF antes.'))
             try {
               for (paginaAtual = 0; paginaAtual < totalPaginas; paginaAtual += 1) {
                 cancelado(sinal)
@@ -107,11 +108,12 @@ export default function Ocr() {
             }
           }
 
-          const texto = textos.map((t, i) => (textos.length > 1 ? `--- Página ${i + 1} ---\n${t}` : t)).join('\n\n')
-          if (!texto.replace(/---[^\n]*---/g, '').trim()) throw new ErroAmigavel('Nenhum texto foi reconhecido. Confira o idioma e se a imagem está nítida e na posição certa.')
+          const texto = textos.map((txt, i) => (textos.length > 1 ? `${t('--- Página {n} ---', { n: i + 1 })}\n${txt}` : txt)).join('\n\n')
+          if (!texto.replace(/---[^\n]*---/g, '').trim()) throw new ErroAmigavel(t('Nenhum texto foi reconhecido. Confira o idioma e se a imagem está nítida e na posição certa.'))
           const saida = []
-          if (pdf) saida.push({ nome: `${base}-pesquisavel.pdf`, blob: await salvarPdf(pdf), detalhe: `${totalPaginas} ${totalPaginas === 1 ? 'página' : 'páginas'} com texto` })
-          if (o.saida !== 'pdf') saida.push({ nome: `${base}.txt`, blob: new Blob([texto], { type: 'text/plain;charset=utf-8' }), detalhe: `${texto.split(/\s+/).filter(Boolean).length.toLocaleString('pt-BR')} palavras` })
+          if (pdf) saida.push({ nome: t('{nome}-pesquisavel.pdf', { nome: base }), blob: await salvarPdf(pdf), detalhe: tn(totalPaginas, '1 página com texto', '{n} páginas com texto') })
+          const palavras = texto.split(/\s+/).filter(Boolean).length
+          if (o.saida !== 'pdf') saida.push({ nome: `${base}.txt`, blob: new Blob([texto], { type: 'text/plain;charset=utf-8' }), detalhe: tn(palavras, '{n} palavra', '{n} palavras', { n: palavras.toLocaleString(tagIdioma()) }) })
           return saida
         } finally {
           await ocr.terminate().catch(() => {})

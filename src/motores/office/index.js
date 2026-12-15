@@ -16,6 +16,7 @@
  */
 import urlZeta from 'zetajs/zeta.js?url'
 import { ErroAmigavel } from '../../nucleo/tarefa'
+import { t } from '../../i18n/index.js'
 import urlFio from './fio.js?url'
 import { FILTROS, MIMES, entradaCsv, filtroDe, officePossivel } from './formatos.js'
 
@@ -45,7 +46,7 @@ export function canvasDoOffice() {
   canvas = document.createElement('canvas')
   canvas.id = 'qtcanvas'
   canvas.tabIndex = 0
-  canvas.setAttribute('aria-label', 'Documento')
+  canvas.setAttribute('aria-label', t('Documento'))
   // Sem borda nem padding: o LibreOffice calcula o clique pelo canto do canvas.
   canvas.style.cssText = 'display:block;border:0;padding:0;margin:0;width:100%;height:100%;outline:none'
   canvas.addEventListener('contextmenu', (e) => e.preventDefault())
@@ -81,7 +82,7 @@ export function redimensionado() {
 // (instantiateWasm) e o .data em memória (getPreloadedPackage). Assim nada é
 // baixado duas vezes, mesmo que o cache do navegador não guarde arquivos tão grandes.
 async function baixar(base) {
-  const total = ARQUIVOS.reduce((s, [, t]) => s + t, 0)
+  const total = ARQUIVOS.reduce((s, [, tam]) => s + tam, 0)
   const recebidos = ARQUIVOS.map(() => 0)
   let ultimo = 0
   const contador = (i) =>
@@ -91,7 +92,7 @@ async function baixar(base) {
         const agora = performance.now()
         if (agora - ultimo > 150) {
           ultimo = agora
-          avisarProgresso(Math.min(0.97, recebidos.reduce((s, n) => s + n, 0) / total), `Baixando o LibreOffice (${TAMANHO_OFFICE_MB} MB, só na primeira vez)`)
+          avisarProgresso(Math.min(0.97, recebidos.reduce((s, n) => s + n, 0) / total), t('Baixando o LibreOffice ({mb} MB, só na primeira vez)', { mb: TAMANHO_OFFICE_MB }))
         }
         saida.enqueue(pedaco)
       },
@@ -111,16 +112,16 @@ async function baixar(base) {
 function iniciar() {
   const base = new URL(BASE_OFFICE, location.href).href
   return (async () => {
-    if (!officePossivel()) throw new ErroAmigavel('Este navegador não consegue rodar o LibreOffice nesta página. Use uma versão recente do Chrome, Edge, Firefox ou Safari.')
-    avisarProgresso(0, `Baixando o LibreOffice (${TAMANHO_OFFICE_MB} MB, só na primeira vez)`)
+    if (!officePossivel()) throw new ErroAmigavel(t('Este navegador não consegue rodar o LibreOffice nesta página. Use uma versão recente do Chrome, Edge, Firefox ou Safari.'))
+    avisarProgresso(0, t('Baixando o LibreOffice ({mb} MB, só na primeira vez)', { mb: TAMANHO_OFFICE_MB }))
     let baixados
     try {
       baixados = await baixar(base)
     } catch (e) {
       console.warn('office: download', e)
-      throw new ErroAmigavel('Não foi possível baixar o LibreOffice. Confira a internet e tente de novo.')
+      throw new ErroAmigavel(t('Não foi possível baixar o LibreOffice. Confira a internet e tente de novo.'))
     }
-    avisarProgresso(0.98, 'Abrindo o LibreOffice')
+    avisarProgresso(0.98, t('Abrindo o LibreOffice'))
 
     const pendentes = new Map()
     const eventos = new Map()
@@ -140,10 +141,10 @@ function iniciar() {
         uno_scripts: [new URL(urlZeta, location.href).href, new URL(urlFio, location.href).href],
         locateFile: (caminho, prefixo) => (prefixo || base) + caminho,
         mainScriptUrlOrBlob: new Blob([`importScripts(${JSON.stringify(base + 'soffice.js')});`], { type: 'text/javascript' }),
-        print: (t) => log.push(t) > 40 && log.shift(),
-        printErr: (t) => {
-          if (log.push(t) > 40) log.shift()
-          if (/error|exception|abort/i.test(t)) console.warn('office:', t)
+        print: (linha) => log.push(linha) > 40 && log.shift(),
+        printErr: (linha) => {
+          if (log.push(linha) > 40) log.shift()
+          if (/error|exception|abort/i.test(linha)) console.warn('office:', linha)
         },
         // O .wasm já compilado e o .data já baixado (ver baixar()).
         instantiateWasm: (imports, receber) => {
@@ -158,29 +159,29 @@ function iniciar() {
         },
         onAbort: (motivo) => {
           console.warn('office: abortou', motivo, log.slice(-10))
-          const msg = 'O LibreOffice do navegador parou (pode ter faltado memória). Recarregue a página para usar de novo.'
+          const msg = t('O LibreOffice do navegador parou (pode ter faltado memória). Recarregue a página para usar de novo.')
           falha(new ErroAmigavel(msg))
           falhar(msg)
         },
       }
       const script = document.createElement('script')
       script.src = base + 'soffice.js'
-      script.onerror = () => falha(new ErroAmigavel('Não foi possível baixar o LibreOffice. Confira a internet e tente de novo.'))
+      script.onerror = () => falha(new ErroAmigavel(t('Não foi possível baixar o LibreOffice. Confira a internet e tente de novo.')))
       script.onload = () => {
         window.Module.uno_main.then((p) => {
           porta = p
           porta.onmessage = (e) => {
-            const m = e.data
-            if (m.evento) {
-              if (m.evento === 'pronto') return ok()
-              for (const f of eventos.get(m.evento) ?? []) f(m)
+            const msg = e.data
+            if (msg.evento) {
+              if (msg.evento === 'pronto') return ok()
+              for (const f of eventos.get(msg.evento) ?? []) f(msg)
               return
             }
-            const p2 = pendentes.get(m.id)
+            const p2 = pendentes.get(msg.id)
             if (!p2) return
-            pendentes.delete(m.id)
-            if (m.ok) p2.ok(m)
-            else p2.falha(Object.assign(new Error(m.erro), { codigo: m.codigo }))
+            pendentes.delete(msg.id)
+            if (msg.ok) p2.ok(msg)
+            else p2.falha(Object.assign(new Error(msg.erro), { codigo: msg.codigo }))
           }
         }, falha)
       }
@@ -188,7 +189,7 @@ function iniciar() {
     })
     await pronto
     redimensionado()
-    avisarProgresso(1, 'LibreOffice pronto')
+    avisarProgresso(1, t('LibreOffice pronto'))
 
     const FS = () => window.FS
     return {
@@ -255,9 +256,9 @@ export async function colocarArquivo(office, arquivo, ext) {
 
 function erroDeConversao(e, destino) {
   if (e instanceof ErroAmigavel) return e
-  if (e?.codigo === 'abrir') return new ErroAmigavel('O LibreOffice não conseguiu abrir este arquivo. Ele pode estar corrompido ou protegido por senha.', e.message)
-  if (e?.codigo === 'formato') return new ErroAmigavel(`Este tipo de documento não pode ser salvo como ${destino.toUpperCase()}.`)
-  return new ErroAmigavel('O LibreOffice não conseguiu converter este arquivo.', e?.message)
+  if (e?.codigo === 'abrir') return new ErroAmigavel(t('O LibreOffice não conseguiu abrir este arquivo. Ele pode estar corrompido ou protegido por senha.'), e.message)
+  if (e?.codigo === 'formato') return new ErroAmigavel(t('Este tipo de documento não pode ser salvo como {formato}.', { formato: destino.toUpperCase() }))
+  return new ErroAmigavel(t('O LibreOffice não conseguiu converter este arquivo.'), e?.message)
 }
 
 /**
@@ -268,14 +269,14 @@ function erroDeConversao(e, destino) {
 export async function converterNoOffice(arquivo, ext, destino, { progresso, sinal } = {}) {
   const office = await obterOffice(progresso)
   if (sinal?.aborted) throw new DOMException('Cancelado', 'AbortError')
-  progresso?.(null, 'Convertendo com o LibreOffice')
+  progresso?.(null, t('Convertendo com o LibreOffice'))
   const de = await colocarArquivo(office, arquivo, ext)
   const para = caminhoTemp(destino)
   try {
     const entrada = ext === 'csv' ? entradaCsv(await arquivo.slice(0, 65536).text()) : null
     const r = await office.pedir('converter', { de, para, ext: destino, filtros: FILTROS, entrada })
     const bytes = office.ler(para)
-    if (!bytes?.length) throw new ErroAmigavel('O LibreOffice não gerou o arquivo.')
+    if (!bytes?.length) throw new ErroAmigavel(t('O LibreOffice não gerou o arquivo.'))
     return { blob: new Blob([bytes], { type: MIMES[destino] ?? 'application/octet-stream' }), tipo: r.tipo }
   } catch (e) {
     throw erroDeConversao(e, destino)

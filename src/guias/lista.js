@@ -8,15 +8,23 @@
  * conferem). `atualizado` muda quando o conteúdo muda de verdade.
  */
 import { PAGINAS } from '../ferramentas/catalogo.js'
+import { traduzido } from '../i18n/index.js'
+import en from './traducoes/en.js'
+import es from './traducoes/es.js'
 
-export const CATEGORIAS_DE_GUIAS = [
+// Títulos e descrições em outras línguas (traducoes/<língua>.js); aqui, o português.
+const TRADUCOES = { en, es }
+
+const CATEGORIAS = [
   { id: 'imagem', nome: 'Imagens' },
   { id: 'pdf', nome: 'PDF e documentos' },
   { id: 'audio', nome: 'Áudio' },
   { id: 'video', nome: 'Vídeo' },
 ]
 
-export const guias = [
+export const CATEGORIAS_DE_GUIAS = CATEGORIAS.map((c) => traduzido(c, (l) => TRADUCOES[l]?.categorias?.[c.id], ['nome']))
+
+const GUIAS = [
   {
     slug: 'crop-images-without-losing-quality',
     titulo: 'Como recortar imagens sem perder qualidade',
@@ -72,6 +80,8 @@ export const guias = [
     atualizado: '2026-12-14',
   },
 ]
+
+export const guias = GUIAS.map((g) => traduzido(g, (l) => TRADUCOES[l]?.guias?.[g.slug], ['titulo', 'descricao']))
 
 export const caminhoDoGuia = (guia) => `${PAGINAS.guias}/${guia.slug}`
 

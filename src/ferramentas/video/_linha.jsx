@@ -3,9 +3,10 @@ import { Icone } from '../../componentes/Icone'
 import { tempo } from '../../componentes/editor/Comum'
 import { transicaoInfo } from './_motor/transicoes'
 import { PAPEIS, cabeNaTrilha, duracaoClipe, duracaoTotal, duracaoTransicao, iniciosNaLinha, tempoNoArquivo } from './_projeto'
+import { m, t, tagIdioma, tn } from '../../i18n/index.js'
 
 const ICONES = { texto: 'tipo', imagem: 'imagem', video: 'arquivoVideo', desfoque: 'censura', forma: 'formas', audio: 'musica', ajuste: 'ajustar' }
-const NOMES = { texto: 'Texto', imagem: 'Imagem', video: 'Vídeo', desfoque: 'Censura', forma: 'Forma', audio: 'Áudio', ajuste: 'Ajuste' }
+const NOMES = { texto: m('Texto'), imagem: m('Imagem'), video: m('Vídeo'), desfoque: m('Censura'), forma: m('Forma'), audio: m('Áudio'), ajuste: m('Ajuste') }
 const CORES = {
   texto: 'var(--color-cat-documentos)',
   imagem: 'var(--color-cat-imagem)',
@@ -616,29 +617,29 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
   const valorSlider = sliderMax > 0 ? Math.round((Math.log(pps / ppsAjuste) / sliderMax) * 100) : 0
   const selTem = selecao && (selecao.tipo === 'clipe' || selecao.tipo === 'camada')
 
-  const visuais = p.trilhas.filter((t) => t.tipo === 'visual')
-  const sons = p.trilhas.filter((t) => t.tipo === 'audio')
+  const visuais = p.trilhas.filter((tr) => tr.tipo === 'visual')
+  const sons = p.trilhas.filter((tr) => tr.tipo === 'audio')
 
-  const cabecalhoTrilha = (t) => (
+  const cabecalhoTrilha = (tr) => (
     <div
-      className={`${cabecalho} ${selecao?.tipo === 'trilha' && selecao.id === t.id ? 'text-tinta' : ''}`}
-      style={{ width: CAB, height: ALTURA[t.tipo] }}
-      onContextMenu={menu({ tipo: 'trilha', id: t.id })}
-      onClick={() => aoSelecionar({ tipo: 'trilha', id: t.id })}
-      title={t.nome}
-      data-cabecalho-trilha={t.id}
+      className={`${cabecalho} ${selecao?.tipo === 'trilha' && selecao.id === tr.id ? 'text-tinta' : ''}`}
+      style={{ width: CAB, height: ALTURA[tr.tipo] }}
+      onContextMenu={menu({ tipo: 'trilha', id: tr.id })}
+      onClick={() => aoSelecionar({ tipo: 'trilha', id: tr.id })}
+      title={tr.nome}
+      data-cabecalho-trilha={tr.id}
     >
-      <Icone nome={PAPEIS[t.papel]?.icone ?? 'camadas'} tamanho={13} className="shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{t.nome}</span>
-      {t.tipo === 'visual' ? <AlternarTrilha ativo={t.oculta} icone="ver" iconeDesligado="verNao" rotulo={t.oculta ? 'Mostrar a trilha' : 'Esconder a trilha'} onClick={() => aoMudarTrilha(t.id, { oculta: !t.oculta })} /> : <AlternarTrilha ativo={t.muda} icone="volume" iconeDesligado="semAudio" rotulo={t.muda ? 'Ativar o som da trilha' : 'Silenciar a trilha'} onClick={() => aoMudarTrilha(t.id, { muda: !t.muda })} />}
-      <AlternarTrilha ativo={t.bloqueada} icone="desbloquear" iconeDesligado="bloquear" rotulo={t.bloqueada ? 'Destravar a trilha' : 'Travar a trilha (nada muda nela)'} onClick={() => aoMudarTrilha(t.id, { bloqueada: !t.bloqueada })} />
+      <Icone nome={PAPEIS[tr.papel]?.icone ?? 'camadas'} tamanho={13} className="shrink-0" />
+      <span className="min-w-0 flex-1 truncate">{tr.nome}</span>
+      {tr.tipo === 'visual' ? <AlternarTrilha ativo={tr.oculta} icone="ver" iconeDesligado="verNao" rotulo={tr.oculta ? t('Mostrar a trilha') : t('Esconder a trilha')} onClick={() => aoMudarTrilha(tr.id, { oculta: !tr.oculta })} /> : <AlternarTrilha ativo={tr.muda} icone="volume" iconeDesligado="semAudio" rotulo={tr.muda ? t('Ativar o som da trilha') : t('Silenciar a trilha')} onClick={() => aoMudarTrilha(tr.id, { muda: !tr.muda })} />}
+      <AlternarTrilha ativo={tr.bloqueada} icone="desbloquear" iconeDesligado="bloquear" rotulo={tr.bloqueada ? t('Destravar a trilha') : t('Travar a trilha (nada muda nela)')} onClick={() => aoMudarTrilha(tr.id, { bloqueada: !tr.bloqueada })} />
     </div>
   )
 
   const item = (cam, alturaTrilha) => {
     const sel = selecao?.tipo === 'camada' && selecao.id === cam.id
     const fonte = fontes[cam.fonte]
-    const nome = cam.tipo === 'texto' ? cam.texto?.split('\n')[0] || 'Texto' : cam.rotulo || (fonte?.arquivo.name ?? NOMES[cam.tipo])
+    const nome = cam.tipo === 'texto' ? cam.texto?.split('\n')[0] || t('Texto') : cam.rotulo || (fonte?.arquivo.name ?? t(NOMES[cam.tipo]))
     const dur = Math.max(0.05, cam.fim - cam.inicio)
     const w = Math.max(6, dur * pps)
     const vel = cam.velocidade || 1
@@ -654,7 +655,7 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
         key={cam.id}
         role="button"
         tabIndex={0}
-        aria-label={`${NOMES[cam.tipo]}: ${nome}`}
+        aria-label={`${t(NOMES[cam.tipo])}: ${nome}`}
         aria-pressed={sel}
         data-item={cam.id}
         onPointerDown={moverCamada(cam, 'mover')}
@@ -673,15 +674,15 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
         {miniatura ? <img src={miniatura} alt="" draggable={false} className="pointer-events-none relative h-5 w-7 shrink-0 rounded-sm object-cover" /> : <Icone nome={ICONES[cam.tipo]} tamanho={12} className="pointer-events-none relative shrink-0 opacity-80" />}
         <span className="pointer-events-none relative truncate rounded bg-black/30 px-1">
           {nome}
-          {vel !== 1 ? ` · ${vel.toLocaleString('pt-BR')}×` : ''}
-          {cam.reverso ? ' · reverso' : ''}
-          {cam.repetir ? ' · loop' : ''}
-          {cam.ducking ? ' · ducking' : ''}
+          {vel !== 1 ? ` · ${vel.toLocaleString(tagIdioma())}×` : ''}
+          {cam.reverso ? ` · ${t('reverso')}` : ''}
+          {cam.repetir ? ` · ${t('loop')}` : ''}
+          {cam.ducking ? ` · ${t('ducking')}` : ''}
         </span>
-        <span onPointerDown={moverCamada(cam, 'inicio')} className={`absolute inset-y-0 left-0 z-20 grid w-3 cursor-ew-resize place-items-center bg-black/35 ${sel ? '' : 'opacity-0 group-hover:opacity-100'}`} aria-label="Início do item">
+        <span onPointerDown={moverCamada(cam, 'inicio')} className={`absolute inset-y-0 left-0 z-20 grid w-3 cursor-ew-resize place-items-center bg-black/35 ${sel ? '' : 'opacity-0 group-hover:opacity-100'}`} aria-label={t('Início do item')}>
           <span className="h-3.5 w-0.5 rounded-full bg-white/90" />
         </span>
-        <span onPointerDown={moverCamada(cam, 'fim')} className={`absolute inset-y-0 right-0 z-20 grid w-3 cursor-ew-resize place-items-center bg-black/35 ${sel ? '' : 'opacity-0 group-hover:opacity-100'}`} aria-label="Fim do item">
+        <span onPointerDown={moverCamada(cam, 'fim')} className={`absolute inset-y-0 right-0 z-20 grid w-3 cursor-ew-resize place-items-center bg-black/35 ${sel ? '' : 'opacity-0 group-hover:opacity-100'}`} aria-label={t('Fim do item')}>
           <span className="h-3.5 w-0.5 rounded-full bg-white/90" />
         </span>
         {arrastando === cam.id ? <span className="pointer-events-none absolute right-4 z-20 rounded bg-black/70 px-1 text-[0.625rem] font-bold tabular-nums">{tempo(dur)}</span> : null}
@@ -689,11 +690,11 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
     )
   }
 
-  const linhaTrilha = (t) => (
-    <div key={t.id} className="flex" data-trilha={t.id}>
-      {cabecalhoTrilha(t)}
-      <div className={`relative cursor-pointer border-b border-borda/60 ${soltandoEm === t.id ? 'bg-acento/10' : t.oculta || t.muda ? 'bg-superficie-2/60' : ''}`} style={{ ...largura, height: ALTURA[t.tipo] }} onPointerDown={percorrer} {...soltura(t.id)}>
-        {p.camadas.filter((c) => c.trilha === t.id).map((c) => item(c, ALTURA[t.tipo]))}
+  const linhaTrilha = (tr) => (
+    <div key={tr.id} className="flex" data-trilha={tr.id}>
+      {cabecalhoTrilha(tr)}
+      <div className={`relative cursor-pointer border-b border-borda/60 ${soltandoEm === tr.id ? 'bg-acento/10' : tr.oculta || tr.muda ? 'bg-superficie-2/60' : ''}`} style={{ ...largura, height: ALTURA[tr.tipo] }} onPointerDown={percorrer} {...soltura(tr.id)}>
+        {p.camadas.filter((c) => c.trilha === tr.id).map((c) => item(c, ALTURA[tr.tipo]))}
       </div>
     </div>
   )
@@ -701,22 +702,22 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
   return (
     <div className="flex min-h-0 flex-col" onContextMenu={menu({ tipo: 'linha' })}>
       <div className="flex items-center gap-1 border-b border-borda px-3 py-1">
-        <BotaoLinha rotulo="Dividir no cursor (S)" icone="separar" onClick={aoDividir} disabled={!total}>
-          <span className="max-md:hidden">Dividir</span>
+        <BotaoLinha rotulo={t('Dividir no cursor (S)')} icone="separar" onClick={aoDividir} disabled={!total}>
+          <span className="max-md:hidden">{t('Dividir')}</span>
         </BotaoLinha>
-        <BotaoLinha rotulo="Duplicar selecionado (Ctrl+D)" icone="copiar" onClick={() => aoDuplicar(selecao)} disabled={!selTem}>
-          <span className="max-md:hidden">Duplicar</span>
+        <BotaoLinha rotulo={t('Duplicar selecionado (Ctrl+D)')} icone="copiar" onClick={() => aoDuplicar(selecao)} disabled={!selTem}>
+          <span className="max-md:hidden">{t('Duplicar')}</span>
         </BotaoLinha>
-        <BotaoLinha rotulo="Excluir selecionado (Delete)" icone="apagar" onClick={() => aoRemover(selecao)} disabled={!selTem && selecao?.tipo !== 'transicao'}>
-          <span className="max-md:hidden">Excluir</span>
+        <BotaoLinha rotulo={t('Excluir selecionado (Delete)')} icone="apagar" onClick={() => aoRemover(selecao)} disabled={!selTem && selecao?.tipo !== 'transicao'}>
+          <span className="max-md:hidden">{t('Excluir')}</span>
         </BotaoLinha>
-        <BotaoLinha rotulo={ima ? 'Ímã ligado: as bordas grudam no cursor e nos outros itens' : 'Ímã desligado'} icone="regua" onClick={() => aoIma?.(!ima)} ativo={ima} />
-        <span className="ml-2 text-xs text-fraca tabular-nums max-lg:hidden">{total ? `${tempo(total)} · ${p.clipes.length} ${p.clipes.length === 1 ? 'clipe' : 'clipes'} · ${p.camadas.length} ${p.camadas.length === 1 ? 'item' : 'itens'}` : ''}</span>
+        <BotaoLinha rotulo={ima ? t('Ímã ligado: as bordas grudam no cursor e nos outros itens') : t('Ímã desligado')} icone="regua" onClick={() => aoIma?.(!ima)} ativo={ima} />
+        <span className="ml-2 text-xs text-fraca tabular-nums max-lg:hidden">{total ? `${tempo(total)} · ${tn(p.clipes.length, '{n} clipe', '{n} clipes')} · ${tn(p.camadas.length, '{n} item', '{n} itens')}` : ''}</span>
         <div className="ml-auto flex items-center gap-1">
-          <BotaoLinha rotulo="Diminuir zoom" icone="zoomMenos" onClick={() => mudarZoom(pps / 1.6)} disabled={zoom == null} />
-          <input type="range" min={0} max={100} value={valorSlider} disabled={sliderMax <= 0} onChange={(e) => mudarZoom(ppsAjuste * Math.exp((Number(e.target.value) / 100) * sliderMax))} aria-label="Zoom da linha do tempo" className="w-24 accent-[var(--color-acento)] sm:w-32" />
-          <BotaoLinha rotulo="Aumentar zoom" icone="zoomMais" onClick={() => mudarZoom(pps * 1.6)} disabled={pps >= ppsMax - 0.01} />
-          <BotaoLinha rotulo="Ajustar à largura" icone="encaixar" onClick={() => mudarZoom(0)} disabled={zoom == null} />
+          <BotaoLinha rotulo={t('Diminuir zoom')} icone="zoomMenos" onClick={() => mudarZoom(pps / 1.6)} disabled={zoom == null} />
+          <input type="range" min={0} max={100} value={valorSlider} disabled={sliderMax <= 0} onChange={(e) => mudarZoom(ppsAjuste * Math.exp((Number(e.target.value) / 100) * sliderMax))} aria-label={t('Zoom da linha do tempo')} className="w-24 accent-[var(--color-acento)] sm:w-32" />
+          <BotaoLinha rotulo={t('Aumentar zoom')} icone="zoomMais" onClick={() => mudarZoom(pps * 1.6)} disabled={pps >= ppsMax - 0.01} />
+          <BotaoLinha rotulo={t('Ajustar à largura')} icone="encaixar" onClick={() => mudarZoom(0)} disabled={zoom == null} />
         </div>
       </div>
 
@@ -748,17 +749,17 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
 
             {/* Trilha principal */}
             <div className="flex" data-trilha="principal">
-              <div className={`${cabecalho} text-tinta`} style={{ width: CAB, height: ALTURA.principal }} onContextMenu={menu({ tipo: 'linha' })} title="Trilha principal: os clipes tocam um depois do outro">
+              <div className={`${cabecalho} text-tinta`} style={{ width: CAB, height: ALTURA.principal }} onContextMenu={menu({ tipo: 'linha' })} title={t('Trilha principal: os clipes tocam um depois do outro')}>
                 <Icone nome="filme" tamanho={13} className="shrink-0" />
-                <span className="min-w-0 flex-1 truncate">Principal</span>
-                <AlternarTrilha ativo={p.principal?.oculta} icone="ver" iconeDesligado="verNao" rotulo={p.principal?.oculta ? 'Mostrar a trilha principal' : 'Esconder a trilha principal'} onClick={() => aoMudarTrilha('principal', { oculta: !p.principal?.oculta })} />
-                <AlternarTrilha ativo={p.principal?.muda} icone="volume" iconeDesligado="semAudio" rotulo={p.principal?.muda ? 'Ativar o som dos clipes' : 'Silenciar os clipes'} onClick={() => aoMudarTrilha('principal', { muda: !p.principal?.muda })} />
-                <AlternarTrilha ativo={p.principal?.bloqueada} icone="desbloquear" iconeDesligado="bloquear" rotulo={p.principal?.bloqueada ? 'Destravar a trilha principal' : 'Travar a trilha principal'} onClick={() => aoMudarTrilha('principal', { bloqueada: !p.principal?.bloqueada })} />
+                <span className="min-w-0 flex-1 truncate">{t('Principal')}</span>
+                <AlternarTrilha ativo={p.principal?.oculta} icone="ver" iconeDesligado="verNao" rotulo={p.principal?.oculta ? t('Mostrar a trilha principal') : t('Esconder a trilha principal')} onClick={() => aoMudarTrilha('principal', { oculta: !p.principal?.oculta })} />
+                <AlternarTrilha ativo={p.principal?.muda} icone="volume" iconeDesligado="semAudio" rotulo={p.principal?.muda ? t('Ativar o som dos clipes') : t('Silenciar os clipes')} onClick={() => aoMudarTrilha('principal', { muda: !p.principal?.muda })} />
+                <AlternarTrilha ativo={p.principal?.bloqueada} icone="desbloquear" iconeDesligado="bloquear" rotulo={p.principal?.bloqueada ? t('Destravar a trilha principal') : t('Travar a trilha principal')} onClick={() => aoMudarTrilha('principal', { bloqueada: !p.principal?.bloqueada })} />
               </div>
               <div className={`relative cursor-pointer border-b border-borda/60 ${soltandoEm === 'principal' ? 'bg-acento/10' : p.principal?.oculta ? 'bg-superficie-2/60' : ''}`} style={{ ...largura, height: ALTURA.principal }} onPointerDown={percorrer} {...soltura('principal')}>
                 {p.clipes.length ? null : (
                   <p className="pointer-events-none absolute inset-y-1.5 left-2 flex items-center rounded-lg border border-dashed border-borda px-4 text-xs text-fraca" style={{ width: Math.max(220, largVista - CAB - 120) }}>
-                    Vídeos, imagens e GIFs aparecem aqui, em sequência
+                    {t('Vídeos, imagens e GIFs aparecem aqui, em sequência')}
                   </p>
                 )}
                 {fantasma && fantasma.antes > 0.02 ? (
@@ -789,7 +790,7 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
                       key={c.id}
                       role="button"
                       tabIndex={0}
-                      aria-label={`Clipe ${i + 1}: ${fonte?.arquivo.name}`}
+                      aria-label={t('Clipe {n}: {nome}', { n: i + 1, nome: fonte?.arquivo.name })}
                       aria-pressed={sel}
                       data-clipe={c.id}
                       onPointerDown={(e) => {
@@ -840,8 +841,8 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
                           <button
                             type="button"
                             className="absolute top-0.5 left-5 z-20 rounded bg-black/75 px-1.5 py-px text-[0.625rem] font-bold text-white tabular-nums transition-colors hover:bg-acento"
-                            title="Trecho escondido antes. Clique para trazer tudo de volta (ou arraste a ponta para a esquerda)"
-                            aria-label={`Restaurar o começo: ${tempo(escondidoInicio / vm)} escondidos`}
+                            title={t('Trecho escondido antes. Clique para trazer tudo de volta (ou arraste a ponta para a esquerda)')}
+                            aria-label={t('Restaurar o começo: {tempo} escondidos', { tempo: tempo(escondidoInicio / vm) })}
                             onPointerDown={(e) => e.stopPropagation()}
                             onClick={(e) => {
                               e.stopPropagation()
@@ -858,8 +859,8 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
                           <button
                             type="button"
                             className="absolute top-0.5 right-5 z-20 rounded bg-black/75 px-1.5 py-px text-[0.625rem] font-bold text-white tabular-nums transition-colors hover:bg-acento"
-                            title="Trecho escondido depois. Clique para trazer tudo de volta (ou arraste a ponta para a direita)"
-                            aria-label={`Restaurar o fim: ${tempo(escondidoFim / vm)} escondidos`}
+                            title={t('Trecho escondido depois. Clique para trazer tudo de volta (ou arraste a ponta para a direita)')}
+                            aria-label={t('Restaurar o fim: {tempo} escondidos', { tempo: tempo(escondidoFim / vm) })}
                             onPointerDown={(e) => e.stopPropagation()}
                             onClick={(e) => {
                               e.stopPropagation()
@@ -872,17 +873,17 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
                       ) : null}
                       <span className={`pointer-events-none absolute left-4 max-w-[calc(100%-2rem)] truncate rounded bg-black/65 px-1 text-[0.625rem] font-semibold text-white tabular-nums ${temSom ? 'bottom-4' : 'bottom-1'}`}>
                         {largo && fonte ? `${fonte.arquivo.name} · ` : ''}
-                        {fonte?.tipo === 'imagem' ? 'imagem · ' : ''}
-                        {curva ? 'curva · ' : c.velocidade !== 1 ? `${c.velocidade.toLocaleString('pt-BR')}× · ` : ''}
-                        {c.reverso ? 'reverso · ' : ''}
-                        {c.mudo ? 'mudo · ' : ''}
+                        {fonte?.tipo === 'imagem' ? `${t('imagem')} · ` : ''}
+                        {curva ? `${t('curva')} · ` : c.velocidade !== 1 ? `${c.velocidade.toLocaleString(tagIdioma())}× · ` : ''}
+                        {c.reverso ? `${t('reverso')} · ` : ''}
+                        {c.mudo ? `${t('mudo')} · ` : ''}
                         {c.efeitos?.length ? 'fx · ' : ''}
                         {tempo(pos.dur)}
                       </span>
-                      <span onPointerDown={aparar(c, i, 'inicio')} title="Arraste para aparar" className={`absolute inset-y-0 left-0 z-10 grid w-3.5 cursor-ew-resize place-items-center rounded-l-lg ${sel ? 'bg-white' : 'bg-white/85 opacity-0 group-hover:opacity-100'}`} aria-label="Aparar o início">
+                      <span onPointerDown={aparar(c, i, 'inicio')} title={t('Arraste para aparar')} className={`absolute inset-y-0 left-0 z-10 grid w-3.5 cursor-ew-resize place-items-center rounded-l-lg ${sel ? 'bg-white' : 'bg-white/85 opacity-0 group-hover:opacity-100'}`} aria-label={t('Aparar o início')}>
                         <span className="h-5 w-0.5 rounded-full bg-black/45" />
                       </span>
-                      <span onPointerDown={aparar(c, i, 'fim')} title="Arraste para aparar" className={`absolute inset-y-0 right-0 z-10 grid w-3.5 cursor-ew-resize place-items-center rounded-r-lg ${sel ? 'bg-white' : 'bg-white/85 opacity-0 group-hover:opacity-100'}`} aria-label="Aparar o fim">
+                      <span onPointerDown={aparar(c, i, 'fim')} title={t('Arraste para aparar')} className={`absolute inset-y-0 right-0 z-10 grid w-3.5 cursor-ew-resize place-items-center rounded-r-lg ${sel ? 'bg-white' : 'bg-white/85 opacity-0 group-hover:opacity-100'}`} aria-label={t('Aparar o fim')}>
                         <span className="h-5 w-0.5 rounded-full bg-black/45" />
                       </span>
                       {arrastando === c.id && aparando ? <span className="pointer-events-none absolute top-1 left-1/2 z-20 -translate-x-1/2 rounded bg-black/80 px-1.5 py-0.5 text-[0.6875rem] font-bold text-white tabular-nums">{tempo(pos.dur)}</span> : null}
@@ -902,8 +903,8 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
                             type="button"
                             onPointerDown={(e) => e.stopPropagation()}
                             onClick={() => aoSelecionar({ tipo: 'transicao', id: c.id })}
-                            aria-label={`Transição entre o clipe ${i + 1} e o ${i + 2}`}
-                            title={nome ? `Transição: ${nome} (${tempo(d)})` : 'Adicionar transição'}
+                            aria-label={t('Transição entre o clipe {a} e o {b}', { a: i + 1, b: i + 2 })}
+                            title={nome ? t('Transição: {nome} ({duracao})', { nome: t(nome), duracao: tempo(d) }) : t('Adicionar transição')}
                             data-transicao={c.id}
                             className={`absolute top-1/2 z-30 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-md border-2 border-white shadow-md transition-[opacity,transform] hover:scale-110 ${d > 0 || sel ? 'bg-acento text-white' : 'bg-black/70 text-white opacity-75 hover:opacity-100'} ${sel ? 'ring-2 ring-acento ring-offset-2 ring-offset-superficie' : ''}`}
                             style={{ left: x(posicoes[i + 1].left + d / 2) }}
@@ -928,8 +929,8 @@ export const LinhaDoTempo = forwardRef(function LinhaDoTempo(
                   type="button"
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={aoAdicionar}
-                  aria-label="Adicionar vídeo, imagem ou GIF"
-                  title="Adicionar vídeo, imagem ou GIF ao fim"
+                  aria-label={t('Adicionar vídeo, imagem ou GIF')}
+                  title={t('Adicionar vídeo, imagem ou GIF ao fim')}
                   className="absolute top-1/2 grid h-[3.25rem] w-11 -translate-y-1/2 place-items-center rounded-lg border-2 border-dashed border-borda-forte bg-superficie text-suave transition-colors hover:border-acento hover:bg-acento-suave hover:text-acento"
                   style={{ left: p.clipes.length ? x(fimClipes) + 8 : Math.max(240, largVista - CAB - 100) }}
                 >

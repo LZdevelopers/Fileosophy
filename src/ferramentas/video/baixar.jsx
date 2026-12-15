@@ -4,6 +4,7 @@ import { Aviso, Botao } from '../../componentes/ui'
 import { ErroConsulta, PLATAFORMAS, consultarMidia, detectarPlataforma } from './_baixar/api'
 import { Resultado, ResultadoCarregando } from './_baixar/Resultado'
 import { useSalvo } from '../../nucleo/salvo'
+import { m, t } from '../../i18n/index.js'
 
 /**
  * Downloader por link (YouTube e TikTok). Colar um link já dispara a
@@ -44,7 +45,7 @@ export default function Baixar({ plataforma: inicial = null, tipoInicial = 'vide
       setEstado({ fase: 'pronto', midia })
     } catch (erro) {
       if (erro.name === 'AbortError') return
-      setEstado({ fase: 'erro', mensagem: erro instanceof ErroConsulta ? erro.message : 'Algo deu errado. Tente de novo.' })
+      setEstado({ fase: 'erro', mensagem: erro instanceof ErroConsulta ? erro.message : m('Algo deu errado. Tente de novo.') })
     }
   }, [])
 
@@ -72,7 +73,7 @@ export default function Baixar({ plataforma: inicial = null, tipoInicial = 'vide
   return (
     <div className="flex flex-col gap-6">
       <div className="cartao p-3 sm:p-4">
-        <div role="radiogroup" aria-label="Plataforma" className="mb-3 flex flex-wrap gap-2">
+        <div role="radiogroup" aria-label={t('Plataforma')} className="mb-3 flex flex-wrap gap-2">
           {PLATAFORMAS.map((p) => {
             const ativo = p.id === plataforma
             return (
@@ -91,7 +92,7 @@ export default function Baixar({ plataforma: inicial = null, tipoInicial = 'vide
               </button>
             )
           })}
-          <span className="self-center text-xs text-fraca">ou cole qualquer link: reconhecemos sozinhos</span>
+          <span className="self-center text-xs text-fraca">{t('ou cole qualquer link: reconhecemos sozinhos')}</span>
         </div>
         <form
           onSubmit={(e) => {
@@ -101,7 +102,7 @@ export default function Baixar({ plataforma: inicial = null, tipoInicial = 'vide
           className="flex flex-col gap-2 sm:flex-row"
         >
           <label htmlFor="link-video" className="sr-only">
-            Link do vídeo
+            {t('Link do vídeo')}
           </label>
           <div className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-borda-forte bg-superficie px-3.5 transition-colors focus-within:border-acento">
             <Icone nome={atual?.id ?? 'link'} tamanho={18} className="text-fraca" />
@@ -111,7 +112,7 @@ export default function Baixar({ plataforma: inicial = null, tipoInicial = 'vide
               inputMode="url"
               autoComplete="off"
               spellCheck="false"
-              placeholder={atual?.placeholder ?? 'Cole o link do YouTube ou do TikTok'}
+              placeholder={atual ? t(atual.placeholder) : t('Cole o link do YouTube ou do TikTok')}
               value={valor}
               onChange={(e) => setValor(e.target.value)}
               onPaste={(e) => {
@@ -128,11 +129,11 @@ export default function Baixar({ plataforma: inicial = null, tipoInicial = 'vide
           <div className="flex gap-2">
             {mostrarColar && !valor ? (
               <Botao variante="secundario" tamanho="g" icone="colar" onClick={colar} className="flex-1 sm:flex-none">
-                Colar
+                {t('Colar')}
               </Botao>
             ) : null}
             <Botao type="submit" tamanho="g" icone="buscar" carregando={estado.fase === 'buscando'} className="flex-1 sm:flex-none">
-              {estado.fase === 'buscando' ? 'Buscando' : 'Buscar'}
+              {estado.fase === 'buscando' ? t('Buscando') : t('Buscar')}
             </Botao>
           </div>
         </form>
@@ -142,7 +143,7 @@ export default function Baixar({ plataforma: inicial = null, tipoInicial = 'vide
         {estado.fase === 'buscando' ? <ResultadoCarregando /> : null}
         {estado.fase === 'erro' ? (
           <Aviso tom="erro" aoFechar={() => setEstado({ fase: 'ocioso' })}>
-            {estado.mensagem}
+            {t(estado.mensagem)}
           </Aviso>
         ) : null}
         {estado.fase === 'pronto' ? <Resultado key={estado.midia.origem} midia={estado.midia} tipo={tipo} aoTipo={setTipo} aoLimpar={() => setEstado({ fase: 'ocioso' })} /> : null}

@@ -23,7 +23,7 @@ import { ContextoTopicos } from '../imagem/_editor/painel'
 import { DialogoAssinatura } from './_assinatura'
 import { gerarPdfs, girarRetangulo } from './_editor/exportar'
 import { camposDe, desenhar, extrairImagem, paginaLimpa, reconhecerPagina, temRemocao, textoDe } from './_editor/leitura'
-import { A4, FERRAMENTAS, GRUPOS, PADRAO_TEXTO, VAZIO, girarComPagina, migrar, mover, novaId, tamanhoDaPagina } from './_editor/modelo'
+import { A4, FERRAMENTAS, GRUPOS, PADRAO_TEXTO, girarComPagina, migrar, mover, novaId, tamanhoDaPagina, vazio as projetoVazio } from './_editor/modelo'
 import { Pagina } from './_editor/Pagina'
 import {
   PainelAnotar,
@@ -39,6 +39,7 @@ import {
   PainelSelecionar,
   PainelTexto,
 } from './_editor/paineis'
+import { m, t, tagIdioma, tn } from '../../i18n/index.js'
 
 /*
  * Editor de PDF. A página é desenhada pelo pdf.js (igual a um leitor de
@@ -62,21 +63,27 @@ const normalizar = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '
 const chavePagina = (pg) => `${pg.fonte}:${pg.indice}`
 
 const NOMES = {
-  texto: ['tipo', 'Texto'],
-  imagem: ['imagem', 'Imagem'],
-  retangulo: ['retangulo', 'Retângulo'],
-  elipse: ['circulo', 'Círculo'],
-  linha: ['linha', 'Linha'],
-  seta: ['setaReta', 'Seta'],
-  caneta: ['caneta', 'Desenho'],
-  marcacao: ['marcaTexto', 'Marcação'],
-  comentario: ['balao', 'Comentário'],
-  carimbo: ['carimbo', 'Carimbo'],
+  texto: ['tipo', m('Texto')],
+  imagem: ['imagem', m('Imagem')],
+  retangulo: ['retangulo', m('Retângulo')],
+  elipse: ['circulo', m('Círculo')],
+  linha: ['linha', m('Linha')],
+  seta: ['setaReta', m('Seta')],
+  caneta: ['caneta', m('Desenho')],
+  marcacao: ['marcaTexto', m('Marcação')],
+  comentario: ['balao', m('Comentário')],
+  carimbo: ['carimbo', m('Carimbo')],
 }
 function nomeDe(el) {
-  const [icone, r] = NOMES[el.tipo] ?? ['formas', 'Item']
-  if (['texto', 'carimbo', 'comentario'].includes(el.tipo)) return { icone, rotulo: `${r}: ${(el.texto || '').replace(/\s+/g, ' ').slice(0, 32) || '(vazio)'}` }
-  return { icone, rotulo: el.origem ? `${r} do PDF` : r }
+  const [icone, r] = NOMES[el.tipo] ?? ['formas', m('Item')]
+  if (['texto', 'carimbo', 'comentario'].includes(el.tipo)) return { icone, rotulo: t('{tipo}: {texto}', { tipo: t(r), texto: (el.texto || '').replace(/\s+/g, ' ').slice(0, 32) || t('(vazio)') }) }
+  return { icone, rotulo: el.origem ? t('{tipo} do PDF', { tipo: t(r) }) : t(r) }
+}
+
+/** "nome-editado" (o sufixo muda com a língua; nomes salvos em outra língua também perdem o dela). */
+const semSufixoEditado = (nome) => {
+  const sufixo = t('{nome}-editado', { nome: '' })
+  return nome?.endsWith(sufixo) ? nome.slice(0, -sufixo.length) : nome?.replace(/-editado$/, '')
 }
 
 /** Texto das palavras do OCR em linhas (de cima para baixo). */
@@ -192,7 +199,7 @@ function Miniatura({ leitura, fonte, pg }) {
 
   return (
     <div ref={caixa} className="grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-md border border-borda bg-white">
-      {pg.branca ? <span className="text-[0.625rem] text-neutral-400">em branco</span> : url ? <img src={url} alt="" draggable={false} className="max-h-full max-w-full object-contain" /> : <span className="esqueleto size-full" />}
+      {pg.branca ? <span className="text-[0.625rem] text-neutral-400">{t('em branco')}</span> : url ? <img src={url} alt="" draggable={false} className="max-h-full max-w-full object-contain" /> : <span className="esqueleto size-full" />}
     </div>
   )
 }
@@ -202,7 +209,7 @@ function Miniatura({ leitura, fonte, pg }) {
 export default function EditorPdf() {
   const raiz = useRef(null)
   const altura = useAlturaDaTela(raiz)
-  const [pBruto, setP, pPronto] = useSalvo('projeto', VAZIO)
+  const [pBruto, setP, pPronto] = useSalvo('projeto', projetoVazio())
   const p = useMemo(() => migrar(pBruto), [pBruto])
   const projeto = useProjeto()
   /** Muda o projeto (sempre já no formato novo). */
@@ -233,7 +240,7 @@ export default function EditorPdf() {
   const [estiloTexto, setEstiloTexto] = useSalvo('estiloTexto', PADRAO_TEXTO)
   const [estiloForma, setEstiloForma] = useSalvo('estiloForma', { forma: 'retangulo', cor: '#c8242b', espessura: 2, tracejado: false, preenchimento: null })
   const [estiloAnotar, setEstiloAnotar] = useSalvo('estiloAnotar', { modo: 'destaque', corMarca: '#ffe600', cores: { destaque: '#ffe600', sublinhado: '#1d5bd8', tachado: '#c8242b', marca: '#ffe600' }, cor: '#c8242b', espessura: 2, larguraMarca: 12, autor: '' })
-  const [estiloCarimbo, setEstiloCarimbo] = useSalvo('estiloCarimbo', { texto: 'APROVADO', cor: '#15803d', data: false })
+  const [estiloCarimbo, setEstiloCarimbo] = useSalvo('estiloCarimbo', { texto: t('APROVADO'), cor: '#15803d', data: false })
   const [topicosSalvos, setTopicosSalvos] = useSalvo('topicos', {})
   const [assinatura, setAssinatura] = useSalvo('assinatura', null) // { url, w, h }
   const [idiomaOcr, setIdiomaOcr] = useSalvo('idiomaOcr', 'por')
@@ -287,7 +294,7 @@ export default function EditorPdf() {
       setLeituras((l) => ({ ...l, [fonte.id]: leitura }))
       return leitura
     })
-    abertos.current[fonte.id].catch((e) => setLeituras((l) => ({ ...l, [fonte.id]: { erro: e?.mensagem ?? 'Não foi possível abrir este PDF.' } })))
+    abertos.current[fonte.id].catch((e) => setLeituras((l) => ({ ...l, [fonte.id]: { erro: e?.mensagem ?? t('Não foi possível abrir este PDF.') } })))
     return abertos.current[fonte.id]
   }, [])
   useEffect(() => {
@@ -298,7 +305,7 @@ export default function EditorPdf() {
   const adicionarArquivos = async (lista, { depoisDe = null, substituir = null } = {}) => {
     const pdfs = [...(lista ?? [])].filter((a) => /\.pdf$/i.test(a.name) || a.type === 'application/pdf')
     if (!pdfs.length) return
-    if (pdfs.some((a) => a.size > LIMITE_PDF)) return setErro('Algum PDF passa do limite de 300 MB.')
+    if (pdfs.some((a) => a.size > LIMITE_PDF)) return setErro(t('Algum PDF passa do limite de 300 MB.'))
     setErro(null)
     const fontes = []
     const novas = []
@@ -309,7 +316,7 @@ export default function EditorPdf() {
         fontes.push(fonte)
         novas.push(...leitura.tamanhos.map((_, indice) => ({ id: novaId('p'), fonte: fonte.id, indice, giro: 0 })))
       } catch (e) {
-        setErro(e?.mensagem ?? `Não foi possível abrir ${arquivo.name}.`)
+        setErro(e?.mensagem ?? t('Não foi possível abrir {nome}.', { nome: arquivo.name }))
       }
     }
     if (!novas.length) return
@@ -326,7 +333,7 @@ export default function EditorPdf() {
         if (ultima >= 0) pos = ultima + 1
       }
       paginas.splice(pos, 0, ...novas)
-      return { fontes: [...x.fontes, ...fontes], paginas, elementos, nome: x.nome ?? `${semExtensao(pdfs[0].name)}-editado` }
+      return { fontes: [...x.fontes, ...fontes], paginas, elementos, nome: x.nome ?? t('{nome}-editado', { nome: semExtensao(pdfs[0].name) }) }
     })
     if (substituir?.size) {
       setSelecao(new Set())
@@ -345,7 +352,7 @@ export default function EditorPdf() {
     pronto: pPronto && (vazio || !primeira || primeira.branca || Boolean(leituras[primeira.fonte])),
     vazio,
     versao: p,
-    nome: p.nome?.replace(/-editado$/, ''),
+    nome: semSufixoEditado(p.nome),
     gerar: async () => {
       if (!primeira) return null
       let pagina
@@ -469,7 +476,7 @@ export default function EditorPdf() {
     })
   const excluir = (ids) => {
     if (!ids.size) return
-    if (ids.size >= total) return setAviso('Não dá para excluir todas as páginas: o PDF precisa de pelo menos uma.')
+    if (ids.size >= total) return setAviso(t('Não dá para excluir todas as páginas: o PDF precisa de pelo menos uma.'))
     mudar((x) => ({ paginas: x.paginas.filter((pg) => !ids.has(pg.id)), elementos: x.elementos.filter((el) => !ids.has(el.pagina)) }))
     setSelecao(new Set())
     setSelecionado(null)
@@ -504,7 +511,7 @@ export default function EditorPdf() {
       const v = ref ? tamanhoDaPagina({ ...ref, giro: 0 }, leituras) : null
       const c = [...x.paginas]
       c.splice(pos, 0, { id: novaId('p'), branca: true, tamanho: v ? [v.w, v.h] : A4, giro: 0 })
-      return { paginas: c, nome: x.nome ?? 'documento' }
+      return { paginas: c, nome: x.nome ?? t('documento') }
     })
   const acoesPaginas = {
     girar: (d) => girar(selecao, d),
@@ -598,7 +605,7 @@ export default function EditorPdf() {
   /* Editar o texto do PDF: tira os trechos do conteúdo e põe um texto igual, editável. */
   const aoBloco = async (pg, b) => {
     try {
-      setOcupado('Preparando o texto')
+      setOcupado(t('Preparando o texto'))
       const fonte = p.fontes.find((f) => f.id === pg.fonte)
       // A página sem o texto original já começa a ser montada (troca mais rápida na tela).
       const proximos = { textos: [...new Set([...(pg.removidos?.textos ?? []), ...b.trechos])], imagens: pg.removidos?.imagens ?? [], tracos: [...new Set([...(pg.removidos?.tracos ?? []), ...(b.tracos ?? [])])] }
@@ -640,9 +647,9 @@ export default function EditorPdf() {
       }))
       setSelecionado(el.id)
       setEditando(el.id)
-      if (b.misto) setAviso(AVISO_MISTO)
+      if (b.misto) setAviso(t(AVISO_MISTO))
     } catch {
-      setAviso('Não foi possível preparar este texto para edição.')
+      setAviso(t('Não foi possível preparar este texto para edição.'))
     } finally {
       setOcupado(null)
     }
@@ -651,7 +658,7 @@ export default function EditorPdf() {
   /* Mexer numa imagem do PDF: vira um item (a mesma imagem do arquivo, sem recomprimir). */
   const aoImagemDaPagina = async (pg, im) => {
     try {
-      setOcupado('Preparando a imagem')
+      setOcupado(t('Preparando a imagem'))
       const fonte = p.fontes.find((f) => f.id === pg.fonte)
       let url = await extrairImagem(fonte.arquivo, pg.indice, im)
       if (im.espelhoH || im.espelhoV) url = await espelharUrl(url, im.espelhoH, im.espelhoV)
@@ -661,9 +668,9 @@ export default function EditorPdf() {
         elementos: [...x.elementos, el],
       }))
       setSelecionado(el.id)
-      if (im.recortada) setAviso('Esta imagem tinha um recorte no PDF: aqui ela aparece inteira. Use Recortar no painel para cortar de novo.')
+      if (im.recortada) setAviso(t('Esta imagem tinha um recorte no PDF: aqui ela aparece inteira. Use Recortar no painel para cortar de novo.'))
     } catch {
-      setAviso('Não foi possível separar esta imagem da página.')
+      setAviso(t('Não foi possível separar esta imagem da página.'))
     } finally {
       setOcupado(null)
     }
@@ -693,7 +700,7 @@ export default function EditorPdf() {
       return setDialogo('assinatura')
     }
     if (ferramenta === 'carimbo') {
-      const texto = `${estiloCarimbo.texto || 'CARIMBO'}${estiloCarimbo.data ? `\n${new Date().toLocaleDateString('pt-BR')}` : ''}`
+      const texto = `${estiloCarimbo.texto || t('CARIMBO')}${estiloCarimbo.data ? `\n${new Date().toLocaleDateString(tagIdioma())}` : ''}`
       const tamanho = 18
       const w = Math.max(...texto.split('\n').map((l) => l.length)) * tamanho * 0.72 + 24
       const h = texto.split('\n').length * tamanho * 1.15 + 15
@@ -886,13 +893,13 @@ export default function EditorPdf() {
 
   const reconhecerPaginas = async (alvo) => {
     const lista = (alvo === 'atual' ? [pgAtual] : alvo === 'sem-texto' ? semTexto.map((i) => p.paginas[i]) : p.paginas.filter((pg) => selecao.has(pg.id))).filter((pg) => pg && !pg.branca && leituras[pg.fonte]?.doc)
-    if (!lista.length) return setAviso(alvo === 'selecionadas' ? 'Selecione as páginas nas miniaturas (Ctrl+clique para várias).' : 'Nenhuma página para reconhecer.')
+    if (!lista.length) return setAviso(alvo === 'selecionadas' ? t('Selecione as páginas nas miniaturas (Ctrl+clique para várias).') : t('Nenhuma página para reconhecer.'))
     const ctl = new AbortController()
     let n = 0
-    setOcrTarefa({ progresso: null, rotulo: 'Preparando o OCR', cancelar: () => ctl.abort() })
+    setOcrTarefa({ progresso: null, rotulo: t('Preparando o OCR'), cancelar: () => ctl.abort() })
     let ocr = null
     try {
-      ocr = await criarOcr(idiomaOcr, (v, rotulo) => setOcrTarefa((t) => t && { ...t, ...(rotulo ? { rotulo } : { rotulo: `Reconhecendo a página ${n + 1} de ${lista.length}` }), ...(v != null ? { progresso: (n + v) / lista.length } : {}) }))
+      ocr = await criarOcr(idiomaOcr, (v, rotulo) => setOcrTarefa((anterior) => anterior && { ...anterior, ...(rotulo ? { rotulo } : { rotulo: t('Reconhecendo a página {n} de {total}', { n: n + 1, total: lista.length }) }), ...(v != null ? { progresso: (n + v) / lista.length } : {}) }))
       ctl.signal.addEventListener('abort', () => ocr?.terminate().catch(() => {}), { once: true })
       for (const pg of lista) {
         if (ctl.signal.aborted) break
@@ -901,7 +908,7 @@ export default function EditorPdf() {
         n += 1
       }
     } catch (e) {
-      if (!ctl.signal.aborted) setErro(e?.mensagem ?? 'O OCR não conseguiu terminar. Tente de novo ou escolha outro idioma.')
+      if (!ctl.signal.aborted) setErro(e?.mensagem ?? t('O OCR não conseguiu terminar. Tente de novo ou escolha outro idioma.'))
     } finally {
       ocr?.terminate().catch(() => {})
       setOcrTarefa(null)
@@ -1001,7 +1008,7 @@ export default function EditorPdf() {
 
   const abrirBaixar = (extra = {}) => setBaixando({ paginas: 'todas', intervalo: '', separar: atalho?.separar ?? 'um', cada: 2, compressao: 'nao', senha: '', pesquisavel: true, ...extra })
   const recomecar = () => {
-    setP(VAZIO)
+    setP(projetoVazio())
     historico.reiniciar()
     setSelecao(new Set())
     setSelecionado(null)
@@ -1013,17 +1020,19 @@ export default function EditorPdf() {
     const leituraDa = (id) => leituras[id]
     mudar({ nome: s.nome })
     setEditando(null)
-    tarefa.executar((ctx) => gerarPdfs({ p, selecao, arquivoDa, leituraDa, opcoes: s, nome: s.nome }, ctx), 'Montando o PDF')
+    tarefa.executar((ctx) => gerarPdfs({ p, selecao, arquivoDa, leituraDa, opcoes: s, nome: s.nome }, ctx), t('Montando o PDF'))
   }
 
-  const nomeAtual = p.nome ?? 'documento-editado'
-  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} nomeZip={`${nomeAtual}.zip`} aoAjustar={tarefa.reiniciar} aoReiniciar={projeto ? projeto.sair : recomecar} rotuloNovo={projeto ? 'Meus projetos' : 'Outro PDF'} />
+  const nomeAtual = p.nome ?? t('documento-editado')
+  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} nomeZip={`${nomeAtual}.zip`} aoAjustar={tarefa.reiniciar} aoReiniciar={projeto ? projeto.sair : recomecar} rotuloNovo={projeto ? t('Meus projetos') : t('Outro PDF')} />
 
   const processando = tarefa.fase === 'processando'
   const nSel = selecao.size
+  const nBaixar = baixando?.paginas === 'selecionadas' ? nSel : total
   const temOcr = Object.keys(p.ocr ?? {}).length > 0
   const conteudoEditavelAtual = pgAtual && !pgAtual.branca && ((leituras[pgAtual.fonte]?.rotacoes?.[pgAtual.indice] ?? 0) + pgAtual.giro) % 360 === 0
-  const nomeFerramenta = FERRAMENTAS.find((f) => f.id === ferramenta)?.rotulo ?? 'Ferramenta'
+  const rotuloFerramenta = FERRAMENTAS.find((f) => f.id === ferramenta)?.rotulo
+  const nomeFerramenta = rotuloFerramenta ? t(rotuloFerramenta) : t('Ferramenta')
   const modo = ferramenta === 'formas' ? estiloForma.forma : estiloAnotar.modo
   const ctxTopicos = {
     ler: (k) => (k === 'paginas' && topicoDoAtalho) || topicosSalvos?.[k],
@@ -1037,9 +1046,11 @@ export default function EditorPdf() {
     if (!el?.origem) return null
     if (el.tipo === 'texto') {
       const f = FONTES.find((x) => x.id === el.fonte)
-      return el.origem.exata ? `Texto do PDF, na fonte ${el.origem.fonteOriginal ?? ''} (mesmas medidas: ${f?.rotulo}). O texto antigo já saiu do arquivo.` : `Texto do PDF. A fonte original (${el.origem.fonteOriginal ?? 'desconhecida'}) não pode ser reaproveitada: usamos a mais parecida, ${f?.rotulo}. Confira se a linha continua cabendo.`
+      return el.origem.exata
+        ? t('Texto do PDF, na fonte {original} (mesmas medidas: {fonte}). O texto antigo já saiu do arquivo.', { original: el.origem.fonteOriginal ?? '', fonte: f?.rotulo })
+        : t('Texto do PDF. A fonte original ({original}) não pode ser reaproveitada: usamos a mais parecida, {fonte}. Confira se a linha continua cabendo.', { original: el.origem.fonteOriginal ?? t('desconhecida'), fonte: f?.rotulo })
     }
-    if (el.tipo === 'imagem') return 'Imagem do PDF. Mover, girar, recortar ou espelhar usa a imagem original do arquivo, sem perder qualidade.'
+    if (el.tipo === 'imagem') return t('Imagem do PDF. Mover, girar, recortar ou espelhar usa a imagem original do arquivo, sem perder qualidade.')
     return null
   }
 
@@ -1097,9 +1108,9 @@ export default function EditorPdf() {
             setMostrarIncertas={setMostrarIncertas}
             aoCopiar={async () => {
               await navigator.clipboard?.writeText(textoDoOcr(ocrAtual?.palavras ?? [])).catch(() => {})
-              setAviso('Texto copiado.')
+              setAviso(t('Texto copiado.'))
             }}
-            aoBaixarTxt={() => baixarBlob(new Blob([textoDoOcr(ocrAtual?.palavras ?? [])], { type: 'text/plain;charset=utf-8' }), `${nomeAtual}-pagina-${atual + 1}.txt`)}
+            aoBaixarTxt={() => baixarBlob(new Blob([textoDoOcr(ocrAtual?.palavras ?? [])], { type: 'text/plain;charset=utf-8' }), t('{nome}-pagina-{n}.txt', { nome: nomeAtual, n: atual + 1 }))}
             aoApagar={() =>
               mudar((x) => {
                 const ocr = { ...x.ocr }
@@ -1117,28 +1128,28 @@ export default function EditorPdf() {
   }
 
   const dicaStatus = {
-    selecionar: 'Clique num item para mexer · arraste para selecionar o texto do PDF',
-    texto: 'Clique num texto do PDF para editar · clique num espaço vazio para escrever',
-    imagem: 'Clique numa imagem do PDF para mexer · clique num espaço vazio para pôr uma imagem',
-    formas: 'Arraste para desenhar · Shift = proporção certa',
-    anotar: 'Arraste por cima do texto ou desenhe',
-    carimbo: 'Clique onde quer o carimbo',
-    assinatura: assinatura ? 'Clique onde quer a assinatura' : 'Crie a sua assinatura no painel',
-    paginas: 'Arraste as miniaturas para mudar a ordem',
-    formulario: 'Clique nos campos azuis e preencha',
-    ocr: 'Reconheça o texto das páginas digitalizadas',
-    documento: 'Título, autor e assunto do arquivo',
+    selecionar: t('Clique num item para mexer · arraste para selecionar o texto do PDF'),
+    texto: t('Clique num texto do PDF para editar · clique num espaço vazio para escrever'),
+    imagem: t('Clique numa imagem do PDF para mexer · clique num espaço vazio para pôr uma imagem'),
+    formas: t('Arraste para desenhar · Shift = proporção certa'),
+    anotar: t('Arraste por cima do texto ou desenhe'),
+    carimbo: t('Clique onde quer o carimbo'),
+    assinatura: assinatura ? t('Clique onde quer a assinatura') : t('Crie a sua assinatura no painel'),
+    paginas: t('Arraste as miniaturas para mudar a ordem'),
+    formulario: t('Clique nos campos azuis e preencha'),
+    ocr: t('Reconheça o texto das páginas digitalizadas'),
+    documento: t('Título, autor e assunto do arquivo'),
   }[ferramenta]
   const ehAchado = busca.termo.trim().length >= 2
 
   return (
     <div ref={raiz} className="flex flex-col gap-3 overflow-y-auto overscroll-contain lg:overflow-hidden" style={altura ? { height: altura } : undefined} data-editor-pdf="">
       {/* Barra do topo */}
-      <section aria-label="Documento" className="cartao flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-5">
+      <section aria-label={t('Documento')} className="cartao flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-5">
         <SeloCategoria categoria="pdf" icone="pdf" tamanho="p" />
         <div className="min-w-0 flex-1 basis-40">
-          {vazio ? <p className="text-sm font-semibold text-tinta">Nenhum PDF aberto</p> : <NomeEditavel key={nomeAtual} nome={nomeAtual} extensao="pdf" aoMudar={(n) => mudar({ nome: n })} desativado={processando} rotulo="Renomear o PDF final" />}
-          <p className="text-xs text-fraca tabular-nums">{vazio ? 'Escolha um ou mais PDFs para começar' : `${total} ${total === 1 ? 'página' : 'páginas'}${p.fontes.length > 1 ? ` de ${p.fontes.length} PDFs` : ''}${p.elementos.length ? ` · ${p.elementos.length} ${p.elementos.length === 1 ? 'edição' : 'edições'}` : ''}`}</p>
+          {vazio ? <p className="text-sm font-semibold text-tinta">{t('Nenhum PDF aberto')}</p> : <NomeEditavel key={nomeAtual} nome={nomeAtual} extensao="pdf" aoMudar={(n) => mudar({ nome: n })} desativado={processando} rotulo={t('Renomear o PDF final')} />}
+          <p className="text-xs text-fraca tabular-nums">{vazio ? t('Escolha um ou mais PDFs para começar') : `${p.fontes.length > 1 ? tn(total, '1 página de {pdfs} PDFs', '{n} páginas de {pdfs} PDFs', { pdfs: p.fontes.length }) : tn(total, '1 página', '{n} páginas')}${p.elementos.length ? ` · ${tn(p.elementos.length, '1 edição', '{n} edições')}` : ''}`}</p>
         </div>
         <input
           ref={entradaPdf}
@@ -1147,7 +1158,7 @@ export default function EditorPdf() {
           accept=".pdf,application/pdf"
           className="sr-only"
           tabIndex={-1}
-          aria-label="Escolher PDFs"
+          aria-label={t('Escolher PDFs')}
           onChange={(e) => {
             adicionarArquivos(e.target.files, modoPdf.current ?? {})
             modoPdf.current = null
@@ -1156,28 +1167,28 @@ export default function EditorPdf() {
         />
         {vazio ? (
           <Botao variante="secundario" tamanho="p" icone="arquivoMais" onClick={() => escolherPdf()} disabled={processando}>
-            Escolher PDF
+            {t('Escolher PDF')}
           </Botao>
         ) : null}
         <BotaoSalvarSair disabled={processando} />
         <div className="flex items-center gap-0.5">
-          <BotaoAcao rotulo="Desfazer (Ctrl+Z)" icone="desfazer" onClick={historico.desfazer} disabled={!historico.podeDesfazer || processando} />
-          <BotaoAcao rotulo="Refazer (Ctrl+Shift+Z)" icone="refazerAcao" onClick={historico.refazer} disabled={!historico.podeRefazer || processando} />
+          <BotaoAcao rotulo={t('Desfazer (Ctrl+Z)')} icone="desfazer" onClick={historico.desfazer} disabled={!historico.podeDesfazer || processando} />
+          <BotaoAcao rotulo={t('Refazer (Ctrl+Shift+Z)')} icone="refazerAcao" onClick={historico.refazer} disabled={!historico.podeRefazer || processando} />
         </div>
-        <div className="flex items-center gap-0.5 rounded-lg border border-borda px-0.5" title="Ctrl + roda do mouse: zoom · Ctrl 0: largura da tela">
-          <BotaoAcao rotulo="Diminuir o zoom (Ctrl −)" icone="zoomMenos" onClick={() => zoomEm(1 / 1.25)} disabled={vazio} />
+        <div className="flex items-center gap-0.5 rounded-lg border border-borda px-0.5" title={t('Ctrl + roda do mouse: zoom · Ctrl 0: largura da tela')}>
+          <BotaoAcao rotulo={t('Diminuir o zoom (Ctrl −)')} icone="zoomMenos" onClick={() => zoomEm(1 / 1.25)} disabled={vazio} />
           <label className="relative">
-            <span className="sr-only">Zoom</span>
+            <span className="sr-only">{t('Zoom')}</span>
             <select
               value={typeof zoom === 'number' ? String(zoom) : zoom}
               onChange={(e) => setZoom(['largura', 'pagina'].includes(e.target.value) ? e.target.value : Number(e.target.value))}
               disabled={vazio}
               className="h-8 w-[6.25rem] cursor-pointer appearance-none rounded-md bg-transparent text-center text-xs font-semibold text-suave tabular-nums hover:text-tinta focus:outline-none"
-              aria-label="Zoom"
+              aria-label={t('Zoom')}
               data-zoom=""
             >
-              <option value="largura">{zoom === 'largura' ? `Largura · ${zoomPct}%` : 'Largura da tela'}</option>
-              <option value="pagina">{zoom === 'pagina' ? `Página · ${zoomPct}%` : 'Página inteira'}</option>
+              <option value="largura">{zoom === 'largura' ? t('Largura · {pct}%', { pct: zoomPct }) : t('Largura da tela')}</option>
+              <option value="pagina">{zoom === 'pagina' ? t('Página · {pct}%', { pct: zoomPct }) : t('Página inteira')}</option>
               {typeof zoom === 'number' && !ZOOMS.includes(zoom) ? <option value={String(zoom)}>{zoomPct}%</option> : null}
               {ZOOMS.map((z) => (
                 <option key={z} value={String(z)}>
@@ -1186,7 +1197,7 @@ export default function EditorPdf() {
               ))}
             </select>
           </label>
-          <BotaoAcao rotulo="Aumentar o zoom (Ctrl +)" icone="zoomMais" onClick={() => zoomEm(1.25)} disabled={vazio} />
+          <BotaoAcao rotulo={t('Aumentar o zoom (Ctrl +)')} icone="zoomMais" onClick={() => zoomEm(1.25)} disabled={vazio} />
         </div>
         {processando ? (
           <div className="w-60">
@@ -1194,7 +1205,7 @@ export default function EditorPdf() {
           </div>
         ) : (
           <Botao icone="baixar" onClick={() => abrirBaixar()} disabled={!total || Boolean(ocrTarefa)}>
-            Baixar
+            {t('Baixar')}
           </Botao>
         )}
       </section>
@@ -1208,9 +1219,9 @@ export default function EditorPdf() {
 
       <div className={`grid gap-3 lg:min-h-0 lg:flex-1 ${verMiniaturas && !vazio ? 'lg:grid-cols-[4.75rem_8.5rem_minmax(0,1fr)_22rem]' : 'lg:grid-cols-[4.75rem_minmax(0,1fr)_22rem]'} ${processando ? 'pointer-events-none opacity-60' : ''}`}>
         {/* Ferramentas */}
-        <nav aria-label="Ferramentas" className="cartao flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] lg:min-h-0 lg:flex-col lg:gap-0 lg:overflow-x-hidden lg:overflow-y-auto [&::-webkit-scrollbar]:hidden">
+        <nav aria-label={t('Ferramentas')} className="cartao flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] lg:min-h-0 lg:flex-col lg:gap-0 lg:overflow-x-hidden lg:overflow-y-auto [&::-webkit-scrollbar]:hidden">
           {GRUPOS.map((g, i) => (
-            <div key={g.id} role="group" aria-label={g.rotulo} className={`flex shrink-0 gap-1 lg:flex-col lg:gap-0.5 ${i ? 'border-l border-borda pl-1 lg:mt-1.5 lg:border-t lg:border-l-0 lg:pt-1.5 lg:pl-0' : ''}`}>
+            <div key={g.id} role="group" aria-label={t(g.rotulo)} className={`flex shrink-0 gap-1 lg:flex-col lg:gap-0.5 ${i ? 'border-l border-borda pl-1 lg:mt-1.5 lg:border-t lg:border-l-0 lg:pt-1.5 lg:pl-0' : ''}`}>
               {g.itens.map((f) => (
                 <button
                   key={f.id}
@@ -1218,12 +1229,12 @@ export default function EditorPdf() {
                   aria-pressed={ferramenta === f.id}
                   disabled={vazio || processando}
                   onClick={() => escolher(f.id)}
-                  title={`${f.rotulo}: ${f.dica}`}
+                  title={t('{ferramenta}: {dica}', { ferramenta: t(f.rotulo), dica: t(f.dica) })}
                   data-ferramenta={f.id}
                   className={`flex min-w-[3.75rem] shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-1 text-center text-[0.625rem] leading-tight font-semibold transition-colors disabled:opacity-40 lg:min-w-0 ${ferramenta === f.id ? 'bg-marca text-sobre-marca' : 'text-suave hover:bg-superficie-2 hover:text-tinta'}`}
                 >
                   <Icone nome={f.icone} tamanho={18} />
-                  {f.rotulo}
+                  {t(f.rotulo)}
                 </button>
               ))}
             </div>
@@ -1232,18 +1243,18 @@ export default function EditorPdf() {
 
         {/* Miniaturas */}
         {verMiniaturas && !vazio ? (
-          <section aria-label="Páginas" className="cartao flex min-h-0 flex-col overflow-hidden max-lg:max-h-[16rem]">
+          <section aria-label={t('Páginas')} className="cartao flex min-h-0 flex-col overflow-hidden max-lg:max-h-[16rem]">
             <div className="flex min-h-9 items-center gap-1 border-b border-borda px-2 py-1">
               {nSel ? (
                 <>
-                  <span className="mr-auto text-[0.6875rem] font-semibold text-tinta">{nSel} sel.</span>
-                  <BotaoAcao rotulo="Tirar a seleção" icone="fechar" onClick={() => setSelecao(new Set())} />
+                  <span className="mr-auto text-[0.6875rem] font-semibold text-tinta">{t('{n} sel.', { n: nSel })}</span>
+                  <BotaoAcao rotulo={t('Tirar a seleção')} icone="fechar" onClick={() => setSelecao(new Set())} />
                 </>
               ) : (
-                <span className="text-[0.6875rem] text-fraca">Arraste para mover</span>
+                <span className="text-[0.6875rem] text-fraca">{t('Arraste para mover')}</span>
               )}
             </div>
-            <ol className="rolagem-fina grid flex-1 grid-cols-4 content-start gap-1.5 overflow-y-auto p-2 sm:grid-cols-6 lg:grid-cols-1" aria-label="Ordem das páginas">
+            <ol className="rolagem-fina grid flex-1 grid-cols-4 content-start gap-1.5 overflow-y-auto p-2 sm:grid-cols-6 lg:grid-cols-1" aria-label={t('Ordem das páginas')}>
               {p.paginas.map((pg, i) => {
                 const marcada = selecao.has(pg.id)
                 return (
@@ -1273,7 +1284,7 @@ export default function EditorPdf() {
                         irPara(i)
                       }}
                       aria-pressed={marcada}
-                      aria-label={`Página ${i + 1}`}
+                      aria-label={t('Página {n}', { n: i + 1 })}
                       className="block w-full"
                     >
                       <Miniatura leitura={leituras[pg.fonte]} fonte={p.fontes.find((f) => f.id === pg.fonte)} pg={pg} />
@@ -1282,11 +1293,11 @@ export default function EditorPdf() {
                       <span className="pl-0.5 text-[0.6875rem] font-semibold text-suave tabular-nums">{i + 1}</span>
                       <div className="flex opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                         {[
-                          ['girar', 'Girar', () => girar(new Set([pg.id]), 90)],
-                          ['duplicar', 'Duplicar', () => duplicar(new Set([pg.id]))],
-                          ['apagar', 'Excluir', () => excluir(new Set([pg.id]))],
-                        ].map(([icone, rotulo, acao]) => (
-                          <button key={rotulo} type="button" onClick={acao} aria-label={`${rotulo} a página ${i + 1}`} title={rotulo} className="grid size-5 place-items-center rounded text-fraca hover:bg-superficie-2 hover:text-tinta">
+                          ['girar', t('Girar'), t('Girar a página {n}', { n: i + 1 }), () => girar(new Set([pg.id]), 90)],
+                          ['duplicar', t('Duplicar'), t('Duplicar a página {n}', { n: i + 1 }), () => duplicar(new Set([pg.id]))],
+                          ['apagar', t('Excluir'), t('Excluir a página {n}', { n: i + 1 }), () => excluir(new Set([pg.id]))],
+                        ].map(([icone, rotulo, rotuloCompleto, acao]) => (
+                          <button key={icone} type="button" onClick={acao} aria-label={rotuloCompleto} title={rotulo} className="grid size-5 place-items-center rounded text-fraca hover:bg-superficie-2 hover:text-tinta">
                             <Icone nome={icone} tamanho={12} />
                           </button>
                         ))}
@@ -1302,12 +1313,12 @@ export default function EditorPdf() {
         {/* Páginas em tamanho de leitura */}
         <div className="flex min-h-0 flex-col gap-2">
           {!vazio ? (
-            <div className="cartao flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1" aria-label="Navegação" role="toolbar">
-              <BotaoAcao rotulo={verMiniaturas ? 'Esconder as miniaturas' : 'Mostrar as miniaturas'} icone="painelLateral" onClick={() => setVerMiniaturas((v) => !v)} aria-pressed={verMiniaturas} />
+            <div className="cartao flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1" aria-label={t('Navegação')} role="toolbar">
+              <BotaoAcao rotulo={verMiniaturas ? t('Esconder as miniaturas') : t('Mostrar as miniaturas')} icone="painelLateral" onClick={() => setVerMiniaturas((v) => !v)} aria-pressed={verMiniaturas} />
               <div className="flex items-center gap-0.5">
-                <BotaoAcao rotulo="Página anterior (Page Up)" icone="setaCima" onClick={() => irPara(Math.max(0, atual - 1))} disabled={atual <= 0} />
+                <BotaoAcao rotulo={t('Página anterior (Page Up)')} icone="setaCima" onClick={() => irPara(Math.max(0, atual - 1))} disabled={atual <= 0} />
                 <label className="flex items-center gap-1 text-xs text-suave tabular-nums">
-                  <span className="sr-only">Página</span>
+                  <span className="sr-only">{t('Página')}</span>
                   <input
                     key={atual}
                     type="number"
@@ -1319,16 +1330,16 @@ export default function EditorPdf() {
                     }}
                     onBlur={(e) => irPara(limitar(Number(e.currentTarget.value) - 1 || 0, 0, total - 1))}
                     className="h-7 w-11 rounded-md border border-borda bg-transparent text-center text-xs font-semibold text-tinta [appearance:textfield] focus:border-acento focus:outline-none [&::-webkit-inner-spin-button]:appearance-none"
-                    aria-label="Ir para a página"
+                    aria-label={t('Ir para a página')}
                     data-pagina-atual=""
                   />
-                  de {total}
+                  {t('de {total}', { total })}
                 </label>
-                <BotaoAcao rotulo="Próxima página (Page Down)" icone="setaBaixo" onClick={() => irPara(Math.min(total - 1, atual + 1))} disabled={atual >= total - 1} />
+                <BotaoAcao rotulo={t('Próxima página (Page Down)')} icone="setaBaixo" onClick={() => irPara(Math.min(total - 1, atual + 1))} disabled={atual >= total - 1} />
               </div>
               <div className="ml-auto flex min-w-0 flex-1 basis-52 items-center gap-1 sm:max-w-80">
                 <label className="relative min-w-0 flex-1">
-                  <span className="sr-only">Buscar no documento</span>
+                  <span className="sr-only">{t('Buscar no documento')}</span>
                   <Icone nome="buscar" tamanho={14} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-fraca" />
                   <input
                     ref={campoBusca}
@@ -1344,7 +1355,7 @@ export default function EditorPdf() {
                         setBusca((b) => ({ ...b, visto: true }))
                       } else if (e.key === 'Escape') setBusca({ termo: '', atual: 0 })
                     }}
-                    placeholder="Buscar (Ctrl+F)"
+                    placeholder={t('Buscar (Ctrl+F)')}
                     className="h-8 w-full rounded-lg border border-borda bg-transparent pr-2 pl-8 text-xs text-tinta placeholder:text-fraca focus:border-acento focus:outline-none"
                     data-busca-campo=""
                   />
@@ -1354,14 +1365,14 @@ export default function EditorPdf() {
                     {achados.length ? `${busca.atual + 1}/${achados.length}` : '0'}
                   </span>
                 ) : null}
-                <BotaoAcao rotulo="Anterior (Shift+Enter)" icone="setaEsquerda" onClick={() => irParaAchado(busca.atual - 1)} disabled={!achados.length} />
-                <BotaoAcao rotulo="Próximo (Enter)" icone="setaDireita" onClick={() => irParaAchado(busca.atual + 1)} disabled={!achados.length} />
+                <BotaoAcao rotulo={t('Anterior (Shift+Enter)')} icone="setaEsquerda" onClick={() => irParaAchado(busca.atual - 1)} disabled={!achados.length} />
+                <BotaoAcao rotulo={t('Próximo (Enter)')} icone="setaDireita" onClick={() => irParaAchado(busca.atual + 1)} disabled={!achados.length} />
               </div>
             </div>
           ) : null}
 
           <section
-            aria-label="Páginas do PDF"
+            aria-label={t('Páginas do PDF')}
             ref={area}
             onScroll={aoRolar}
             onDragOver={(e) => {
@@ -1382,8 +1393,8 @@ export default function EditorPdf() {
               <div className="m-auto flex w-full flex-col items-center gap-8 py-6">
                 <button type="button" onClick={() => escolherPdf()} className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-borda-forte px-10 py-12 text-center hover:border-fraca">
                   <SeloCategoria categoria="pdf" icone="pdf" tamanho="gg" />
-                  <span className="font-display text-lg font-bold text-tinta">Escolha ou arraste PDFs aqui</span>
-                  <span className="max-w-sm text-sm text-suave">Edite o texto e as imagens do próprio PDF, anote, assine, preencha formulários, reconheça texto (OCR) e organize as páginas. Nada sai do seu aparelho.</span>
+                  <span className="font-display text-lg font-bold text-tinta">{t('Escolha ou arraste PDFs aqui')}</span>
+                  <span className="max-w-sm text-sm text-suave">{t('Edite o texto e as imagens do próprio PDF, anote, assine, preencha formulários, reconheça texto (OCR) e organize as páginas. Nada sai do seu aparelho.')}</span>
                 </button>
               </div>
             ) : null}
@@ -1449,13 +1460,13 @@ export default function EditorPdf() {
           </section>
 
           {!vazio ? (
-            <footer className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[0.6875rem] text-fraca" aria-label="Status" data-status="">
+            <footer className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[0.6875rem] text-fraca" aria-label={t('Status')} data-status="">
               <span className="tabular-nums">
-                Página {atual + 1} de {total}
+                {t('Página {n} de {total}', { n: atual + 1, total })}
                 {vAtual ? ` · ${Math.round(vAtual.w * 0.3528)} × ${Math.round(vAtual.h * 0.3528)} mm` : ''}
               </span>
               <span className="min-w-0 flex-1 truncate">{ocupado ? `${ocupado}…` : dicaStatus}</span>
-              {temOcr ? <span>Texto reconhecido em {Object.keys(p.ocr).length} pág.</span> : null}
+              {temOcr ? <span>{t('Texto reconhecido em {n} pág.', { n: Object.keys(p.ocr).length })}</span> : null}
             </footer>
           ) : null}
           {aviso ? (
@@ -1467,8 +1478,8 @@ export default function EditorPdf() {
 
         {/* Painel da ferramenta ou do item */}
         <ContextoTopicos.Provider value={ctxTopicos}>
-          <aside className="cartao flex min-h-0 flex-col overflow-hidden" aria-label="Opções da ferramenta" data-painel-opcoes="">
-            {vazio ? <p className="p-4 text-sm text-fraca">Abra um PDF para ver as ferramentas.</p> : painel()}
+          <aside className="cartao flex min-h-0 flex-col overflow-hidden" aria-label={t('Opções da ferramenta')} data-painel-opcoes="">
+            {vazio ? <p className="p-4 text-sm text-fraca">{t('Abra um PDF para ver as ferramentas.')}</p> : painel()}
           </aside>
         </ContextoTopicos.Provider>
       </div>
@@ -1479,7 +1490,7 @@ export default function EditorPdf() {
         accept="image/png,image/jpeg,image/webp"
         className="sr-only"
         tabIndex={-1}
-        aria-label="Escolher imagem"
+        aria-label={t('Escolher imagem')}
         data-entrada-imagem=""
         onChange={async (e) => {
           const a = e.target.files?.[0]
@@ -1494,7 +1505,7 @@ export default function EditorPdf() {
               atualizar(alvo.trocar, (el) => ({ url: img.url, h: (el.w * img.h) / img.w, corte: null, origem: el.origem ? { ...el.origem, nome: null } : el.origem }))
             } else inserirImagem(alvo.pagina, alvo.x, alvo.y, img)
           } catch {
-            setErro('Não foi possível abrir esta imagem.')
+            setErro(t('Não foi possível abrir esta imagem.'))
           }
         }}
       />
@@ -1518,11 +1529,11 @@ export default function EditorPdf() {
       <DialogoBaixar
         aberto={Boolean(baixando)}
         aoFechar={() => setBaixando(null)}
-        titulo="Baixar o PDF"
+        titulo={t('Baixar o PDF')}
         nome={nomeAtual}
         extensao={baixando?.separar === 'paginas' ? 'zip' : 'pdf'}
-        rotuloConfirmar="Baixar"
-        resumo={baixando ? `${baixando.paginas === 'intervalo' ? 'Páginas digitadas' : `${baixando.paginas === 'selecionadas' ? nSel : total} ${(baixando.paginas === 'selecionadas' ? nSel : total) === 1 ? 'página' : 'páginas'}`}${baixando.senha ? ' · com senha' : ''}` : null}
+        rotuloConfirmar={t('Baixar')}
+        resumo={baixando ? `${baixando.paginas === 'intervalo' ? t('Páginas digitadas') : tn(nBaixar, '1 página', '{n} páginas')}${baixando.senha ? ` · ${t('com senha')}` : ''}` : null}
         aoConfirmar={(nome) => {
           if (baixando.senha && baixando.senha.length < 4) return // a dica no campo explica
           if (baixando.paginas === 'intervalo' && !baixando.intervalo.trim()) return
@@ -1534,53 +1545,53 @@ export default function EditorPdf() {
         {baixando ? (
           <>
             <OpcoesCartoes
-              rotulo="Quais páginas"
+              rotulo={t('Quais páginas')}
               valor={baixando.paginas}
               aoMudar={(v) => setBaixando((b) => ({ ...b, paginas: v }))}
               colunas="grid-cols-1 sm:grid-cols-3"
               opcoes={[
-                { valor: 'todas', rotulo: `Todas (${total})`, dica: 'O documento inteiro' },
-                { valor: 'selecionadas', rotulo: `Selecionadas (${nSel})`, dica: nSel ? 'As marcadas nas miniaturas' : 'Marque nas miniaturas', desativado: !nSel },
-                { valor: 'intervalo', rotulo: 'Digitar', dica: 'Ex.: 1-3, 5, 8-' },
+                { valor: 'todas', rotulo: t('Todas ({n})', { n: total }), dica: t('O documento inteiro') },
+                { valor: 'selecionadas', rotulo: t('Selecionadas ({n})', { n: nSel }), dica: nSel ? t('As marcadas nas miniaturas') : t('Marque nas miniaturas'), desativado: !nSel },
+                { valor: 'intervalo', rotulo: t('Digitar'), dica: t('Ex.: 1-3, 5, 8-') },
               ]}
             />
             {baixando.paginas === 'intervalo' ? (
-              <Entrada rotulo="Páginas" valor={baixando.intervalo} aoMudar={(v) => setBaixando((b) => ({ ...b, intervalo: v }))} placeholder="1-3, 5, 8-" dica="Na ordem que você digitar. “8-” vai da 8 até o fim." className="-mt-3" />
+              <Entrada rotulo={t('Páginas')} valor={baixando.intervalo} aoMudar={(v) => setBaixando((b) => ({ ...b, intervalo: v }))} placeholder="1-3, 5, 8-" dica={t('Na ordem que você digitar. “8-” vai da 8 até o fim.')} className="-mt-3" />
             ) : null}
             <OpcoesCartoes
-              rotulo="Como salvar"
+              rotulo={t('Como salvar')}
               valor={baixando.separar}
               aoMudar={(v) => setBaixando((b) => ({ ...b, separar: v }))}
               colunas="grid-cols-1 sm:grid-cols-3"
               opcoes={[
-                { valor: 'um', rotulo: 'Um PDF', dica: 'Tudo num arquivo só' },
-                { valor: 'paginas', rotulo: 'Um PDF por página', dica: 'Vários arquivos' },
-                { valor: 'cada', rotulo: 'A cada N páginas', dica: 'Partes do mesmo tamanho' },
+                { valor: 'um', rotulo: t('Um PDF'), dica: t('Tudo num arquivo só') },
+                { valor: 'paginas', rotulo: t('Um PDF por página'), dica: t('Vários arquivos') },
+                { valor: 'cada', rotulo: t('A cada N páginas'), dica: t('Partes do mesmo tamanho') },
               ]}
             />
-            {baixando.separar === 'cada' ? <Entrada rotulo="Páginas em cada parte" type="number" min="1" valor={String(baixando.cada)} aoMudar={(v) => setBaixando((b) => ({ ...b, cada: v }))} className="-mt-3 max-w-48" /> : null}
+            {baixando.separar === 'cada' ? <Entrada rotulo={t('Páginas em cada parte')} type="number" min="1" valor={String(baixando.cada)} aoMudar={(v) => setBaixando((b) => ({ ...b, cada: v }))} className="-mt-3 max-w-48" /> : null}
             <OpcoesCartoes
-              rotulo="Reduzir o tamanho"
+              rotulo={t('Reduzir o tamanho')}
               valor={baixando.compressao}
               aoMudar={(v) => setBaixando((b) => ({ ...b, compressao: v }))}
               colunas="grid-cols-2 sm:grid-cols-3"
               opcoes={[
-                { valor: 'nao', rotulo: 'Não', dica: 'Como está' },
-                { valor: 'sem-perdas', rotulo: 'Sem perdas', dica: 'Só a estrutura' },
-                { valor: 'leve', rotulo: 'Leve', dica: 'Fotos quase iguais' },
-                { valor: 'recomendado', rotulo: 'Recomendada', dica: 'Para e-mail' },
-                { valor: 'forte', rotulo: 'Forte', dica: 'O menor possível' },
+                { valor: 'nao', rotulo: t('Não'), dica: t('Como está') },
+                { valor: 'sem-perdas', rotulo: t('Sem perdas'), dica: t('Só a estrutura') },
+                { valor: 'leve', rotulo: t('Leve'), dica: t('Fotos quase iguais') },
+                { valor: 'recomendado', rotulo: t('Recomendada'), dica: t('Para e-mail') },
+                { valor: 'forte', rotulo: t('Forte'), dica: t('O menor possível') },
               ]}
             />
-            {baixando.compressao !== 'nao' ? <p className="-mt-3 text-xs text-fraca">{DICAS_COMPRESSAO[baixando.compressao]}</p> : null}
-            {temOcr ? <Caixa rotulo="PDF pesquisável (com o texto reconhecido pelo OCR)" dica="O texto vai invisível por trás das páginas: dá para buscar, selecionar e copiar, sem mudar a aparência." marcado={baixando.pesquisavel !== false} aoMudar={(v) => setBaixando((b) => ({ ...b, pesquisavel: v }))} /> : null}
+            {baixando.compressao !== 'nao' ? <p className="-mt-3 text-xs text-fraca">{t(DICAS_COMPRESSAO[baixando.compressao])}</p> : null}
+            {temOcr ? <Caixa rotulo={t('PDF pesquisável (com o texto reconhecido pelo OCR)')} dica={t('O texto vai invisível por trás das páginas: dá para buscar, selecionar e copiar, sem mudar a aparência.')} marcado={baixando.pesquisavel !== false} aoMudar={(v) => setBaixando((b) => ({ ...b, pesquisavel: v }))} /> : null}
             <Entrada
-              rotulo="Senha para abrir (opcional)"
+              rotulo={t('Senha para abrir (opcional)')}
               type="password"
               autoComplete="new-password"
               valor={baixando.senha}
               aoMudar={(v) => setBaixando((b) => ({ ...b, senha: v }))}
-              dica={baixando.senha && baixando.senha.length < 4 ? 'Use pelo menos 4 caracteres.' : 'Criptografia AES-256. Guarde a senha: sem ela não há como abrir.'}
+              dica={baixando.senha && baixando.senha.length < 4 ? t('Use pelo menos 4 caracteres.') : t('Criptografia AES-256. Guarde a senha: sem ela não há como abrir.')}
             />
           </>
         ) : null}

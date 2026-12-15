@@ -10,6 +10,8 @@
  *  - WebP: tira os blocos EXIF e XMP e acerta os sinalizadores do VP8X.
  */
 
+import { t, tagIdioma } from '../../i18n/index.js'
+
 const u16 = (b, i) => (b[i] << 8) | b[i + 1]
 const u32le = (b, i) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)
 const u32be = (b, i) => ((b[i] << 24) >>> 0) + ((b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3])
@@ -145,48 +147,48 @@ export async function lerMetadados(arquivo) {
     .catch(() => null)
   if (!dados) return { gps: null, grupos: [], total: 0 }
 
-  const fmtData = (d) => (d instanceof Date && !Number.isNaN(d) ? d.toLocaleString('pt-BR') : d)
+  const fmtData = (d) => (d instanceof Date && !Number.isNaN(d) ? d.toLocaleString(tagIdioma()) : d)
   const item = (rotulo, valor) => (valor == null || valor === '' ? null : [rotulo, String(fmtData(valor))])
   const gps = Number.isFinite(dados.latitude) && Number.isFinite(dados.longitude) ? { lat: dados.latitude, lon: dados.longitude } : null
 
   const grupos = [
     {
-      titulo: 'Localização',
+      titulo: t('Localização'),
       itens: [
-        gps ? ['Coordenadas', `${gps.lat.toFixed(6)}, ${gps.lon.toFixed(6)}`] : null,
-        item('Altitude', dados.GPSAltitude != null ? `${Math.round(dados.GPSAltitude)} m` : null),
+        gps ? [t('Coordenadas'), `${gps.lat.toFixed(6)}, ${gps.lon.toFixed(6)}`] : null,
+        item(t('Altitude'), dados.GPSAltitude != null ? `${Math.round(dados.GPSAltitude)} m` : null),
       ],
     },
     {
-      titulo: 'Câmera',
+      titulo: t('Câmera'),
       itens: [
-        item('Fabricante', dados.Make),
-        item('Modelo', dados.Model),
-        item('Lente', dados.LensModel),
-        item('Exposição', dados.ExposureTime ? (dados.ExposureTime < 1 ? `1/${Math.round(1 / dados.ExposureTime)} s` : `${dados.ExposureTime} s`) : null),
-        item('Abertura', dados.FNumber ? `f/${dados.FNumber}` : null),
+        item(t('Fabricante'), dados.Make),
+        item(t('Modelo'), dados.Model),
+        item(t('Lente'), dados.LensModel),
+        item(t('Exposição'), dados.ExposureTime ? (dados.ExposureTime < 1 ? `1/${Math.round(1 / dados.ExposureTime)} s` : `${dados.ExposureTime} s`) : null),
+        item(t('Abertura'), dados.FNumber ? `f/${dados.FNumber}` : null),
         item('ISO', dados.ISO),
-        item('Distância focal', dados.FocalLength ? `${dados.FocalLength} mm` : null),
-        item('Flash', dados.Flash),
+        item(t('Distância focal'), dados.FocalLength ? `${dados.FocalLength} mm` : null),
+        item(t('Flash'), dados.Flash),
       ],
     },
     {
-      titulo: 'Datas e autoria',
+      titulo: t('Datas e autoria'),
       itens: [
-        item('Criada em', dados.DateTimeOriginal ?? dados.CreateDate),
-        item('Modificada em', dados.ModifyDate),
-        item('Software', dados.Software ?? dados.CreatorTool),
-        item('Autor', dados.Artist ?? dados.Creator ?? dados['By-line']),
-        item('Direitos', dados.Copyright ?? dados.Rights),
-        item('Descrição', dados.ImageDescription ?? dados.Description ?? dados['Caption-Abstract']),
+        item(t('Criada em'), dados.DateTimeOriginal ?? dados.CreateDate),
+        item(t('Modificada em'), dados.ModifyDate),
+        item(t('Software'), dados.Software ?? dados.CreatorTool),
+        item(t('Autor'), dados.Artist ?? dados.Creator ?? dados['By-line']),
+        item(t('Direitos'), dados.Copyright ?? dados.Rights),
+        item(t('Descrição'), dados.ImageDescription ?? dados.Description ?? dados['Caption-Abstract']),
       ],
     },
     {
-      titulo: 'Imagem',
+      titulo: t('Imagem'),
       itens: [
-        item('Orientação', dados.Orientation),
-        item('Perfil de cor', dados.ProfileDescription ?? dados.ColorSpace),
-        item('Resolução', dados.XResolution ? `${dados.XResolution} dpi` : null),
+        item(t('Orientação'), dados.Orientation),
+        item(t('Perfil de cor'), dados.ProfileDescription ?? dados.ColorSpace),
+        item(t('Resolução'), dados.XResolution ? `${dados.XResolution} dpi` : null),
       ],
     },
   ]

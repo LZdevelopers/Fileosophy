@@ -4,24 +4,25 @@ import { executarFfmpeg } from '../../motores/ffmpeg'
 import { DESCRICAO_VIDEO, EXTENSOES_VIDEO, LIMITE_VIDEO, argsVideoFfmpeg, infoMidia } from '../../motores/midia'
 import { extensaoDe, formatarDuracao } from '../../nucleo/arquivos'
 import { ErroAmigavel, cancelado } from '../../nucleo/tarefa'
+import { t } from '../../i18n/index.js'
 
 function Configuracoes({ opcoes, mudar }) {
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-suave">Os vídeos são unidos na ordem da lista. Use as setas para mudar a ordem.</p>
+      <p className="text-sm text-suave">{t('Os vídeos são unidos na ordem da lista. Use as setas para mudar a ordem.')}</p>
       <Seletor
-        rotulo="Tamanho do vídeo final"
+        rotulo={t('Tamanho do vídeo final')}
         valor={opcoes.tamanho}
         aoMudar={(v) => mudar('tamanho', v)}
         opcoes={[
-          { valor: 'primeiro', rotulo: 'Igual ao primeiro vídeo' },
-          { valor: '1920x1080', rotulo: '1920×1080 (horizontal)' },
-          { valor: '1280x720', rotulo: '1280×720 (horizontal)' },
-          { valor: '1080x1920', rotulo: '1080×1920 (vertical)' },
-          { valor: '720x1280', rotulo: '720×1280 (vertical)' },
-          { valor: '1080x1080', rotulo: '1080×1080 (quadrado)' },
+          { valor: 'primeiro', rotulo: t('Igual ao primeiro vídeo') },
+          { valor: '1920x1080', rotulo: t('{medidas} (horizontal)', { medidas: '1920×1080' }) },
+          { valor: '1280x720', rotulo: t('{medidas} (horizontal)', { medidas: '1280×720' }) },
+          { valor: '1080x1920', rotulo: t('{medidas} (vertical)', { medidas: '1080×1920' }) },
+          { valor: '720x1280', rotulo: t('{medidas} (vertical)', { medidas: '720×1280' }) },
+          { valor: '1080x1080', rotulo: t('{medidas} (quadrado)', { medidas: '1080×1080' }) },
         ]}
-        dica="Vídeos de outro tamanho são encaixados com barras pretas, sem distorcer."
+        dica={t('Vídeos de outro tamanho são encaixados com barras pretas, sem distorcer.')}
       />
     </div>
   )
@@ -43,15 +44,15 @@ export default function Unir() {
       maximo={20}
       opcoesIniciais={{ tamanho: 'primeiro' }}
       Configuracoes={Configuracoes}
-      rotuloAcao="Juntar vídeos"
-      aviso="Juntar recodifica tudo em WebAssembly no seu aparelho: conte alguns minutos para vídeos longos."
+      rotuloAcao={t('Juntar vídeos')}
+      aviso={t('Juntar recodifica tudo em WebAssembly no seu aparelho: conte alguns minutos para vídeos longos.')}
       processar={async (itens, o, { progresso, sinal }) => {
-        progresso(null, 'Lendo os vídeos')
+        progresso(null, t('Lendo os vídeos'))
         const infos = []
         for (const { arquivo } of itens) {
           cancelado(sinal)
           const info = await infoMidia(arquivo)
-          if (!info.temVideo) throw new ErroAmigavel(`“${arquivo.name}” não tem vídeo.`)
+          if (!info.temVideo) throw new ErroAmigavel(t('“{nome}” não tem vídeo.', { nome: arquivo.name }))
           infos.push(info)
         }
         let [W, H] = o.tamanho === 'primeiro' ? [infos[0].largura, infos[0].altura] : o.tamanho.split('x').map(Number)
@@ -74,9 +75,9 @@ export default function Unir() {
           duracao: total || undefined,
           aoProgredir: progresso,
           sinal,
-          rotulo: 'Juntando os vídeos',
+          rotulo: t('Juntando os vídeos'),
         })
-        return [{ nome: 'videos-unidos.mp4', blob: new Blob([dados], { type: 'video/mp4' }), detalhe: `${formatarDuracao(total)} · ${W}×${H}` }]
+        return [{ nome: `${t('videos-unidos')}.mp4`, blob: new Blob([dados], { type: 'video/mp4' }), detalhe: `${formatarDuracao(total)} · ${W}×${H}` }]
       }}
     />
   )

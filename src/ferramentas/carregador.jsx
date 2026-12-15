@@ -9,7 +9,12 @@
  * Na pré-renderização e antes da hidratação, `precarregar` resolve o módulo,
  * e `ComponenteFerramenta` desenha sem suspender (HTML idêntico nos dois
  * lados). Na navegação interna, ele suspende até o chunk chegar.
+ *
+ * Junto com o código vem o dicionário da ferramenta na língua da página
+ * (i18n/carregar.js): ela só aparece com os textos já traduzidos.
  */
+import { carregarTraducoes, partesDaFerramenta } from '../i18n/carregar.js'
+
 const modulos = import.meta.glob(['./*/*.jsx', '!./*/_*.jsx'])
 
 const prontos = new Map()
@@ -27,8 +32,8 @@ export function precarregar(ferramenta) {
     if (!carregar) return Promise.reject(new Error(`Ferramenta sem módulo: ${modulo}`))
     pendentes.set(
       modulo,
-      carregar()
-        .then((m) => {
+      Promise.all([carregar(), carregarTraducoes(partesDaFerramenta(ferramenta))])
+        .then(([m]) => {
           prontos.set(modulo, m.default)
           return m.default
         })

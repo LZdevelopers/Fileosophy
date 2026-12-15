@@ -5,6 +5,7 @@
  * "R$ 10,00", "12,5%") viram números de verdade.
  */
 import { ErroAmigavel } from '../../../nucleo/tarefa'
+import { t, tn, tnc } from '../../../i18n/index.js'
 import { lerEstrutura, ordemDeLeitura } from './estrutura'
 import { lerNumero } from './numeros.js'
 import { DECLARACAO, aplicativoOffice, empacotar, propriedadesOffice, RELS_RAIZ, xml } from './pacote'
@@ -46,10 +47,10 @@ export function gradeDaPagina(pagina) {
       it.larguras.forEach((w, k) => medir(k, w))
       for (const l of it.linhas) celulas.push(l.celulas.map((c) => (c && texto(c.trechos) ? { texto: texto(c.trechos), negrito: negrito(c.trechos) } : null)))
     } else {
-      const t = texto(it.trechos)
-      if (!t) continue
+      const conteudo = texto(it.trechos)
+      if (!conteudo) continue
       medir(0, Math.min(it.x1 - it.x0, 120))
-      celulas.push([{ texto: t, negrito: negrito(it.trechos) }])
+      celulas.push([{ texto: conteudo, negrito: negrito(it.trechos) }])
     }
   }
   return { celulas, larguras }
@@ -82,10 +83,10 @@ function planilhaXml({ celulas, larguras }) {
 /** opcoes: { paginas, planilhas: 'pagina' (uma por página) | 'unica' }. */
 export async function pdfParaXlsx(arquivo, { paginas = '', planilhas = 'pagina' } = {}, ctx = {}) {
   const { paginas: lista } = await lerEstrutura(arquivo, { paginas, texto: true, tabelas: true }, { progresso: (v, r) => ctx.progresso?.(v * 0.92, r), sinal: ctx.sinal })
-  if (!lista.some((p) => p.paragrafos.length || p.tabelas.length)) throw new ErroAmigavel('Este PDF não tem texto (as páginas são imagens). Use o OCR em PDF antes para reconhecer o texto.')
-  ctx.progresso?.(0.94, 'Montando a planilha')
+  if (!lista.some((p) => p.paragrafos.length || p.tabelas.length)) throw new ErroAmigavel(t('Este PDF não tem texto (as páginas são imagens). Use o OCR em PDF antes para reconhecer o texto.'))
+  ctx.progresso?.(0.94, t('Montando a planilha'))
 
-  let folhas = lista.map((p) => ({ nome: `Página ${p.numero}`, ...gradeDaPagina(p) }))
+  let folhas = lista.map((p) => ({ nome: t('Página {n}', { n: p.numero }), ...gradeDaPagina(p) }))
   if (planilhas === 'unica') {
     const larguras = []
     const celulas = []
@@ -119,7 +120,7 @@ export async function pdfParaXlsx(arquivo, { paginas = '', planilhas = 'pagina' 
     ],
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   )
-  ctx.progresso?.(1, 'Pronto')
+  ctx.progresso?.(1, t('Pronto'))
   const total = folhas.reduce((s, f) => s + f.celulas.length, 0)
-  return { blob, detalhe: `${folhas.length} ${folhas.length === 1 ? 'planilha' : 'planilhas'} · ${total} linhas` }
+  return { blob, detalhe: `${tn(folhas.length, '1 planilha', '{n} planilhas')} · ${tnc('planilha', total, '1 linha', '{n} linhas')}` }
 }

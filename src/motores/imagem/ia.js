@@ -13,19 +13,20 @@
  * quando ela falha ou passa do tempo (alguns drivers simplesmente travam).
  */
 import { ErroAmigavel } from '../../nucleo/tarefa'
+import { m, t } from '../../i18n/index.js'
 
 const CACHE = 'hipotetic-modelos-v1'
 
 export const MODELOS = {
   fundo: {
-    nome: 'modelo de remover fundo',
+    nome: m('modelo de remover fundo'),
     url: 'https://huggingface.co/CoderViking/birefnet-lite-onnx/resolve/main/birefnet-lite-1024.onnx',
     tamanho: 199_681_624,
     // Segundos para rodar: placa de vídeo dedicada; processador com 4 threads (de 2017).
     tempo: { webgpu: 2, wasm: 22 },
   },
   pessoas: {
-    nome: 'modelo de remover fundo (pessoas)',
+    nome: m('modelo de remover fundo (pessoas)'),
     url: 'https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx',
     tamanho: 25_888_640,
     tempo: { webgpu: 1, wasm: 2 },
@@ -33,7 +34,7 @@ export const MODELOS = {
   // Seleção de objeto (SlimSAM, Apache-2.0): as duas metades do Segment Anything, leves.
   // A primeira "lê" a imagem uma vez; a segunda acha o objeto em cada traço (décimos de segundo).
   selecaoImagem: {
-    nome: 'modelo de seleção inteligente',
+    nome: m('modelo de seleção inteligente'),
     url: 'https://huggingface.co/Xenova/slimsam-77-uniform/resolve/main/onnx/vision_encoder_quantized.onnx',
     tamanho: 8_882_165,
     tempo: { webgpu: 2, wasm: 4 },
@@ -41,7 +42,7 @@ export const MODELOS = {
     soProcessador: true, // quantizado: no processador é estável e rápido o bastante
   },
   selecaoObjeto: {
-    nome: 'modelo de seleção inteligente',
+    nome: m('modelo de seleção inteligente'),
     url: 'https://huggingface.co/Xenova/slimsam-77-uniform/resolve/main/onnx/prompt_encoder_mask_decoder_quantized.onnx',
     tamanho: 4_903_810,
     tempo: { webgpu: 1, wasm: 1 },
@@ -49,7 +50,7 @@ export const MODELOS = {
     soProcessador: true,
   },
   apagar: {
-    nome: 'modelo de preenchimento',
+    nome: m('modelo de preenchimento'),
     url: 'https://huggingface.co/othytenk/lama-int4-int8/resolve/main/lama_int4_int8_r4.onnx',
     tamanho: 36_931_151,
     opcoes: { extra: { session: { disable_quant_qdq: '1' } } },
@@ -120,12 +121,12 @@ const threads = () => (globalThis.crossOriginIsolated ? Math.max(1, Math.min(8, 
 
 /** Quanto tempo (s) deve levar neste aparelho — para avisar antes (estimativa grosseira). */
 export function tempoEstimado(chave, ep = epDecidido) {
-  const t = MODELOS[chave].tempo
-  if (typeof navigator === 'undefined') return t.wasm
+  const tempo = MODELOS[chave].tempo
+  if (typeof navigator === 'undefined') return tempo.wasm
   if (!epDecidido) escolherEp()
-  if (ep === 'webgpu') return t.webgpu
+  if (ep === 'webgpu') return tempo.webgpu
   // Medido com 4 threads num processador de 2017; escala com os núcleos.
-  return Math.max(t.webgpu, Math.round((t.wasm * 4) / threads()))
+  return Math.max(tempo.webgpu, Math.round((tempo.wasm * 4) / threads()))
 }
 
 /** Limites do vigia na placa de vídeo (ms). No processador não há: ele é lento, mas termina. */
@@ -195,15 +196,15 @@ function pedir(msg, { sinal, aoProgresso, limites } = {}) {
       agendarDescanso()
     }
     pendentes.set(id, {
-      mensagem(m) {
-        if (m.tipo === 'progresso') {
-          if (m.fase !== 'baixando') armar(limites?.[m.fase], m.fase)
-          aoProgresso?.(m)
+      mensagem(msg) {
+        if (msg.tipo === 'progresso') {
+          if (msg.fase !== 'baixando') armar(limites?.[msg.fase], msg.fase)
+          aoProgresso?.(msg)
           return
         }
         fim()
-        if (m.tipo === 'pronto') resolve(m)
-        else reject(Object.assign(new Error(m.mensagem), { fase: m.fase }))
+        if (msg.tipo === 'pronto') resolve(msg)
+        else reject(Object.assign(new Error(msg.mensagem), { fase: msg.fase }))
       },
       falhar(e) {
         fim()
@@ -247,10 +248,10 @@ async function rodar(chave, entradas, { progresso, sinal, rotulo }) {
       {
         sinal,
         limites: ep === 'webgpu' ? LIMITES_GPU : null,
-        aoProgresso: (m) => {
-          if (m.fase === 'baixando') progresso?.(m.valor * 0.85, `Baixando o ${MODELOS[chave].nome} (só na primeira vez)`)
-          else if (m.fase === 'preparando') progresso?.(0.86, 'Preparando o modelo')
-          else if (m.fase === 'rodando') {
+        aoProgresso: (msg) => {
+          if (msg.fase === 'baixando') progresso?.(msg.valor * 0.85, t('Baixando o {modelo} (só na primeira vez)', { modelo: t(MODELOS[chave].nome) }))
+          else if (msg.fase === 'preparando') progresso?.(0.86, t('Preparando o modelo'))
+          else if (msg.fase === 'rodando') {
             parar()
             const esperado = tempoEstimado(chave, ep)
             const inicio = Date.now()
@@ -267,21 +268,21 @@ async function rodar(chave, entradas, { progresso, sinal, rotulo }) {
   } catch (e) {
     parar()
     if (e?.name === 'AbortError') throw e
-    if (e?.fase === 'baixando') throw new ErroAmigavel('Não foi possível baixar o modelo. Confira a conexão e tente de novo.')
+    if (e?.fase === 'baixando') throw new ErroAmigavel(t('Não foi possível baixar o modelo. Confira a conexão e tente de novo.'))
     if (ep !== 'webgpu') {
       console.error(`IA (${chave}) falhou no processador:`, e)
-      throw new ErroAmigavel('Não foi possível processar esta imagem neste aparelho. Feche outras abas e tente de novo.')
+      throw new ErroAmigavel(t('Não foi possível processar esta imagem neste aparelho. Feche outras abas e tente de novo.'))
     }
     console.warn(`IA (${chave}) falhou na placa de vídeo; indo pelo processador.`, e)
     marcarSemGpu()
     encerrar(new Reiniciado('troca para o processador')) // libera a placa de vídeo
-    progresso?.(0.86, 'A placa de vídeo não deu conta; continuando pelo processador')
+    progresso?.(0.86, t('A placa de vídeo não deu conta; continuando pelo processador'))
     try {
       return await tentar('wasm')
     } catch (e2) {
       if (e2?.name === 'AbortError') throw e2
       console.error(`IA (${chave}) falhou também no processador:`, e2)
-      throw new ErroAmigavel('Não foi possível processar esta imagem neste aparelho. Feche outras abas e tente de novo.')
+      throw new ErroAmigavel(t('Não foi possível processar esta imagem neste aparelho. Feche outras abas e tente de novo.'))
     }
   } finally {
     parar()
@@ -331,7 +332,7 @@ export async function mascaraDoFundo(fonte, { modo = 'fundo', progresso, sinal }
     const w = Math.max(32, Math.round((fonte.width * k) / 32) * 32)
     const h = Math.max(32, Math.round((fonte.height * k) / 32) * 32)
     const dados = tensorDaImagem(fonte, w, h, (v) => (v - 0.5) / 0.5)
-    const r = await rodar('pessoas', { '*': { dados, dims: [1, 3, h, w] } }, { progresso, sinal, rotulo: 'Removendo o fundo' })
+    const r = await rodar('pessoas', { '*': { dados, dims: [1, 3, h, w] } }, { progresso, sinal, rotulo: t('Removendo o fundo') })
     progresso?.(1)
     return canvasDaMascara(r.saidas[r.primeira].dados, w, h)
   }
@@ -339,7 +340,7 @@ export async function mascaraDoFundo(fonte, { modo = 'fundo', progresso, sinal }
   const media = [0.485, 0.456, 0.406]
   const desvio = [0.229, 0.224, 0.225]
   const dados = tensorDaImagem(fonte, L, L, (v, k) => (v - media[k]) / desvio[k])
-  const r = await rodar('fundo', { input_image: { dados, dims: [1, 3, L, L] } }, { progresso, sinal, rotulo: 'Removendo o fundo' })
+  const r = await rodar('fundo', { input_image: { dados, dims: [1, 3, L, L] } }, { progresso, sinal, rotulo: t('Removendo o fundo') })
   progresso?.(1)
   return canvasDaMascara(r.saidas.output_image?.dados ?? r.saidas[r.primeira].dados, L, L, (x) => 1 / (1 + Math.exp(-x)))
 }
@@ -383,7 +384,7 @@ export async function apagarObjeto(fonte, mascara, { progresso, sinal } = {}) {
   const W = fonte.width
   const H = fonte.height
   const caixa = caixaPintada(mascara, W, H)
-  if (!caixa) throw new ErroAmigavel('Pinte por cima do que você quer apagar.')
+  if (!caixa) throw new ErroAmigavel(t('Pinte por cima do que você quer apagar.'))
   const { x0, y0, x1, y1 } = caixa
 
   // Quadrado com bastante contexto em volta (o LaMa precisa ver o entorno).
@@ -425,7 +426,7 @@ async function preencherQuadro(fonte, mascara, q, { progresso, sinal } = {}) {
       imagem[2 * n + i] = 0
     }
   }
-  const r = await rodar('apagar', { image: { dados: imagem, dims: [1, 3, T, T] }, mask: { dados: furo, dims: [1, 1, T, T] } }, { progresso, sinal, rotulo: 'Preenchendo' })
+  const r = await rodar('apagar', { image: { dados: imagem, dims: [1, 3, T, T] }, mask: { dados: furo, dims: [1, 1, T, T] } }, { progresso, sinal, rotulo: t('Preenchendo') })
   const out = (r.saidas.output ?? r.saidas[r.primeira]).dados
   const preenchido = canvas(T, T)
   const pctx = preenchido.getContext('2d')
@@ -473,7 +474,7 @@ export function prepararSelecao(fonte, { progresso, sinal } = {}) {
     const n = LADO_SAM * LADO_SAM
     const dados = new Float32Array(3 * n)
     for (let c = 0; c < 3; c += 1) for (let y = 0; y < rh; y += 1) dados.set(menor.subarray(c * rw * rh + y * rw, c * rw * rh + (y + 1) * rw), c * n + y * LADO_SAM)
-    const p = rodar('selecaoImagem', { pixel_values: { dados, dims: [1, 3, LADO_SAM, LADO_SAM] } }, { progresso, sinal, rotulo: 'Preparando a seleção inteligente' }).then((r) => ({
+    const p = rodar('selecaoImagem', { pixel_values: { dados, dims: [1, 3, LADO_SAM, LADO_SAM] } }, { progresso, sinal, rotulo: t('Preparando a seleção inteligente') }).then((r) => ({
       k,
       rw,
       rh,
@@ -508,23 +509,23 @@ export async function selecionarObjeto(fonte, pontos, { sinal, negativos = [], e
       image_embeddings: { dados: emb.dados.slice(), dims: emb.dims },
       image_positional_embeddings: { dados: pos.dados.slice(), dims: pos.dims },
     },
-    { sinal, rotulo: 'Selecionando o objeto' },
+    { sinal, rotulo: t('Selecionando o objeto') },
   )
   const notas = r.saidas.iou_scores.dados
   const mascaras = r.saidas.pred_masks.dados // 3 × 256 × 256 (logits, no quadro de 1024 completado)
   const L = 256
   // Das 3 máscaras, as de nota quase igual à melhor são "a mesma resposta": fica a menor —
   // a maior costuma juntar objetos vizinhos (medido: um risco num objeto pegava o do lado junto).
-  const areas = [0, 1, 2].map((m) => {
+  const areas = [0, 1, 2].map((k) => {
     let n = 0
-    for (let i = 0; i < L * L; i += 1) if (mascaras[m * L * L + i] > 0) n += 1
+    for (let i = 0; i < L * L; i += 1) if (mascaras[k * L * L + i] > 0) n += 1
     return n
   })
   const topo = Math.max(...notas)
   let melhor = -1
   // escolha 'melhor': a de nota mais alta (muitos pontos no objeto já tiram a ambiguidade).
   const folga = escolha === 'melhor' ? 0 : 0.03
-  for (let m = 0; m < notas.length; m += 1) if (notas[m] >= topo - folga && areas[m] && (melhor < 0 || areas[m] < areas[melhor])) melhor = m
+  for (let k = 0; k < notas.length; k += 1) if (notas[k] >= topo - folga && areas[k] && (melhor < 0 || areas[k] < areas[melhor])) melhor = k
   if (melhor < 0) return null
   const peq = canvas(L, L)
   const pctx = peq.getContext('2d')

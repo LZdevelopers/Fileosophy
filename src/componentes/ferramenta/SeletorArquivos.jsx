@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { detectarTipo, extensaoDe, formatarBytes } from '../../nucleo/arquivos'
 import { Icone } from '../Icone'
 import { Aviso, Botao } from '../ui'
+import { t, tn } from '../../i18n/index.js'
 
 /** jpg e jpeg são o mesmo formato; tif/tiff idem; etc. */
 const SINONIMOS = { jpeg: 'jpg', tif: 'tiff', htm: 'html', markdown: 'md', mpga: 'mp3', qt: 'mov', oga: 'ogg', m4v: 'mp4' }
@@ -35,8 +36,8 @@ const EQUIVALENTES = {
 }
 
 async function validar(arquivo, extensoes, limiteBytes) {
-  if (arquivo.size === 0) return 'arquivo vazio'
-  if (limiteBytes && arquivo.size > limiteBytes) return `maior que o limite de ${formatarBytes(limiteBytes)}`
+  if (arquivo.size === 0) return t('arquivo vazio')
+  if (limiteBytes && arquivo.size > limiteBytes) return t('maior que o limite de {limite}', { limite: formatarBytes(limiteBytes) })
   if (!extensoes) return null
   const pedida = canonica(extensaoDe(arquivo.name))
   const real = await detectarTipo(arquivo)
@@ -45,8 +46,8 @@ async function validar(arquivo, extensoes, limiteBytes) {
   // O tipo real manda: um .png que na verdade é JPEG é aceito como JPEG.
   if (realExt && aceitas.some((a) => (EQUIVALENTES[a] ?? [a]).includes(realExt))) return null
   if (!realExt && aceitas.includes(pedida)) return null
-  if (realExt) return `o conteúdo é ${realExt.toUpperCase()}, que esta ferramenta não aceita`
-  return 'formato não suportado'
+  if (realExt) return t('o conteúdo é {formato}, que esta ferramenta não aceita', { formato: realExt.toUpperCase() })
+  return t('formato não suportado')
 }
 
 let proximoId = 0
@@ -116,7 +117,7 @@ export function SeletorArquivos({
     const base = multiplos ? arquivos : []
     const combinados = [...base, ...(multiplos ? aceitos : aceitos.slice(0, 1))]
     if (combinados.length > maximo) {
-      recusados.push({ nome: `${combinados.length - maximo} arquivo(s)`, motivo: `o máximo é ${maximo} por vez` })
+      recusados.push({ nome: tn(combinados.length - maximo, '1 arquivo', '{n} arquivos'), motivo: t('o máximo é {n} por vez', { n: maximo }) })
       setRejeitados([...recusados])
     }
     aoMudar(combinados.slice(0, maximo))
@@ -184,7 +185,7 @@ export function SeletorArquivos({
           type="file"
           accept={accept}
           multiple={multiplos}
-          aria-label={multiplos ? 'Escolher arquivos' : 'Escolher arquivo'}
+          aria-label={multiplos ? t('Escolher arquivos') : t('Escolher arquivo')}
           className="sr-only"
           onChange={(e) => {
             adicionar(e.target.files)
@@ -197,7 +198,7 @@ export function SeletorArquivos({
             type="file"
             webkitdirectory=""
             multiple
-            aria-label="Escolher pasta"
+            aria-label={t('Escolher pasta')}
             className="sr-only"
             tabIndex={-1}
             onChange={(e) => {
@@ -212,42 +213,42 @@ export function SeletorArquivos({
               <Icone nome={validando ? 'carregando' : 'enviar'} tamanho={22} className={validando ? 'animate-girar' : ''} />
             </span>
             <p className="mt-4 text-base font-semibold text-tinta">
-              {arrastando ? 'Solte para adicionar' : multiplos ? 'Arraste os arquivos para cá' : 'Arraste o arquivo para cá'}
+              {arrastando ? t('Solte para adicionar') : multiplos ? t('Arraste os arquivos para cá') : t('Arraste o arquivo para cá')}
             </p>
-            <p className="mt-1 text-sm text-suave">ou</p>
+            <p className="mt-1 text-sm text-suave">{t('ou')}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <Botao icone="arquivoMais" onClick={() => entrada.current?.click()} disabled={validando}>
-                {multiplos ? 'Escolher arquivos' : 'Escolher arquivo'}
+                {multiplos ? t('Escolher arquivos') : t('Escolher arquivo')}
               </Botao>
               {pastas ? (
                 <Botao variante="secundario" icone="pastaCompactada" onClick={() => entradaPasta.current?.click()} disabled={validando}>
-                  Escolher pasta
+                  {t('Escolher pasta')}
                 </Botao>
               ) : null}
             </div>
             <p className="mt-4 text-xs text-fraca">
-              {descricaoFormatos}
-              {limiteBytes ? ` · até ${formatarBytes(limiteBytes)}${multiplos ? ' cada' : ''}` : ''}
-              {aceitarColar ? ' · ou cole com Ctrl+V' : ''}
+              {t(descricaoFormatos)}
+              {limiteBytes ? ` · ${multiplos ? t('até {tamanho} cada', { tamanho: formatarBytes(limiteBytes) }) : t('até {tamanho}', { tamanho: formatarBytes(limiteBytes) })}` : ''}
+              {aceitarColar ? ` · ${t('ou cole com Ctrl+V')}` : ''}
             </p>
           </>
         ) : (
           <div className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm">
             <Botao variante="secundario" tamanho="p" icone={validando ? undefined : 'arquivoMais'} carregando={validando} onClick={() => entrada.current?.click()}>
-              {vazio ? (multiplos ? 'Escolher arquivos' : 'Escolher arquivo') : multiplos ? 'Adicionar mais' : 'Trocar arquivo'}
+              {vazio ? (multiplos ? t('Escolher arquivos') : t('Escolher arquivo')) : multiplos ? t('Adicionar mais') : t('Trocar arquivo')}
             </Botao>
             {pastas ? (
               <Botao variante="secundario" tamanho="p" icone="pastaCompactada" onClick={() => entradaPasta.current?.click()}>
-                Adicionar pasta
+                {t('Adicionar pasta')}
               </Botao>
             ) : null}
-            <span className="text-xs text-fraca">{arrastando ? 'Solte para adicionar' : `ou arraste para cá · ${descricaoFormatos}`}</span>
+            <span className="text-xs text-fraca">{arrastando ? t('Solte para adicionar') : `${t('ou arraste para cá')} · ${t(descricaoFormatos)}`}</span>
           </div>
         )}
       </div>
 
       {rejeitados.length ? (
-        <Aviso tom="alerta" titulo={rejeitados.length === 1 ? 'Um arquivo não foi aceito' : `${rejeitados.length} arquivos não foram aceitos`} aoFechar={() => setRejeitados([])}>
+        <Aviso tom="alerta" titulo={tn(rejeitados.length, 'Um arquivo não foi aceito', '{n} arquivos não foram aceitos')} aoFechar={() => setRejeitados([])}>
           <ul className="mt-1 space-y-0.5">
             {rejeitados.slice(0, 6).map((r, i) => (
               <li key={i} className="[overflow-wrap:anywhere]">
@@ -262,11 +263,11 @@ export function SeletorArquivos({
         <div className="cartao overflow-hidden">
           <div className="flex items-center justify-between gap-3 border-b border-borda px-4 py-2.5 text-xs text-fraca">
             <span>
-              {arquivos.length} {arquivos.length === 1 ? 'arquivo' : 'arquivos'} · {formatarBytes(total)}
+              {tn(arquivos.length, '1 arquivo', '{n} arquivos')} · {formatarBytes(total)}
             </span>
             {arquivos.length > 1 ? (
               <button type="button" className="font-semibold text-suave hover:text-perigo" onClick={() => aoMudar([])}>
-                Remover todos
+                {t('Remover todos')}
               </button>
             ) : null}
           </div>
@@ -283,11 +284,11 @@ export function SeletorArquivos({
                 </div>
                 {ordenavel && arquivos.length > 1 ? (
                   <div className="flex shrink-0">
-                    <BotaoIcone rotulo="Mover para cima" icone="setaBaixo" girar disabled={i === 0} onClick={() => mover(i, -1)} />
-                    <BotaoIcone rotulo="Mover para baixo" icone="setaBaixo" disabled={i === arquivos.length - 1} onClick={() => mover(i, 1)} />
+                    <BotaoIcone rotulo={t('Mover para cima')} icone="setaBaixo" girar disabled={i === 0} onClick={() => mover(i, -1)} />
+                    <BotaoIcone rotulo={t('Mover para baixo')} icone="setaBaixo" disabled={i === arquivos.length - 1} onClick={() => mover(i, 1)} />
                   </div>
                 ) : null}
-                <BotaoIcone rotulo={`Remover ${item.arquivo.name}`} icone="fechar" onClick={() => remover(item.id)} />
+                <BotaoIcone rotulo={t('Remover {nome}', { nome: item.arquivo.name })} icone="fechar" onClick={() => remover(item.id)} />
               </li>
             ))}
           </ul>

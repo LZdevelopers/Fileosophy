@@ -5,6 +5,7 @@
  */
 import { documentoCorrido, detalheCorrido } from './corrido'
 import { DECLARACAO, aplicativoOffice, emu, empacotar, extImagem, hex, propriedadesOffice, RELS_RAIZ, twip, xml } from './pacote'
+import { t, tagIdioma } from '../../../i18n/index.js'
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"'
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
@@ -52,7 +53,7 @@ function tabela(it) {
 
 export async function pdfParaDocx(arquivo, { paginas = '' } = {}, ctx = {}) {
   const doc = await documentoCorrido(arquivo, { paginas }, { progresso: (v, r) => ctx.progresso?.(v * 0.92, r), sinal: ctx.sinal })
-  ctx.progresso?.(0.94, 'Montando o documento')
+  ctx.progresso?.(0.94, t('Montando o documento'))
   const rels = []
   const midias = []
   let nImg = 0
@@ -77,7 +78,7 @@ export async function pdfParaDocx(arquivo, { paginas = '' } = {}, ctx = {}) {
   const meio = Math.round(doc.corpo * 2)
   const titulo = (n) =>
     `<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:outlineLvl w:val="${n - 1}"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>`
-  const estilos = `${DECLARACAO}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="${meio}"/><w:szCs w:val="${meio}"/><w:lang w:val="pt-BR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${titulo(1)}${titulo(2)}</w:styles>`
+  const estilos = `${DECLARACAO}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="${meio}"/><w:szCs w:val="${meio}"/><w:lang w:val="${tagIdioma()}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${titulo(1)}${titulo(2)}</w:styles>`
 
   const blob = await empacotar(
     [
@@ -95,6 +96,6 @@ export async function pdfParaDocx(arquivo, { paginas = '' } = {}, ctx = {}) {
     ],
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   )
-  ctx.progresso?.(1, 'Pronto')
+  ctx.progresso?.(1, t('Pronto'))
   return { blob, detalhe: detalheCorrido(doc.resumo) }
 }

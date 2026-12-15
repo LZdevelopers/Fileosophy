@@ -16,6 +16,7 @@ import { ErroAmigavel } from '../../../nucleo/tarefa'
 import { produto } from '../../../textos'
 import { aplicarFormulario } from './leitura'
 import { montarMargens } from './modelo'
+import { t, tagIdioma, tn } from '../../../i18n/index.js'
 
 /** Retângulo na página sem giro → página como aparece (girada `giro` graus). */
 export function girarRetangulo([x, y, w, h], giro, base) {
@@ -105,7 +106,7 @@ export async function gerarPdfs({ p, selecao, arquivoDa, leituraDa, opcoes, nome
       : opcoes.paginas === 'intervalo'
         ? lerIntervalos(opcoes.intervalo, p.paginas.length).map((n) => p.paginas[n - 1])
         : p.paginas
-  if (!lista.length) throw new ErroAmigavel('Nenhuma página para baixar.')
+  if (!lista.length) throw new ErroAmigavel(t('Nenhuma página para baixar.'))
   const { PDFDocument, degrees } = await obterPdfLib()
   const final = await PDFDocument.create()
   const fontesAbertas = new Map()
@@ -137,7 +138,7 @@ export async function gerarPdfs({ p, selecao, arquivoDa, leituraDa, opcoes, nome
       if (pg.removidos) await limparPagina(pagina, pg.removidos)
     }
     pagina.setRotation(degrees(((pagina.getRotation().angle + pg.giro) % 360 + 360) % 360))
-    progresso(((i + 1) / lista.length) * 0.25, 'Montando as páginas')
+    progresso(((i + 1) / lista.length) * 0.25, t('Montando as páginas'))
   }
 
   await manterFormulario(final, [...fontesAbertas.values()])
@@ -145,7 +146,7 @@ export async function gerarPdfs({ p, selecao, arquivoDa, leituraDa, opcoes, nome
   const paginas = final.getPages()
   const total = lista.length
   const imagens = new Map()
-  const vm = p.margens?.ativo ? await carregarVariante(p.margens.fonte ?? 'arimo', false, false, `${Object.values(p.margens.itens ?? {}).join(' ')} 0123456789/${p.meta?.titulo ?? ''}${new Date().toLocaleDateString('pt-BR')}`) : null
+  const vm = p.margens?.ativo ? await carregarVariante(p.margens.fonte ?? 'arimo', false, false, `${Object.values(p.margens.itens ?? {}).join(' ')} 0123456789/${p.meta?.titulo ?? ''}${new Date().toLocaleDateString(tagIdioma())}`) : null
   const vw = p.marca?.ativo ? await carregarVariante(p.marca.fonte ?? 'arimo', true, false, p.marca.texto) : null
   for (let i = 0; i < paginas.length; i += 1) {
     if (sinal?.aborted) throw new DOMException('Cancelado', 'AbortError')
@@ -160,7 +161,7 @@ export async function gerarPdfs({ p, selecao, arquivoDa, leituraDa, opcoes, nome
     const elementos = p.elementos.filter((e) => e.pagina === pg.id)
     const extras = montarMargens({ vm, vw, margens: p.margens, marca: p.marca, numero: i + 1, total, meta: p.meta, W, H })
     await desenharElementos(final, pagina, [...elementos, ...extras], imagens)
-    progresso(0.25 + ((i + 1) / paginas.length) * 0.35, 'Escrevendo nas páginas')
+    progresso(0.25 + ((i + 1) / paginas.length) * 0.35, t('Escrevendo nas páginas'))
   }
 
   const m = p.meta ?? {}
@@ -181,7 +182,7 @@ export async function gerarPdfs({ p, selecao, arquivoDa, leituraDa, opcoes, nome
       await manterFormulario(um, [final])
       um.setTitle(m.titulo || '')
       um.setAuthor(m.autor || '')
-      const sufixo = tamanhoGrupo === 1 ? String(g + 1).padStart(String(grupos).length, '0') : `parte-${g + 1}`
+      const sufixo = tamanhoGrupo === 1 ? String(g + 1).padStart(String(grupos).length, '0') : t('parte-{n}', { n: g + 1 })
       partes.push({ nome: `${nome}-${sufixo}.pdf`, bytes: await um.save({ useObjectStreams: true }), paginas: indices.length })
     }
   } else {
@@ -191,17 +192,17 @@ export async function gerarPdfs({ p, selecao, arquivoDa, leituraDa, opcoes, nome
   const saida = []
   for (let i = 0; i < partes.length; i += 1) {
     let { bytes } = partes[i]
-    const detalhes = [`${partes[i].paginas} ${partes[i].paginas === 1 ? 'página' : 'páginas'}`]
+    const detalhes = [tn(partes[i].paginas, '1 página', '{n} páginas')]
     if (opcoes.compressao && opcoes.compressao !== 'nao') {
-      const r = await otimizarPdf(bytes, opcoes.compressao, { progresso: (v, rot) => progresso(0.6 + ((i + (v ?? 0)) / partes.length) * 0.3, rot ?? 'Reduzindo o tamanho'), sinal })
+      const r = await otimizarPdf(bytes, opcoes.compressao, { progresso: (v, rot) => progresso(0.6 + ((i + (v ?? 0)) / partes.length) * 0.3, rot ?? t('Reduzindo o tamanho')), sinal })
       if (r.menor) bytes = r.bytes
     }
     if (opcoes.senha) {
-      progresso(0.92, 'Protegendo com senha')
+      progresso(0.92, t('Protegendo com senha'))
       const r = await protegerPdf(bytes, opcoes.senha, { imprimir: true, copiar: true })
-      if (!r.bytes) throw new ErroAmigavel('Não foi possível proteger o PDF com senha.', r.texto)
+      if (!r.bytes) throw new ErroAmigavel(t('Não foi possível proteger o PDF com senha.'), r.texto)
       bytes = r.bytes
-      detalhes.push('com senha')
+      detalhes.push(t('com senha'))
     }
     saida.push({ nome: partes[i].nome, blob: new Blob([bytes], { type: 'application/pdf' }), detalhe: detalhes.join(' · ') })
   }

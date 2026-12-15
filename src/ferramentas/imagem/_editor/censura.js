@@ -10,17 +10,18 @@
  */
 
 import { reduzir } from '../../../motores/imagem/efeitos'
+import { m } from '../../../i18n/index.js'
 
 export const ESTILOS_CENSURA = [
-  ['pixel', 'Pixelado', 'censura'],
-  ['desfoque', 'Desfoque', 'gota'],
-  ['tarja', 'Tarja', 'retangulo'],
-  ['vidro', 'Vidro fosco', 'brilhoUm'],
+  ['pixel', m('Pixelado'), 'censura'],
+  ['desfoque', m('Desfoque'), 'gota'],
+  ['tarja', m('Tarja'), 'retangulo'],
+  ['vidro', m('Vidro fosco'), 'brilhoUm'],
 ]
 export const FORMAS_CENSURA = [
-  ['retangulo', 'Retângulo', 'retangulo'],
-  ['arredondado', 'Arredondado', 'retanguloArredondado'],
-  ['elipse', 'Elipse', 'circulo'],
+  ['retangulo', m('Retângulo'), 'retangulo'],
+  ['arredondado', m('Arredondado'), 'retanguloArredondado'],
+  ['elipse', m('Elipse'), 'circulo'],
 ]
 export const PADRAO_CENSURA = { estilo: 'pixel', intensidade: 0.5, forma: 'retangulo', cor: '#000000' }
 

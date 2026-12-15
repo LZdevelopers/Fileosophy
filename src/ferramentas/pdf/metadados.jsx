@@ -5,33 +5,35 @@ import { Aviso, Botao, Entrada, Progresso } from '../../componentes/ui'
 import { LIMITE_PDF, abrirEdicao, abrirLeitura, obterPdfLib, salvarPdf } from '../../motores/pdf'
 import { formatarBytes, trocarExtensao } from '../../nucleo/arquivos'
 import { useSalvo, useTarefaSalva } from '../../nucleo/salvo'
+import { m, t, tagIdioma } from '../../i18n/index.js'
 
 const CAMPOS = [
-  ['Title', 'Título'],
-  ['Author', 'Autor'],
-  ['Subject', 'Assunto'],
-  ['Keywords', 'Palavras-chave'],
-  ['Creator', 'Criado com'],
-  ['Producer', 'Gerado por'],
+  ['Title', m('Título')],
+  ['Author', m('Autor')],
+  ['Subject', m('Assunto')],
+  ['Keywords', m('Palavras-chave')],
+  ['Creator', m('Criado com')],
+  ['Producer', m('Gerado por')],
 ]
 
 /** "D:20240102153000-03'00'" → Date. */
 function dataPdf(v) {
-  const m = /^D:(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?/.exec(String(v ?? ''))
-  if (!m) return null
-  return new Date(Date.UTC(m[1], (m[2] ?? 1) - 1, m[3] ?? 1, m[4] ?? 0, m[5] ?? 0, m[6] ?? 0))
+  const partes = /^D:(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?/.exec(String(v ?? ''))
+  if (!partes) return null
+  return new Date(Date.UTC(partes[1], (partes[2] ?? 1) - 1, partes[3] ?? 1, partes[4] ?? 0, partes[5] ?? 0, partes[6] ?? 0))
 }
 
-const PAPEIS = [
+// Na hora de usar (os nomes mudam com a língua).
+const papeis = () => [
   ['A4', 595, 842],
-  ['Carta', 612, 792],
-  ['Ofício', 612, 1008],
+  [t('Carta'), 612, 792],
+  [t('Ofício'), 612, 1008],
   ['A3', 842, 1191],
   ['A5', 420, 595],
 ]
 function nomePapel(w, h) {
   const [a, b] = [Math.min(w, h), Math.max(w, h)]
-  const p = PAPEIS.find(([, pw, ph]) => Math.abs(pw - a) < 3 && Math.abs(ph - b) < 3)
+  const p = papeis().find(([, pw, ph]) => Math.abs(pw - a) < 3 && Math.abs(ph - b) < 3)
   const mm = `${Math.round((w / 72) * 25.4)} × ${Math.round((h / 72) * 25.4)} mm`
   return p ? `${p[0]} (${mm})` : mm
 }
@@ -60,7 +62,7 @@ function Painel({ arquivo, aoTrocar, modo }) {
       } finally {
         doc.destroy()
       }
-    })().catch((e) => vivo && setErro(e?.mensagem ?? 'Não foi possível ler este PDF.'))
+    })().catch((e) => vivo && setErro(e?.mensagem ?? t('Não foi possível ler este PDF.')))
     return () => {
       vivo = false
     }
@@ -88,33 +90,33 @@ function Painel({ arquivo, aoTrocar, modo }) {
         if (campos.Producer) doc.setProducer(campos.Producer)
       }
       const blob = await salvarPdf(doc)
-      return [{ nome: trocarExtensao(arquivo.name, 'pdf', limpar ? '-sem-metadados' : ''), blob, detalhe: limpar ? 'metadados removidos' : 'metadados atualizados' }]
-    }, 'Salvando')
+      return [{ nome: trocarExtensao(arquivo.name, 'pdf', limpar ? t('-sem-metadados') : ''), blob, detalhe: limpar ? t('metadados removidos') : t('metadados atualizados') }]
+    }, t('Salvando'))
 
-  if (erro) return <Aviso tom="erro" titulo={erro} acao={<Botao variante="secundario" tamanho="p" onClick={aoTrocar}>Escolher outro</Botao>} />
-  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} aoAjustar={tarefa.reiniciar} aoReiniciar={aoTrocar} rotuloNovo="Outro PDF" />
+  if (erro) return <Aviso tom="erro" titulo={erro} acao={<Botao variante="secundario" tamanho="p" onClick={aoTrocar}>{t('Escolher outro')}</Botao>} />
+  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} aoAjustar={tarefa.reiniciar} aoReiniciar={aoTrocar} rotuloNovo={t('Outro PDF')} />
   if (!info) return <div className="esqueleto h-72 rounded-[var(--radius-cartao)]" />
 
   const criado = dataPdf(info.i.CreationDate)
   const modificado = dataPdf(info.i.ModDate)
   const linhas = [
-    ['Arquivo', arquivo.name],
-    ['Tamanho', formatarBytes(arquivo.size)],
-    ['Páginas', info.paginas],
-    ['Tamanho da página', info.papel],
-    ['Versão do PDF', info.i.PDFFormatVersion ?? '—'],
-    ['Otimizado para web', info.i.IsLinearized ? 'Sim' : 'Não'],
-    ['Formulário', info.i.IsAcroFormPresent ? 'Sim' : 'Não'],
-    ['Criado em', criado ? criado.toLocaleString('pt-BR') : '—'],
-    ['Modificado em', modificado ? modificado.toLocaleString('pt-BR') : '—'],
-    ['Metadados XMP', info.xmp ? 'Sim' : 'Não'],
+    [t('Arquivo'), arquivo.name],
+    [t('Tamanho'), formatarBytes(arquivo.size)],
+    [t('Páginas'), info.paginas],
+    [t('Tamanho da página'), info.papel],
+    [t('Versão do PDF'), info.i.PDFFormatVersion ?? '—'],
+    [t('Otimizado para web'), info.i.IsLinearized ? t('Sim') : t('Não')],
+    [t('Formulário'), info.i.IsAcroFormPresent ? t('Sim') : t('Não')],
+    [t('Criado em'), criado ? criado.toLocaleString(tagIdioma()) : '—'],
+    [t('Modificado em'), modificado ? modificado.toLocaleString(tagIdioma()) : '—'],
+    [t('Metadados XMP'), info.xmp ? t('Sim') : t('Não')],
   ]
   const processando = tarefa.fase === 'processando'
 
   return (
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
       <section className="cartao overflow-hidden">
-        <h2 className="border-b border-borda bg-fundo-suave px-4 py-2.5 font-sans text-xs font-semibold tracking-wide text-fraca uppercase">Documento</h2>
+        <h2 className="border-b border-borda bg-fundo-suave px-4 py-2.5 font-sans text-xs font-semibold tracking-wide text-fraca uppercase">{t('Documento')}</h2>
         <dl className="divide-y divide-borda">
           {linhas.map(([r, v]) => (
             <div key={r} className="grid grid-cols-[10rem_minmax(0,1fr)] gap-3 px-4 py-2.5 text-sm">
@@ -125,20 +127,20 @@ function Painel({ arquivo, aoTrocar, modo }) {
         </dl>
       </section>
       <section className="cartao flex flex-col gap-4 p-4 sm:p-5">
-        <h2 className="text-base">{modo === 'limpar' ? 'Metadados encontrados' : 'Editar metadados'}</h2>
+        <h2 className="text-base">{modo === 'limpar' ? t('Metadados encontrados') : t('Editar metadados')}</h2>
         {CAMPOS.map(([k, rotulo]) => (
-          <Entrada key={k} rotulo={rotulo} valor={campos[k] ?? ''} aoMudar={(v) => setCampos((c) => ({ ...c, [k]: v }))} placeholder="(vazio)" />
+          <Entrada key={k} rotulo={t(rotulo)} valor={campos[k] ?? ''} aoMudar={(v) => setCampos((c) => ({ ...c, [k]: v }))} placeholder={t('(vazio)')} />
         ))}
         {tarefa.fase === 'erro' ? <Aviso tom="erro">{tarefa.mensagem}</Aviso> : null}
         {processando ? (
-          <Progresso valor={null} rotulo="Salvando" />
+          <Progresso valor={null} rotulo={t('Salvando')} />
         ) : (
           <div className="flex flex-wrap gap-2">
             <Botao variante={modo === 'limpar' ? 'primario' : 'secundario'} icone="borracha" onClick={() => salvar(true)}>
-              Remover todos os metadados
+              {t('Remover todos os metadados')}
             </Botao>
             <Botao variante={modo === 'limpar' ? 'secundario' : 'primario'} icone="check" onClick={() => salvar(false)}>
-              Salvar alterações
+              {t('Salvar alterações')}
             </Botao>
           </div>
         )}

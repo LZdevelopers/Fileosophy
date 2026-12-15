@@ -6,6 +6,7 @@ import { ehSvg, rasterizarSvg } from '../../motores/imagem'
 import { useUrlObjeto } from '../../nucleo/url'
 import { useSalvo } from '../../nucleo/salvo'
 import { CURSOR_CONTA_GOTAS } from './_cursor'
+import { t } from '../../i18n/index.js'
 
 const hex = ([r, g, b]) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`
 function hsl([r, g, b]) {
@@ -87,16 +88,16 @@ function Amostra({ cor, aoCopiar, copiado }) {
       type="button"
       onClick={() => aoCopiar(hex(cor.rgb))}
       className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-borda text-left transition-shadow hover:shadow-[var(--shadow-cartao)]"
-      aria-label={`Copiar ${hex(cor.rgb)}`}
+      aria-label={t('Copiar {cor}', { cor: hex(cor.rgb) })}
     >
       <span className="grid h-20 place-items-center text-xs font-semibold" style={{ backgroundColor: hex(cor.rgb), color: contraste(cor.rgb) }}>
-        {copiado === hex(cor.rgb) ? 'Copiado' : <span className="opacity-0 transition-opacity group-hover:opacity-100">Copiar</span>}
+        {copiado === hex(cor.rgb) ? t('Copiado') : <span className="opacity-0 transition-opacity group-hover:opacity-100">{t('Copiar')}</span>}
       </span>
       <span className="bg-superficie px-3 py-2">
         <span className="block font-mono text-sm font-semibold text-tinta uppercase">{hex(cor.rgb)}</span>
         <span className="block truncate font-mono text-[0.6875rem] text-fraca">rgb({cor.rgb.join(' ')})</span>
         <span className="block truncate font-mono text-[0.6875rem] text-fraca">{hsl(cor.rgb)}</span>
-        {cor.fracao != null ? <span className="mt-1 block text-[0.6875rem] text-fraca tabular-nums">{Math.round(cor.fracao * 100)}% da imagem</span> : null}
+        {cor.fracao != null ? <span className="mt-1 block text-[0.6875rem] text-fraca tabular-nums">{t('{n}% da imagem', { n: Math.round(cor.fracao * 100) })}</span> : null}
       </span>
     </button>
   )
@@ -163,7 +164,7 @@ function Painel({ arquivo, aoTrocar }) {
     }
   }
 
-  if (pixels === 'erro') return <Aviso tom="erro" titulo="Não foi possível ler esta imagem" acao={<Botao variante="secundario" tamanho="p" onClick={aoTrocar}>Escolher outra</Botao>} />
+  if (pixels === 'erro') return <Aviso tom="erro" titulo={t('Não foi possível ler esta imagem')} acao={<Botao variante="secundario" tamanho="p" onClick={aoTrocar}>{t('Escolher outra')}</Botao>} />
 
   const css = paleta.map((c, i) => `  --cor-${i + 1}: ${hex(c.rgb)};`).join('\n')
 
@@ -171,19 +172,19 @@ function Painel({ arquivo, aoTrocar }) {
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
       <div className="flex flex-col gap-3 lg:sticky lg:top-20">
         <div className="xadrez grid place-items-center overflow-hidden rounded-[var(--radius-cartao)] border border-borda p-3">
-          <img src={url} alt="Clique para pegar uma cor" onClick={conta} className="max-h-[55vh] max-w-full object-contain" style={{ cursor: CURSOR_CONTA_GOTAS }} />
+          <img src={url} alt={t('Clique para pegar uma cor')} onClick={conta} className="max-h-[55vh] max-w-full object-contain" style={{ cursor: CURSOR_CONTA_GOTAS }} />
         </div>
         <p className="flex items-center gap-2 text-xs text-fraca">
           <Icone nome="contaGotas" tamanho={14} />
-          Clique na imagem para pegar a cor de um ponto exato.
+          {t('Clique na imagem para pegar a cor de um ponto exato.')}
         </p>
         <div className="flex flex-wrap gap-2">
           <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={aoTrocar}>
-            Outra imagem
+            {t('Outra imagem')}
           </Botao>
           {temConta ? (
             <Botao variante="secundario" tamanho="p" icone="contaGotas" onClick={contaTela}>
-              Pegar cor da tela
+              {t('Pegar cor da tela')}
             </Botao>
           ) : null}
         </div>
@@ -191,8 +192,8 @@ function Painel({ arquivo, aoTrocar }) {
       <div className="flex flex-col gap-6">
         <section>
           <div className="mb-3 flex items-end justify-between gap-4">
-            <h2 className="text-base">Cores predominantes</h2>
-            <Deslizante rotulo="Quantidade" valor={quantidade} aoMudar={setQuantidade} min={2} max={12} className="w-40" />
+            <h2 className="text-base">{t('Cores predominantes')}</h2>
+            <Deslizante rotulo={t('Quantidade')} valor={quantidade} aoMudar={setQuantidade} min={2} max={12} className="w-40" />
           </div>
           {!paleta.length ? (
             <div className="esqueleto h-40 rounded-xl" />
@@ -210,10 +211,10 @@ function Painel({ arquivo, aoTrocar }) {
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Botao variante="secundario" tamanho="p" icone="copiar" onClick={() => copiar(`:root {\n${css}\n}`)}>
-                  Copiar como CSS
+                  {t('Copiar como CSS')}
                 </Botao>
                 <Botao variante="secundario" tamanho="p" icone="copiar" onClick={() => copiar(JSON.stringify(paleta.map((c) => hex(c.rgb))))}>
-                  Copiar como JSON
+                  {t('Copiar como JSON')}
                 </Botao>
               </div>
             </>
@@ -221,7 +222,7 @@ function Painel({ arquivo, aoTrocar }) {
         </section>
         {escolhidas.length ? (
           <section>
-            <h2 className="mb-3 text-base">Cores escolhidas</h2>
+            <h2 className="mb-3 text-base">{t('Cores escolhidas')}</h2>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {escolhidas.map((c) => (
                 <Amostra key={hex(c.rgb)} cor={c} aoCopiar={copiar} copiado={copiado} />

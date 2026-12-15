@@ -9,6 +9,7 @@
  */
 import { cancelado, ErroAmigavel } from '../../nucleo/tarefa'
 import { abrirEdicao, abrirLeitura, obterPdfLib } from './index'
+import { t } from '../../i18n/index.js'
 
 const nomeDe = (v) => v?.asString?.() ?? ''
 
@@ -81,8 +82,8 @@ export async function extrairImagens(arquivo, { minimo = 0 } = {}, { progresso =
   const ctx = doc.context
   const todas = await listarImagens(doc)
   const lista = todas.filter(({ obj }) => Math.max(numero(ctx.lookup(obj.dict.get(PDFName.of('Width')))), numero(ctx.lookup(obj.dict.get(PDFName.of('Height'))))) >= minimo)
-  if (!todas.length) throw new ErroAmigavel('Este PDF não tem imagens guardadas nele. Se as páginas são digitalizadas, cada página inteira é uma imagem: use “PDF para JPG” no conversor.')
-  if (!lista.length) throw new ErroAmigavel(`Este PDF só tem imagens pequenas (abaixo de ${minimo} px). Desmarque “Ignorar imagens pequenas” para extraí-las.`)
+  if (!todas.length) throw new ErroAmigavel(t('Este PDF não tem imagens guardadas nele. Se as páginas são digitalizadas, cada página inteira é uma imagem: use “PDF para JPG” no conversor.'))
+  if (!lista.length) throw new ErroAmigavel(t('Este PDF só tem imagens pequenas (abaixo de {minimo} px). Desmarque “Ignorar imagens pequenas” para extraí-las.', { minimo }))
 
   const saida = []
   const iguais = new Set()
@@ -118,7 +119,7 @@ export async function extrairImagens(arquivo, { minimo = 0 } = {}, { progresso =
     try {
       for (const [i, { registro }] of paraDesenhar.entries()) {
         cancelado(sinal)
-        progresso((i + 1) / paraDesenhar.length, `Imagem ${i + 1} de ${paraDesenhar.length}`)
+        progresso((i + 1) / paraDesenhar.length, t('Imagem {n} de {total}', { n: i + 1, total: paraDesenhar.length }))
         const pagina = await leitura.getPage(i + 1)
         const viewport = pagina.getViewport({ scale: 1 })
         const canvas = document.createElement('canvas')

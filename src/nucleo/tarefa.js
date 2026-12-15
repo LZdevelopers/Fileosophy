@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { t } from '../i18n/index.js'
 
 /**
  * Estado de uma operação: ocioso → processando → pronto | erro.
@@ -28,7 +29,7 @@ export function useTarefa() {
 
   useEffect(() => () => controle.current?.abort(), [])
 
-  const executar = useCallback(async (fn, rotuloInicial = 'Processando') => {
+  const executar = useCallback(async (fn, rotuloInicial = t('Processando')) => {
     controle.current?.abort()
     const atual = new AbortController()
     controle.current = atual
@@ -58,7 +59,7 @@ export function useTarefa() {
       console.error(erro)
       setEstado({
         fase: 'erro',
-        mensagem: erro?.mensagem ?? 'Não foi possível concluir a operação. Confira o arquivo e tente de novo.',
+        mensagem: erro?.mensagem ?? t('Não foi possível concluir a operação. Confira o arquivo e tente de novo.'),
       })
       return null
     }

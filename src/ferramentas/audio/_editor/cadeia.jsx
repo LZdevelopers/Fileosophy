@@ -3,18 +3,19 @@ import { Icone } from '../../../componentes/Icone'
 import { Caixa, Deslizante, Segmentado, Seletor } from '../../../componentes/ui'
 import { useTema } from '../../../nucleo/preferencias'
 import { TAXA } from './dsp.js'
-import { EFEITOS, FREQS_GRAFICO, TIPOS_BANDA, formatarParam, padraoDe, respostaEq } from './efeitos.js'
+import { EFEITOS, FREQS_GRAFICO, TIPOS_BANDA, formatarParam, opcoesTraduzidas, padraoDe, respostaEq } from './efeitos.js'
+import { t, tagIdioma, tc } from '../../../i18n/index.js'
 
 /* ─── Um parâmetro ────────────────────────────────────────────────────────── */
 
 /** Controle de um parâmetro: deslizante (com o valor escrito), opções ou caixa. */
 export function ControleParam({ def, valor, aoMudar }) {
-  if (def.tipo === 'caixa') return <Caixa rotulo={def.rotulo} marcado={Boolean(valor)} aoMudar={aoMudar} />
+  if (def.tipo === 'caixa') return <Caixa rotulo={t(def.rotulo)} marcado={Boolean(valor)} aoMudar={aoMudar} />
   if (def.tipo === 'opcao') {
-    if (def.opcoes.length <= 3) return <Segmentado rotulo={def.rotulo} valor={valor} aoMudar={aoMudar} opcoes={def.opcoes} />
-    return <Seletor rotulo={def.rotulo} valor={valor} aoMudar={aoMudar} opcoes={def.opcoes} />
+    if (def.opcoes.length <= 3) return <Segmentado rotulo={t(def.rotulo)} valor={valor} aoMudar={aoMudar} opcoes={opcoesTraduzidas(def.opcoes)} />
+    return <Seletor rotulo={t(def.rotulo)} valor={valor} aoMudar={aoMudar} opcoes={opcoesTraduzidas(def.opcoes)} />
   }
-  return <Deslizante rotulo={def.rotulo} valor={valor} aoMudar={aoMudar} min={def.min} max={def.max} passo={def.passo} padrao={def.padrao} formatar={(v) => formatarParam(def, v)} />
+  return <Deslizante rotulo={t(def.rotulo)} valor={valor} aoMudar={aoMudar} min={def.min} max={def.max} passo={def.passo} padrao={def.padrao} formatar={(v) => formatarParam(def, v)} />
 }
 
 /** Todos os parâmetros de um efeito. */
@@ -38,7 +39,7 @@ export function ParamsEfeito({ ef, aoMudar }) {
  * sobe/desce, abre os ajustes e sai. `extra(ef)` desenha algo a mais num
  * efeito (ex.: o equalizador visual, a captura do ruído).
  */
-export function Cadeia({ cadeia, aoMudar, aberto, aoAbrir, extra, vazio = 'Nenhum efeito aqui ainda.' }) {
+export function Cadeia({ cadeia, aoMudar, aberto, aoAbrir, extra, vazio = t('Nenhum efeito aqui ainda.') }) {
   if (!cadeia.length) return <p className="rounded-lg border border-dashed border-borda px-3 py-4 text-center text-xs text-fraca">{vazio}</p>
   const mover = (i, d) => {
     const j = i + d
@@ -48,9 +49,10 @@ export function Cadeia({ cadeia, aoMudar, aberto, aoAbrir, extra, vazio = 'Nenhu
     aoMudar(nova)
   }
   return (
-    <ol className="flex flex-col gap-1.5" aria-label="Cadeia de efeitos" data-cadeia="">
+    <ol className="flex flex-col gap-1.5" aria-label={t('Cadeia de efeitos')} data-cadeia="">
       {cadeia.map((ef, i) => {
         const def = EFEITOS[ef.tipo]
+        const nome = def ? t(def.nome) : ef.tipo
         const abrir = aberto === ef.id
         return (
           <li key={ef.id} className={`rounded-xl border ${abrir ? 'border-borda-forte bg-superficie' : 'border-borda bg-superficie'}`} data-efeito={ef.tipo}>
@@ -59,34 +61,34 @@ export function Cadeia({ cadeia, aoMudar, aberto, aoAbrir, extra, vazio = 'Nenhu
                 type="checkbox"
                 checked={ef.ativo}
                 onChange={(e) => aoMudar(cadeia.map((x) => (x.id === ef.id ? { ...x, ativo: e.target.checked } : x)))}
-                aria-label={`Ligar ${def?.nome ?? ef.tipo}`}
-                title={ef.ativo ? 'Ligado (clique para desligar e comparar)' : 'Desligado'}
+                aria-label={t('Ligar {nome}', { nome })}
+                title={ef.ativo ? t('Ligado (clique para desligar e comparar)') : t('Desligado')}
                 className="size-4 shrink-0 cursor-pointer accent-[var(--color-marca)]"
                 data-ligar-efeito=""
               />
               <button type="button" onClick={() => aoAbrir(abrir ? null : ef.id)} className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-1 text-left ${ef.ativo ? 'text-tinta' : 'text-fraca line-through'}`} aria-expanded={abrir}>
                 <span className="w-4 shrink-0 text-center text-[0.6875rem] font-bold text-fraca tabular-nums">{i + 1}</span>
                 <Icone nome={def?.icone ?? 'efeitos'} tamanho={15} className="shrink-0 text-fraca" />
-                <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold">{def?.nome ?? ef.tipo}</span>
+                <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold">{nome}</span>
                 <Icone nome="setaBaixo" tamanho={14} className={`shrink-0 text-fraca transition-transform ${abrir ? 'rotate-180' : ''}`} />
               </button>
-              <button type="button" onClick={() => mover(i, -1)} disabled={i === 0} aria-label="Subir (antes na cadeia)" title="Subir (o som passa antes)" className="grid size-7 place-items-center rounded-md text-fraca hover:bg-superficie-2 hover:text-tinta disabled:opacity-30">
+              <button type="button" onClick={() => mover(i, -1)} disabled={i === 0} aria-label={t('Subir (antes na cadeia)')} title={t('Subir (o som passa antes)')} className="grid size-7 place-items-center rounded-md text-fraca hover:bg-superficie-2 hover:text-tinta disabled:opacity-30">
                 <Icone nome="setaBaixo" tamanho={13} className="rotate-180" />
               </button>
-              <button type="button" onClick={() => mover(i, 1)} disabled={i === cadeia.length - 1} aria-label="Descer (depois na cadeia)" title="Descer (o som passa depois)" className="grid size-7 place-items-center rounded-md text-fraca hover:bg-superficie-2 hover:text-tinta disabled:opacity-30">
+              <button type="button" onClick={() => mover(i, 1)} disabled={i === cadeia.length - 1} aria-label={t('Descer (depois na cadeia)')} title={t('Descer (o som passa depois)')} className="grid size-7 place-items-center rounded-md text-fraca hover:bg-superficie-2 hover:text-tinta disabled:opacity-30">
                 <Icone nome="setaBaixo" tamanho={13} />
               </button>
-              <button type="button" onClick={() => aoMudar(cadeia.filter((x) => x.id !== ef.id))} aria-label={`Tirar ${def?.nome ?? ef.tipo}`} title="Tirar da cadeia" className="grid size-7 place-items-center rounded-md text-fraca hover:bg-perigo-suave hover:text-perigo" data-tirar-efeito="">
+              <button type="button" onClick={() => aoMudar(cadeia.filter((x) => x.id !== ef.id))} aria-label={t('Tirar {nome}', { nome })} title={t('Tirar da cadeia')} className="grid size-7 place-items-center rounded-md text-fraca hover:bg-perigo-suave hover:text-perigo" data-tirar-efeito="">
                 <Icone nome="apagar" tamanho={14} />
               </button>
             </div>
             {abrir ? (
               <div className="flex flex-col gap-3.5 border-t border-borda px-3 pt-3 pb-3.5">
-                {def?.descricao ? <p className="text-xs text-fraca">{def.descricao}</p> : null}
+                {def?.descricao ? <p className="text-xs text-fraca">{t(def.descricao)}</p> : null}
                 {extra?.(ef)}
                 <ParamsEfeito ef={ef} aoMudar={(novo) => aoMudar(cadeia.map((x) => (x.id === ef.id ? novo : x)))} />
                 <button type="button" onClick={() => aoMudar(cadeia.map((x) => (x.id === ef.id ? { ...x, p: { ...padraoDe(x.tipo), ...(x.p.perfil ? { perfil: x.p.perfil } : {}) } } : x)))} className="self-start text-xs font-semibold text-suave hover:text-tinta">
-                  Voltar ao padrão
+                  {t('Voltar ao padrão')}
                 </button>
               </div>
             ) : null}
@@ -305,7 +307,7 @@ export function CurvaEq({ p, aoMudar, analisador, tocando }) {
       onPointerDown={aoApertar}
       onPointerMove={(e) => p.modo !== 'grafico' && !e.buttons && setFoco(banda(e))}
       onPointerLeave={() => setFoco(null)}
-      aria-label="Curva do equalizador: arraste os pontos (frequência e ganho); roda do mouse muda a largura"
+      aria-label={t('Curva do equalizador: arraste os pontos (frequência e ganho); roda do mouse muda a largura')}
       data-curva-eq=""
     />
   )
@@ -323,8 +325,8 @@ export function EditorEq({ p, aoMudar, analisador, tocando }) {
         valor={p.modo ?? 'parametrico'}
         aoMudar={(v) => aoMudar({ ...p, modo: v })}
         opcoes={[
-          { valor: 'parametrico', rotulo: 'Paramétrico' },
-          { valor: 'grafico', rotulo: 'Gráfico (10)' },
+          { valor: 'parametrico', rotulo: t('Paramétrico') },
+          { valor: 'grafico', rotulo: t('Gráfico (10)') },
         ]}
       />
       {p.modo === 'grafico' ? (
@@ -352,7 +354,7 @@ export function EditorEq({ p, aoMudar, analisador, tocando }) {
         </div>
       ) : b ? (
         <div className="flex flex-col gap-3">
-          <div role="tablist" aria-label="Bandas" className="grid grid-cols-5 gap-1 rounded-xl bg-superficie-2 p-1">
+          <div role="tablist" aria-label={t('Bandas')} className="grid grid-cols-5 gap-1 rounded-xl bg-superficie-2 p-1">
             {p.bandas.map((x, i) => (
               <button key={i} type="button" role="tab" aria-selected={banda === i} onClick={() => setBanda(i)} className={`rounded-lg py-1 text-xs font-bold tabular-nums ${banda === i ? 'bg-superficie text-tinta shadow-[var(--shadow-cartao)]' : 'text-suave hover:text-tinta'} ${x.ativo === false ? 'line-through opacity-60' : ''}`}>
                 {i + 1}
@@ -360,23 +362,23 @@ export function EditorEq({ p, aoMudar, analisador, tocando }) {
             ))}
           </div>
           <div className="flex items-end gap-2">
-            <Seletor className="flex-1" rotulo="Tipo" valor={b.tipo} aoMudar={(v) => mudarBanda({ tipo: v })} opcoes={TIPOS_BANDA} />
+            <Seletor className="flex-1" rotulo={t('Tipo')} valor={b.tipo} aoMudar={(v) => mudarBanda({ tipo: v })} opcoes={opcoesTraduzidas(TIPOS_BANDA)} />
             <div className="pb-2.5">
-              <Caixa rotulo="Ligada" marcado={b.ativo !== false} aoMudar={(v) => mudarBanda({ ativo: v })} />
+              <Caixa rotulo={t('Ligada')} marcado={b.ativo !== false} aoMudar={(v) => mudarBanda({ ativo: v })} />
             </div>
           </div>
-          <Deslizante rotulo="Frequência" valor={Math.log10(b.f)} min={Math.log10(20)} max={Math.log10(20000)} passo={0.005} aoMudar={(v) => mudarBanda({ f: Math.round(10 ** v) })} formatar={() => (b.f >= 1000 ? `${(b.f / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} kHz` : `${b.f} Hz`)} />
-          {['passaAlta', 'passaBaixa', 'notch'].includes(b.tipo) ? null : <Deslizante rotulo="Ganho" valor={b.g} min={-18} max={18} passo={0.5} padrao={0} aoMudar={(v) => mudarBanda({ g: v })} formatar={(v) => `${v > 0 ? '+' : ''}${v.toLocaleString('pt-BR')} dB`} />}
-          <Deslizante rotulo={b.tipo === 'graves' || b.tipo === 'agudos' ? 'Inclinação' : 'Largura (Q)'} valor={b.q} min={0.2} max={b.tipo === 'notch' ? 30 : 12} passo={0.05} aoMudar={(v) => mudarBanda({ q: v })} formatar={(v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} />
+          <Deslizante rotulo={t('Frequência')} valor={Math.log10(b.f)} min={Math.log10(20)} max={Math.log10(20000)} passo={0.005} aoMudar={(v) => mudarBanda({ f: Math.round(10 ** v) })} formatar={() => (b.f >= 1000 ? `${(b.f / 1000).toLocaleString(tagIdioma(), { maximumFractionDigits: 2 })} kHz` : `${b.f} Hz`)} />
+          {['passaAlta', 'passaBaixa', 'notch'].includes(b.tipo) ? null : <Deslizante rotulo={t('Ganho')} valor={b.g} min={-18} max={18} passo={0.5} padrao={0} aoMudar={(v) => mudarBanda({ g: v })} formatar={(v) => `${v > 0 ? '+' : ''}${v.toLocaleString(tagIdioma())} dB`} />}
+          <Deslizante rotulo={b.tipo === 'graves' || b.tipo === 'agudos' ? tc('eq', 'Inclinação') : t('Largura (Q)')} valor={b.q} min={0.2} max={b.tipo === 'notch' ? 30 : 12} passo={0.05} aoMudar={(v) => mudarBanda({ q: v })} formatar={(v) => v.toLocaleString(tagIdioma(), { maximumFractionDigits: 2 })} />
         </div>
       ) : null}
-      <Deslizante rotulo="Ganho geral" valor={p.ganho ?? 0} min={-12} max={12} passo={0.5} padrao={0} aoMudar={(v) => aoMudar({ ...p, ganho: v })} formatar={(v) => `${v > 0 ? '+' : ''}${v.toLocaleString('pt-BR')} dB`} />
+      <Deslizante rotulo={t('Ganho geral')} valor={p.ganho ?? 0} min={-12} max={12} passo={0.5} padrao={0} aoMudar={(v) => aoMudar({ ...p, ganho: v })} formatar={(v) => `${v > 0 ? '+' : ''}${v.toLocaleString(tagIdioma())} dB`} />
     </div>
   )
 }
 
 /** Nível ao vivo (barra com pico): `ler()` devolve { pico, rms } em 0…1. */
-export function Medidor({ ler, ativo, rotulo = 'Nível', className = '' }) {
+export function Medidor({ ler, ativo, rotulo = t('Nível'), className = '' }) {
   const barra = useRef(null)
   const picoEl = useRef(null)
   const texto = useRef(null)
@@ -396,7 +398,7 @@ export function Medidor({ ler, ativo, rotulo = 'Nível', className = '' }) {
         }
         if (barra.current) barra.current.style.width = `${(1 - pos) * 100}%`
         if (picoEl.current) picoEl.current.style.left = `${segura * 100}%`
-        if (texto.current) texto.current.textContent = db <= -59 ? '−∞' : `${db.toFixed(1).replace('.', ',').replace('-', '−')} dB`
+        if (texto.current) texto.current.textContent = db <= -59 ? '−∞' : `${db.toLocaleString(tagIdioma(), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }).replace('-', '−')} dB`
         if (picoEl.current) picoEl.current.style.background = v.pico >= 0.99 || segura >= 0.995 ? '#ef4444' : ''
       }
       q = requestAnimationFrame(laco)

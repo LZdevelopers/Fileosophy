@@ -16,6 +16,7 @@
  */
 
 import { diagramar } from '../../../motores/pdf/fontes'
+import { m, t, tagIdioma } from '../../../i18n/index.js'
 
 export const A4 = [595.28, 841.89]
 
@@ -28,11 +29,14 @@ export const VAZIO = {
   formulario: {},
   ocr: {},
   margens: { ativo: false, itens: MARGENS_VAZIAS, tamanho: 10, cor: '#26262b', fonte: 'arimo', inicio: 1, distancia: 28 },
-  marca: { ativo: false, texto: 'CONFIDENCIAL', opacidade: 15, tamanho: 64, angulo: 45, cor: '#c8242b', fonte: 'arimo' },
+  marca: { ativo: false, texto: m('CONFIDENCIAL'), opacidade: 15, tamanho: 64, angulo: 45, cor: '#c8242b', fonte: 'arimo' },
   meta: { titulo: '', autor: '', assunto: '', palavras: '' },
   nome: null,
   versao: 2,
 }
+
+/** Projeto vazio com o texto padrão da marca d'água na língua da página. */
+export const vazio = () => ({ ...VAZIO, marca: { ...VAZIO.marca, texto: t(VAZIO.marca.texto) } })
 
 export const PADRAO_TEXTO = { fonte: 'arimo', tamanho: 14, cor: '#0b0b0d', negrito: false, italico: false, sublinhado: false, tachado: false, alinhamento: 'esquerda', entrelinha: 1.2, espacamento: 0, opacidade: 100, rot: 0, margem: 0, fundo: null, borda: null }
 
@@ -57,38 +61,38 @@ export function migrar(p) {
     if (el.tipo === 'imagem') return { opacidade: 100, rot: 0, ...el }
     return el
   })
-  return { ...VAZIO, ...p, margens, marca: { ...VAZIO.marca, ...(p.marca ?? {}) }, formulario: p.formulario ?? {}, ocr: p.ocr ?? {}, elementos, versao: 2, numeros: undefined }
+  return { ...VAZIO, ...p, margens, marca: { ...vazio().marca, ...(p.marca ?? {}) }, formulario: p.formulario ?? {}, ocr: p.ocr ?? {}, elementos, versao: 2, numeros: undefined }
 }
 
 /** Ferramentas da barra lateral, em grupos. */
 export const GRUPOS = [
   {
     id: 'editar',
-    rotulo: 'Editar',
+    rotulo: m('Editar'),
     itens: [
-      { id: 'selecionar', rotulo: 'Selecionar', icone: 'ponteiro', dica: 'Mover, girar e mudar o tamanho do que você pôs; selecionar e copiar o texto' },
-      { id: 'texto', rotulo: 'Texto', icone: 'tipo', dica: 'Editar o texto do PDF ou escrever um novo' },
-      { id: 'imagem', rotulo: 'Imagens', icone: 'imagem', dica: 'Mexer nas imagens do PDF ou pôr uma nova' },
-      { id: 'formas', rotulo: 'Formas', icone: 'formas', dica: 'Retângulos, círculos, linhas e setas' },
+      { id: 'selecionar', rotulo: m('Selecionar'), icone: 'ponteiro', dica: m('Mover, girar e mudar o tamanho do que você pôs; selecionar e copiar o texto') },
+      { id: 'texto', rotulo: m('Texto'), icone: 'tipo', dica: m('Editar o texto do PDF ou escrever um novo') },
+      { id: 'imagem', rotulo: m('Imagens'), icone: 'imagem', dica: m('Mexer nas imagens do PDF ou pôr uma nova') },
+      { id: 'formas', rotulo: m('Formas'), icone: 'formas', dica: m('Retângulos, círculos, linhas e setas') },
     ],
   },
   {
     id: 'anotar',
-    rotulo: 'Anotar',
+    rotulo: m('Anotar'),
     itens: [
-      { id: 'anotar', rotulo: 'Anotar', icone: 'marcaTexto', dica: 'Marca-texto, sublinhado, tachado, caneta e comentários' },
-      { id: 'carimbo', rotulo: 'Carimbos', icone: 'carimbo', dica: 'Aprovado, pago, confidencial…' },
-      { id: 'assinatura', rotulo: 'Assinar', icone: 'assinatura', dica: 'Desenhe, escreva ou envie a sua assinatura' },
+      { id: 'anotar', rotulo: m('Anotar'), icone: 'marcaTexto', dica: m('Marca-texto, sublinhado, tachado, caneta e comentários') },
+      { id: 'carimbo', rotulo: m('Carimbos'), icone: 'carimbo', dica: m('Aprovado, pago, confidencial…') },
+      { id: 'assinatura', rotulo: m('Assinar'), icone: 'assinatura', dica: m('Desenhe, escreva ou envie a sua assinatura') },
     ],
   },
   {
     id: 'documento',
-    rotulo: 'Documento',
+    rotulo: m('Documento'),
     itens: [
-      { id: 'paginas', rotulo: 'Páginas', icone: 'camadas', dica: 'Organizar, inserir, numerar, cabeçalho, rodapé e marca d’água' },
-      { id: 'formulario', rotulo: 'Campos', icone: 'formulario', dica: 'Preencher os campos de formulário do PDF' },
-      { id: 'ocr', rotulo: 'OCR', icone: 'ocr', dica: 'Reconhecer o texto de páginas digitalizadas' },
-      { id: 'documento', rotulo: 'Dados', icone: 'info', dica: 'Título, autor, assunto e palavras-chave' },
+      { id: 'paginas', rotulo: m('Páginas'), icone: 'camadas', dica: m('Organizar, inserir, numerar, cabeçalho, rodapé e marca d’água') },
+      { id: 'formulario', rotulo: m('Campos'), icone: 'formulario', dica: m('Preencher os campos de formulário do PDF') },
+      { id: 'ocr', rotulo: m('OCR'), icone: 'ocr', dica: m('Reconhecer o texto de páginas digitalizadas') },
+      { id: 'documento', rotulo: m('Dados'), icone: 'info', dica: m('Título, autor, assunto e palavras-chave') },
     ],
   },
 ]
@@ -100,9 +104,9 @@ export function tamanhoDaPagina(pg, leituras) {
   let h
   if (pg.branca) [w, h] = pg.tamanho
   else {
-    const t = leituras[pg.fonte]?.tamanhos?.[pg.indice]
-    if (!t) return null
-    ;({ w, h } = t)
+    const tam = leituras[pg.fonte]?.tamanhos?.[pg.indice]
+    if (!tam) return null
+    ;({ w, h } = tam)
   }
   return pg.giro % 180 ? { w: h, h: w } : { w, h }
 }
@@ -168,19 +172,19 @@ export function textoMargem(modelo, n, total, margens, meta) {
   return String(modelo ?? '')
     .replaceAll('{n}', String(n + ini))
     .replaceAll('{total}', String(total + ini))
-    .replaceAll('{data}', new Date().toLocaleDateString('pt-BR'))
+    .replaceAll('{data}', new Date().toLocaleDateString(tagIdioma()))
     .replaceAll('{titulo}', meta?.titulo ?? '')
 }
 
 export const CARIMBOS = [
-  { texto: 'APROVADO', cor: '#15803d' },
-  { texto: 'REPROVADO', cor: '#c8242b' },
-  { texto: 'PAGO', cor: '#1d5bd8' },
-  { texto: 'RECEBIDO', cor: '#1d5bd8' },
-  { texto: 'CONFIDENCIAL', cor: '#c8242b' },
-  { texto: 'URGENTE', cor: '#c2410c' },
-  { texto: 'RASCUNHO', cor: '#52525b' },
-  { texto: 'CÓPIA', cor: '#52525b' },
+  { texto: m('APROVADO'), cor: '#15803d' },
+  { texto: m('REPROVADO'), cor: '#c8242b' },
+  { texto: m('PAGO'), cor: '#1d5bd8' },
+  { texto: m('RECEBIDO'), cor: '#1d5bd8' },
+  { texto: m('CONFIDENCIAL'), cor: '#c8242b' },
+  { texto: m('URGENTE'), cor: '#c2410c' },
+  { texto: m('RASCUNHO'), cor: '#52525b' },
+  { texto: m('CÓPIA'), cor: '#52525b' },
 ]
 
 /**

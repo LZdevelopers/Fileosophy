@@ -3,6 +3,7 @@ import { BotaoLink } from '../componentes/ui'
 import { populares } from '../ferramentas/catalogo'
 import { Link } from '../nucleo/roteador'
 import { paginas, textos } from '../textos'
+import { t } from '../i18n/index.js'
 
 const classeLink = 'font-semibold text-tinta underline decoration-borda-forte underline-offset-4 hover:decoration-tinta'
 
@@ -57,11 +58,11 @@ export function NaoEncontrada() {
     <div className="container-pagina pt-16">
       <div className="mx-auto max-w-xl text-center">
         <p className="font-display text-6xl font-extrabold text-fraca tabular-nums">404</p>
-        <h1 className="mt-4 text-2xl">Página não encontrada</h1>
-        <p className="mt-3 text-suave">O endereço pode ter mudado ou a ferramenta não existe. Use a busca (Ctrl+K), veja todas as ferramentas ou volte ao início.</p>
+        <h1 className="mt-4 text-2xl">{t('Página não encontrada')}</h1>
+        <p className="mt-3 text-suave">{t('O endereço pode ter mudado ou a ferramenta não existe. Use a busca (Ctrl+K), veja todas as ferramentas ou volte ao início.')}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <BotaoLink para="/" icone="inicio">
-            Ir para o início
+            {t('Ir para o início')}
           </BotaoLink>
           <BotaoLink para="/tools" variante="secundario">
             {textos.todasAsFerramentas}

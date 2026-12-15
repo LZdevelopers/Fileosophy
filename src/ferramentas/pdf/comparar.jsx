@@ -4,6 +4,7 @@ import { Aviso, Botao, Campo, Progresso, Segmentado } from '../../componentes/ui
 import { LIMITE_PDF, abrirLeitura, desenharPagina, extrairTexto } from '../../motores/pdf'
 import { useTarefa } from '../../nucleo/tarefa'
 import { useSalvo } from '../../nucleo/salvo'
+import { t, tagIdioma, tn } from '../../i18n/index.js'
 
 /**
  * Diferença visual: pixels que mudam além de uma tolerância ficam em vermelho
@@ -15,10 +16,10 @@ async function diferencaVisual(docA, docB, numero) {
   const w = Math.max(a.width, b.width)
   const h = Math.max(a.height, b.height)
   const ler = (c) => {
-    const t = document.createElement('canvas')
-    t.width = w
-    t.height = h
-    const ctx = t.getContext('2d', { willReadFrequently: true })
+    const tela = document.createElement('canvas')
+    tela.width = w
+    tela.height = h
+    const ctx = tela.getContext('2d', { willReadFrequently: true })
     ctx.fillStyle = '#fff'
     ctx.fillRect(0, 0, w, h)
     ctx.drawImage(c, 0, 0)
@@ -90,9 +91,9 @@ function Resultado({ r, aoReiniciar }) {
     <div className="flex flex-col gap-5">
       <div className="cartao flex flex-wrap items-center gap-x-6 gap-y-3 p-4 sm:p-5">
         <div>
-          <p className="text-sm font-semibold text-tinta">{mudadas ? `${mudadas} ${mudadas === 1 ? 'página com diferenças' : 'páginas com diferenças'}` : 'Nenhuma diferença de texto'}</p>
+          <p className="text-sm font-semibold text-tinta">{mudadas ? tn(mudadas, '1 página com diferenças', '{n} páginas com diferenças') : t('Nenhuma diferença de texto')}</p>
           <p className="text-xs text-fraca">
-            <span className="text-sucesso">+{r.adicionadas.toLocaleString('pt-BR')} palavras</span> · <span className="text-perigo">−{r.removidas.toLocaleString('pt-BR')} palavras</span> · A: {r.docA.numPages} pág. · B: {r.docB.numPages} pág.
+            <span className="text-sucesso">{tn(r.adicionadas, '+{n} palavra', '+{n} palavras', { n: r.adicionadas.toLocaleString(tagIdioma()) })}</span> · <span className="text-perigo">{tn(r.removidas, '−{n} palavra', '−{n} palavras', { n: r.removidas.toLocaleString(tagIdioma()) })}</span> · {t('A: {a} pág. · B: {b} pág.', { a: r.docA.numPages, b: r.docB.numPages })}
           </p>
         </div>
         <Segmentado
@@ -100,16 +101,16 @@ function Resultado({ r, aoReiniciar }) {
           aoMudar={setModo}
           className="ml-auto"
           opcoes={[
-            { valor: 'texto', rotulo: 'Texto' },
-            { valor: 'visual', rotulo: 'Visual' },
+            { valor: 'texto', rotulo: t('Texto') },
+            { valor: 'visual', rotulo: t('Visual') },
           ]}
         />
         <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={aoReiniciar}>
-          Comparar outros
+          {t('Comparar outros')}
         </Botao>
       </div>
 
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Páginas">
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t('Páginas')}>
         {r.paginas.map((p, i) => (
           <button
             key={i}
@@ -126,19 +127,19 @@ function Resultado({ r, aoReiniciar }) {
 
       {modo === 'texto' ? (
         <section className="cartao p-4 sm:p-5">
-          {r.paginas[pagina].soEm ? <Aviso tom="alerta" className="mb-3">Esta página só existe no PDF {r.paginas[pagina].soEm}.</Aviso> : null}
+          {r.paginas[pagina].soEm ? <Aviso tom="alerta" className="mb-3">{t('Esta página só existe no PDF {pdf}.', { pdf: r.paginas[pagina].soEm })}</Aviso> : null}
           <TextoComparado partes={r.paginas[pagina].partes} />
         </section>
       ) : pagina >= total ? (
-        <Aviso tom="alerta">Esta página só existe em um dos PDFs.</Aviso>
+        <Aviso tom="alerta">{t('Esta página só existe em um dos PDFs.')}</Aviso>
       ) : (
         <section className="cartao p-4 sm:p-5">
           {!visual ? (
             <div className="esqueleto mx-auto aspect-[3/4] w-full max-w-2xl rounded" />
           ) : (
             <>
-              <p className="mb-3 text-xs text-fraca">Em vermelho, o que mudou visualmente ({(visual.fracao * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% da página).</p>
-              <img src={visual.url} alt={`Diferenças visuais da página ${pagina + 1}`} className="mx-auto max-w-full rounded border border-borda" />
+              <p className="mb-3 text-xs text-fraca">{t('Em vermelho, o que mudou visualmente ({pct}% da página).', { pct: (visual.fracao * 100).toLocaleString(tagIdioma(), { maximumFractionDigits: 2 }) })}</p>
+              <img src={visual.url} alt={t('Diferenças visuais da página {n}', { n: pagina + 1 })} className="mx-auto max-w-full rounded border border-borda" />
             </>
           )}
         </section>
@@ -156,7 +157,7 @@ export default function Comparar() {
     tarefa.executar(async ({ progresso, sinal }) => {
       const { diffWords } = await import('diff')
       const [docA, docB] = await Promise.all([abrirLeitura(a[0].arquivo), abrirLeitura(b[0].arquivo)])
-      const [ta, tb] = await Promise.all([extrairTexto(docA, (v) => progresso(v / 2, 'Lendo o PDF A'), sinal), extrairTexto(docB, (v) => progresso(0.5 + v / 2, 'Lendo o PDF B'), sinal)])
+      const [ta, tb] = await Promise.all([extrairTexto(docA, (v) => progresso(v / 2, t('Lendo o PDF A')), sinal), extrairTexto(docB, (v) => progresso(0.5 + v / 2, t('Lendo o PDF B')), sinal)])
       let adicionadas = 0
       let removidas = 0
       const paginas = Array.from({ length: Math.max(ta.length, tb.length) }, (_, i) => {
@@ -169,7 +170,7 @@ export default function Comparar() {
         return { partes, mudou: partes.some((p) => p.added || p.removed), soEm: i >= ta.length ? 'B' : i >= tb.length ? 'A' : null }
       })
       return { docA, docB, paginas, adicionadas, removidas }
-    }, 'Lendo os PDFs')
+    }, t('Lendo os PDFs'))
 
   if (tarefa.fase === 'pronto')
     return (
@@ -189,10 +190,10 @@ export default function Comparar() {
   return (
     <div className="flex flex-col gap-5">
       <div className="grid gap-5 md:grid-cols-2">
-        <Campo rotulo="PDF A (original)">
+        <Campo rotulo={t('PDF A (original)')}>
           <SeletorArquivos arquivos={a} aoMudar={setA} multiplos={false} extensoes={['pdf']} descricaoFormatos="PDF" limiteBytes={LIMITE_PDF} compacto />
         </Campo>
-        <Campo rotulo="PDF B (nova versão)">
+        <Campo rotulo={t('PDF B (nova versão)')}>
           <SeletorArquivos arquivos={b} aoMudar={setB} multiplos={false} extensoes={['pdf']} descricaoFormatos="PDF" limiteBytes={LIMITE_PDF} compacto />
         </Campo>
       </div>
@@ -201,7 +202,7 @@ export default function Comparar() {
         <Progresso valor={tarefa.progresso} rotulo={tarefa.rotulo} aoCancelar={tarefa.cancelar} />
       ) : (
         <Botao tamanho="g" icone="comparar" className="self-start" onClick={comparar} disabled={!a.length || !b.length}>
-          Comparar
+          {t('Comparar')}
         </Botao>
       )}
     </div>

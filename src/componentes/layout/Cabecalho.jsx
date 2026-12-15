@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CAMINHO_CONVERSOR, NOME_CONVERSOR, PAGINAS, categoriasComFerramentas, caminhoDa, ferramentasDaCategoria, gruposDaCategoria } from '../../ferramentas/catalogo'
+import { CAMINHO_CONVERSOR, CONVERSOR, PAGINAS, categoriasComFerramentas, caminhoDa, ferramentasDaCategoria, gruposDaCategoria } from '../../ferramentas/catalogo'
 import { definirTema, useTema } from '../../nucleo/preferencias'
 import { Link, useRota } from '../../nucleo/roteador'
 import { textos } from '../../textos'
+import { t } from '../../i18n/index.js'
 import { Icone } from '../Icone'
 import { Glifo } from '../inicio/Glifo'
 import { SeloCategoria } from '../ui'
 import { ehEditor } from '../ferramenta/Atalhos'
 import { PaletaBusca, useAtalhoBusca } from './Busca'
 import { Marca } from './Marca'
+import { SeletorIdioma } from './SeletorIdioma'
 
 function BotaoTema() {
   const tema = useTema()
@@ -57,11 +59,11 @@ function MenuCelular({ aberto, aoFechar }) {
       <nav className="flex flex-col gap-5 overflow-y-auto p-4">
         <Link para={CAMINHO_CONVERSOR} className="flex items-center gap-2.5 rounded-lg py-1 text-sm font-semibold text-tinta">
           <SeloCategoria categoria="conversor" icone="conversor" tamanho="p" />
-          {NOME_CONVERSOR}
+          {CONVERSOR.nome}
         </Link>
         <Link para={PAGINAS.ferramentas} className="flex items-center gap-2.5 rounded-lg py-1 text-sm font-semibold text-tinta">
           <SeloCategoria categoria="utilitarios" icone="lista" tamanho="p" />
-          Todas as ferramentas
+          {t('Todas as ferramentas')}
         </Link>
         {categoriasComFerramentas().map((c) => (
           <div key={c.id}>
@@ -167,8 +169,8 @@ function MenuCategoria({ categoria, ativo }) {
           >
             <SeloCategoria categoria="conversor" icone="conversor" tamanho="p" />
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-tinta">{NOME_CONVERSOR}</span>
-              <span className="block text-xs leading-snug text-fraca">Qualquer formato para outro: vídeo, áudio, imagem, PDF…</span>
+              <span className="block text-sm font-semibold text-tinta">{CONVERSOR.nome}</span>
+              <span className="block text-xs leading-snug text-fraca">{t('Qualquer formato para outro: vídeo, áudio, imagem, PDF…')}</span>
             </span>
           </Link>
           {editor ? (
@@ -224,7 +226,7 @@ function MenuCategoria({ categoria, ativo }) {
           </ul>
           )}
           <Link para={PAGINAS.ferramentas} onClick={() => fechar(0)} tabIndex={aberto ? 0 : -1} className="flex items-center justify-between border-t border-borda bg-fundo-suave px-4 py-2.5 text-xs font-semibold text-suave hover:text-tinta">
-            Todas as ferramentas
+            {t('Todas as ferramentas')}
             <Icone nome="seta" tamanho={14} />
           </Link>
         </div>
@@ -248,12 +250,12 @@ export function Cabecalho() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-borda bg-fundo/85 backdrop-blur-md supports-[not(backdrop-filter:blur(0))]:bg-fundo">
-      {/* Logo à esquerda, categorias no centro, busca e tema à direita, numa
+      {/* Logo à esquerda, categorias no centro, busca, língua e tema à direita, numa
           coluna central (como no LZdev e no GlobalTime). */}
       <div className="mx-auto flex h-15 w-full max-w-[88rem] items-center gap-4 px-4 sm:px-6 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:gap-6">
         <Marca className="shrink-0 xl:justify-self-start" />
 
-        <nav aria-label="Categorias" className="hidden items-center gap-0.5 xl:flex">
+        <nav aria-label={t('Categorias')} className="hidden items-center gap-0.5 xl:flex">
           {categoriasComFerramentas().map((c) => (
             <MenuCategoria key={c.id} categoria={c} ativo={categoriaAtual === c.id} />
           ))}
@@ -278,6 +280,7 @@ export function Cabecalho() {
           >
             <Icone nome="buscar" tamanho={18} />
           </button>
+          <SeletorIdioma />
           <BotaoTema />
           <button
             type="button"

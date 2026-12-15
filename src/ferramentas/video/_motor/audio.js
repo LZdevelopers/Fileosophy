@@ -12,6 +12,7 @@ import { executarFfmpeg } from '../../../motores/ffmpeg'
 import { filtroVelocidadeAudio } from '../../../motores/midia'
 import { extensaoDe } from '../../../nucleo/arquivos'
 import { ErroAmigavel } from '../../../nucleo/tarefa'
+import { t } from '../../../i18n/index.js'
 import { PADRAO_AUDIO, PADRAO_SOM, duracaoClipe, duracaoPrincipal, duracaoTotal, iniciosNaLinha, velocidadeNaCurva } from '../_projeto'
 
 const fixo = (n) => Number((Number.isFinite(n) ? n : 0).toFixed(4))
@@ -186,7 +187,7 @@ export function montarSom(p, fontes) {
   }
 
   // 2. Camadas de vídeo com som e os itens das trilhas de áudio.
-  const mudas = new Set(p.trilhas.filter((t) => t.muda).map((t) => t.id))
+  const mudas = new Set(p.trilhas.filter((tr) => tr.muda).map((tr) => tr.id))
   for (const c of p.camadas) {
     if (mudas.has(c.trilha) || c.mudo) continue
     const fonte = fontes[c.fonte]
@@ -198,7 +199,7 @@ export function montarSom(p, fontes) {
     const len = dur * v
     const s = trecho({ id: c.fonte, corte, len, dur, inicio: c.inicio, v, reverso: c.reverso, manterTom: c.manterTom !== false, volume: c.volume ?? 1, envelope: c.envelope, som: c.som, fadeIn: c.fadeIn ?? 0, fadeOut: c.fadeOut ?? 0, repetir: Boolean(c.repetir) && len > (fonte.duracao ?? Infinity) - corte })
     if (!s) continue
-    const papel = p.trilhas.find((t) => t.id === c.trilha)?.papel
+    const papel = p.trilhas.find((tr) => tr.id === c.trilha)?.papel
     if (papel === 'narracao' || c.tipo === 'video') vozes.push(s)
     else if (c.ducking) comDucking.push(s)
     else outros.push(s)
@@ -241,7 +242,7 @@ export function montarSom(p, fontes) {
  * Gera o som do projeto. codec: aac | opus | vorbis | mp3 | wav. Devolve
  * { dados (Uint8Array), nome, mime } ou null (projeto sem som).
  */
-export async function gerarSom(p, fontes, { codec = 'aac', kbps = 160, progresso, sinal, rotulo = 'Mixando o áudio' } = {}) {
+export async function gerarSom(p, fontes, { codec = 'aac', kbps = 160, progresso, sinal, rotulo = t('Mixando o áudio') } = {}) {
   const m = montarSom(p, fontes)
   if (!m) return null
   const cod = CODECS_AUDIO[codec] ?? CODECS_AUDIO.aac
@@ -257,7 +258,7 @@ export async function gerarSom(p, fontes, { codec = 'aac', kbps = 160, progresso
     if (erro?.name === 'AbortError') throw erro
     if (erro instanceof ErroAmigavel) throw erro
     console.error(erro?.log ?? erro)
-    throw new ErroAmigavel('Não foi possível montar o áudio do vídeo. Algum arquivo de som pode estar corrompido.')
+    throw new ErroAmigavel(t('Não foi possível montar o áudio do vídeo. Algum arquivo de som pode estar corrompido.'))
   })
   return { dados, nome: cod.saida, mime: cod.mime }
 }
@@ -267,7 +268,7 @@ export function assinaturaDoSom(p) {
   return JSON.stringify([
     p.clipes.map((c) => [c.fonte, c.inicio, c.fim, c.velocidade, c.curva, c.reverso, c.manterTom, c.volume, c.mudo, c.envelope, c.som, c.fadeIn, c.fadeOut, c.transicao?.tipo, c.transicao?.dur]),
     p.camadas.filter((c) => c.tipo === 'audio' || c.tipo === 'video').map((c) => [c.fonte, c.trilha, c.inicio, c.fim, c.corte, c.velocidade, c.reverso, c.manterTom, c.volume, c.mudo, c.envelope, c.som, c.fadeIn, c.fadeOut, c.repetir, c.ducking]),
-    p.trilhas.map((t) => t.muda),
+    p.trilhas.map((tr) => tr.muda),
     p.principal?.muda,
     p.audio,
     p.fadeIn,

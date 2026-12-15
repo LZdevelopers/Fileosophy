@@ -4,6 +4,7 @@ import { tempo } from '../../../componentes/editor/Comum'
 import { useTema } from '../../../nucleo/preferencias'
 import { TAXA } from './dsp.js'
 import { comprimento, fimDe, fadesEfetivos, valorEnvelope } from './projeto.js'
+import { t, tagIdioma, tn } from '../../../i18n/index.js'
 
 /*
  * Linha do tempo multipista: régua, faixas (cabeçalho + clipes com a forma
@@ -267,15 +268,15 @@ export function Linha({
         c.font = '600 10.5px system-ui, sans-serif'
         c.textBaseline = 'middle'
         const marcas = [
-          cl.velocidade !== 1 ? `${cl.velocidade.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}×` : '',
-          cl.tom ? `${cl.tom > 0 ? '+' : ''}${cl.tom.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} st` : '',
+          cl.velocidade !== 1 ? `${cl.velocidade.toLocaleString(tagIdioma(), { maximumFractionDigits: 2 })}×` : '',
+          cl.tom ? `${cl.tom > 0 ? '+' : ''}${cl.tom.toLocaleString(tagIdioma(), { maximumFractionDigits: 2 })} st` : '',
           cl.inverter ? '⇆' : '',
-          cl.ganho ? `${cl.ganho > 0 ? '+' : ''}${cl.ganho.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} dB` : '',
+          cl.ganho ? `${cl.ganho > 0 ? '+' : ''}${cl.ganho.toLocaleString(tagIdioma(), { maximumFractionDigits: 1 })} dB` : '',
           cl.efeitos.length ? `fx ${cl.efeitos.length}` : '',
         ]
           .filter(Boolean)
           .join(' · ')
-        const nome = fontes.get(cl.fonte)?.nome ?? 'Áudio'
+        const nome = fontes.get(cl.fonte)?.nome ?? t('Áudio')
         const tx = Math.max(xa, 0) + 6
         const maxw = xb - tx - 4
         if (maxw > 12) {
@@ -679,7 +680,7 @@ export function Linha({
       <div className="flex shrink-0 border-b border-borda">
         <div className="shrink-0 border-r border-borda" style={{ width: LARGURA_CAB }} />
         <div className="relative min-w-0 flex-1">
-          <canvas ref={regua} className="block w-full cursor-pointer" style={{ height: REGUA }} onPointerDown={aoRegua} aria-label="Régua de tempo: clique para ir a um ponto" data-regua="" />
+          <canvas ref={regua} className="block w-full cursor-pointer" style={{ height: REGUA }} onPointerDown={aoRegua} aria-label={t('Régua de tempo: clique para ir a um ponto')} data-regua="" />
         </div>
       </div>
       {/* Faixas */}
@@ -730,10 +731,10 @@ export function Linha({
                           if (e.key === 'Escape') setRenomeando(null)
                         }}
                         className="h-6 min-w-0 flex-1 rounded border border-acento bg-superficie px-1 text-xs font-semibold text-tinta focus:outline-none"
-                        aria-label="Nome da faixa"
+                        aria-label={t('Nome da faixa')}
                       />
                     ) : (
-                      <button type="button" onDoubleClick={() => setRenomeando(f.id)} title={`${f.nome} (duplo clique para renomear)`} className={`min-w-0 flex-1 truncate text-left text-xs font-semibold ${f.mudo || (algumSolo && !f.solo) ? 'text-fraca' : 'text-tinta'}`}>
+                      <button type="button" onDoubleClick={() => setRenomeando(f.id)} title={t('{nome} (duplo clique para renomear)', { nome: f.nome })} className={`min-w-0 flex-1 truncate text-left text-xs font-semibold ${f.mudo || (algumSolo && !f.solo) ? 'text-fraca' : 'text-tinta'}`}>
                         {f.nome}
                       </button>
                     )}
@@ -743,7 +744,7 @@ export function Linha({
                       type="button"
                       aria-pressed={f.mudo}
                       onClick={() => aoMudarFaixa(f.id, { mudo: !f.mudo })}
-                      title="Silenciar a faixa (M)"
+                      title={t('Silenciar a faixa (M)')}
                       className={`grid h-6 w-7 place-items-center rounded text-[0.6875rem] font-bold transition-colors ${f.mudo ? 'bg-alerta text-white' : 'bg-superficie-3 text-suave hover:text-tinta'}`}
                       data-mudo={f.id}
                     >
@@ -753,7 +754,7 @@ export function Linha({
                       type="button"
                       aria-pressed={f.solo}
                       onClick={() => aoMudarFaixa(f.id, { solo: !f.solo })}
-                      title="Solo: ouvir só esta faixa (e as outras em solo)"
+                      title={t('Solo: ouvir só esta faixa (e as outras em solo)')}
                       className={`grid h-6 w-7 place-items-center rounded text-[0.6875rem] font-bold transition-colors ${f.solo ? 'bg-acento text-white' : 'bg-superficie-3 text-suave hover:text-tinta'}`}
                       data-solo={f.id}
                     >
@@ -768,14 +769,14 @@ export function Linha({
                         value={f.volume}
                         onChange={(e) => aoMudarFaixa(f.id, { volume: Number(e.target.value) })}
                         onDoubleClick={() => aoMudarFaixa(f.id, { volume: 0 })}
-                        aria-label={`Volume de ${f.nome}`}
-                        title={`Volume: ${f.volume > 0 ? '+' : ''}${f.volume} dB (duplo clique: 0 dB)`}
+                        aria-label={t('Volume de {nome}', { nome: f.nome })}
+                        title={t('Volume: {valor} dB (duplo clique: 0 dB)', { valor: `${f.volume > 0 ? '+' : ''}${f.volume.toLocaleString(tagIdioma())}` })}
                         className="deslizante min-w-0 flex-1"
                         style={{ '--preenchido': `${((f.volume + 30) / 42) * 100}%` }}
                       />
                     ) : null}
                   </div>
-                  {f.efeitos.length && alturaFaixa >= 76 ? <span className="truncate text-[0.625rem] text-fraca">{f.efeitos.length} efeito{f.efeitos.length > 1 ? 's' : ''} na faixa</span> : null}
+                  {f.efeitos.length && alturaFaixa >= 76 ? <span className="truncate text-[0.625rem] text-fraca">{tn(f.efeitos.length, '1 efeito na faixa', '{n} efeitos na faixa')}</span> : null}
                 </div>
               )
             })}
@@ -792,7 +793,7 @@ export function Linha({
               onPointerCancel={aoSoltarPonteiro}
               onDoubleClick={aoDuplo}
               onContextMenu={aoMenuCtx}
-              aria-label="Faixas e clipes: arraste no corpo para selecionar, na barra do clipe para mover, nas bordas para aparar"
+              aria-label={t('Faixas e clipes: arraste no corpo para selecionar, na barra do clipe para mover, nas bordas para aparar')}
               data-faixas=""
             />
             <div ref={(el) => cabecaRef && (cabecaRef.current.el = el)} className="pointer-events-none absolute inset-y-0 left-0 z-10 w-0.5 -translate-x-1/2 bg-tinta shadow-[0_0_0_1px_var(--color-fundo)]" style={{ transform: `translateX(${xDe(cursor)}px)` }} data-cabeca="">
@@ -803,10 +804,10 @@ export function Linha({
       </div>
       {/* Navegador */}
       <div className="flex shrink-0 items-center gap-2 border-t border-borda px-2 py-1.5">
-        <span className="shrink-0 text-[0.6875rem] font-semibold text-fraca tabular-nums" style={{ width: LARGURA_CAB - 16 }} title="Tempo visível">
+        <span className="shrink-0 text-[0.6875rem] font-semibold text-fraca tabular-nums" style={{ width: LARGURA_CAB - 16 }} title={t('Tempo visível')}>
           {tempo(vista.inicio)} – {tempo(vista.inicio + visivel)}
         </span>
-        <canvas ref={nav} className="block h-7 min-w-0 flex-1 cursor-pointer rounded bg-superficie-2" onPointerDown={aoNav} aria-label="Visão geral: arraste para ver outra parte" data-navegador="" />
+        <canvas ref={nav} className="block h-7 min-w-0 flex-1 cursor-pointer rounded bg-superficie-2" onPointerDown={aoNav} aria-label={t('Visão geral: arraste para ver outra parte')} data-navegador="" />
         <Icone nome="onda" tamanho={14} className="shrink-0 text-fraca" />
       </div>
     </div>

@@ -6,31 +6,32 @@
  *
  * Três grupos: traço livre (pincéis), formas geométricas e a borracha.
  */
+import { m } from '../../../i18n/index.js'
 
 export const PINCEIS = [
-  { id: 'pincel', rotulo: 'Pincel', icone: 'pincel', dica: 'Traço redondo; dureza baixa deixa a borda macia.' },
-  { id: 'lapis', rotulo: 'Lápis', icone: 'lapis', dica: 'Traço duro e fino, bom para contornos e detalhes.' },
-  { id: 'marcador', rotulo: 'Marca-texto', icone: 'marcaTexto', dica: 'Ponta chanfrada e translúcida, que escurece por multiplicação.' },
-  { id: 'aerografo', rotulo: 'Aerógrafo', icone: 'aerografo', dica: 'Spray: segure e passe por cima para encorpar.' },
-  { id: 'caligrafia', rotulo: 'Caligrafia', icone: 'caligrafia', dica: 'Ponta chata a 45°: o traço engrossa e afina com a direção.' },
+  { id: 'pincel', rotulo: m('Pincel'), icone: 'pincel', dica: m('Traço redondo; dureza baixa deixa a borda macia.') },
+  { id: 'lapis', rotulo: m('Lápis'), icone: 'lapis', dica: m('Traço duro e fino, bom para contornos e detalhes.') },
+  { id: 'marcador', rotulo: m('Marca-texto'), icone: 'marcaTexto', dica: m('Ponta chanfrada e translúcida, que escurece por multiplicação.') },
+  { id: 'aerografo', rotulo: m('Aerógrafo'), icone: 'aerografo', dica: m('Spray: segure e passe por cima para encorpar.') },
+  { id: 'caligrafia', rotulo: m('Caligrafia'), icone: 'caligrafia', dica: m('Ponta chata a 45°: o traço engrossa e afina com a direção.') },
 ]
 
 export const FORMAS = [
-  { id: 'linha', rotulo: 'Linha', icone: 'linha', dica: 'Linha reta. Shift: trava em 45°.' },
-  { id: 'seta', rotulo: 'Seta', icone: 'setaReta', dica: 'Seta. Shift: trava em 45°.' },
-  { id: 'setaDupla', rotulo: 'Seta dupla', icone: 'setaDupla', dica: 'Seta com ponta nos dois lados. Shift: trava em 45°.' },
-  { id: 'retangulo', rotulo: 'Retângulo', icone: 'retangulo', dica: 'Arraste na diagonal. Shift: quadrado.' },
-  { id: 'arredondado', rotulo: 'Arredondado', icone: 'retanguloArredondado', dica: 'Retângulo com cantos arredondados. Shift: quadrado.' },
-  { id: 'elipse', rotulo: 'Elipse', icone: 'circulo', dica: 'Arraste na diagonal. Shift: círculo.' },
-  { id: 'triangulo', rotulo: 'Triângulo', icone: 'triangulo', dica: 'Shift: mesma largura e altura.' },
-  { id: 'losango', rotulo: 'Losango', icone: 'losango', dica: 'Shift: mesma largura e altura.' },
-  { id: 'poligono', rotulo: 'Polígono', icone: 'hexagono', dica: 'Polígono regular: escolha o número de lados. Shift: regular.' },
-  { id: 'estrela', rotulo: 'Estrela', icone: 'estrela', dica: 'Escolha o número de pontas. Shift: regular.' },
-  { id: 'balao', rotulo: 'Balão de fala', icone: 'balao', dica: 'Balão com rabinho, para quadrinhos e destaques.' },
-  { id: 'coracao', rotulo: 'Coração', icone: 'coracao', dica: 'Shift: mesma largura e altura.' },
+  { id: 'linha', rotulo: m('Linha'), icone: 'linha', dica: m('Linha reta. Shift: trava em 45°.') },
+  { id: 'seta', rotulo: m('Seta'), icone: 'setaReta', dica: m('Seta. Shift: trava em 45°.') },
+  { id: 'setaDupla', rotulo: m('Seta dupla'), icone: 'setaDupla', dica: m('Seta com ponta nos dois lados. Shift: trava em 45°.') },
+  { id: 'retangulo', rotulo: m('Retângulo'), icone: 'retangulo', dica: m('Arraste na diagonal. Shift: quadrado.') },
+  { id: 'arredondado', rotulo: m('Arredondado'), icone: 'retanguloArredondado', dica: m('Retângulo com cantos arredondados. Shift: quadrado.') },
+  { id: 'elipse', rotulo: m('Elipse'), icone: 'circulo', dica: m('Arraste na diagonal. Shift: círculo.') },
+  { id: 'triangulo', rotulo: m('Triângulo'), icone: 'triangulo', dica: m('Shift: mesma largura e altura.') },
+  { id: 'losango', rotulo: m('Losango'), icone: 'losango', dica: m('Shift: mesma largura e altura.') },
+  { id: 'poligono', rotulo: m('Polígono'), icone: 'hexagono', dica: m('Polígono regular: escolha o número de lados. Shift: regular.') },
+  { id: 'estrela', rotulo: m('Estrela'), icone: 'estrela', dica: m('Escolha o número de pontas. Shift: regular.') },
+  { id: 'balao', rotulo: m('Balão de fala'), icone: 'balao', dica: m('Balão com rabinho, para quadrinhos e destaques.') },
+  { id: 'coracao', rotulo: m('Coração'), icone: 'coracao', dica: m('Shift: mesma largura e altura.') },
 ]
 
-export const BORRACHA = { id: 'borracha', rotulo: 'Borracha', icone: 'borracha', dica: 'Apaga só o que foi desenhado (a foto e as outras camadas não são afetadas).' }
+export const BORRACHA = { id: 'borracha', rotulo: m('Borracha'), icone: 'borracha', dica: m('Apaga só o que foi desenhado (a foto e as outras camadas não são afetadas).') }
 
 const IDS_FORMAS = FORMAS.map((f) => f.id)
 const LINHAS = ['linha', 'seta', 'setaDupla']

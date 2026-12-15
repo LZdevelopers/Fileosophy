@@ -11,6 +11,7 @@
  * Um clipe ocupa dur / velocidade segundos na linha do tempo. Clipes que se
  * sobrepõem na mesma faixa fazem crossfade automático na sobreposição.
  */
+import { m, t } from '../../../i18n/index.js'
 
 let seq = 0
 export const novoId = (p) => `${p}${Date.now().toString(36)}${(seq += 1).toString(36)}`
@@ -18,16 +19,22 @@ const EPS = 1e-6
 
 export const CORES_FAIXA = 6
 export const CANAIS = [
-  { valor: 'estereo', rotulo: 'Estéreo' },
-  { valor: 'mono', rotulo: 'Mono (soma)' },
-  { valor: 'esquerdo', rotulo: 'Só o esquerdo' },
-  { valor: 'direito', rotulo: 'Só o direito' },
-  { valor: 'trocar', rotulo: 'Trocar lados' },
+  { valor: 'estereo', rotulo: m('Estéreo') },
+  { valor: 'mono', rotulo: m('Mono (soma)') },
+  { valor: 'esquerdo', rotulo: m('Só o esquerdo') },
+  { valor: 'direito', rotulo: m('Só o direito') },
+  { valor: 'trocar', rotulo: m('Trocar lados') },
 ]
 
 export function novaFaixa(projeto, nome) {
   const n = projeto?.faixas?.length ?? 0
-  return { id: novoId('f'), nome: nome ?? `Faixa ${n + 1}`, cor: n % CORES_FAIXA, volume: 0, pan: 0, mudo: false, solo: false, efeitos: [], envelope: [] }
+  return { id: novoId('f'), nome: nome ?? t('Faixa {n}', { n: n + 1 }), cor: n % CORES_FAIXA, volume: 0, pan: 0, mudo: false, solo: false, efeitos: [], envelope: [] }
+}
+
+/** Nome da próxima faixa de gravação: "Gravação N" (N = as que já existem + 1), na língua da página. */
+export function nomeGravacao(faixas) {
+  const prefixo = t('Gravação {n}', { n: '' }).trim()
+  return t('Gravação {n}', { n: faixas.filter((f) => f.nome.startsWith(prefixo)).length + 1 })
 }
 
 export function novoProjeto() {
@@ -156,7 +163,7 @@ export function duplicarClipe(p, id) {
 export function duplicarFaixa(p, id) {
   const f = p.faixas.find((x) => x.id === id)
   if (!f) return p
-  const nova = { ...f, id: novoId('f'), nome: `${f.nome} (cópia)`, solo: false, efeitos: f.efeitos.map((e) => ({ ...e, id: novoId('e'), p: { ...e.p } })), envelope: [...f.envelope] }
+  const nova = { ...f, id: novoId('f'), nome: t('{nome} (cópia)', { nome: f.nome }), solo: false, efeitos: f.efeitos.map((e) => ({ ...e, id: novoId('e'), p: { ...e.p } })), envelope: [...f.envelope] }
   const i = p.faixas.indexOf(f)
   return {
     ...p,
@@ -171,8 +178,8 @@ export function removerFaixa(p, id) {
   return q
 }
 
-export const mudarClipe = (p, id, m) => ({ ...p, clipes: p.clipes.map((c) => (c.id === id ? { ...c, ...(typeof m === 'function' ? m(c) : m) } : c)) })
-export const mudarFaixa = (p, id, m) => ({ ...p, faixas: p.faixas.map((f) => (f.id === id ? { ...f, ...(typeof m === 'function' ? m(f) : m) } : f)) })
+export const mudarClipe = (p, id, mudanca) => ({ ...p, clipes: p.clipes.map((c) => (c.id === id ? { ...c, ...(typeof mudanca === 'function' ? mudanca(c) : mudanca) } : c)) })
+export const mudarFaixa = (p, id, mudanca) => ({ ...p, faixas: p.faixas.map((f) => (f.id === id ? { ...f, ...(typeof mudanca === 'function' ? mudanca(f) : mudanca) } : f)) })
 
 /**
  * Crossfade entre dois clipes vizinhos da mesma faixa: o segundo anda `d`
@@ -268,13 +275,13 @@ export const fontesUsadas = (p) => new Set(p.clipes.map((c) => c.fonte))
 export function converterAntigo(o, fontes, { ganhoNormalizar, silencios } = {}) {
   let p = novoProjeto()
   const faixa = p.faixas[0].id
-  let t = 0
+  let pos = 0
   for (const f of fontes) {
-    p.clipes.push(novoClipe(faixa, f.id, t, 0, f.duracao))
-    t += f.duracao
+    p.clipes.push(novoClipe(faixa, f.id, pos, 0, f.duracao))
+    pos += f.duracao
   }
   if (!o) return p
-  const total = t
+  const total = pos
   const inicio = Math.max(0, o.inicio ?? 0)
   const fim = Math.min(total, o.fim || total)
   // Silêncios, de trás para frente (os tempos não mudam enquanto se tira).

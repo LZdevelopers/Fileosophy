@@ -1,5 +1,7 @@
 /** Markdown → página HTML completa, com estilo de leitura (o mesmo da ferramenta de Markdown). */
 
+import { t, tagIdioma } from '../i18n/index.js'
+
 export const ESTILO = `
   body { font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2328; max-width: 46rem; margin: 2.5rem auto; padding: 0 1.25rem; }
   h1, h2, h3 { line-height: 1.25; margin: 1.6em 0 .6em; } h1 { font-size: 2em; border-bottom: 1px solid #d0d7de; padding-bottom: .3em; }
@@ -15,9 +17,9 @@ const escapar = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 export async function markdownParaHtml(texto) {
   const { marked } = await import('marked')
   const corpo = marked.parse(texto, { gfm: true, breaks: false })
-  const titulo = /^#s+(.+)$/m.exec(texto)?.[1]?.trim() ?? 'Documento'
+  const titulo = /^#s+(.+)$/m.exec(texto)?.[1]?.trim() ?? t('Documento')
   return `<!doctype html>
-<html lang="pt-BR">
+<html lang="${tagIdioma()}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

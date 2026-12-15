@@ -19,6 +19,7 @@
  * Tudo que tem raio é proporcional ao tamanho da imagem.
  */
 import { aplicarAjustes } from './nucleo'
+import { m } from '../../i18n/index.js'
 
 export const NEUTRO = {
   brilho: 100,
@@ -48,67 +49,67 @@ export const NEUTRO = {
 const N = NEUTRO
 /** Grupos dos filtros prontos (chips no painel). */
 export const GRUPOS_FILTRO = [
-  { id: 'classicos', nome: 'Clássicos' },
-  { id: 'cinema', nome: 'Cinema' },
-  { id: 'vintage', nome: 'Vintage' },
-  { id: 'pb', nome: 'P&B' },
-  { id: 'frios', nome: 'Frios' },
-  { id: 'quentes', nome: 'Quentes' },
-  { id: 'dramaticos', nome: 'Dramáticos' },
-  { id: 'suaves', nome: 'Suaves' },
+  { id: 'classicos', nome: m('Clássicos') },
+  { id: 'cinema', nome: m('Cinema') },
+  { id: 'vintage', nome: m('Vintage') },
+  { id: 'pb', nome: m('P&B') },
+  { id: 'frios', nome: m('Frios') },
+  { id: 'quentes', nome: m('Quentes') },
+  { id: 'dramaticos', nome: m('Dramáticos') },
+  { id: 'suaves', nome: m('Suaves') },
 ]
 
 export const FILTROS = [
-  { id: 'original', nome: 'Original', grupo: 'classicos', ajustes: NEUTRO },
+  { id: 'original', nome: m('Original'), grupo: 'classicos', ajustes: NEUTRO },
   // Clássicos
-  { id: 'vivido', nome: 'Vívido', grupo: 'classicos', ajustes: { ...N, saturacao: 125, vibracao: 25, contraste: 112, nitidez: 20 } },
-  { id: 'nitido', nome: 'Nítido', grupo: 'classicos', ajustes: { ...N, nitidez: 60, clareza: 20, contraste: 106 } },
-  { id: 'luminoso', nome: 'Luminoso', grupo: 'classicos', ajustes: { ...N, exposicao: 15, sombras: 25, vibracao: 20, realces: -10 } },
-  { id: 'hdr', nome: 'HDR', grupo: 'classicos', ajustes: { ...N, sombras: 45, realces: -45, clareza: 55, vibracao: 30, contraste: 108 } },
-  { id: 'negativo', nome: 'Negativo', grupo: 'classicos', ajustes: { ...N, inverter: true } },
+  { id: 'vivido', nome: m('Vívido'), grupo: 'classicos', ajustes: { ...N, saturacao: 125, vibracao: 25, contraste: 112, nitidez: 20 } },
+  { id: 'nitido', nome: m('Nítido'), grupo: 'classicos', ajustes: { ...N, nitidez: 60, clareza: 20, contraste: 106 } },
+  { id: 'luminoso', nome: m('Luminoso'), grupo: 'classicos', ajustes: { ...N, exposicao: 15, sombras: 25, vibracao: 20, realces: -10 } },
+  { id: 'hdr', nome: m('HDR'), grupo: 'classicos', ajustes: { ...N, sombras: 45, realces: -45, clareza: 55, vibracao: 30, contraste: 108 } },
+  { id: 'negativo', nome: m('Negativo'), grupo: 'classicos', ajustes: { ...N, inverter: true } },
   // Cinema
-  { id: 'cinema', nome: 'Cinema', grupo: 'cinema', ajustes: { ...N, temperatura: -18, contraste: 118, saturacao: 88, vinheta: 28 } },
-  { id: 'teal-laranja', nome: 'Teal & Laranja', grupo: 'cinema', ajustes: { ...N, contraste: 115, saturacao: 105, sombrasMatiz: 190, sombrasForca: 45, realcesMatiz: 30, realcesForca: 35, vinheta: 15 } },
-  { id: 'blockbuster', nome: 'Blockbuster', grupo: 'cinema', ajustes: { ...N, contraste: 128, sombras: -15, clareza: 25, saturacao: 92, sombrasMatiz: 195, sombrasForca: 35, realcesMatiz: 38, realcesForca: 25, vinheta: 30 } },
-  { id: 'noite', nome: 'Noite azul', grupo: 'cinema', ajustes: { ...N, temperatura: -45, exposicao: -15, saturacao: 85, sombrasMatiz: 215, sombrasForca: 35, contraste: 110 } },
-  { id: 'matte', nome: 'Matte', grupo: 'cinema', ajustes: { ...N, desbotar: 40, contraste: 92, saturacao: 90, sombrasMatiz: 200, sombrasForca: 15 } },
-  { id: 'bleach', nome: 'Bleach bypass', grupo: 'cinema', ajustes: { ...N, saturacao: 52, contraste: 138, clareza: 30, realces: -10 } },
+  { id: 'cinema', nome: m('Cinema'), grupo: 'cinema', ajustes: { ...N, temperatura: -18, contraste: 118, saturacao: 88, vinheta: 28 } },
+  { id: 'teal-laranja', nome: m('Teal & Laranja'), grupo: 'cinema', ajustes: { ...N, contraste: 115, saturacao: 105, sombrasMatiz: 190, sombrasForca: 45, realcesMatiz: 30, realcesForca: 35, vinheta: 15 } },
+  { id: 'blockbuster', nome: m('Blockbuster'), grupo: 'cinema', ajustes: { ...N, contraste: 128, sombras: -15, clareza: 25, saturacao: 92, sombrasMatiz: 195, sombrasForca: 35, realcesMatiz: 38, realcesForca: 25, vinheta: 30 } },
+  { id: 'noite', nome: m('Noite azul'), grupo: 'cinema', ajustes: { ...N, temperatura: -45, exposicao: -15, saturacao: 85, sombrasMatiz: 215, sombrasForca: 35, contraste: 110 } },
+  { id: 'matte', nome: m('Matte'), grupo: 'cinema', ajustes: { ...N, desbotar: 40, contraste: 92, saturacao: 90, sombrasMatiz: 200, sombrasForca: 15 } },
+  { id: 'bleach', nome: m('Bleach bypass'), grupo: 'cinema', ajustes: { ...N, saturacao: 52, contraste: 138, clareza: 30, realces: -10 } },
   // Vintage e retrô
-  { id: 'vintage', nome: 'Vintage', grupo: 'vintage', ajustes: { ...N, sepia: 35, saturacao: 80, contraste: 90, brilho: 105, vinheta: 35 } },
-  { id: 'sepia', nome: 'Sépia', grupo: 'vintage', ajustes: { ...N, sepia: 80, contraste: 95 } },
-  { id: 'filme70', nome: 'Filme anos 70', grupo: 'vintage', ajustes: { ...N, desbotar: 30, temperatura: 25, saturacao: 85, realcesMatiz: 42, realcesForca: 40, vinheta: 20 } },
-  { id: 'polaroid', nome: 'Polaroid', grupo: 'vintage', ajustes: { ...N, desbotar: 25, temperatura: 15, tonalidade: 8, realcesMatiz: 50, realcesForca: 25, contraste: 94, vinheta: 18 } },
-  { id: 'cross', nome: 'Cross process', grupo: 'vintage', ajustes: { ...N, contraste: 120, saturacao: 118, sombrasMatiz: 225, sombrasForca: 45, realcesMatiz: 58, realcesForca: 40 } },
-  { id: 'anos80', nome: 'Anos 80', grupo: 'vintage', ajustes: { ...N, saturacao: 125, tonalidade: 15, desbotar: 15, contraste: 108, realcesMatiz: 320, realcesForca: 20 } },
-  { id: 'desbotado', nome: 'Desbotado', grupo: 'vintage', ajustes: { ...N, contraste: 80, brilho: 108, saturacao: 70, desbotar: 20 } },
-  { id: 'lomo', nome: 'Lomo', grupo: 'vintage', ajustes: { ...N, saturacao: 130, contraste: 125, vinheta: 60 } },
+  { id: 'vintage', nome: m('Vintage'), grupo: 'vintage', ajustes: { ...N, sepia: 35, saturacao: 80, contraste: 90, brilho: 105, vinheta: 35 } },
+  { id: 'sepia', nome: m('Sépia'), grupo: 'vintage', ajustes: { ...N, sepia: 80, contraste: 95 } },
+  { id: 'filme70', nome: m('Filme anos 70'), grupo: 'vintage', ajustes: { ...N, desbotar: 30, temperatura: 25, saturacao: 85, realcesMatiz: 42, realcesForca: 40, vinheta: 20 } },
+  { id: 'polaroid', nome: m('Polaroid'), grupo: 'vintage', ajustes: { ...N, desbotar: 25, temperatura: 15, tonalidade: 8, realcesMatiz: 50, realcesForca: 25, contraste: 94, vinheta: 18 } },
+  { id: 'cross', nome: m('Cross process'), grupo: 'vintage', ajustes: { ...N, contraste: 120, saturacao: 118, sombrasMatiz: 225, sombrasForca: 45, realcesMatiz: 58, realcesForca: 40 } },
+  { id: 'anos80', nome: m('Anos 80'), grupo: 'vintage', ajustes: { ...N, saturacao: 125, tonalidade: 15, desbotar: 15, contraste: 108, realcesMatiz: 320, realcesForca: 20 } },
+  { id: 'desbotado', nome: m('Desbotado'), grupo: 'vintage', ajustes: { ...N, contraste: 80, brilho: 108, saturacao: 70, desbotar: 20 } },
+  { id: 'lomo', nome: m('Lomo'), grupo: 'vintage', ajustes: { ...N, saturacao: 130, contraste: 125, vinheta: 60 } },
   // Preto e branco
-  { id: 'pb', nome: 'P&B', grupo: 'pb', ajustes: { ...N, cinza: 100, contraste: 110 } },
-  { id: 'noir', nome: 'Noir', grupo: 'pb', ajustes: { ...N, cinza: 100, contraste: 145, brilho: 96, vinheta: 40 } },
-  { id: 'pb-suave', nome: 'P&B suave', grupo: 'pb', ajustes: { ...N, cinza: 100, contraste: 88, desbotar: 22, sombras: 15 } },
-  { id: 'pb-forte', nome: 'Alto contraste', grupo: 'pb', ajustes: { ...N, cinza: 100, contraste: 160, clareza: 40 } },
-  { id: 'selenio', nome: 'Selênio', grupo: 'pb', ajustes: { ...N, cinza: 100, contraste: 115, sombrasMatiz: 265, sombrasForca: 30, realcesMatiz: 40, realcesForca: 12 } },
-  { id: 'prata', nome: 'Prata', grupo: 'pb', ajustes: { ...N, cinza: 100, realces: 20, clareza: 25, temperatura: -10 } },
+  { id: 'pb', nome: m('P&B'), grupo: 'pb', ajustes: { ...N, cinza: 100, contraste: 110 } },
+  { id: 'noir', nome: m('Noir'), grupo: 'pb', ajustes: { ...N, cinza: 100, contraste: 145, brilho: 96, vinheta: 40 } },
+  { id: 'pb-suave', nome: m('P&B suave'), grupo: 'pb', ajustes: { ...N, cinza: 100, contraste: 88, desbotar: 22, sombras: 15 } },
+  { id: 'pb-forte', nome: m('Alto contraste'), grupo: 'pb', ajustes: { ...N, cinza: 100, contraste: 160, clareza: 40 } },
+  { id: 'selenio', nome: m('Selênio'), grupo: 'pb', ajustes: { ...N, cinza: 100, contraste: 115, sombrasMatiz: 265, sombrasForca: 30, realcesMatiz: 40, realcesForca: 12 } },
+  { id: 'prata', nome: m('Prata'), grupo: 'pb', ajustes: { ...N, cinza: 100, realces: 20, clareza: 25, temperatura: -10 } },
   // Frios
-  { id: 'frio', nome: 'Frio', grupo: 'frios', ajustes: { ...N, temperatura: -40, saturacao: 92 } },
-  { id: 'gelo', nome: 'Gelo', grupo: 'frios', ajustes: { ...N, temperatura: -55, saturacao: 78, realces: 12, exposicao: 5 } },
-  { id: 'oceano', nome: 'Oceano', grupo: 'frios', ajustes: { ...N, temperatura: -22, sombrasMatiz: 195, sombrasForca: 35, vibracao: 20 } },
-  { id: 'menta', nome: 'Menta', grupo: 'frios', ajustes: { ...N, tonalidade: -18, temperatura: -10, desbotar: 12, saturacao: 92 } },
+  { id: 'frio', nome: m('Frio'), grupo: 'frios', ajustes: { ...N, temperatura: -40, saturacao: 92 } },
+  { id: 'gelo', nome: m('Gelo'), grupo: 'frios', ajustes: { ...N, temperatura: -55, saturacao: 78, realces: 12, exposicao: 5 } },
+  { id: 'oceano', nome: m('Oceano'), grupo: 'frios', ajustes: { ...N, temperatura: -22, sombrasMatiz: 195, sombrasForca: 35, vibracao: 20 } },
+  { id: 'menta', nome: m('Menta'), grupo: 'frios', ajustes: { ...N, tonalidade: -18, temperatura: -10, desbotar: 12, saturacao: 92 } },
   // Quentes
-  { id: 'quente', nome: 'Quente', grupo: 'quentes', ajustes: { ...N, temperatura: 40, saturacao: 110 } },
-  { id: 'dourado', nome: 'Dourado', grupo: 'quentes', ajustes: { ...N, temperatura: 55, brilho: 104, saturacao: 115, vinheta: 15 } },
-  { id: 'por-do-sol', nome: 'Pôr do sol', grupo: 'quentes', ajustes: { ...N, temperatura: 45, tonalidade: 10, realcesMatiz: 25, realcesForca: 35, vibracao: 15 } },
-  { id: 'outono', nome: 'Outono', grupo: 'quentes', ajustes: { ...N, temperatura: 30, saturacao: 115, matiz: -6, contraste: 108 } },
+  { id: 'quente', nome: m('Quente'), grupo: 'quentes', ajustes: { ...N, temperatura: 40, saturacao: 110 } },
+  { id: 'dourado', nome: m('Dourado'), grupo: 'quentes', ajustes: { ...N, temperatura: 55, brilho: 104, saturacao: 115, vinheta: 15 } },
+  { id: 'por-do-sol', nome: m('Pôr do sol'), grupo: 'quentes', ajustes: { ...N, temperatura: 45, tonalidade: 10, realcesMatiz: 25, realcesForca: 35, vibracao: 15 } },
+  { id: 'outono', nome: m('Outono'), grupo: 'quentes', ajustes: { ...N, temperatura: 30, saturacao: 115, matiz: -6, contraste: 108 } },
   // Dramáticos
-  { id: 'dramatico', nome: 'Dramático', grupo: 'dramaticos', ajustes: { ...N, contraste: 140, saturacao: 85, brilho: 95, vinheta: 45 } },
-  { id: 'tempestade', nome: 'Tempestade', grupo: 'dramaticos', ajustes: { ...N, sombras: -30, clareza: 50, saturacao: 78, temperatura: -15, vinheta: 40, contraste: 112 } },
-  { id: 'sombrio', nome: 'Sombrio', grupo: 'dramaticos', ajustes: { ...N, exposicao: -20, contraste: 125, saturacao: 70, vinheta: 50, sombrasMatiz: 220, sombrasForca: 20 } },
-  { id: 'epico', nome: 'Épico', grupo: 'dramaticos', ajustes: { ...N, clareza: 45, vibracao: 30, contraste: 118, realces: -20, vinheta: 25 } },
+  { id: 'dramatico', nome: m('Dramático'), grupo: 'dramaticos', ajustes: { ...N, contraste: 140, saturacao: 85, brilho: 95, vinheta: 45 } },
+  { id: 'tempestade', nome: m('Tempestade'), grupo: 'dramaticos', ajustes: { ...N, sombras: -30, clareza: 50, saturacao: 78, temperatura: -15, vinheta: 40, contraste: 112 } },
+  { id: 'sombrio', nome: m('Sombrio'), grupo: 'dramaticos', ajustes: { ...N, exposicao: -20, contraste: 125, saturacao: 70, vinheta: 50, sombrasMatiz: 220, sombrasForca: 20 } },
+  { id: 'epico', nome: m('Épico'), grupo: 'dramaticos', ajustes: { ...N, clareza: 45, vibracao: 30, contraste: 118, realces: -20, vinheta: 25 } },
   // Suaves
-  { id: 'suave', nome: 'Suave', grupo: 'suaves', ajustes: { ...N, saturacao: 75, contraste: 88, brilho: 106 } },
-  { id: 'pastel', nome: 'Pastel', grupo: 'suaves', ajustes: { ...N, saturacao: 62, brilho: 112, contraste: 86 } },
-  { id: 'pele', nome: 'Pele suave', grupo: 'suaves', ajustes: { ...N, clareza: -30, realces: 10, temperatura: 8, vibracao: 10 } },
-  { id: 'sonho', nome: 'Sonho', grupo: 'suaves', ajustes: { ...N, clareza: -40, exposicao: 10, desbotar: 18, saturacao: 90, realcesMatiz: 330, realcesForca: 12 } },
+  { id: 'suave', nome: m('Suave'), grupo: 'suaves', ajustes: { ...N, saturacao: 75, contraste: 88, brilho: 106 } },
+  { id: 'pastel', nome: m('Pastel'), grupo: 'suaves', ajustes: { ...N, saturacao: 62, brilho: 112, contraste: 86 } },
+  { id: 'pele', nome: m('Pele suave'), grupo: 'suaves', ajustes: { ...N, clareza: -30, realces: 10, temperatura: 8, vibracao: 10 } },
+  { id: 'sonho', nome: m('Sonho'), grupo: 'suaves', ajustes: { ...N, clareza: -40, exposicao: 10, desbotar: 18, saturacao: 90, realcesMatiz: 330, realcesForca: 12 } },
 ]
 
 /** Filtro com intensidade 0–1 (mistura entre o neutro e o filtro). */

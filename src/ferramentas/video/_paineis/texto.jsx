@@ -9,6 +9,7 @@ import { Bloqueavel, ControlesCensura, ControlesForma } from '../../imagem/_edit
 import { Painel, useTopico } from '../../imagem/_editor/painel'
 import { ANIMACOES, ESTILOS_TEXTO, FONTES, PADRAO_TEXTO } from '../_projeto'
 import { AlvoVideo, Alternar, Lista, Vazio, pct, segundos } from './comum'
+import { m, mc, t, tagIdioma, tc, tn } from '../../../i18n/index.js'
 
 /* ─── Legendas (.srt / .vtt) ────────────────────────────────────────────── */
 
@@ -29,12 +30,12 @@ export function lerLegendas(texto) {
     const [a, z] = linhas[i].split('-->')
     const inicio = lerHora(a)
     const fim = lerHora(z.trim().split(/\s+/)[0])
-    const t = linhas
+    const fala = linhas
       .slice(i + 1)
       .join('\n')
       .replace(/<[^>]+>/g, '')
       .trim()
-    if (Number.isFinite(inicio) && Number.isFinite(fim) && fim > inicio && t) r.push({ inicio, fim, texto: t })
+    if (Number.isFinite(inicio) && Number.isFinite(fim) && fim > inicio && fala) r.push({ inicio, fim, texto: fala })
   }
   return r
 }
@@ -57,20 +58,20 @@ export const paraSrt = (itens) =>
 /* ─── Texto ─────────────────────────────────────────────────────────────── */
 
 const TOPICOS_TEXTO = [
-  { id: 'estilos', rotulo: 'Estilos', icone: 'magica', titulo: 'Estilos prontos' },
-  { id: 'texto', rotulo: 'Texto', icone: 'tipo', titulo: 'Fonte, tamanho, cor e alinhamento' },
-  { id: 'contorno', rotulo: 'Contorno', icone: 'caneta', titulo: 'Contorno, sombra e caixa de fundo' },
-  { id: 'animar', rotulo: 'Animar', icone: 'transicao', titulo: 'Entrada e saída' },
-  { id: 'legendas', rotulo: 'Legendas', icone: 'lista', titulo: 'Importar e exportar legendas (.srt)' },
+  { id: 'estilos', rotulo: m('Estilos'), icone: 'magica', titulo: m('Estilos prontos') },
+  { id: 'texto', rotulo: m('Texto'), icone: 'tipo', titulo: m('Fonte, tamanho, cor e alinhamento') },
+  { id: 'contorno', rotulo: m('Contorno'), icone: 'caneta', titulo: m('Contorno, sombra e caixa de fundo') },
+  { id: 'animar', rotulo: m('Animar'), icone: 'transicao', titulo: m('Entrada e saída') },
+  { id: 'legendas', rotulo: m('Legendas'), icone: 'lista', titulo: m('Importar e exportar legendas (.srt)') },
 ]
 const PESOS = [
-  [300, 'Fino'],
-  [400, 'Normal'],
-  [500, 'Médio'],
-  [600, 'Seminegrito'],
-  [700, 'Negrito'],
-  [800, 'Extranegrito'],
-  [900, 'Black'],
+  [300, m('Fino')],
+  [400, mc('peso', 'Normal')],
+  [500, m('Médio')],
+  [600, m('Seminegrito')],
+  [700, m('Negrito')],
+  [800, m('Extranegrito')],
+  [900, m('Black')],
 ]
 
 function AmostraEstilo({ d }) {
@@ -98,10 +99,10 @@ export function PainelTexto({ cab, ed }) {
   const contorno = c ? (c.contorno ?? !c.fundo) : false
   const sombra = c && c.sombra ? (typeof c.sombra === 'object' ? c.sombra : { cor: '#000000', opacidade: 0.6, desfoque: 0.18, x: 0, y: 0.06 }) : null
   const textosDaTrilha = c ? ed.p.camadas.filter((x) => x.trilha === c.trilha && x.tipo === 'texto') : []
-  const topicos = { chave: 'texto-video', itens: TOPICOS_TEXTO, valor: topico, aoMudar: setTopico, rotulo: 'Texto' }
+  const topicos = { chave: 'texto-video', itens: TOPICOS_TEXTO.map((x) => ({ ...x, rotulo: t(x.rotulo), titulo: t(x.titulo) })), valor: topico, aoMudar: setTopico, rotulo: t('Texto') }
   const rodape = (
     <Botao tamanho="p" icone="mais" className="self-start" onClick={() => ed.novaCamada('texto')} disabled={!ed.total} data-novo-texto="">
-      Novo texto
+      {t('Novo texto')}
     </Botao>
   )
   return (
@@ -109,67 +110,67 @@ export function PainelTexto({ cab, ed }) {
       {c ? <AlvoVideo ed={ed} tipo="camada" /> : null}
       {topico === 'estilos' ? (
         <>
-          <p className="text-xs text-fraca">{c ? 'Clique num estilo para aplicar no texto selecionado.' : 'Clique num estilo para criar um texto no cursor.'}</p>
+          <p className="text-xs text-fraca">{c ? t('Clique num estilo para aplicar no texto selecionado.') : t('Clique num estilo para criar um texto no cursor.')}</p>
           <div className="grid grid-cols-2 gap-2">
             {ESTILOS_TEXTO.map((s) => (
               <button key={s.id} type="button" onClick={() => (c ? m(s.d) : ed.novaCamada('texto', s.d))} disabled={!ed.total} className="flex flex-col gap-1 rounded-lg border border-borda p-1.5 text-left text-xs font-semibold text-suave transition-colors hover:border-borda-forte hover:text-tinta disabled:opacity-40" data-estilo-texto={s.id}>
                 <AmostraEstilo d={{ ...PADRAO_TEXTO, ...s.d }} />
-                {s.rotulo}
+                {t(s.rotulo)}
               </button>
             ))}
           </div>
         </>
       ) : null}
-      {topico !== 'estilos' && topico !== 'legendas' && !c ? <Vazio>Selecione um texto no vídeo ou na linha do tempo, ou crie um novo.</Vazio> : null}
+      {topico !== 'estilos' && topico !== 'legendas' && !c ? <Vazio>{t('Selecione um texto no vídeo ou na linha do tempo, ou crie um novo.')}</Vazio> : null}
       {topico === 'texto' && c ? (
         <>
-          <AreaTexto rotulo="Texto" valor={c.texto} aoMudar={(v) => m({ texto: v })} rows={3} className="[&_textarea]:min-h-20 [&_textarea]:font-sans [&_textarea]:text-sm" data-campo-texto="" />
-          <Lista rotulo="Fonte" valor={c.fonte} aoMudar={(v) => m({ fonte: v })} estilo={{ fontFamily: (FONTES.find((x) => x.id === c.fonte) ?? FONTES[0]).css }} opcoes={FONTES.map((x) => ({ valor: x.id, rotulo: x.rotulo, estilo: { fontFamily: x.css } }))} />
-          <Deslizante rotulo="Tamanho" valor={Math.round(c.tamanho * 1000) / 10} aoMudar={(v) => m({ tamanho: v / 100 })} min={1.5} max={30} passo={0.5} formatar={pct} />
-          <Lista rotulo="Peso" valor={c.peso ?? (c.negrito ? 700 : 500)} aoMudar={(v) => m({ peso: Number(v), negrito: Number(v) >= 600 })} opcoes={PESOS.map(([v, r]) => ({ valor: v, rotulo: r }))} />
-          <SeletorCor valor={c.cor} aoMudar={(v) => m({ cor: v })} rotulo="Cor do texto" />
+          <AreaTexto rotulo={t('Texto')} valor={c.texto} aoMudar={(v) => m({ texto: v })} rows={3} className="[&_textarea]:min-h-20 [&_textarea]:font-sans [&_textarea]:text-sm" data-campo-texto="" />
+          <Lista rotulo={t('Fonte')} valor={c.fonte} aoMudar={(v) => m({ fonte: v })} estilo={{ fontFamily: (FONTES.find((x) => x.id === c.fonte) ?? FONTES[0]).css }} opcoes={FONTES.map((x) => ({ valor: x.id, rotulo: x.rotulo, estilo: { fontFamily: x.css } }))} />
+          <Deslizante rotulo={t('Tamanho')} valor={Math.round(c.tamanho * 1000) / 10} aoMudar={(v) => m({ tamanho: v / 100 })} min={1.5} max={30} passo={0.5} formatar={pct} />
+          <Lista rotulo={t('Peso')} valor={c.peso ?? (c.negrito ? 700 : 500)} aoMudar={(v) => m({ peso: Number(v), negrito: Number(v) >= 600 })} opcoes={PESOS.map(([v, r]) => ({ valor: v, rotulo: t(r) }))} />
+          <SeletorCor valor={c.cor} aoMudar={(v) => m({ cor: v })} rotulo={t('Cor do texto')} />
           <div className="flex flex-wrap items-center gap-1.5">
-            <Alternar rotulo="Itálico" ativo={c.italico} aoMudar={(v) => m({ italico: v })}>
+            <Alternar rotulo={t('Itálico')} ativo={c.italico} aoMudar={(v) => m({ italico: v })}>
               <i className="font-serif">I</i>
             </Alternar>
-            <Alternar rotulo="Maiúsculas" ativo={c.maiusculas} aoMudar={(v) => m({ maiusculas: v })}>
+            <Alternar rotulo={t('Maiúsculas')} ativo={c.maiusculas} aoMudar={(v) => m({ maiusculas: v })}>
               <span className="text-xs font-bold">AA</span>
             </Alternar>
             <span className="mx-1 h-6 w-px bg-borda" />
             {[
-              ['esquerda', 'Alinhar à esquerda', 'alinharEsquerda'],
-              ['centro', 'Centralizar', 'alinharCentro'],
-              ['direita', 'Alinhar à direita', 'alinharDireita'],
+              ['esquerda', t('Alinhar à esquerda'), 'alinharEsquerda'],
+              ['centro', t('Centralizar'), 'alinharCentro'],
+              ['direita', t('Alinhar à direita'), 'alinharDireita'],
             ].map(([v, rot, ic]) => (
               <Alternar key={v} rotulo={rot} ativo={c.alinhar === v} aoMudar={() => m({ alinhar: v })}>
                 <Icone nome={ic} tamanho={16} />
               </Alternar>
             ))}
           </div>
-          <Deslizante rotulo="Espaço entre letras" valor={Math.round(c.espacamento * 100)} aoMudar={(v) => m({ espacamento: v / 100 })} min={-10} max={60} formatar={(v) => `${(v / 100).toLocaleString('pt-BR')} em`} padrao={0} />
-          <Deslizante rotulo="Espaço entre linhas" valor={Math.round((c.entrelinha ?? 1.2) * 100)} aoMudar={(v) => m({ entrelinha: v / 100 })} min={80} max={250} formatar={(v) => `${(v / 100).toLocaleString('pt-BR')}×`} padrao={120} />
-          <Deslizante rotulo="Opacidade" valor={Math.round((c.opacidade ?? 1) * 100)} aoMudar={(v) => m({ opacidade: v / 100 })} min={0} max={100} formatar={pct} padrao={100} />
+          <Deslizante rotulo={t('Espaço entre letras')} valor={Math.round(c.espacamento * 100)} aoMudar={(v) => m({ espacamento: v / 100 })} min={-10} max={60} formatar={(v) => `${(v / 100).toLocaleString(tagIdioma())} em`} padrao={0} />
+          <Deslizante rotulo={t('Espaço entre linhas')} valor={Math.round((c.entrelinha ?? 1.2) * 100)} aoMudar={(v) => m({ entrelinha: v / 100 })} min={80} max={250} formatar={(v) => `${(v / 100).toLocaleString(tagIdioma())}×`} padrao={120} />
+          <Deslizante rotulo={t('Opacidade')} valor={Math.round((c.opacidade ?? 1) * 100)} aoMudar={(v) => m({ opacidade: v / 100 })} min={0} max={100} formatar={pct} padrao={100} />
         </>
       ) : null}
       {topico === 'contorno' && c ? (
         <>
-          <Caixa rotulo="Contorno nas letras" marcado={contorno} aoMudar={(v) => m({ contorno: v })} />
+          <Caixa rotulo={t('Contorno nas letras')} marcado={contorno} aoMudar={(v) => m({ contorno: v })} />
           <Bloqueavel ativo={contorno}>
-            <SeletorCor valor={c.corContorno} aoMudar={(v) => m({ corContorno: v })} rotulo="Cor do contorno" />
-            <Deslizante rotulo="Espessura do contorno" valor={Math.round(c.espessuraContorno * 100)} aoMudar={(v) => m({ espessuraContorno: v / 100 })} min={2} max={35} formatar={pct} padrao={12} />
+            <SeletorCor valor={c.corContorno} aoMudar={(v) => m({ corContorno: v })} rotulo={t('Cor do contorno')} />
+            <Deslizante rotulo={t('Espessura do contorno')} valor={Math.round(c.espessuraContorno * 100)} aoMudar={(v) => m({ espessuraContorno: v / 100 })} min={2} max={35} formatar={pct} padrao={12} />
           </Bloqueavel>
-          <Caixa rotulo="Sombra" marcado={Boolean(sombra)} aoMudar={(v) => m({ sombra: v ? { cor: '#000000', opacidade: 0.6, desfoque: 0.18, x: 0, y: 0.06 } : false })} />
+          <Caixa rotulo={t('Sombra')} marcado={Boolean(sombra)} aoMudar={(v) => m({ sombra: v ? { cor: '#000000', opacidade: 0.6, desfoque: 0.18, x: 0, y: 0.06 } : false })} />
           <Bloqueavel ativo={Boolean(sombra)}>
-            <SeletorCor valor={sombra?.cor ?? '#000000'} aoMudar={(v) => m({ sombra: { ...sombra, cor: v } })} rotulo="Cor da sombra" />
-            <Deslizante rotulo="Opacidade da sombra" valor={Math.round((sombra?.opacidade ?? 0.6) * 100)} aoMudar={(v) => m({ sombra: { ...sombra, opacidade: v / 100 } })} min={0} max={100} formatar={pct} />
-            <Deslizante rotulo="Desfoque da sombra" valor={Math.round((sombra?.desfoque ?? 0.18) * 100)} aoMudar={(v) => m({ sombra: { ...sombra, desfoque: v / 100 } })} min={0} max={100} formatar={pct} />
-            <Deslizante rotulo="Distância da sombra" valor={Math.round((sombra?.y ?? 0.06) * 100)} aoMudar={(v) => m({ sombra: { ...sombra, y: v / 100, x: v / 200 } })} min={-30} max={30} formatar={pct} padrao={6} />
+            <SeletorCor valor={sombra?.cor ?? '#000000'} aoMudar={(v) => m({ sombra: { ...sombra, cor: v } })} rotulo={t('Cor da sombra')} />
+            <Deslizante rotulo={t('Opacidade da sombra')} valor={Math.round((sombra?.opacidade ?? 0.6) * 100)} aoMudar={(v) => m({ sombra: { ...sombra, opacidade: v / 100 } })} min={0} max={100} formatar={pct} />
+            <Deslizante rotulo={t('Desfoque da sombra')} valor={Math.round((sombra?.desfoque ?? 0.18) * 100)} aoMudar={(v) => m({ sombra: { ...sombra, desfoque: v / 100 } })} min={0} max={100} formatar={pct} />
+            <Deslizante rotulo={t('Distância da sombra')} valor={Math.round((sombra?.y ?? 0.06) * 100)} aoMudar={(v) => m({ sombra: { ...sombra, y: v / 100, x: v / 200 } })} min={-30} max={30} formatar={pct} padrao={6} />
           </Bloqueavel>
-          <Caixa rotulo="Caixa de fundo" marcado={Boolean(c.fundo)} aoMudar={(v) => m({ fundo: v, corFundo: c.corFundo ?? '#000000', opacidadeFundo: c.opacidadeFundo ?? 0.55 })} />
+          <Caixa rotulo={t('Caixa de fundo')} marcado={Boolean(c.fundo)} aoMudar={(v) => m({ fundo: v, corFundo: c.corFundo ?? '#000000', opacidadeFundo: c.opacidadeFundo ?? 0.55 })} />
           <Bloqueavel ativo={Boolean(c.fundo)}>
-            <SeletorCor valor={c.corFundo ?? '#000000'} aoMudar={(v) => m({ corFundo: v })} rotulo="Cor da caixa" />
-            <Deslizante rotulo="Opacidade da caixa" valor={Math.round((c.opacidadeFundo ?? 0.55) * 100)} aoMudar={(v) => m({ opacidadeFundo: v / 100 })} min={5} max={100} formatar={pct} />
-            <Deslizante rotulo="Folga em volta" valor={Math.round((c.respiro ?? 0.3) * 100)} aoMudar={(v) => m({ respiro: v / 100 })} min={0} max={100} formatar={pct} padrao={30} />
+            <SeletorCor valor={c.corFundo ?? '#000000'} aoMudar={(v) => m({ corFundo: v })} rotulo={t('Cor da caixa')} />
+            <Deslizante rotulo={t('Opacidade da caixa')} valor={Math.round((c.opacidadeFundo ?? 0.55) * 100)} aoMudar={(v) => m({ opacidadeFundo: v / 100 })} min={5} max={100} formatar={pct} />
+            <Deslizante rotulo={t('Folga em volta')} valor={Math.round((c.respiro ?? 0.3) * 100)} aoMudar={(v) => m({ respiro: v / 100 })} min={0} max={100} formatar={pct} padrao={30} />
           </Bloqueavel>
         </>
       ) : null}
@@ -182,7 +183,7 @@ export function PainelTexto({ cab, ed }) {
             accept=".srt,.vtt,text/vtt,application/x-subrip"
             className="sr-only"
             tabIndex={-1}
-            aria-label="Escolher arquivo de legendas"
+            aria-label={t('Escolher arquivo de legendas')}
             onChange={async (e) => {
               const a = e.target.files?.[0]
               e.target.value = ''
@@ -190,15 +191,15 @@ export function PainelTexto({ cab, ed }) {
             }}
             data-entrada-srt=""
           />
-          <p className="text-sm text-suave">Importe um arquivo .srt ou .vtt: cada fala vira um texto na hora certa, numa trilha só para as legendas, com o estilo “Legenda”. Depois dá para editar cada uma.</p>
+          <p className="text-sm text-suave">{t('Importe um arquivo .srt ou .vtt: cada fala vira um texto na hora certa, numa trilha só para as legendas, com o estilo “Legenda”. Depois dá para editar cada uma.')}</p>
           <Botao variante="secundario" tamanho="p" icone="arquivoMais" className="self-start" onClick={() => entradaSrt.current?.click()} data-importar-srt="">
-            Importar legendas
+            {t('Importar legendas')}
           </Botao>
           <Bloqueavel ativo={textosDaTrilha.length > 0}>
-            <Botao variante="secundario" tamanho="p" icone="baixar" className="self-start" onClick={() => ed.baixarTexto(paraSrt(textosDaTrilha), 'legendas.srt')}>
-              Baixar os textos desta trilha (.srt)
+            <Botao variante="secundario" tamanho="p" icone="baixar" className="self-start" onClick={() => ed.baixarTexto(paraSrt(textosDaTrilha), `${t('legendas')}.srt`)}>
+              {t('Baixar os textos desta trilha (.srt)')}
             </Botao>
-            <p className="text-xs text-fraca">{c ? `${textosDaTrilha.length} textos na trilha do texto selecionado.` : 'Selecione um texto da trilha de legendas.'}</p>
+            <p className="text-xs text-fraca">{c ? tn(textosDaTrilha.length, '{n} texto na trilha do texto selecionado.', '{n} textos na trilha do texto selecionado.') : t('Selecione um texto da trilha de legendas.')}</p>
           </Bloqueavel>
         </>
       ) : null}
@@ -208,27 +209,27 @@ export function PainelTexto({ cab, ed }) {
 
 /** Animação de entrada e saída (e os fades) de uma camada. */
 export function ControlesAnimacao({ c, m, texto = false }) {
-  const opcoes = [{ valor: '', rotulo: 'Nenhuma' }, ...ANIMACOES.filter((a) => texto || !a.soTexto).map((a) => ({ valor: a.id, rotulo: a.rotulo }))]
+  const opcoes = [{ valor: '', rotulo: t('Nenhuma') }, ...ANIMACOES.filter((a) => texto || !a.soTexto).map((a) => ({ valor: a.id, rotulo: t(a.rotulo) }))]
   const dur = Math.max(0.1, c.fim - c.inicio)
   return (
     <>
       {[
-        ['animEntrada', 'Entrada'],
-        ['animSaida', 'Saída'],
-      ].map(([chave, rot]) => {
+        ['animEntrada', t('Entrada'), t('Duração da entrada')],
+        ['animSaida', tc('animação', 'Saída'), t('Duração da saída')],
+      ].map(([chave, rot, rotDur]) => {
         const an = c[chave]
         return (
           <div key={chave} className="flex flex-col gap-2">
             <Lista rotulo={rot} valor={an?.tipo ?? ''} aoMudar={(v) => m({ [chave]: v ? { tipo: v, dur: an?.dur ?? Math.min(0.6, dur / 2) } : null })} opcoes={opcoes} atributo={`data-${chave}`} />
             <Bloqueavel ativo={Boolean(an)}>
-              <Deslizante rotulo={`Duração da ${rot.toLowerCase()}`} valor={an?.dur ?? 0.6} aoMudar={(v) => m({ [chave]: { ...an, dur: v } })} min={0.1} max={Math.max(0.2, Math.min(5, dur))} passo={0.1} formatar={segundos} />
+              <Deslizante rotulo={rotDur} valor={an?.dur ?? 0.6} aoMudar={(v) => m({ [chave]: { ...an, dur: v } })} min={0.1} max={Math.max(0.2, Math.min(5, dur))} passo={0.1} formatar={segundos} />
             </Bloqueavel>
           </div>
         )
       })}
-      <Deslizante rotulo="Fade in" valor={c.fadeIn ?? 0} aoMudar={(v) => m({ fadeIn: v })} min={0} max={3} passo={0.1} formatar={segundos} padrao={0} />
-      <Deslizante rotulo="Fade out" valor={c.fadeOut ?? 0} aoMudar={(v) => m({ fadeOut: v })} min={0} max={3} passo={0.1} formatar={segundos} padrao={0} />
-      <p className="text-xs text-fraca">Aparece de {tempo(c.inicio)} a {tempo(c.fim)}. Para mudar, arraste na linha do tempo ou use Cortar.</p>
+      <Deslizante rotulo={t('Fade in')} valor={c.fadeIn ?? 0} aoMudar={(v) => m({ fadeIn: v })} min={0} max={3} passo={0.1} formatar={segundos} padrao={0} />
+      <Deslizante rotulo={t('Fade out')} valor={c.fadeOut ?? 0} aoMudar={(v) => m({ fadeOut: v })} min={0} max={3} passo={0.1} formatar={segundos} padrao={0} />
+      <p className="text-xs text-fraca">{t('Aparece de {inicio} a {fim}. Para mudar, arraste na linha do tempo ou use Cortar.', { inicio: tempo(c.inicio), fim: tempo(c.fim) })}</p>
     </>
   )
 }
@@ -236,11 +237,11 @@ export function ControlesAnimacao({ c, m, texto = false }) {
 /* ─── Elementos: imagem por cima, formas, censura, camada de ajuste ─────── */
 
 const TOPICOS_ELEMENTOS = [
-  { id: 'imagem', rotulo: 'Imagem', icone: 'imagem', titulo: 'Imagem, logo, GIF ou vídeo por cima do vídeo' },
-  { id: 'formas', rotulo: 'Formas', icone: 'formas', titulo: 'Retângulo, círculo, seta, balão…' },
-  { id: 'censura', rotulo: 'Censura', icone: 'censura', titulo: 'Pixelar, desfocar ou tarjar uma área' },
-  { id: 'ajuste', rotulo: 'Ajuste', icone: 'ajustar', titulo: 'Filtro e efeitos só num trecho' },
-  { id: 'animar', rotulo: 'Animar', icone: 'transicao', titulo: 'Entrada e saída do elemento' },
+  { id: 'imagem', rotulo: m('Imagem'), icone: 'imagem', titulo: m('Imagem, logo, GIF ou vídeo por cima do vídeo') },
+  { id: 'formas', rotulo: m('Formas'), icone: 'formas', titulo: m('Retângulo, círculo, seta, balão…') },
+  { id: 'censura', rotulo: m('Censura'), icone: 'censura', titulo: m('Pixelar, desfocar ou tarjar uma área') },
+  { id: 'ajuste', rotulo: m('Ajuste'), icone: 'ajustar', titulo: m('Filtro e efeitos só num trecho') },
+  { id: 'animar', rotulo: m('Animar'), icone: 'transicao', titulo: m('Entrada e saída do elemento') },
 ]
 
 export function PainelElementos({ cab, ed }) {
@@ -253,15 +254,15 @@ export function PainelElementos({ cab, ed }) {
   const m = (d) => ed.mudarCamada(c.id, d)
   const novaForma = (f) => ed.novaCamada('forma', { ...PADRAO_FORMA, ...(forma ? estiloDa(forma) : {}), forma: f, ...(ehLinha(f) ? { p0: [0.05, 0.5], p1: [0.95, 0.5], h: 0.12, estilo: 'contorno' } : {}) })
   return (
-    <Painel {...cab} topicos={{ chave: 'elementos', itens: TOPICOS_ELEMENTOS, valor: topico, aoMudar: setTopico, rotulo: 'Elementos' }}>
+    <Painel {...cab} topicos={{ chave: 'elementos', itens: TOPICOS_ELEMENTOS.map((x) => ({ ...x, rotulo: t(x.rotulo), titulo: t(x.titulo) })), valor: topico, aoMudar: setTopico, rotulo: t('Elementos') }}>
       {topico === 'formas' ? (
         <>
-          <p className="text-xs text-fraca">Clique numa forma para pôr no cursor. Depois arraste no vídeo para mover e redimensionar.</p>
-          <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Formas">
+          <p className="text-xs text-fraca">{t('Clique numa forma para pôr no cursor. Depois arraste no vídeo para mover e redimensionar.')}</p>
+          <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t('Formas')}>
             {FORMAS.map((f) => (
-              <button key={f.id} type="button" onClick={() => novaForma(f.id)} disabled={!ed.total} title={f.rotulo} aria-label={f.rotulo} className="flex flex-col items-center gap-1 rounded-lg border border-borda px-1 py-2 text-[0.625rem] font-semibold text-suave transition-colors hover:border-borda-forte hover:text-tinta disabled:opacity-40" data-forma={f.id}>
+              <button key={f.id} type="button" onClick={() => novaForma(f.id)} disabled={!ed.total} title={t(f.rotulo)} aria-label={t(f.rotulo)} className="flex flex-col items-center gap-1 rounded-lg border border-borda px-1 py-2 text-[0.625rem] font-semibold text-suave transition-colors hover:border-borda-forte hover:text-tinta disabled:opacity-40" data-forma={f.id}>
                 <Icone nome={f.icone} tamanho={18} />
-                <span className="w-full truncate text-center">{f.rotulo}</span>
+                <span className="w-full truncate text-center">{t(f.rotulo)}</span>
               </button>
             ))}
           </div>
@@ -285,20 +286,20 @@ export function PainelElementos({ cab, ed }) {
             <span className="grid size-11 place-items-center rounded-full bg-acento-suave text-acento">
               <Icone nome="imagemMais" tamanho={22} />
             </span>
-            <span className="text-sm font-semibold text-tinta">Colocar uma imagem por cima do vídeo</span>
-            <span className="text-xs text-fraca">Logo, foto, GIF ou outro vídeo (PNG com fundo transparente fica sem fundo)</span>
+            <span className="text-sm font-semibold text-tinta">{t('Colocar uma imagem por cima do vídeo')}</span>
+            <span className="text-xs text-fraca">{t('Logo, foto, GIF ou outro vídeo (PNG com fundo transparente fica sem fundo)')}</span>
           </button>
-          <p className="text-xs text-fraca">Ela entra no cursor, numa trilha própria. Arraste no vídeo para mover e pelas alças para mudar o tamanho; na linha do tempo, puxe as pontas para dizer quanto tempo ela aparece.</p>
+          <p className="text-xs text-fraca">{t('Ela entra no cursor, numa trilha própria. Arraste no vídeo para mover e pelas alças para mudar o tamanho; na linha do tempo, puxe as pontas para dizer quanto tempo ela aparece.')}</p>
           {porCima ? (
             <div className="flex flex-col gap-3 border-t border-borda pt-4">
               <AlvoVideo ed={ed} tipo="camada" />
-              <Deslizante rotulo="Opacidade" valor={Math.round((porCima.opacidade ?? 1) * 100)} aoMudar={(v) => m({ opacidade: v / 100 })} min={0} max={100} formatar={pct} padrao={100} />
+              <Deslizante rotulo={t('Opacidade')} valor={Math.round((porCima.opacidade ?? 1) * 100)} aoMudar={(v) => m({ opacidade: v / 100 })} min={0} max={100} formatar={pct} padrao={100} />
               <div className="grid grid-cols-2 gap-2">
                 <Botao variante="secundario" tamanho="p" icone="posicao" onClick={() => ed.irPara('transformar')}>
-                  Recortar, girar…
+                  {t('Recortar, girar…')}
                 </Botao>
                 <Botao variante="secundario" tamanho="p" icone="transicao" onClick={() => setTopico('animar')}>
-                  Animar
+                  {t('Animar')}
                 </Botao>
               </div>
             </div>
@@ -307,9 +308,9 @@ export function PainelElementos({ cab, ed }) {
       ) : null}
       {topico === 'censura' ? (
         <>
-          <p className="text-xs text-fraca">Cubra rostos, placas ou dados. A área aparece no cursor; arraste no vídeo para posicionar.</p>
+          <p className="text-xs text-fraca">{t('Cubra rostos, placas ou dados. A área aparece no cursor; arraste no vídeo para posicionar.')}</p>
           <Botao tamanho="p" icone="censura" className="self-start" onClick={() => ed.novaCamada('desfoque', { ...PADRAO_CENSURA, estilo: 'pixel' })} disabled={!ed.total} data-nova-censura="">
-            Nova censura
+            {t('Nova censura')}
           </Botao>
           {censura ? (
             <div className="flex flex-col gap-3 border-t border-borda pt-4">
@@ -321,32 +322,32 @@ export function PainelElementos({ cab, ed }) {
       ) : null}
       {topico === 'ajuste' ? (
         <>
-          <p className="text-sm text-suave">Uma camada de ajuste aplica filtro, ajustes e efeitos em tudo que está embaixo dela, só no trecho em que ela aparece.</p>
+          <p className="text-sm text-suave">{t('Uma camada de ajuste aplica filtro, ajustes e efeitos em tudo que está embaixo dela, só no trecho em que ela aparece.')}</p>
           <div className="grid grid-cols-2 gap-2">
             <Botao tamanho="p" icone="mais" onClick={() => ed.novaCamada('ajuste', {})} disabled={!ed.total} data-nova-ajuste="">
-              No cursor (3 s)
+              {t('No cursor (3 s)')}
             </Botao>
             <Botao variante="secundario" tamanho="p" icone="mais" onClick={() => ed.novaCamada('ajuste', { inicio: 0, fim: ed.total })} disabled={!ed.total}>
-              No vídeo todo
+              {t('No vídeo todo')}
             </Botao>
           </div>
           {ajuste ? (
             <div className="flex flex-col gap-3 border-t border-borda pt-4">
               <AlvoVideo ed={ed} tipo="camada" />
-              <Deslizante rotulo="Força do ajuste" valor={Math.round((ajuste.opacidade ?? 1) * 100)} aoMudar={(v) => m({ opacidade: v / 100 })} min={0} max={100} formatar={pct} padrao={100} />
+              <Deslizante rotulo={t('Força do ajuste')} valor={Math.round((ajuste.opacidade ?? 1) * 100)} aoMudar={(v) => m({ opacidade: v / 100 })} min={0} max={100} formatar={pct} padrao={100} />
               <div className="grid grid-cols-2 gap-2">
                 <Botao variante="secundario" tamanho="p" icone="filtro" onClick={() => ed.irPara('filtros')}>
-                  Filtros
+                  {t('Filtros')}
                 </Botao>
                 <Botao variante="secundario" tamanho="p" icone="efeitos" onClick={() => ed.irPara('efeitos')}>
-                  Efeitos
+                  {t('Efeitos')}
                 </Botao>
               </div>
             </div>
           ) : null}
         </>
       ) : null}
-      {topico === 'animar' ? c && c.tipo !== 'audio' && c.tipo !== 'ajuste' ? <><AlvoVideo ed={ed} tipo="camada" /><ControlesAnimacao c={c} m={m} texto={c.tipo === 'texto'} /></> : <Vazio>Selecione um elemento, imagem ou vídeo por cima para animar.</Vazio> : null}
+      {topico === 'animar' ? c && c.tipo !== 'audio' && c.tipo !== 'ajuste' ? <><AlvoVideo ed={ed} tipo="camada" /><ControlesAnimacao c={c} m={m} texto={c.tipo === 'texto'} /></> : <Vazio>{t('Selecione um elemento, imagem ou vídeo por cima para animar.')}</Vazio> : null}
     </Painel>
   )
 }

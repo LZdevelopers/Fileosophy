@@ -7,8 +7,10 @@ import { PAGINAS, caminhoDa, corDa, ferramentaPorSlug } from '../ferramentas/cat
 import { CATEGORIAS_DE_GUIAS, artigoDo, caminhoDoGuia, guias, guiaPorSlug, precarregarGuia } from '../guias'
 import { Link } from '../nucleo/roteador'
 import { textos } from '../textos'
+import { t, tagIdioma } from '../i18n/index.js'
+import { Trad } from '../i18n/Trad.jsx'
 
-const dataLegivel = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
+const dataLegivel = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(tagIdioma(), { day: 'numeric', month: 'long', year: 'numeric' })
 
 const classeLink = 'font-semibold text-tinta underline decoration-borda-forte underline-offset-4 hover:decoration-tinta'
 
@@ -107,18 +109,18 @@ export function Guia({ slug }) {
 
   return (
     <article className="container-pagina max-w-3xl pt-6">
-      <nav aria-label="Você está em" className="text-[0.8125rem] text-fraca">
+      <nav aria-label={t('Você está em')} className="text-[0.8125rem] text-fraca">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li><Link para="/" className="hover:text-tinta">{textos.inicio}</Link></li>
           <li aria-hidden="true">/</li>
-          <li><Link para={PAGINAS.guias} className="hover:text-tinta">Guias</Link></li>
+          <li><Link para={PAGINAS.guias} className="hover:text-tinta">{t('Guias')}</Link></li>
         </ol>
       </nav>
       <header className="mt-6">
         <h1 className="text-[clamp(1.75rem,3.6vw,2.5rem)] leading-tight">{guia.titulo}</h1>
         <p className="mt-3 text-lg text-suave">{guia.descricao}</p>
         <p className="mt-3 text-xs text-fraca">
-          Atualizado em <time dateTime={guia.atualizado}>{dataLegivel(guia.atualizado)}</time>
+          <Trad texto="Atualizado em {data}" data={<time dateTime={guia.atualizado}>{dataLegivel(guia.atualizado)}</time>} />
         </p>
       </header>
 
@@ -143,13 +145,13 @@ export function Guia({ slug }) {
       ))}
 
       <section className="mt-14">
-        <h2 className="mb-4 text-xl">Ferramentas usadas neste guia</h2>
+        <h2 className="mb-4 text-xl">{t('Ferramentas usadas neste guia')}</h2>
         <Pilulas lista={ferramentasDoGuia} />
       </section>
 
       {outros.length ? (
         <section className="mt-14">
-          <h2 className="mb-4 text-xl">Outros guias</h2>
+          <h2 className="mb-4 text-xl">{t('Outros guias')}</h2>
           <ul className="flex flex-col gap-3">
             {outros.map((g) => (
               <li key={g.slug}>
@@ -168,8 +170,8 @@ export function Guias() {
   return (
     <div className="container-pagina pt-12">
       <header className="max-w-3xl">
-        <h1 className="text-[clamp(1.75rem,3.6vw,2.5rem)]">Guias</h1>
-        <p className="mt-3 text-lg text-suave">Respostas para as dúvidas mais comuns sobre arquivos: formatos, tamanho, qualidade e como resolver cada caso.</p>
+        <h1 className="text-[clamp(1.75rem,3.6vw,2.5rem)]">{t('Guias')}</h1>
+        <p className="mt-3 text-lg text-suave">{t('Respostas para as dúvidas mais comuns sobre arquivos: formatos, tamanho, qualidade e como resolver cada caso.')}</p>
       </header>
       {CATEGORIAS_DE_GUIAS.map((c) => {
         const daCategoria = guias.filter((g) => g.categoria === c.id)

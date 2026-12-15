@@ -10,6 +10,9 @@ buscador lê o conteúdo sem rodar JavaScript. Cada página tem:
 
 - título e descrição próprios (catálogo, guias e `textos.js`), canonical,
   `hreflang`, Open Graph e Twitter Card;
+- três versões: português na raiz, inglês em `/en/…` e espanhol em `/es/…`,
+  cada uma com o próprio canonical, `<html lang>` e `og:locale`, e
+  `hreflang` apontando para as outras duas (x-default = inglês);
 - um único `<h1>`, e `<h2>`/`<h3>` no texto abaixo da ferramenta;
 - dados estruturados (JSON-LD), sempre iguais ao que aparece na tela:
   - início: `Organization` + `WebSite`;
@@ -21,14 +24,20 @@ buscador lê o conteúdo sem rodar JavaScript. Cada página tem:
 
 Arquivos gerados no build:
 
-- `sitemap.xml`: todas as páginas indexáveis. O `lastmod` só muda quando o
+- `sitemap.xml`: todas as páginas indexáveis nas três línguas, cada uma com
+  as versões alternativas (`xhtml:link`). O `lastmod` só muda quando o
   título, a descrição ou o conteúdo da página mudam. As datas ficam em
   `dev/datas-das-paginas.json`, que deve ser commitado junto com a mudança.
 - `robots.txt`: libera tudo, menos `/api/`, e aponta para o sitemap.
 - `ads.txt`: só existe com os anúncios ligados.
 
 Endereços antigos e em português (`/pdf/unir`, `/sobre`, `/guias`…) fazem
-redirecionamento permanente (308) para o endereço atual. O
+redirecionamento permanente (308) para o endereço atual.
+
+Quem chega sem prefixo de língua é levado (307, temporário) para a língua
+do navegador ou a escolhida no seletor. Robôs de busca não mandam
+`Accept-Language` e não são redirecionados: o Google vê as três versões e
+escolhe pelo `hreflang`. O
 `hipotetic.vercel.app` também redireciona para o domínio.
 
 ## Estratégia de palavras-chave
@@ -44,7 +53,10 @@ reais de procurar a mesma coisa (`intencoes`), em
 - **formato**: "converter heic para jpg", "mp4 para mp3".
 
 A palavra-chave precisa aparecer no título ou na descrição da página; o
-`npm test` confere. As intenções orientam o texto, mas não são despejadas na
+`npm test` confere. Em inglês e espanhol vale o mesmo: a `palavraChave` de
+`conteudo/en/` e `conteudo/es/` é a busca real naquela língua ("compress
+pdf", "comprimir pdf"), não uma tradução palavra por palavra, e aparece no
+título ou na descrição de `src/ferramentas/traducoes/<língua>.js`. As intenções orientam o texto, mas não são despejadas na
 página.
 
 Os guias (`/guides`) atendem às buscas de dúvida ("png ou jpg", "como
@@ -55,9 +67,13 @@ Para crescer:
 
 1. Ferramenta nova: entrada no catálogo e conteúdo em
    `src/ferramentas/conteudo/<categoria>.js`. O build falha sem o conteúdo.
-   Sitemap, rotas, JSON-LD e links relacionados saem sozinhos.
+   Sitemap, rotas, JSON-LD e links relacionados saem sozinhos. As versões em
+   inglês e espanhol (`src/ferramentas/traducoes/`, `conteudo/en/`,
+   `conteudo/es/` e os textos da interface com `node dev/i18n.mjs`) entram
+   junto: o `npm test` falha sem elas.
 2. Guia novo: entrada em `src/guias/lista.js` e o texto em
-   `src/guias/artigos/<slug>.js`. As ferramentas citadas passam a mostrar o
+   `src/guias/artigos/<slug>.js`, mais `artigos/en/`, `artigos/es/` e o
+   título em `src/guias/traducoes/`. As ferramentas citadas passam a mostrar o
    guia em "Guias sobre o assunto".
 3. Páginas por par de formatos (`/convert/png-to-jpg`) ainda **não** existem.
    Só valem a pena com texto próprio de cada par; decidir antes de criar.

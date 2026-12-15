@@ -40,6 +40,7 @@ import {
   inserirEspaco,
   mudarClipe,
   mudarFaixa,
+  nomeGravacao,
   novaFaixa,
   novoClipe,
   novoId,
@@ -47,6 +48,7 @@ import {
   removerFaixa,
   removerTrecho,
 } from './_editor/projeto.js'
+import { m, t, tagIdioma, tc, tn } from '../../i18n/index.js'
 
 /*
  * Editor de áudio multipista. O som é decodificado a 44,1 kHz e entregue a um
@@ -57,7 +59,7 @@ import {
 
 const ACEITOS = [...EXTENSOES_AUDIO, ...EXTENSOES_VIDEO]
 /** "parte 2" antes de "parte 10". */
-const ordemNatural = (a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true, sensitivity: 'base' })
+const ordemNatural = (a, b) => a.name.localeCompare(b.name, tagIdioma(), { numeric: true, sensitivity: 'base' })
 const ALTURAS = [56, 72, 96, 128, 168]
 const AMPLIAR = [1, 2, 4, 8]
 const EPS = 1e-4
@@ -65,29 +67,29 @@ const EPS = 1e-4
 const GRUPOS = [
   {
     id: 'editar',
-    rotulo: 'Editar',
+    rotulo: m('Editar'),
     itens: [
-      { id: 'editar', rotulo: 'Editar', icone: 'cortar', dica: 'Cortar, copiar, colar, dividir, juntar e silêncio' },
-      { id: 'volume', rotulo: 'Volume', icone: 'volume', dica: 'Ganho, fades, crossfade e normalizar' },
-      { id: 'tempo', rotulo: 'Tempo e tom', icone: 'velocidade', dica: 'Velocidade, duração e tom, independentes' },
+      { id: 'editar', rotulo: m('Editar'), icone: 'cortar', dica: m('Cortar, copiar, colar, dividir, juntar e silêncio') },
+      { id: 'volume', rotulo: m('Volume'), icone: 'volume', dica: m('Ganho, fades, crossfade e normalizar') },
+      { id: 'tempo', rotulo: m('Tempo e tom'), icone: 'velocidade', dica: m('Velocidade, duração e tom, independentes') },
     ],
   },
   {
     id: 'efeitos',
-    rotulo: 'Efeitos',
+    rotulo: m('Efeitos'),
     itens: [
-      { id: 'voz', rotulo: 'Voz', icone: 'microfoneVoz', dica: 'Efeitos e presets de voz' },
-      { id: 'efeitos', rotulo: 'Efeitos', icone: 'efeitos', dica: 'Biblioteca de efeitos e a cadeia' },
-      { id: 'eq', rotulo: 'EQ', icone: 'equalizador', dica: 'Equalizador visual' },
-      { id: 'limpeza', rotulo: 'Limpeza', icone: 'vassoura', dica: 'Ruído, zumbido, cliques e picos' },
+      { id: 'voz', rotulo: m('Voz'), icone: 'microfoneVoz', dica: m('Efeitos e presets de voz') },
+      { id: 'efeitos', rotulo: m('Efeitos'), icone: 'efeitos', dica: m('Biblioteca de efeitos e a cadeia') },
+      { id: 'eq', rotulo: m('EQ'), icone: 'equalizador', dica: m('Equalizador visual') },
+      { id: 'limpeza', rotulo: m('Limpeza'), icone: 'vassoura', dica: m('Ruído, zumbido, cliques e picos') },
     ],
   },
   {
     id: 'criar',
-    rotulo: 'Criar',
+    rotulo: m('Criar'),
     itens: [
-      { id: 'gravar', rotulo: 'Gravar', icone: 'microfone', dica: 'Gravar do microfone' },
-      { id: 'faixas', rotulo: 'Mixer', icone: 'faixas', dica: 'Faixas: volume, pan, mudo e solo' },
+      { id: 'gravar', rotulo: m('Gravar'), icone: 'microfone', dica: m('Gravar do microfone') },
+      { id: 'faixas', rotulo: m('Mixer'), icone: 'faixas', dica: m('Faixas: volume, pan, mudo e solo') },
     ],
   },
 ]
@@ -141,7 +143,7 @@ function wavDe(canais, frames) {
   return w.blob()
 }
 
-const mensagemErro = (e) => e?.mensagem ?? (e?.name === 'EncodingError' ? 'Não foi possível ler este arquivo. Ele pode estar corrompido ou não ter áudio.' : 'Não foi possível abrir este arquivo.')
+const mensagemErro = (e) => e?.mensagem ?? (e?.name === 'EncodingError' ? t('Não foi possível ler este arquivo. Ele pode estar corrompido ou não ter áudio.') : t('Não foi possível abrir este arquivo.'))
 
 function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
   const pre = usePrefixoSalvo('audio:')
@@ -164,7 +166,7 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
   const [atalho] = useState(() => abrirPorCaminho(caminho))
   const [ferramenta, setFerramenta] = useState(atalho?.ferramenta ?? 'editar')
   const [topicos, setTopicos] = useState(() => atalho?.topicos ?? {})
-  const ctxTopicos = useMemo(() => ({ ler: (k) => topicos[k], definir: (k, v) => setTopicos((t) => ({ ...t, [k]: v })) }), [topicos])
+  const ctxTopicos = useMemo(() => ({ ler: (k) => topicos[k], definir: (k, v) => setTopicos((atual) => ({ ...atual, [k]: v })) }), [topicos])
 
   const [vista, setVista] = useState({ inicio: 0, pps: 40 })
   const [sel, setSel] = useState(null)
@@ -244,17 +246,17 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
     const r = []
     for (let i = 0; i < lista.length; i += 1) {
       const { id, arquivo, chave, salvo } = lista[i]
-      const rotulo = lista.length > 1 ? `Lendo ${i + 1} de ${lista.length}` : 'Lendo o áudio'
+      const rotulo = lista.length > 1 ? t('Lendo {n} de {total}', { n: i + 1, total: lista.length }) : t('Lendo o áudio')
       setCarregando({ v: null, r: rotulo })
       try {
         const d = await decodificar(arquivo, { usado: usado(), progresso: (v) => setCarregando({ v, r: rotulo }) })
         if (!montado.current) return r
-        const f = registrarFonte(id, semExtensao(arquivo.name ?? 'Áudio'), d.canais, d.frames, salvo ? null : arquivo, chave)
+        const f = registrarFonte(id, semExtensao(arquivo.name ?? t('Áudio')), d.canais, d.frames, salvo ? null : arquivo, chave)
         r.push(f)
         aoCadaUm?.(f)
       } catch (e) {
         console.error(e)
-        setErro(`${arquivo.name ? `“${arquivo.name}”: ` : ''}${mensagemErro(e)}`)
+        setErro(arquivo.name ? t('“{nome}”: {erro}', { nome: arquivo.name, erro: mensagemErro(e) }) : mensagemErro(e))
       }
     }
     setCarregando(null)
@@ -341,7 +343,7 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
   useEffect(() => () => salvarPendente.current?.(), [])
 
   const primeiraFonte = projeto?.clipes.length ? fontes.get([...projeto.clipes].sort((a, b) => a.inicio - b.inicio)[0].fonte) : null
-  const nomePadrao = primeiraFonte ? `${primeiraFonte.nome}-editado` : 'audio-editado'
+  const nomePadrao = primeiraFonte ? t('{nome}-editado', { nome: primeiraFonte.nome }) : t('audio-editado')
   const nomeAtual = nome ?? nomePadrao
 
   useProjetoSalvo({
@@ -356,10 +358,10 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
   const mudar = useCallback((m) => setProjeto((p) => (typeof m === 'function' ? m(p) : { ...p, ...m })), [])
   const faixasAlvo = () => (sel?.faixas?.length ? sel.faixas : faixa ? [faixa.id] : projeto.faixas.map((f) => f.id))
 
-  const adicionarArquivos = async (lista, { t = null, faixa: idFaixa = null, separadas = false } = {}) => {
+  const adicionarArquivos = async (lista, { t: instante = null, faixa: idFaixa = null, separadas = false } = {}) => {
     const novos = [...(lista ?? [])].sort(ordemNatural)
     const validos = novos.filter((a) => a.size && ACEITOS.includes(extensaoDe(a.name)))
-    if (novos.length > validos.length) setAviso(novos.length - validos.length === 1 ? 'Um arquivo não é de áudio nem vídeo e foi ignorado.' : `${novos.length - validos.length} arquivos não são de áudio nem vídeo e foram ignorados.`)
+    if (novos.length > validos.length) setAviso(tn(novos.length - validos.length, 'Um arquivo não é de áudio nem vídeo e foi ignorado.', '{n} arquivos não são de áudio nem vídeo e foram ignorados.'))
     if (!validos.length) return
     const abertas = await abrirArquivos(validos.map((arquivo) => ({ id: novoId('s'), arquivo })))
     if (!abertas.length) return
@@ -372,7 +374,7 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
       const vazioAntes = p.clipes.length === 0
       if (separadas && !vazioAntes) {
         // Cada arquivo numa faixa nova, no mesmo ponto (para mixar).
-        const inicio = t ?? 0
+        const inicio = instante ?? 0
         const novos = []
         for (const f of abertas) {
           const nf = novaFaixa(p, f.nome)
@@ -391,7 +393,7 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
       }
       // Em sequência na faixa (juntar): depois do último clipe, ou onde soltou.
       const alvoF = destino || (p.faixas.some((f) => f.id === faixaSel) ? faixaSel : p.faixas[0].id)
-      let inicio = t ?? clipesDaFaixa(p, alvoF).reduce((m, c) => Math.max(m, fimDe(c)), 0)
+      let inicio = instante ?? clipesDaFaixa(p, alvoF).reduce((m, c) => Math.max(m, fimDe(c)), 0)
       const novos = abertas.map((f) => {
         const c = novoClipe(alvoF, f.id, inicio, 0, f.duracao)
         inicio += f.duracao
@@ -415,14 +417,14 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
   /** Gravação do microfone pronta: vira fonte e clipe (já editável). */
   const adicionarGravacao = ({ canais, frames }, { inicio, faixa: idFaixa, compensar = 0 }) => {
     if (!frames) return
-    const n = (projeto.faixas.filter((f) => /^Gravação/.test(f.nome)).length || 0) + 1
+    const nomeG = nomeGravacao(projeto.faixas)
     const id = novoId('s')
-    const f = registrarFonte(id, `Gravação ${n}`, canais, frames, wavDe(canais, frames))
+    const f = registrarFonte(id, nomeG, canais, frames, wavDe(canais, frames))
     const corte = Math.min(compensar, f.duracao * 0.5)
     let q = projeto
     let alvoF = idFaixa
     if (!alvoF || !q.faixas.some((x) => x.id === alvoF)) {
-      const nf = novaFaixa(q, `Gravação ${n}`)
+      const nf = novaFaixa(q, nomeG)
       q = { ...q, faixas: [...q.faixas, nf] }
       alvoF = nf.id
     }
@@ -471,7 +473,7 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
       await c.tocar({ de: inicio, laco, ate })
     } catch (e) {
       console.error(e)
-      setErro('O navegador não deixou tocar o áudio. Tente de novo ou use outro navegador.')
+      setErro(t('O navegador não deixou tocar o áudio. Tente de novo ou use outro navegador.'))
       return
     }
     c.aoFim = () => {
@@ -674,7 +676,7 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
     }
     if (total > 0.01) setProjeto(q)
     setSel(null)
-    setAviso(total > 0.01 ? `Saíram ${formatarDuracao(total)} de silêncio.` : 'Nenhum silêncio encontrado com esse limite.')
+    setAviso(total > 0.01 ? t('Saíram {duracao} de silêncio.', { duracao: formatarDuracao(total) }) : t('Nenhum silêncio encontrado com esse limite.'))
     return total
   }
 
@@ -683,11 +685,11 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
     const c = cliente.current
     const alvos = temSel ? projeto.clipes.filter((x) => sel.faixas.includes(x.faixa) && fimDe(x) > sel.a && x.inicio < sel.b) : clipe ? [clipe] : projeto.clipes.filter((x) => x.faixa === faixa?.id)
     if (!alvos.length) return
-    setCarregando({ v: null, r: 'Medindo o volume' })
+    setCarregando({ v: null, r: t('Medindo o volume') })
     try {
       const ganhos = new Map()
       for (const [i, x] of alvos.entries()) {
-        setCarregando({ v: i / alvos.length, r: 'Medindo o volume' })
+        setCarregando({ v: i / alvos.length, r: t('Medindo o volume') })
         const m = await c.medir(x, x.inicio, fimDe(x))
         if (!Number.isFinite(m.pico) || m.pico < -90) continue
         let delta = pico - m.pico
@@ -695,10 +697,11 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
         ganhos.set(x.id, Math.round(Math.min(40, Math.max(-40, x.ganho + delta)) * 10) / 10)
       }
       mudar((p) => ({ ...p, clipes: p.clipes.map((x) => (ganhos.has(x.id) ? { ...x, ganho: ganhos.get(x.id) } : x)) }))
-      setAviso(ganhos.size ? `Volume acertado em ${ganhos.size} clipe${ganhos.size > 1 ? 's' : ''} (${tipo === 'lufs' ? `${lufs} LUFS, pico até ${pico} dB` : `pico em ${pico} dB`}).` : 'Esse trecho está em silêncio.')
+      const detalhe = tipo === 'lufs' ? t('{lufs} LUFS, pico até {pico} dB', { lufs, pico }) : t('pico em {pico} dB', { pico })
+      setAviso(ganhos.size ? tn(ganhos.size, 'Volume acertado em 1 clipe ({detalhe}).', 'Volume acertado em {n} clipes ({detalhe}).', { detalhe }) : t('Esse trecho está em silêncio.'))
     } catch (e) {
       console.error(e)
-      setErro('Não foi possível medir o volume.')
+      setErro(t('Não foi possível medir o volume.'))
     } finally {
       setCarregando(null)
     }
@@ -810,17 +813,17 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
   /* ─── Menu do botão direito ──────────────────────────────────────────── */
   const abrirMenu = ({ x, y, clipe: c }) => {
     const itens = [
-      { rotulo: 'Cortar', icone: 'cortar', atalho: 'Ctrl+X', acao: cortar, desativado: !temSel && !c },
-      { rotulo: 'Copiar', icone: 'copiar', atalho: 'Ctrl+C', acao: copiar, desativado: !temSel && !c },
-      { rotulo: 'Colar no cursor', icone: 'colarTrecho', atalho: 'Ctrl+V', acao: colar, desativado: !temCopia },
-      { rotulo: temSel ? 'Apagar o trecho' : 'Apagar o clipe', icone: 'apagar', atalho: 'Del', acao: () => apagar(), desativado: !temSel && !c, perigo: true },
+      { rotulo: t('Cortar'), icone: 'cortar', atalho: 'Ctrl+X', acao: cortar, desativado: !temSel && !c },
+      { rotulo: t('Copiar'), icone: 'copiar', atalho: 'Ctrl+C', acao: copiar, desativado: !temSel && !c },
+      { rotulo: t('Colar no cursor'), icone: 'colarTrecho', atalho: 'Ctrl+V', acao: colar, desativado: !temCopia },
+      { rotulo: temSel ? t('Apagar o trecho') : t('Apagar o clipe'), icone: 'apagar', atalho: 'Del', acao: () => apagar(), desativado: !temSel && !c, perigo: true },
       '-',
-      { rotulo: temSel ? 'Dividir nas pontas da seleção' : 'Dividir no cursor', icone: 'separar', atalho: 'S', acao: dividirAqui },
-      { rotulo: 'Duplicar', icone: 'duplicar', atalho: 'Ctrl+D', acao: duplicar, desativado: !temSel && !c },
-      ...(temSel ? [{ rotulo: 'Manter só a seleção', icone: 'recortar', acao: manterSo }, { rotulo: 'Silenciar o trecho', icone: 'semAudio', acao: () => apagar({ fechar: false }) }, { rotulo: 'Zoom na seleção', icone: 'zoomMais', acao: zoomSelecao }] : []),
-      ...(c && !temSel ? ['-', { rotulo: c.inverter ? 'Tocar para frente' : 'Inverter (de trás para frente)', icone: 'inverterAudio', acao: () => mudar((p) => mudarClipe(p, c.id, { inverter: !c.inverter })) }, { rotulo: 'Efeitos deste clipe', icone: 'efeitos', acao: () => { setAlvo('clipe'); setFerramenta('efeitos'); setTopicos((t) => ({ ...t, efeitos: 'cadeia' })) } }] : []),
+      { rotulo: temSel ? t('Dividir nas pontas da seleção') : t('Dividir no cursor'), icone: 'separar', atalho: 'S', acao: dividirAqui },
+      { rotulo: t('Duplicar'), icone: 'duplicar', atalho: 'Ctrl+D', acao: duplicar, desativado: !temSel && !c },
+      ...(temSel ? [{ rotulo: t('Manter só a seleção'), icone: 'recortar', acao: manterSo }, { rotulo: t('Silenciar o trecho'), icone: 'semAudio', acao: () => apagar({ fechar: false }) }, { rotulo: t('Zoom na seleção'), icone: 'zoomMais', acao: zoomSelecao }] : []),
+      ...(c && !temSel ? ['-', { rotulo: c.inverter ? t('Tocar para frente') : t('Inverter (de trás para frente)'), icone: 'inverterAudio', acao: () => mudar((p) => mudarClipe(p, c.id, { inverter: !c.inverter })) }, { rotulo: t('Efeitos deste clipe'), icone: 'efeitos', acao: () => { setAlvo('clipe'); setFerramenta('efeitos'); setTopicos((atual) => ({ ...atual, efeitos: 'cadeia' })) } }] : []),
     ]
-    setMenu({ x, y, titulo: temSel ? `Seleção · ${tempo(sel.b - sel.a)}` : c ? (fontes.get(c.fonte)?.nome ?? 'Clipe') : 'Linha do tempo', itens })
+    setMenu({ x, y, titulo: temSel ? t('Seleção · {duracao}', { duracao: tempo(sel.b - sel.a) }) : c ? (fontes.get(c.fonte)?.nome ?? t('Clipe')) : t('Linha do tempo'), itens })
   }
 
   /* ─── Atalhos ────────────────────────────────────────────────────────── */
@@ -915,7 +918,7 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
       const bits = b.formato === 'wav' ? b.bits : b.formato === 'flac' ? Math.min(24, b.bits) : 16
       const direto = b.formato === 'wav' && b.taxa === TAXA
       const etapas = direto ? 1 : 2
-      ctx.progresso(0, 'Mixando')
+      ctx.progresso(0, t('Mixando'))
       const r = await cliente.current.exportar(
         // Exportando até o fim (tudo ou uma faixa), a cauda de reverb/eco entra no arquivo.
         { projeto, de, ate, bits: direto ? bits : bits === 16 ? 16 : 24, canais: b.canais, normalizar, somenteFaixa: somente, cauda: !(b.escopo === 'selecao' && temSel) },
@@ -927,7 +930,7 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
         blob = await processarAudio(
           new File([r.wav], 'mix.wav', { type: 'audio/wav' }),
           { formato: b.formato, bitrate: b.bitrate, taxa: b.taxa !== TAXA ? b.taxa : undefined, codec: extra.pcm },
-          { sinal: ctx.sinal, progresso: (v) => ctx.progresso(0.5 + (v ?? 0) / 2, 'Gerando o arquivo') },
+          { sinal: ctx.sinal, progresso: (v) => ctx.progresso(0.5 + (v ?? 0) / 2, t('Gerando o arquivo')) },
           r.duracao ?? ate - de,
         )
       }
@@ -935,16 +938,16 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
       const detalhe = [
         formatarDuracao(r.duracao ?? ate - de),
         semPerdas ? `${b.formato === 'flac' ? Math.min(24, bits) : bits} bits` : `${b.bitrate} kbps`,
-        `${(b.taxa / 1000).toLocaleString('pt-BR')} kHz`,
-        b.canais === 1 ? 'mono' : 'estéreo',
-        Number.isFinite(med.lufs) ? `${med.lufs.toFixed(1).replace('.', ',')} LUFS` : null,
+        `${(b.taxa / 1000).toLocaleString(tagIdioma())} kHz`,
+        b.canais === 1 ? t('mono') : t('estéreo'),
+        Number.isFinite(med.lufs) ? `${med.lufs.toLocaleString(tagIdioma(), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })} LUFS` : null,
       ]
         .filter(Boolean)
         .join(' · ')
       return [{ nome: `${nomeFinal}.${b.formato}`, blob, detalhe }]
-    }, 'Mixando')
+    }, t('Mixando'))
 
-  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} aoAjustar={tarefa.reiniciar} aoReiniciar={projetoSalvo ? projetoSalvo.sair : tarefa.reiniciar} rotuloNovo={projetoSalvo ? 'Meus projetos' : 'Voltar ao editor'} />
+  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} aoAjustar={tarefa.reiniciar} aoReiniciar={projetoSalvo ? projetoSalvo.sair : tarefa.reiniciar} rotuloNovo={projetoSalvo ? t('Meus projetos') : t('Voltar ao editor')} />
 
   const processando = tarefa.fase === 'processando'
   const entrada = (
@@ -955,7 +958,7 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
       accept={ACEITOS.map((e) => `.${e}`).join(',')}
       className="sr-only"
       tabIndex={-1}
-      aria-label="Escolher áudio"
+      aria-label={t('Escolher áudio')}
       onChange={(e) => {
         if (projeto && motorPronto) adicionarArquivos(e.target.files)
         e.target.value = ''
@@ -1027,31 +1030,31 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
   return (
     <div ref={raiz} className="flex flex-col gap-3 overflow-y-auto overscroll-contain lg:overflow-hidden" style={altura ? { height: altura } : undefined} data-editor-audio="" data-pronto={projeto && motorPronto && !carregando ? 'sim' : undefined}>
       {/* Barra do topo */}
-      <section aria-label="Áudio" className="cartao flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-5">
+      <section aria-label={t('Áudio')} className="cartao flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-5">
         <SeloCategoria categoria="audio" icone="arquivoAudio" tamanho="p" />
         <div className="min-w-0 flex-1 basis-40">
-          {vazio ? <p className="text-sm font-semibold text-tinta">Nenhum áudio aberto</p> : <NomeEditavel key={nomeAtual} nome={nomeAtual} extensao={baixando?.formato ?? 'mp3'} aoMudar={(n) => setNome(n === nomePadrao ? null : n)} desativado={processando} rotulo="Renomear o áudio final" />}
+          {vazio ? <p className="text-sm font-semibold text-tinta">{t('Nenhum áudio aberto')}</p> : <NomeEditavel key={nomeAtual} nome={nomeAtual} extensao={baixando?.formato ?? 'mp3'} aoMudar={(n) => setNome(n === nomePadrao ? null : n)} desativado={processando} rotulo={t('Renomear o áudio final')} />}
           <p className="truncate text-xs text-fraca tabular-nums">
             {vazio
-              ? 'Escolha, arraste ou grave um áudio para começar'
-              : `${tempo(duracao)} · ${projeto.faixas.length} faixa${projeto.faixas.length > 1 ? 's' : ''} · ${projeto.clipes.length} clipe${projeto.clipes.length > 1 ? 's' : ''}`}
+              ? t('Escolha, arraste ou grave um áudio para começar')
+              : `${tempo(duracao)} · ${tn(projeto.faixas.length, '1 faixa', '{n} faixas')} · ${tn(projeto.clipes.length, '1 clipe', '{n} clipes')}`}
           </p>
         </div>
         {entrada}
         <Botao variante="secundario" tamanho="p" icone="arquivoMais" onClick={escolher} disabled={ocupado || !projeto}>
-          {vazio ? 'Escolher áudio' : 'Juntar áudio'}
+          {vazio ? t('Escolher áudio') : t('Juntar áudio')}
         </Botao>
         <BotaoSalvarSair disabled={processando} />
         <div className="flex items-center gap-0.5">
-          <BotaoAcao rotulo="Desfazer (Ctrl+Z)" icone="desfazer" onClick={historico.desfazer} disabled={!historico.podeDesfazer || ocupado} />
-          <BotaoAcao rotulo="Refazer (Ctrl+Shift+Z)" icone="refazerAcao" onClick={historico.refazer} disabled={!historico.podeRefazer || ocupado} />
+          <BotaoAcao rotulo={t('Desfazer (Ctrl+Z)')} icone="desfazer" onClick={historico.desfazer} disabled={!historico.podeDesfazer || ocupado} />
+          <BotaoAcao rotulo={t('Refazer (Ctrl+Shift+Z)')} icone="refazerAcao" onClick={historico.refazer} disabled={!historico.podeRefazer || ocupado} />
         </div>
-        <div className="flex items-center gap-0.5 rounded-lg border border-borda px-0.5" title="Ctrl + roda do mouse: zoom no ponto · Shift + roda: andar no tempo">
-          <BotaoAcao rotulo="Afastar (−)" icone="zoomMenos" onClick={() => zoomEm(1 / 1.5)} disabled={!projeto || vista.pps <= PPS_MIN} data-zoom-menos="" />
-          <button type="button" onClick={ajustarTudo} disabled={!projeto} className="h-8 min-w-[4.5rem] rounded-md px-1.5 text-xs font-semibold text-suave tabular-nums hover:text-tinta" title="Ver o projeto inteiro (Ctrl 0)" data-zoom="">
-            {vista.pps >= 100 ? `${Math.round(vista.pps)} px/s` : `${tempo(largura.current / vista.pps).replace(/\.\d$/, '')} na tela`}
+        <div className="flex items-center gap-0.5 rounded-lg border border-borda px-0.5" title={t('Ctrl + roda do mouse: zoom no ponto · Shift + roda: andar no tempo')}>
+          <BotaoAcao rotulo={t('Afastar (−)')} icone="zoomMenos" onClick={() => zoomEm(1 / 1.5)} disabled={!projeto || vista.pps <= PPS_MIN} data-zoom-menos="" />
+          <button type="button" onClick={ajustarTudo} disabled={!projeto} className="h-8 min-w-[4.5rem] rounded-md px-1.5 text-xs font-semibold text-suave tabular-nums hover:text-tinta" title={t('Ver o projeto inteiro (Ctrl 0)')} data-zoom="">
+            {vista.pps >= 100 ? `${Math.round(vista.pps)} px/s` : t('{tempo} na tela', { tempo: tempo(largura.current / vista.pps).replace(/\.\d$/, '') })}
           </button>
-          <BotaoAcao rotulo="Aproximar (+)" icone="zoomMais" onClick={() => zoomEm(1.5)} disabled={!projeto || vista.pps >= PPS_MAX} data-zoom-mais="" />
+          <BotaoAcao rotulo={t('Aproximar (+)')} icone="zoomMais" onClick={() => zoomEm(1.5)} disabled={!projeto || vista.pps >= PPS_MAX} data-zoom-mais="" />
         </div>
         {processando ? (
           <div className="w-60">
@@ -1059,7 +1062,7 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
           </div>
         ) : (
           <Botao icone="baixar" onClick={abrirBaixar} disabled={vazio || ocupado}>
-            Baixar
+            {t('Baixar')}
           </Botao>
         )}
       </section>
@@ -1073,9 +1076,9 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
 
       <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[4.75rem_minmax(0,1fr)_22rem]">
         {/* Ferramentas */}
-        <nav aria-label="Ferramentas" className="cartao flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] lg:min-h-0 lg:flex-col lg:gap-0 lg:overflow-x-hidden lg:overflow-y-auto [&::-webkit-scrollbar]:hidden">
+        <nav aria-label={t('Ferramentas')} className="cartao flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] lg:min-h-0 lg:flex-col lg:gap-0 lg:overflow-x-hidden lg:overflow-y-auto [&::-webkit-scrollbar]:hidden">
           {GRUPOS.map((g, i) => (
-            <div key={g.id} role="group" aria-label={g.rotulo} className={`flex shrink-0 gap-1 lg:flex-col lg:gap-0.5 ${i ? 'border-l border-borda pl-1 lg:mt-1.5 lg:border-t lg:border-l-0 lg:pt-1.5 lg:pl-0' : ''}`}>
+            <div key={g.id} role="group" aria-label={t(g.rotulo)} className={`flex shrink-0 gap-1 lg:flex-col lg:gap-0.5 ${i ? 'border-l border-borda pl-1 lg:mt-1.5 lg:border-t lg:border-l-0 lg:pt-1.5 lg:pl-0' : ''}`}>
               {g.itens.map((f) => (
                 <button
                   key={f.id}
@@ -1083,12 +1086,12 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
                   aria-pressed={ferramenta === f.id}
                   disabled={!projeto || processando || Boolean(gravacao)}
                   onClick={() => setFerramenta(f.id)}
-                  title={`${f.rotulo}: ${f.dica}`}
+                  title={t('{nome}: {dica}', { nome: t(f.rotulo), dica: t(f.dica) })}
                   data-ferramenta={f.id}
                   className={`flex min-w-[3.75rem] shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-1 text-center text-[0.625rem] leading-tight font-semibold transition-colors disabled:opacity-40 lg:min-w-0 ${ferramenta === f.id ? 'bg-marca text-sobre-marca' : 'text-suave hover:bg-superficie-2 hover:text-tinta'}`}
                 >
                   <Icone nome={f.icone} tamanho={18} />
-                  {f.rotulo}
+                  {t(f.rotulo)}
                 </button>
               ))}
             </div>
@@ -1097,73 +1100,73 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
 
         {/* Centro: transporte e linha do tempo */}
         <div className="flex min-h-0 flex-col gap-3">
-          <section aria-label="Reprodução" className="cartao flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
+          <section aria-label={t('Reprodução')} className="cartao flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
             <div className="flex items-center gap-1">
-              <button type="button" onClick={() => irPara(0)} disabled={!projeto} aria-label="Voltar ao início (Home)" title="Voltar ao início (Home)" className="grid size-9 place-items-center rounded-full text-suave hover:bg-superficie-2 hover:text-tinta disabled:opacity-40">
+              <button type="button" onClick={() => irPara(0)} disabled={!projeto} aria-label={t('Voltar ao início (Home)')} title={t('Voltar ao início (Home)')} className="grid size-9 place-items-center rounded-full text-suave hover:bg-superficie-2 hover:text-tinta disabled:opacity-40">
                 <Icone nome="voltarInicio" tamanho={18} />
               </button>
               <button
                 type="button"
                 onClick={alternar}
                 disabled={vazio || Boolean(gravacao)}
-                aria-label={tocando ? 'Pausar' : 'Tocar'}
-                title={`${tocando ? 'Pausar' : 'Tocar'} (espaço)`}
+                aria-label={tocando ? t('Pausar') : t('Tocar')}
+                title={tocando ? t('Pausar (espaço)') : t('Tocar (espaço)')}
                 className="grid size-11 place-items-center rounded-full bg-marca text-sobre-marca shadow-[var(--shadow-cartao)] transition-[background-color,transform] hover:bg-marca-hover active:scale-95 disabled:opacity-40"
                 data-tocar=""
               >
                 <Icone nome={tocando ? 'pausa' : 'play'} tamanho={20} className={tocando ? '' : 'translate-x-0.5'} fill="currentColor" />
               </button>
-              <button type="button" onClick={parar} disabled={!tocando} aria-label="Parar (volta para onde começou)" title="Parar (volta para onde começou)" className="grid size-9 place-items-center rounded-full text-suave hover:bg-superficie-2 hover:text-tinta disabled:opacity-40">
+              <button type="button" onClick={parar} disabled={!tocando} aria-label={t('Parar (volta para onde começou)')} title={t('Parar (volta para onde começou)')} className="grid size-9 place-items-center rounded-full text-suave hover:bg-superficie-2 hover:text-tinta disabled:opacity-40">
                 <Icone nome="parar" tamanho={16} fill="currentColor" />
               </button>
               <button
                 type="button"
                 onClick={() => setRepetir((r) => !r)}
                 aria-pressed={repetir}
-                aria-label="Repetir (L)"
-                title={repetir ? 'Repetindo a seleção ou o projeto (L)' : 'Repetir a seleção ou o projeto (L)'}
+                aria-label={t('Repetir (L)')}
+                title={repetir ? t('Repetindo a seleção ou o projeto (L)') : t('Repetir a seleção ou o projeto (L)')}
                 className={`grid size-9 place-items-center rounded-full transition-colors ${repetir ? 'bg-acento-suave text-acento' : 'text-suave hover:bg-superficie-2 hover:text-tinta'}`}
                 data-repetir=""
               >
                 <Icone nome="repetir" tamanho={17} />
               </button>
             </div>
-            <p className="font-display text-xl leading-none font-bold text-tinta tabular-nums" title="Posição / duração do projeto">
+            <p className="font-display text-xl leading-none font-bold text-tinta tabular-nums" title={t('Posição / duração do projeto')}>
               <span ref={relogio} data-relogio="">
                 {tempo(cursor)}
               </span>
               <span className="text-sm font-semibold text-fraca"> / {tempo(duracao)}</span>
             </p>
             <div className="flex flex-wrap items-end gap-2">
-              <CampoTempo rotulo="Início" valor={temSel ? sel.a : cursor} aoMudar={(v) => (temSel ? setSel({ ...sel, a: Math.min(Math.max(0, v), sel.b - 0.01) }) : irPara(v))} />
-              <CampoTempo rotulo="Fim" valor={temSel ? sel.b : cursor} aoMudar={(v) => setSel((s) => ({ a: Math.min(s?.a ?? cursor, v - 0.01), b: Math.max(v, (s?.a ?? cursor) + 0.01), faixas: s?.faixas ?? faixasAlvo() }))} />
-              {temSel ? <span className="pb-2 text-xs font-semibold text-fraca tabular-nums">{formatarDuracao(sel.b - sel.a)} selecionados</span> : null}
+              <CampoTempo rotulo={t('Início')} valor={temSel ? sel.a : cursor} aoMudar={(v) => (temSel ? setSel({ ...sel, a: Math.min(Math.max(0, v), sel.b - 0.01) }) : irPara(v))} />
+              <CampoTempo rotulo={t('Fim')} valor={temSel ? sel.b : cursor} aoMudar={(v) => setSel((s) => ({ a: Math.min(s?.a ?? cursor, v - 0.01), b: Math.max(v, (s?.a ?? cursor) + 0.01), faixas: s?.faixas ?? faixasAlvo() }))} />
+              {temSel ? <span className="pb-2 text-xs font-semibold text-fraca tabular-nums">{t('{duracao} selecionados', { duracao: formatarDuracao(sel.b - sel.a) })}</span> : null}
             </div>
             <div className="ml-auto flex items-center gap-1">
               <button
                 type="button"
                 aria-pressed={ignorarEfeitos}
                 onClick={() => setIgnorarEfeitos((v) => !v)}
-                title="Compare: ouvir sem nenhum efeito (A/B)"
+                title={t('Compare: ouvir sem nenhum efeito (A/B)')}
                 className={`h-8 rounded-lg px-2.5 text-xs font-bold transition-colors ${ignorarEfeitos ? 'bg-alerta text-white' : 'text-suave hover:bg-superficie-2 hover:text-tinta'}`}
                 data-ab=""
               >
-                {ignorarEfeitos ? 'Sem efeitos' : 'A/B'}
+                {ignorarEfeitos ? t('Sem efeitos') : 'A/B'}
               </button>
-              <button type="button" aria-pressed={ima} onClick={() => setIma((v) => !v)} title="Ímã: encostar nas bordas dos clipes, no cursor e na seleção" aria-label="Ímã" className={`grid size-8 place-items-center rounded-lg transition-colors ${ima ? 'bg-superficie-3 text-tinta' : 'text-fraca hover:text-tinta'}`}>
+              <button type="button" aria-pressed={ima} onClick={() => setIma((v) => !v)} title={t('Ímã: encostar nas bordas dos clipes, no cursor e na seleção')} aria-label={t('Ímã')} className={`grid size-8 place-items-center rounded-lg transition-colors ${ima ? 'bg-superficie-3 text-tinta' : 'text-fraca hover:text-tinta'}`}>
                 <Icone nome="ima" tamanho={15} />
               </button>
               <div className="flex items-center rounded-lg border border-borda">
-                <BotaoAcao rotulo="Faixas mais baixas" icone="zoomVerticalMenos" onClick={() => setAlturaFaixa((h) => ALTURAS[Math.max(0, ALTURAS.indexOf(h) - 1)])} disabled={alturaFaixa === ALTURAS[0]} />
-                <BotaoAcao rotulo="Faixas mais altas" icone="zoomVerticalMais" onClick={() => setAlturaFaixa((h) => ALTURAS[Math.min(ALTURAS.length - 1, ALTURAS.indexOf(h) + 1)])} disabled={alturaFaixa === ALTURAS[ALTURAS.length - 1]} />
-                <button type="button" onClick={() => setAmpliar((a) => AMPLIAR[(AMPLIAR.indexOf(a) + 1) % AMPLIAR.length])} title="Ampliar a onda na vertical (só a vista: o som não muda)" className="h-8 w-9 text-xs font-bold text-suave tabular-nums hover:text-tinta" data-ampliar="">
+                <BotaoAcao rotulo={t('Faixas mais baixas')} icone="zoomVerticalMenos" onClick={() => setAlturaFaixa((h) => ALTURAS[Math.max(0, ALTURAS.indexOf(h) - 1)])} disabled={alturaFaixa === ALTURAS[0]} />
+                <BotaoAcao rotulo={t('Faixas mais altas')} icone="zoomVerticalMais" onClick={() => setAlturaFaixa((h) => ALTURAS[Math.min(ALTURAS.length - 1, ALTURAS.indexOf(h) + 1)])} disabled={alturaFaixa === ALTURAS[ALTURAS.length - 1]} />
+                <button type="button" onClick={() => setAmpliar((a) => AMPLIAR[(AMPLIAR.indexOf(a) + 1) % AMPLIAR.length])} title={t('Ampliar a onda na vertical (só a vista: o som não muda)')} className="h-8 w-9 text-xs font-bold text-suave tabular-nums hover:text-tinta" data-ampliar="">
                   {ampliar}×
                 </button>
               </div>
             </div>
           </section>
 
-          <section aria-label="Linha do tempo" className="cartao relative flex h-[28rem] min-h-0 flex-col overflow-hidden lg:h-auto lg:flex-1">
+          <section aria-label={t('Linha do tempo')} className="cartao relative flex h-[28rem] min-h-0 flex-col overflow-hidden lg:h-auto lg:flex-1">
             {projeto ? (
               <Linha
                 projeto={projeto}
@@ -1174,7 +1177,7 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
                 sel={sel}
                 aoSel={setSel}
                 cursor={cursor}
-                aoCursor={(t) => irPara(t)}
+                aoCursor={(x) => irPara(x)}
                 clipeSel={clipeSel}
                 aoClipe={setClipeSel}
                 faixaSel={faixa?.id}
@@ -1204,14 +1207,14 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
                   data-soltar-audio=""
                 >
                   <SeloCategoria categoria="audio" icone="arquivoAudio" tamanho="gg" />
-                  <span className="font-display text-lg font-bold text-tinta">Escolha, arraste ou grave um áudio</span>
-                  <span className="text-sm text-suave">{DESCRICAO_AUDIO} ou vídeo. Vários arquivos entram em sequência (juntar); depois dá para levá-los a faixas separadas e mixar.</span>
+                  <span className="font-display text-lg font-bold text-tinta">{t('Escolha, arraste ou grave um áudio')}</span>
+                  <span className="text-sm text-suave">{t('{formatos} ou vídeo. Vários arquivos entram em sequência (juntar); depois dá para levá-los a faixas separadas e mixar.', { formatos: DESCRICAO_AUDIO })}</span>
                   <span className="flex flex-wrap justify-center gap-2">
                     <Botao icone="arquivoMais" onClick={escolher} disabled={!projeto}>
-                      Escolher áudio
+                      {t('Escolher áudio')}
                     </Botao>
                     <Botao variante="secundario" icone="microfone" onClick={() => setFerramenta('gravar')} disabled={!projeto}>
-                      Gravar
+                      {t('Gravar')}
                     </Botao>
                   </span>
                 </label>
@@ -1220,7 +1223,7 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
             {carregando || !projeto ? (
               <div className="absolute inset-0 z-30 grid place-items-center bg-superficie/70">
                 <div className="w-64">
-                  <Progresso valor={carregando?.v ?? null} rotulo={carregando?.r ?? 'Preparando o editor'} />
+                  <Progresso valor={carregando?.v ?? null} rotulo={carregando?.r ?? t('Preparando o editor')} />
                 </div>
               </div>
             ) : null}
@@ -1234,7 +1237,7 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
 
         {/* Direita: opções da ferramenta */}
         <ContextoTopicos.Provider value={ctxTopicos}>
-          <aside className={`cartao flex min-h-0 flex-col overflow-hidden ${processando || !projeto ? 'pointer-events-none opacity-60' : ''}`} aria-label="Opções da ferramenta" data-painel-opcoes="" inert={processando || !projeto ? true : undefined}>
+          <aside className={`cartao flex min-h-0 flex-col overflow-hidden ${processando || !projeto ? 'pointer-events-none opacity-60' : ''}`} aria-label={t('Opções da ferramenta')} data-painel-opcoes="" inert={processando || !projeto ? true : undefined}>
             {projeto ? <PainelFerramenta ferramenta={ferramenta} ed={ed} /> : null}
           </aside>
         </ContextoTopicos.Provider>
@@ -1246,14 +1249,14 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
       <DialogoBaixar
         aberto={Boolean(baixando)}
         aoFechar={() => setBaixando(null)}
-        titulo="Baixar o áudio"
+        titulo={t('Baixar o áudio')}
         nome={nomeAtual}
         extensao={baixando?.formato}
         resumo={
           baixando ? (
             <span data-estimativa="">
-              {tempo(segundosB)} · {(baixando.taxa / 1000).toLocaleString('pt-BR')} kHz · {baixando.canais === 1 ? 'mono' : 'estéreo'} · Tamanho estimado: ~
-              {formatarBytes(estimarBytesAudio(baixando.formato, baixando.bitrate, segundosB) * (baixando.formato === 'wav' || baixando.formato === 'flac' ? (baixando.taxa / 44100) * (baixando.canais / 2) * (baixando.bits / 16) : 1))}
+              {tempo(segundosB)} · {(baixando.taxa / 1000).toLocaleString(tagIdioma())} kHz · {baixando.canais === 1 ? t('mono') : t('estéreo')} ·{' '}
+              {t('Tamanho estimado: ~{tamanho}', { tamanho: formatarBytes(estimarBytesAudio(baixando.formato, baixando.bitrate, segundosB) * (baixando.formato === 'wav' || baixando.formato === 'flac' ? (baixando.taxa / 44100) * (baixando.canais / 2) * (baixando.bits / 16) : 1)) })}
             </span>
           ) : null
         }
@@ -1267,57 +1270,60 @@ function Editor({ inicial, aoDescartarSalvo, pronto = true }) {
         {baixando ? (
           <>
             <OpcoesCartoes
-              rotulo="O que baixar"
+              rotulo={t('O que baixar')}
               valor={baixando.escopo}
               aoMudar={(v) => setBaixando((b) => ({ ...b, escopo: v }))}
               opcoes={[
-                { valor: 'tudo', rotulo: 'A mixagem', dica: `${projeto.faixas.filter((f) => faixaComSom(f.id)).length} faixa(s) · ${tempo(duracao)}` },
-                ...(temSel ? [{ valor: 'selecao', rotulo: 'Só a seleção', dica: tempo(sel.b - sel.a) }] : []),
-                ...(faixa && faixaComSom(faixa.id) && projeto.faixas.length > 1 ? [{ valor: 'faixa', rotulo: 'Só uma faixa', dica: faixa.nome }] : []),
+                { valor: 'tudo', rotulo: t('A mixagem'), dica: t('{n} faixa(s) · {duracao}', { n: projeto.faixas.filter((f) => faixaComSom(f.id)).length, duracao: tempo(duracao) }) },
+                ...(temSel ? [{ valor: 'selecao', rotulo: t('Só a seleção'), dica: tempo(sel.b - sel.a) }] : []),
+                ...(faixa && faixaComSom(faixa.id) && projeto.faixas.length > 1 ? [{ valor: 'faixa', rotulo: t('Só uma faixa'), dica: faixa.nome }] : []),
               ]}
             />
             <OpcoesSaidaAudio formato={baixando.formato} bitrate={baixando.bitrate} segundos={segundosB} aoMudar={(d) => setBaixando((b) => ({ ...b, ...d }))} />
             <div className="grid gap-3 sm:grid-cols-2">
               <Segmentado
-                rotulo="Canais"
+                rotulo={t('Canais')}
                 valor={baixando.canais}
                 aoMudar={(v) => setBaixando((b) => ({ ...b, canais: v }))}
                 opcoes={[
-                  { valor: 2, rotulo: 'Estéreo' },
-                  { valor: 1, rotulo: 'Mono' },
+                  { valor: 2, rotulo: t('Estéreo') },
+                  { valor: 1, rotulo: t('Mono') },
                 ]}
               />
               <label className="flex flex-col gap-1.5 text-[0.8125rem] font-semibold text-tinta">
-                Taxa de amostragem
+                {t('Taxa de amostragem')}
                 <select value={baixando.taxa} onChange={(e) => setBaixando((b) => ({ ...b, taxa: Number(e.target.value) }))} className="h-10 rounded-[var(--radius-controle)] border border-borda-forte bg-superficie px-3 text-sm font-normal" data-taxa="">
-                  {[8000, 16000, 22050, 32000, 44100, 48000, 96000].filter((t) => baixando.formato !== 'opus' || t === 48000 || t <= 48000).map((t) => (
-                    <option key={t} value={t}>
-                      {(t / 1000).toLocaleString('pt-BR')} kHz{t === 44100 ? ' (CD, a do projeto)' : t === 48000 ? ' (vídeo)' : t <= 16000 ? ' (voz)' : ''}
-                    </option>
-                  ))}
+                  {[8000, 16000, 22050, 32000, 44100, 48000, 96000].filter((taxa) => baixando.formato !== 'opus' || taxa === 48000 || taxa <= 48000).map((taxa) => {
+                    const khz = (taxa / 1000).toLocaleString(tagIdioma())
+                    return (
+                      <option key={taxa} value={taxa}>
+                        {taxa === 44100 ? t('{khz} kHz (CD, a do projeto)', { khz }) : taxa === 48000 ? t('{khz} kHz (vídeo)', { khz }) : taxa <= 16000 ? t('{khz} kHz (voz)', { khz }) : `${khz} kHz`}
+                      </option>
+                    )
+                  })}
                 </select>
               </label>
             </div>
             {baixando.formato === 'wav' || baixando.formato === 'flac' ? (
               <Segmentado
-                rotulo="Resolução"
+                rotulo={tc('bits', 'Resolução')}
                 valor={baixando.bits}
                 aoMudar={(v) => setBaixando((b) => ({ ...b, bits: v }))}
-                opcoes={[{ valor: 16, rotulo: '16 bits' }, { valor: 24, rotulo: '24 bits' }, ...(baixando.formato === 'wav' ? [{ valor: 32, rotulo: '32 bits float' }] : [])]}
+                opcoes={[{ valor: 16, rotulo: '16 bits' }, { valor: 24, rotulo: '24 bits' }, ...(baixando.formato === 'wav' ? [{ valor: 32, rotulo: t('32 bits float') }] : [])]}
               />
             ) : null}
             <label className="flex flex-col gap-1.5 text-[0.8125rem] font-semibold text-tinta">
-              Volume final
+              {t('Volume final')}
               <select value={baixando.normalizar} onChange={(e) => setBaixando((b) => ({ ...b, normalizar: e.target.value }))} className="h-10 rounded-[var(--radius-controle)] border border-borda-forte bg-superficie px-3 text-sm font-normal" data-normalizar="">
-                <option value="nao">Como está (com limitador em −0,3 dB)</option>
-                <option value="pico">Normalizar o pico em −1 dB</option>
-                <option value="-14">Loudness −14 LUFS (streaming, música)</option>
-                <option value="-16">Loudness −16 LUFS (podcast)</option>
-                <option value="-23">Loudness −23 LUFS (TV, rádio)</option>
+                <option value="nao">{t('Como está (com limitador em −0,3 dB)')}</option>
+                <option value="pico">{t('Normalizar o pico em −1 dB')}</option>
+                <option value="-14">{t('Loudness −14 LUFS (streaming, música)')}</option>
+                <option value="-16">{t('Loudness −16 LUFS (podcast)')}</option>
+                <option value="-23">{t('Loudness −23 LUFS (TV, rádio)')}</option>
               </select>
             </label>
             <p className="text-xs text-fraca">
-              Sai exatamente o que você ouve: efeitos, volumes, mudo/solo e o limitador do mestre. {baixando.normalizar !== 'nao' ? 'O volume é medido numa primeira passada e ajustado sem passar de −1 dB de pico.' : ''}
+              {t('Sai exatamente o que você ouve: efeitos, volumes, mudo/solo e o limitador do mestre.')} {baixando.normalizar !== 'nao' ? t('O volume é medido numa primeira passada e ajustado sem passar de −1 dB de pico.') : ''}
             </p>
           </>
         ) : null}

@@ -1,5 +1,6 @@
 import { ModeloConversao } from '../../componentes/ferramenta/ModeloConversao'
 import { COMPRIMIR_INICIAL, OpcoesComprimir, comprimirImagens } from './_comprimir'
+import { t } from '../../i18n/index.js'
 
 /**
  * Comprimir imagens: MozJPEG / WebP / AVIF com qualidade ajustada, e OxiPNG
@@ -14,8 +15,8 @@ export default function Comprimir() {
       aceitarColar
       opcoesIniciais={COMPRIMIR_INICIAL}
       Configuracoes={OpcoesComprimir}
-      rotuloAcao="Comprimir"
-      nomeZip="imagens-comprimidas.zip"
+      rotuloAcao={t('Comprimir')}
+      nomeZip={`${t('imagens-comprimidas')}.zip`}
       processar={comprimirImagens}
     />
   )

@@ -15,6 +15,7 @@ import { rgbDaChave, tirarCor } from '../../../motores/imagem/fundo'
 import { FONTES, PADRAO_CAMADA, PADRAO_TEXTO, estiloTexto, medirTexto, textoParaCanvas } from '../../video/_projeto'
 import { desenharForma } from './formas'
 import { cantosPx, desenharDistorcido, expandirCantos } from './perspectiva'
+import { m, t } from '../../../i18n/index.js'
 
 let seq = 0
 export const novaId = () => `c${Date.now().toString(36)}${(seq += 1)}`
@@ -23,22 +24,22 @@ export const novaId = () => `c${Date.now().toString(36)}${(seq += 1)}`
 export const LADO_DESENHO = 3000
 
 export const MISTURAS = [
-  { valor: 'normal', rotulo: 'Normal' },
-  { valor: 'multiply', rotulo: 'Multiplicação' },
-  { valor: 'screen', rotulo: 'Divisão (screen)' },
-  { valor: 'overlay', rotulo: 'Sobreposição' },
-  { valor: 'soft-light', rotulo: 'Luz suave' },
-  { valor: 'hard-light', rotulo: 'Luz direta' },
-  { valor: 'darken', rotulo: 'Escurecer' },
-  { valor: 'lighten', rotulo: 'Clarear' },
-  { valor: 'color-dodge', rotulo: 'Subexposição de cor' },
-  { valor: 'color-burn', rotulo: 'Superexposição de cor' },
-  { valor: 'difference', rotulo: 'Diferença' },
-  { valor: 'exclusion', rotulo: 'Exclusão' },
-  { valor: 'hue', rotulo: 'Matiz' },
-  { valor: 'saturation', rotulo: 'Saturação' },
-  { valor: 'color', rotulo: 'Cor' },
-  { valor: 'luminosity', rotulo: 'Luminosidade' },
+  { valor: 'normal', rotulo: m('Normal') },
+  { valor: 'multiply', rotulo: m('Multiplicação') },
+  { valor: 'screen', rotulo: m('Divisão (screen)') },
+  { valor: 'overlay', rotulo: m('Sobreposição') },
+  { valor: 'soft-light', rotulo: m('Luz suave') },
+  { valor: 'hard-light', rotulo: m('Luz direta') },
+  { valor: 'darken', rotulo: m('Escurecer') },
+  { valor: 'lighten', rotulo: m('Clarear') },
+  { valor: 'color-dodge', rotulo: m('Subexposição de cor') },
+  { valor: 'color-burn', rotulo: m('Superexposição de cor') },
+  { valor: 'difference', rotulo: m('Diferença') },
+  { valor: 'exclusion', rotulo: m('Exclusão') },
+  { valor: 'hue', rotulo: m('Matiz') },
+  { valor: 'saturation', rotulo: m('Saturação') },
+  { valor: 'color', rotulo: m('Cor') },
+  { valor: 'luminosity', rotulo: m('Luminosidade') },
 ]
 const gco = (mistura) => (!mistura || mistura === 'normal' ? 'source-over' : mistura)
 
@@ -51,8 +52,8 @@ export function novaCamadaTexto(x = 0.25, y = 0.42) {
   return {
     id: novaId(),
     tipo: 'texto',
-    nome: 'Texto',
-    texto: 'Seu texto',
+    nome: t('Texto'),
+    texto: t('Seu texto'),
     x,
     y,
     w: 0.5,
@@ -71,7 +72,7 @@ export function novaCamadaTexto(x = 0.25, y = 0.42) {
   }
 }
 
-export function novaCamadaImagem(arquivo, iw, ih, W, H, nome = 'Imagem') {
+export function novaCamadaImagem(arquivo, iw, ih, W, H, nome = t('Imagem')) {
   // Até metade do quadro, sem passar do tamanho original, centralizada.
   const k = Math.min(1, (W * 0.5) / iw, (H * 0.5) / ih)
   const w = (iw * k) / W
@@ -80,7 +81,7 @@ export function novaCamadaImagem(arquivo, iw, ih, W, H, nome = 'Imagem') {
 }
 
 export function novaCamadaDesenho(n = 1) {
-  return { id: novaId(), tipo: 'desenho', nome: `Desenho ${n}`, arquivo: null, opacidade: 1, mistura: 'normal', visivel: true }
+  return { id: novaId(), tipo: 'desenho', nome: t('Desenho {n}', { n }), arquivo: null, opacidade: 1, mistura: 'normal', visivel: true }
 }
 
 /** Projeto salvo pela versão antiga (textos soltos em px) → camadas de texto. */

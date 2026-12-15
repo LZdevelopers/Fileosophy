@@ -12,6 +12,7 @@ import {
   lerPrevia,
   limparNuncaUsados,
   listarProjetos,
+  nomeVisivel,
   ouvirProjetos,
   renomearProjeto,
 } from '../../nucleo/projetos'
@@ -19,6 +20,8 @@ import { haQuanto } from '../../nucleo/rascunho'
 import { Link } from '../../nucleo/roteador'
 import { Icone } from '../Icone'
 import { Aviso, Botao, SeloCategoria } from '../ui'
+import { t } from '../../i18n/index.js'
+import { Trad } from '../../i18n/Trad.jsx'
 
 const ACEITA = [...EXTENSOES_PROJETO, 'zip'].map((e) => `.${e}`).join(',')
 const ehArquivoDeProjeto = (a) => new RegExp(`\\.(${[...EXTENSOES_PROJETO, 'zip'].join('|')})$`, 'i').test(a?.name ?? '')
@@ -68,7 +71,7 @@ export function MeusProjetos({ ferramenta, aoAbrir }) {
       aoAbrir(p.id)
     } catch (e) {
       if (!(e instanceof ErroProjeto)) console.warn(e)
-      setErro({ mensagem: e?.message ?? 'Não foi possível abrir este projeto.', editor: e?.editor })
+      setErro({ mensagem: e?.message ?? t('Não foi possível abrir este projeto.'), editor: e?.editor })
     } finally {
       setImportando(false)
     }
@@ -83,7 +86,7 @@ export function MeusProjetos({ ferramenta, aoAbrir }) {
       data-importar-projeto=""
     >
       <Icone nome={importando ? 'carregando' : 'pasta'} tamanho={16} className={importando ? 'animate-girar' : ''} />
-      {importando ? 'Abrindo o projeto…' : 'Abrir projeto recebido'}
+      {importando ? t('Abrindo o projeto…') : t('Abrir projeto recebido')}
     </button>
   )
   const outro = erro?.editor ? ferramentaPorSlug(erro.editor) : null
@@ -111,22 +114,22 @@ export function MeusProjetos({ ferramenta, aoAbrir }) {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h2 id="titulo-projetos" className="text-xl sm:text-2xl">
-            Meus projetos
+            {t('Meus projetos')}
           </h2>
-          <p className="mt-1 text-sm text-suave">Cada edição fica salva aqui, neste navegador. Nada sai do seu aparelho.</p>
+          <p className="mt-1 text-sm text-suave">{t('Cada edição fica salva aqui, neste navegador. Nada sai do seu aparelho.')}</p>
         </div>
         {lista?.length ? botaoImportar : null}
       </div>
 
       {erro ? (
-        <Aviso tom="erro" className="mb-5" aoFechar={() => setErro(null)} acao={outro ? <Link para={`/${outro.slug}`} className="font-semibold text-tinta underline underline-offset-4">Abrir no {outro.nome}</Link> : null}>
+        <Aviso tom="erro" className="mb-5" aoFechar={() => setErro(null)} acao={outro ? <Link para={`/${outro.slug}`} className="font-semibold text-tinta underline underline-offset-4">{t('Abrir no {editor}', { editor: outro.nome })}</Link> : null}>
           {erro.mensagem}
-          {outro ? ` Ele abre no ${outro.nome}.` : null}
+          {outro ? ` ${t('Ele abre no {editor}.', { editor: outro.nome })}` : null}
         </Aviso>
       ) : null}
 
       {!lista ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4" aria-busy="true" aria-label="Carregando os projetos">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4" aria-busy="true" aria-label={t('Carregando os projetos')}>
           {[0, 1, 2].map((i) => (
             <div key={i} className="esqueleto aspect-[4/4.1] rounded-[var(--radius-cartao)]" />
           ))}
@@ -145,8 +148,8 @@ export function MeusProjetos({ ferramenta, aoAbrir }) {
             <span className="grid size-20 place-items-center rounded-full bg-marca text-sobre-marca shadow-[var(--shadow-cartao)] transition-transform group-hover:scale-105">
               <Icone nome={criando ? 'carregando' : 'mais'} tamanho={36} className={criando ? 'animate-girar' : ''} />
             </span>
-            <span className="text-xl font-semibold text-tinta">Novo projeto</span>
-            <span className="max-w-xs text-sm text-suave">Comece sua primeira edição. Ela fica salva aqui para você voltar quando quiser.</span>
+            <span className="text-xl font-semibold text-tinta">{t('Novo projeto')}</span>
+            <span className="max-w-xs text-sm text-suave">{t('Comece sua primeira edição. Ela fica salva aqui para você voltar quando quiser.')}</span>
           </button>
           {botaoImportar}
         </div>
@@ -168,8 +171,8 @@ export function MeusProjetos({ ferramenta, aoAbrir }) {
               </span>
               <span className={RODAPE}>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-tinta">Novo projeto</span>
-                  <span className="mt-0.5 block text-xs text-fraca">Comece do zero</span>
+                  <span className="block truncate text-sm font-semibold text-tinta">{t('Novo projeto')}</span>
+                  <span className="mt-0.5 block text-xs text-fraca">{t('Comece do zero')}</span>
                 </span>
               </span>
             </button>
@@ -187,7 +190,8 @@ export function MeusProjetos({ ferramenta, aoAbrir }) {
 const RODAPE = 'flex h-16 w-full items-center gap-1 px-3 pr-2'
 
 function CartaoProjeto({ slug, projeto, ferramenta, aoAbrir }) {
-  const { id, nome, mexido, vazio, previa } = projeto
+  const { id, nome: nomeGuardado, mexido, vazio, previa } = projeto
+  const nome = nomeVisivel(nomeGuardado)
   const [url, setUrl] = useState(null)
   const [renomeando, setRenomeando] = useState(false)
   const [menu, setMenu] = useState(false)
@@ -249,13 +253,13 @@ function CartaoProjeto({ slug, projeto, ferramenta, aoAbrir }) {
 
   return (
     <li className="cartao relative flex flex-col overflow-hidden" data-projeto={id}>
-      <button type="button" onClick={aoAbrir} className="group relative aspect-[4/3] w-full overflow-hidden border-b border-borda bg-superficie-2" aria-label={`Abrir ${nome}`} data-abrir-projeto="">
+      <button type="button" onClick={aoAbrir} className="group relative aspect-[4/3] w-full overflow-hidden border-b border-borda bg-superficie-2" aria-label={t('Abrir {nome}', { nome })} data-abrir-projeto="">
         {url ? (
           <img src={url} alt="" className="xadrez absolute inset-2 m-auto max-h-[calc(100%-1rem)] max-w-[calc(100%-1rem)] rounded-sm object-contain shadow-[var(--shadow-cartao)] transition-transform duration-200 group-hover:scale-[1.03]" draggable={false} />
         ) : (
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-fraca">
             <SeloCategoria categoria={corDa(ferramenta)} icone={ferramenta.icone} tamanho="g" className="opacity-60" />
-            <span className="text-xs">{vazio ? 'Sem arquivo ainda' : 'Abra para gerar a prévia'}</span>
+            <span className="text-xs">{vazio ? t('Sem arquivo ainda') : t('Abra para gerar a prévia')}</span>
           </span>
         )}
       </button>
@@ -265,7 +269,7 @@ function CartaoProjeto({ slug, projeto, ferramenta, aoAbrir }) {
             <input
               ref={entrada}
               defaultValue={nome}
-              aria-label="Nome do projeto"
+              aria-label={t('Nome do projeto')}
               maxLength={80}
               onBlur={salvarNome}
               onKeyDown={(e) => {
@@ -280,13 +284,13 @@ function CartaoProjeto({ slug, projeto, ferramenta, aoAbrir }) {
               {nome}
             </button>
           )}
-          <p className="mt-0.5 truncate text-xs text-fraca">Editado {haQuanto(mexido)}</p>
+          <p className="mt-0.5 truncate text-xs text-fraca">{t('Editado {quando}', { quando: haQuanto(mexido) })}</p>
         </div>
         <div ref={caixaMenu} className="contents">
           <button
             type="button"
-            title="Opções do projeto"
-            aria-label="Opções do projeto"
+            title={t('Opções do projeto')}
+            aria-label={t('Opções do projeto')}
             aria-haspopup="menu"
             aria-expanded={menu}
             onClick={() => setMenu((m) => !m)}
@@ -299,16 +303,16 @@ function CartaoProjeto({ slug, projeto, ferramenta, aoAbrir }) {
           {menu ? (
             <div role="menu" className="absolute right-2 bottom-[4.25rem] z-20 flex min-w-44 flex-col rounded-xl border border-borda bg-superficie p-1 shadow-[var(--shadow-flutuante)]">
               <ItemMenu icone="lapis" onClick={acao(() => setRenomeando(true))} data-renomear-projeto="">
-                Renomear
+                {t('Renomear')}
               </ItemMenu>
               <ItemMenu icone="compartilhar" onClick={acao(() => setPainel('compartilhar'))} disabled={vazio} data-compartilhar-projeto="">
-                Compartilhar
+                {t('Compartilhar')}
               </ItemMenu>
               <ItemMenu icone="copiar" onClick={acao(() => fazer(() => duplicarProjeto(slug, id)))} data-duplicar-projeto="">
-                Duplicar
+                {t('Duplicar')}
               </ItemMenu>
               <ItemMenu icone="apagar" perigo onClick={acao(() => setPainel('excluir'))} data-excluir-projeto="">
-                Excluir
+                {t('Excluir')}
               </ItemMenu>
             </div>
           ) : null}
@@ -316,17 +320,17 @@ function CartaoProjeto({ slug, projeto, ferramenta, aoAbrir }) {
       </div>
 
       {painel === 'excluir' ? (
-        <Painel rotulo="Excluir projeto" data-confirmar-exclusao="">
+        <Painel rotulo={t('Excluir projeto')} data-confirmar-exclusao="">
           <p className="text-sm font-semibold text-tinta">
-            Excluir <span className="break-all">“{nome}”</span>?
+            <Trad texto="Excluir “{nome}”?" nome={<span className="break-all">{nome}</span>} />
           </p>
-          <p className="text-xs text-suave">O projeto e os arquivos dele somem deste navegador. Não dá para desfazer.</p>
+          <p className="text-xs text-suave">{t('O projeto e os arquivos dele somem deste navegador. Não dá para desfazer.')}</p>
           <div className="flex gap-2">
             <Botao variante="secundario" tamanho="p" onClick={() => setPainel(null)} autoFocus>
-              Cancelar
+              {t('Cancelar')}
             </Botao>
             <Botao variante="perigo" tamanho="p" icone="apagar" carregando={ocupado} onClick={() => fazer(() => excluirProjeto(slug, id))} data-confirmar-excluir="">
-              Excluir
+              {t('Excluir')}
             </Botao>
           </div>
         </Painel>
@@ -378,7 +382,7 @@ function PainelCompartilhar({ slug, id, nome, ferramenta, aoFechar }) {
         }
         setEstado({ fase: 'pronto', arquivo, enviar })
       })
-      .catch((e) => vivo && setEstado({ fase: 'erro', mensagem: e?.message ?? 'Não foi possível gerar o arquivo do projeto.' }))
+      .catch((e) => vivo && setEstado({ fase: 'erro', mensagem: e?.message ?? t('Não foi possível gerar o arquivo do projeto.') }))
     return () => {
       vivo = false
     }
@@ -399,26 +403,31 @@ function PainelCompartilhar({ slug, id, nome, ferramenta, aoFechar }) {
   }
 
   return (
-    <Painel rotulo="Compartilhar projeto" data-painel-compartilhar="">
+    <Painel rotulo={t('Compartilhar projeto')} data-painel-compartilhar="">
       <p className="text-sm font-semibold text-tinta">
-        Compartilhar <span className="break-all">“{nome}”</span>
+        <Trad texto="Compartilhar “{nome}”" nome={<span className="break-all">{nome}</span>} />
       </p>
       {estado.fase === 'gerando' ? (
         <p className="flex items-center gap-2 text-xs text-suave" role="status">
           <Icone nome="carregando" tamanho={14} className="animate-girar" />
-          Preparando o arquivo do projeto…
+          {t('Preparando o arquivo do projeto…')}
         </p>
       ) : estado.fase === 'erro' ? (
         <p className="text-xs text-perigo">{estado.mensagem}</p>
       ) : (
         <p className="text-xs text-suave">
-          Um arquivo com tudo ({formatarBytes(estado.arquivo.size)}). Quem receber abre em <em>Meus projetos</em> do {ferramenta.nome}, em <em>Abrir projeto recebido</em>.
+          <Trad
+            texto="Um arquivo com tudo ({tamanho}). Quem receber abre em {meus} do {editor}, em {abrir}."
+            vars={{ tamanho: formatarBytes(estado.arquivo.size), editor: ferramenta.nome }}
+            meus={<em>{t('Meus projetos')}</em>}
+            abrir={<em>{t('Abrir projeto recebido')}</em>}
+          />
         </p>
       )}
       <div className="flex flex-wrap justify-center gap-2">
         {estado.fase === 'pronto' && estado.enviar ? (
           <Botao tamanho="p" icone="compartilhar" onClick={enviar} data-enviar-projeto="">
-            Enviar
+            {t('Enviar')}
           </Botao>
         ) : null}
         {estado.fase !== 'erro' ? (
@@ -433,12 +442,12 @@ function PainelCompartilhar({ slug, id, nome, ferramenta, aoFechar }) {
             }}
             data-baixar-projeto=""
           >
-            Baixar
+            {t('Baixar')}
           </Botao>
         ) : null}
       </div>
       <button type="button" onClick={aoFechar} className="rounded-md px-2 py-1 text-xs font-semibold text-suave hover:bg-superficie-2 hover:text-tinta">
-        {estado.fase === 'erro' ? 'Fechar' : 'Cancelar'}
+        {estado.fase === 'erro' ? t('Fechar') : t('Cancelar')}
       </button>
     </Painel>
   )

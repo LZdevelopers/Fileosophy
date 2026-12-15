@@ -32,6 +32,7 @@ import { nomeDoItem } from './_paineis/comum'
 import { PainelElementos, PainelTexto } from './_paineis/texto'
 import { PainelEfeitosVideo, PainelFiltrosVideo, PainelTransicoes } from './_paineis/visual'
 import { PADRAO_AUDIO, PADRAO_PROJETO, PAPEIS, cabeNaTrilha, duracaoClipe, duracaoTotal, iniciosNaLinha, localizar, inserirTrilha, limparTrilhas, migrar, novoTexto, papelDoTipo, razao, tamanhoDoClipe, tamanhoFinal, trilhaPara } from './_projeto'
+import { m, mc, t, tagIdioma, tn } from '../../i18n/index.js'
 
 /*
  * Editor de vídeo (versão 2), no mesmo molde do editor de imagem: ferramentas
@@ -43,18 +44,18 @@ import { PADRAO_AUDIO, PADRAO_PROJETO, PAPEIS, cabeNaTrilha, duracaoClipe, durac
  */
 
 const FERRAMENTAS = [
-  { id: 'midia', rotulo: 'Mídia', icone: 'galeria', dica: 'Os arquivos do projeto e o formato de tela', grupo: 'montar' },
-  { id: 'cortar', rotulo: 'Cortar', icone: 'cortar', dica: 'Trecho, dividir, congelar e fades', grupo: 'montar' },
-  { id: 'transformar', rotulo: 'Transformar', icone: 'posicao', dica: 'Posição, zoom, girar, recortar, borda e sombra', grupo: 'montar' },
-  { id: 'velocidade', rotulo: 'Velocidade', icone: 'velocidade', dica: 'Câmera lenta, acelerar, curvas e reverso', grupo: 'montar' },
-  { id: 'transicoes', rotulo: 'Transições', icone: 'transicao', dica: 'Entre um clipe e o próximo', grupo: 'montar' },
-  { id: 'filtros', rotulo: 'Filtros', icone: 'filtro', dica: 'Filtros prontos e ajustes de luz, cor e detalhe', grupo: 'imagem' },
-  { id: 'efeitos', rotulo: 'Efeitos', icone: 'efeitos', dica: 'Glitch, VHS, grão, tremor, bloom…', grupo: 'imagem' },
-  { id: 'fundo', rotulo: 'Fundo', icone: 'borracha', dica: 'Chroma key: tirar o fundo verde e trocar', grupo: 'imagem' },
-  { id: 'texto', rotulo: 'Texto', icone: 'tipo', dica: 'Títulos, legendas e animações', grupo: 'criar' },
-  { id: 'elementos', rotulo: 'Elementos', icone: 'formas', dica: 'Imagem ou logo por cima, formas, censura e camada de ajuste', grupo: 'criar' },
-  { id: 'audio', rotulo: 'Áudio', icone: 'musica', dica: 'Volume, música, narração, ruído e equalizador', grupo: 'criar' },
-  { id: 'camadas', rotulo: 'Camadas', icone: 'camadas', dica: 'As trilhas e a ordem das camadas', grupo: 'camadas' },
+  { id: 'midia', rotulo: m('Mídia'), icone: 'galeria', dica: m('Os arquivos do projeto e o formato de tela'), grupo: 'montar' },
+  { id: 'cortar', rotulo: mc('vídeo', 'Cortar'), icone: 'cortar', dica: m('Trecho, dividir, congelar e fades'), grupo: 'montar' },
+  { id: 'transformar', rotulo: m('Transformar'), icone: 'posicao', dica: m('Posição, zoom, girar, recortar, borda e sombra'), grupo: 'montar' },
+  { id: 'velocidade', rotulo: m('Velocidade'), icone: 'velocidade', dica: m('Câmera lenta, acelerar, curvas e reverso'), grupo: 'montar' },
+  { id: 'transicoes', rotulo: m('Transições'), icone: 'transicao', dica: m('Entre um clipe e o próximo'), grupo: 'montar' },
+  { id: 'filtros', rotulo: m('Filtros'), icone: 'filtro', dica: m('Filtros prontos e ajustes de luz, cor e detalhe'), grupo: 'imagem' },
+  { id: 'efeitos', rotulo: m('Efeitos'), icone: 'efeitos', dica: m('Glitch, VHS, grão, tremor, bloom…'), grupo: 'imagem' },
+  { id: 'fundo', rotulo: m('Fundo'), icone: 'borracha', dica: m('Chroma key: tirar o fundo verde e trocar'), grupo: 'imagem' },
+  { id: 'texto', rotulo: m('Texto'), icone: 'tipo', dica: m('Títulos, legendas e animações'), grupo: 'criar' },
+  { id: 'elementos', rotulo: m('Elementos'), icone: 'formas', dica: m('Imagem ou logo por cima, formas, censura e camada de ajuste'), grupo: 'criar' },
+  { id: 'audio', rotulo: m('Áudio'), icone: 'musica', dica: m('Volume, música, narração, ruído e equalizador'), grupo: 'criar' },
+  { id: 'camadas', rotulo: m('Camadas'), icone: 'camadas', dica: m('As trilhas e a ordem das camadas'), grupo: 'camadas' },
 ]
 const GRUPOS = ['montar', 'imagem', 'criar', 'camadas']
 /** Ferramentas que servem para cada tipo de item selecionado (se a atual não servir, troca). */
@@ -69,7 +70,7 @@ const SERVE = {
 }
 const PRIMEIRA = { texto: 'texto', forma: 'elementos', desfoque: 'elementos', ajuste: 'elementos', audio: 'audio', imagem: 'transformar', video: 'transformar' }
 
-const ordemNatural = (a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true, sensitivity: 'base' })
+const ordemNatural = (a, b) => a.name.localeCompare(b.name, tagIdioma(), { numeric: true, sensitivity: 'base' })
 let proximo = 0
 const novoId = (prefixo) => `${prefixo}${(proximo += 1)}`
 /** Depois de recuperar um rascunho, os ids novos não podem repetir os antigos. */
@@ -189,7 +190,7 @@ async function lerFonte(arquivo, aoPreparar) {
   } catch {
     // O navegador não toca este formato (AVI, WMV…): uma cópia em MP4 só para a prévia e para ler os quadros.
     URL.revokeObjectURL(url)
-    aoPreparar?.(`Preparando ${arquivo.name} (formato que o navegador não abre direto)`)
+    aoPreparar?.(t('Preparando {nome} (formato que o navegador não abre direto)', { nome: arquivo.name }))
     const { blob } = await processarVideo(arquivo, { formato: 'mp4', qualidade: 'alta' }, { progresso: () => {} })
     arquivoVideo = new File([blob], `${arquivo.name}.mp4`, { type: 'video/mp4' })
     url = URL.createObjectURL(blob)
@@ -241,7 +242,7 @@ function NomeArquivo({ nome, aoMudar, desativado }) {
           cancelado.current = false
           setEditando(false)
         }}
-        aria-label="Nome do arquivo"
+        aria-label={t('Nome do arquivo')}
         spellCheck={false}
         className="h-7 w-full max-w-sm rounded-md border border-acento bg-superficie px-2 text-sm font-semibold text-tinta focus:outline-none"
       />
@@ -255,8 +256,8 @@ function NomeArquivo({ nome, aoMudar, desativado }) {
         setTexto(nome)
         setEditando(true)
       }}
-      title="Renomear o arquivo exportado"
-      aria-label={`Renomear o arquivo: ${nome}`}
+      title={t('Renomear o arquivo exportado')}
+      aria-label={t('Renomear o arquivo: {nome}', { nome })}
       className="group -mx-1.5 flex h-7 max-w-full items-center gap-1.5 rounded-md px-1.5 text-left text-sm font-semibold text-tinta transition-colors hover:bg-superficie-2 disabled:pointer-events-none"
     >
       <span className="truncate">{nome}</span>
@@ -266,18 +267,18 @@ function NomeArquivo({ nome, aoMudar, desativado }) {
 }
 
 const ATALHOS = [
-  ['Espaço', 'Tocar / pausar'],
-  [', e .', 'Quadro anterior / próximo'],
-  ['← e →', 'Voltar / avançar 1 s (Shift: 5 s)'],
-  ['S', 'Dividir no cursor'],
-  ['Q / W', 'Cortar até / a partir do cursor'],
-  ['Ctrl+C / V / D', 'Copiar, colar, duplicar'],
-  ['Delete', 'Apagar o selecionado'],
-  ['Ctrl+Z / Ctrl+Y', 'Desfazer / refazer'],
-  ['M', 'Silenciar a prévia'],
-  ['F', 'Tela cheia'],
-  ['Ctrl+E', 'Exportar'],
-  ['Ctrl + roda', 'Zoom na linha do tempo'],
+  [m('Espaço'), m('Tocar / pausar'), true],
+  [m(', e .'), m('Quadro anterior / próximo'), true],
+  [m('← e →'), m('Voltar / avançar 1 s (Shift: 5 s)'), true],
+  ['S', m('Dividir no cursor')],
+  ['Q / W', m('Cortar até / a partir do cursor')],
+  ['Ctrl+C / V / D', m('Copiar, colar, duplicar')],
+  ['Delete', m('Apagar o selecionado')],
+  ['Ctrl+Z / Ctrl+Y', m('Desfazer / refazer')],
+  ['M', m('Silenciar a prévia')],
+  ['F', m('Tela cheia')],
+  ['Ctrl+E', m('Exportar')],
+  [m('Ctrl + roda'), m('Zoom na linha do tempo'), true],
 ]
 
 const botaoPlayer = 'grid size-9 place-items-center rounded-full text-suave transition-colors hover:bg-superficie-2 hover:text-tinta disabled:opacity-40'
@@ -531,7 +532,7 @@ export default function EditorVideo() {
    * 'sobreposicao' | 'musica' | 'efeitos' | 'narracao' | { trilha }.
    * Devolve { p, sel } ou null.
    */
-  const itemDaFonte = (x, f, id, destino, t, F) => {
+  const itemDaFonte = (x, f, id, destino, instante, F) => {
     const T = duracaoTotal(x)
     const visual = f.tipo === 'video' || f.tipo === 'imagem'
     const temSom = f.tipo === 'audio' || (f.tipo === 'video' && f.temAudio)
@@ -542,25 +543,25 @@ export default function EditorVideo() {
       else {
         const tr = x.trilhas.find((y) => y.id === destino.trilha)
         if (!tr) return null
-        if (tr.tipo === 'visual' && !visual) return { erro: 'Áudio vai numa trilha de som.' }
-        if (tr.tipo === 'audio' && !temSom) return { erro: 'Esse arquivo não tem som.' }
+        if (tr.tipo === 'visual' && !visual) return { erro: t('Áudio vai numa trilha de som.') }
+        if (tr.tipo === 'audio' && !temSom) return { erro: t('Esse arquivo não tem som.') }
         papel = tr.papel
         trilhaPedida = tr.id
         destino = tr.tipo === 'visual' ? 'sobreposicao' : tr.papel
       }
     }
     if (destino === 'clipe') {
-      if (!visual) return { erro: 'Na trilha principal vão vídeos, imagens e GIFs.' }
+      if (!visual) return { erro: t('Na trilha principal vão vídeos, imagens e GIFs.') }
       const novo = { id: novoId('c'), fonte: id, inicio: 0, fim: f.tipo === 'imagem' ? 3 : f.duracao || 1, velocidade: 1, volume: 1, mudo: false, manterTom: true }
       const clipes = [...x.clipes]
       // Solto no meio da trilha principal: entra na posição; sem posição, no fim.
-      const pos = t == null ? clipes.length : iniciosNaLinha(x).filter((s, i) => s + duracaoClipe(x.clipes[i]) / 2 < t).length
+      const pos = instante == null ? clipes.length : iniciosNaLinha(x).filter((s, i) => s + duracaoClipe(x.clipes[i]) / 2 < instante).length
       clipes.splice(pos, 0, novo)
       return { p: { ...x, clipes }, sel: { tipo: 'clipe', id: novo.id } }
     }
-    const ini = Math.max(0, t ?? 0)
+    const ini = Math.max(0, instante ?? 0)
     if (destino === 'sobreposicao') {
-      if (!visual) return { erro: 'Por cima do vídeo vão imagens, vídeos e GIFs.' }
+      if (!visual) return { erro: t('Por cima do vídeo vão imagens, vídeos e GIFs.') }
       const fq = tamanhoFinal(x, F)
       const aspecto = (f.altura / f.largura) * (fq.w / fq.h)
       const dur = f.tipo === 'imagem' ? Math.max(1, Math.min(5, (T || 5) - ini)) : f.duracao || 5
@@ -571,7 +572,7 @@ export default function EditorVideo() {
       return { p: { ...x, trilhas, camadas: [...x.camadas, { ...c, trilha }] }, sel: { tipo: 'camada', id: c.id } }
     }
     // Áudio (música, efeito sonoro, narração)
-    if (!temSom) return { erro: 'Esse arquivo não tem som.' }
+    if (!temSom) return { erro: t('Esse arquivo não tem som.') }
     papel = papel ?? (PAPEIS[destino]?.tipo === 'audio' ? destino : 'musica')
     const dur = f.duracao || 5
     const c = { id: novoId('k'), tipo: 'audio', fonte: id, inicio: ini, fim: ini + dur, corte: 0, volume: papel === 'musica' ? 0.6 : 1, velocidade: 1, manterTom: true, repetir: false, ducking: papel === 'musica' && x.clipes.some((y) => F[y.fonte]?.temAudio), fadeIn: 0, fadeOut: papel === 'musica' ? 1 : 0 }
@@ -580,11 +581,11 @@ export default function EditorVideo() {
   }
 
   /** Usa uma fonte da biblioteca (botões ou arrastar para a linha do tempo). */
-  const usarFonte = (id, destino, t = null) => {
+  const usarFonte = (id, destino, instante = null) => {
     const f = fontesRef.current[id]
     if (!f) return
     const x = pAtual.current
-    const r = itemDaFonte(x, f, id, destino, t ?? (destino === 'clipe' ? null : Math.min(agora(), Math.max(0, duracaoTotal(x) - 0.5))), fontesRef.current)
+    const r = itemDaFonte(x, f, id, destino, instante ?? (destino === 'clipe' ? null : Math.min(agora(), Math.max(0, duracaoTotal(x) - 0.5))), fontesRef.current)
     if (!r) return
     if (r.erro) {
       setAviso(r.erro)
@@ -602,15 +603,15 @@ export default function EditorVideo() {
     const lidas = []
     for (const arquivo of arquivos) {
       if (!tipoDe(arquivo)) {
-        setAviso(`“${arquivo.name}” não é vídeo, imagem nem áudio.`)
+        setAviso(t('“{nome}” não é vídeo, imagem nem áudio.', { nome: arquivo.name }))
         continue
       }
-      setLendo(`Lendo ${arquivo.name}`)
+      setLendo(t('Lendo {nome}', { nome: arquivo.name }))
       try {
         lidas.push({ id: novoId('f'), ...(await lerFonte(arquivo, setLendo)) })
       } catch (e) {
         console.error(e)
-        setAviso(`Não foi possível abrir “${arquivo.name}”.`)
+        setAviso(t('Não foi possível abrir “{nome}”.', { nome: arquivo.name }))
       }
     }
     setLendo(null)
@@ -628,7 +629,7 @@ export default function EditorVideo() {
       if (String(destino).startsWith('fundo:')) {
         const [, qual, clipeId] = destino.split(':')
         if (f.tipo !== (qual === 'video' ? 'video' : 'imagem')) {
-          setAviso(qual === 'video' ? 'Escolha um vídeo para o fundo.' : 'Escolha uma imagem para o fundo.')
+          setAviso(qual === 'video' ? t('Escolha um vídeo para o fundo.') : t('Escolha uma imagem para o fundo.'))
           continue
         }
         x = { ...x, clipes: x.clipes.map((c) => (c.id === clipeId ? { ...c, chave: { ...c.chave, ativa: true, fundo: qual, fonteFundo: f.id } } : c)) }
@@ -682,7 +683,7 @@ export default function EditorVideo() {
         salvo = await lerSeguro(`${pre}projeto`)
       } catch {
         // Leitura falhou (banco ocupado): NÃO trata como "nada salvo" — senão o projeto seria apagado.
-        if (vivo) setAviso('Não foi possível abrir o projeto salvo agora. Recarregue a página para tentar de novo.')
+        if (vivo) setAviso(t('Não foi possível abrir o projeto salvo agora. Recarregue a página para tentar de novo.'))
         return
       }
       if (!vivo) return
@@ -691,7 +692,7 @@ export default function EditorVideo() {
         setRestaurado(true)
         return
       }
-      setLendo('Recuperando a sua edição')
+      setLendo(t('Recuperando a sua edição'))
       const novas = {}
       for (const id of Object.keys(salvo.fontes ?? {})) {
         const arquivo = await lerSeguro(`${pre}arquivo:${id}`).catch(() => null)
@@ -779,7 +780,7 @@ export default function EditorVideo() {
     const ctl = new AbortController()
     const espera = setTimeout(async () => {
       try {
-        const r = await gerarSom(pAtual.current, fontesRef.current, { codec: 'wav', sinal: ctl.signal, rotulo: 'Mixando o som da prévia' })
+        const r = await gerarSom(pAtual.current, fontesRef.current, { codec: 'wav', sinal: ctl.signal, rotulo: t('Mixando o som da prévia') })
         if (ctl.signal.aborted) return
         if (!r) {
           setEstadoSom('sem')
@@ -820,8 +821,8 @@ export default function EditorVideo() {
   const novaCamada = (tipo, d = {}) => {
     const x = pAtual.current
     const T = Math.max(duracaoTotal(x), 0.5)
-    const t = Math.min(agora(), Math.max(0, T - 0.5))
-    const inicio = d.inicio ?? t
+    const instante = Math.min(agora(), Math.max(0, T - 0.5))
+    const inicio = d.inicio ?? instante
     const fim = d.fim ?? Math.min(Math.max(T, inicio + 0.5), inicio + 3)
     const id = novoId('k')
     const W = final.w
@@ -833,7 +834,7 @@ export default function EditorVideo() {
       c = { id, tipo, inicio, fim, x: 0.5 - lado / 2, y: 0.5 - (lado * W) / H / 2, w: lado, h: (lado * W) / H, opacidade: 1, ...d }
       if (d.p0) c.h = 0.12
     } else if (tipo === 'desfoque') c = { id, tipo, inicio, fim, x: 0.35, y: 0.3, w: 0.3, h: 0.3, ...PADRAO_CENSURA, ...d }
-    else if (tipo === 'ajuste') c = { id, tipo, inicio, fim, x: 0, y: 0, w: 1, h: 1, opacidade: 1, rotulo: 'Camada de ajuste', ...d }
+    else if (tipo === 'ajuste') c = { id, tipo, inicio, fim, x: 0, y: 0, w: 1, h: 1, opacidade: 1, rotulo: t('Camada de ajuste'), ...d }
     else return null
     c.inicio = inicio
     c.fim = fim
@@ -846,7 +847,7 @@ export default function EditorVideo() {
 
   const importarLegendas = (lista, nome) => {
     if (!lista.length) {
-      setAviso(`Não achei legendas em “${nome}”. O arquivo precisa ser .srt ou .vtt.`)
+      setAviso(t('Não achei legendas em “{nome}”. O arquivo precisa ser .srt ou .vtt.', { nome }))
       return
     }
     const x = pAtual.current
@@ -854,7 +855,7 @@ export default function EditorVideo() {
     const { trilha, trilhas } = inserirTrilha(x.trilhas, 'texto', novoId)
     const estilo = { tamanho: 0.055, peso: 600, negrito: true, cor: '#ffffff', fundo: true, corFundo: '#000000', opacidadeFundo: 0.6, contorno: false, sombra: false, fonte: 'inter', x: 0.1, y: 0.8, w: 0.8 }
     const novas = lista.map((l) => novoTexto(novoId('k'), trilha, l.inicio, l.fim, { ...estilo, texto: l.texto }))
-    setP({ ...x, trilhas: trilhas.map((t) => (t.id === trilha ? { ...t, nome: 'Legendas' } : t)), camadas: [...x.camadas, ...novas] })
+    setP({ ...x, trilhas: trilhas.map((tr) => (tr.id === trilha ? { ...tr, nome: t('Legendas') } : tr)), camadas: [...x.camadas, ...novas] })
     setAviso(null)
     selecionar({ tipo: 'camada', id: novas[0].id }, true)
   }
@@ -862,14 +863,14 @@ export default function EditorVideo() {
   const acoes = {
     /** Q / W: corta do começo do clipe até o cursor, ou do cursor até o fim. */
     aparar: (lado) => {
-      const t = agora()
-      const loc = localizar(p, t)
+      const instante = agora()
+      const loc = localizar(p, instante)
       const c = p.clipes[loc.indice]
       if (!c || loc.fora) return
       const imagem = fontes[c.fonte]?.tipo === 'imagem'
       const dur = duracaoClipe(c)
       if (loc.s < 0.05 || dur - loc.s < 0.05) {
-        setAviso('Leve o cursor para o meio de um clipe.')
+        setAviso(t('Leve o cursor para o meio de um clipe.'))
         return
       }
       if (imagem) mudarClipe(c.id, { inicio: 0, fim: lado === 'antes' ? c.fim - loc.s : loc.s })
@@ -879,16 +880,16 @@ export default function EditorVideo() {
       selecionar({ tipo: 'clipe', id: c.id }, true)
     },
     dividir: () => {
-      const t = agora()
-      if (selecao?.tipo === 'camada' && camada && t > camada.inicio + 0.05 && t < camada.fim - 0.05) {
+      const instante = agora()
+      if (selecao?.tipo === 'camada' && camada && instante > camada.inicio + 0.05 && instante < camada.fim - 0.05) {
         acoes.dividirCamada(camada.id)
         return
       }
-      const loc = localizar(p, t)
+      const loc = localizar(p, instante)
       const c = p.clipes[loc.indice]
       const dur = c ? duracaoClipe(c) : 0
       if (!c || loc.fora || loc.s < 0.05 || dur - loc.s < 0.05) {
-        setAviso('Leve o cursor para o meio de um clipe para dividir.')
+        setAviso(t('Leve o cursor para o meio de um clipe para dividir.'))
         return
       }
       const imagem = fontes[c.fonte]?.tipo === 'imagem'
@@ -909,20 +910,20 @@ export default function EditorVideo() {
         a.envelope = c.envelope.filter((q) => q.t <= loc.s)
         b.envelope = c.envelope.filter((q) => q.t >= loc.s).map((q) => ({ ...q, t: q.t - loc.s }))
       }
-      if (Array.isArray(c.curva)) setAviso('Clipe com curva de velocidade: cada parte ficou com a curva inteira. Ajuste em Velocidade se precisar.')
+      if (Array.isArray(c.curva)) setAviso(t('Clipe com curva de velocidade: cada parte ficou com a curva inteira. Ajuste em Velocidade se precisar.'))
       mudar((x) => ({ clipes: x.clipes.flatMap((y) => (y.id === c.id ? [a, b] : [y])) }))
       selecionar({ tipo: 'clipe', id }, true)
     },
     dividirCamada: (cid) => {
-      const t = agora()
+      const instante = agora()
       const c = p.camadas.find((x) => x.id === cid)
-      if (!c || t <= c.inicio + 0.05 || t >= c.fim - 0.05) return
+      if (!c || instante <= c.inicio + 0.05 || instante >= c.fim - 0.05) return
       const id = novoId('k')
-      const passou = t - c.inicio
-      const a = { ...c, fim: t, animSaida: null, fadeOut: 0 }
-      const b = { ...c, id, inicio: t, animEntrada: null, fadeIn: 0 }
+      const passou = instante - c.inicio
+      const a = { ...c, fim: instante, animSaida: null, fadeOut: 0 }
+      const b = { ...c, id, inicio: instante, animEntrada: null, fadeIn: 0 }
       if ((c.tipo === 'video' || c.tipo === 'audio') && !c.reverso) b.corte = (c.corte ?? 0) + passou * (c.velocidade || 1)
-      if ((c.tipo === 'video' || c.tipo === 'audio') && c.reverso) a.corte = (c.corte ?? 0) + (c.fim - t) * (c.velocidade || 1)
+      if ((c.tipo === 'video' || c.tipo === 'audio') && c.reverso) a.corte = (c.corte ?? 0) + (c.fim - instante) * (c.velocidade || 1)
       if (c.envelope?.length) {
         a.envelope = c.envelope.filter((q) => q.t <= passou)
         b.envelope = c.envelope.filter((q) => q.t >= passou).map((q) => ({ ...q, t: q.t - passou }))
@@ -932,18 +933,18 @@ export default function EditorVideo() {
     },
     /** O quadro do cursor vira uma imagem de 2 s (com os mesmos ajustes do clipe). */
     congelar: async () => {
-      const t = agora()
-      const loc = localizar(p, t)
+      const instante = agora()
+      const loc = localizar(p, instante)
       const c = p.clipes[loc.indice]
       if (!c || loc.fora) return
       const f = fontes[c.fonte]
       palco.current?.pausar()
-      setLendo('Congelando o quadro')
+      setLendo(t('Congelando o quadro'))
       try {
         const cv = f.tipo === 'imagem' ? null : await quadroDoArquivo(f, loc.local)
         if (f.tipo !== 'imagem' && !cv) throw new Error('sem quadro')
         const blob = f.tipo === 'imagem' ? f.arquivo : await cv.convertToBlob({ type: 'image/png' })
-        const arquivo = new File([blob], `quadro-${tempo(t).replace(/[:.]/g, '-')}.png`, { type: 'image/png' })
+        const arquivo = new File([blob], `${t('quadro')}-${tempo(instante).replace(/[:.]/g, '-')}.png`, { type: 'image/png' })
         const fonte = { id: novoId('f'), ...(await lerFonte(arquivo)) }
         fontesRef.current = { ...fontesRef.current, [fonte.id]: fonte }
         setFontes((x) => ({ ...x, [fonte.id]: fonte }))
@@ -964,22 +965,22 @@ export default function EditorVideo() {
         selecionar({ tipo: 'clipe', id: congelado.id }, true)
       } catch (e) {
         console.error(e)
-        setAviso('Não foi possível congelar este quadro.')
+        setAviso(t('Não foi possível congelar este quadro.'))
       } finally {
         setLendo(null)
       }
     },
     /** Salva o quadro do cursor como PNG no tamanho final, com tudo (igual ao vídeo). */
     salvarQuadro: async () => {
-      const t = agora()
+      const instante = agora()
       palco.current?.pausar()
-      setLendo('Gerando a imagem do quadro')
+      setLendo(t('Gerando a imagem do quadro'))
       try {
-        const blob = await quadroPng(p, fontes, t)
-        baixarArquivo(blob, `${nomeArquivo}-${tempo(t).replace(/[:.]/g, '-')}.png`)
+        const blob = await quadroPng(p, fontes, instante)
+        baixarArquivo(blob, `${nomeArquivo}-${tempo(instante).replace(/[:.]/g, '-')}.png`)
       } catch (erro) {
         console.error(erro)
-        setAviso(erro?.message && erro.name === 'ErroAmigavel' ? erro.message : 'Não foi possível salvar este quadro.')
+        setAviso(erro?.message && erro.name === 'ErroAmigavel' ? erro.message : t('Não foi possível salvar este quadro.'))
       } finally {
         setLendo(null)
       }
@@ -1064,12 +1065,12 @@ export default function EditorVideo() {
       const c = x.clipes[i]
       if (!c || !fontes[c.fonte]?.temAudio) return
       if (Array.isArray(c.curva)) {
-        setAviso('Separe o áudio antes de usar uma curva de velocidade (o som separado tem velocidade constante).')
+        setAviso(t('Separe o áudio antes de usar uma curva de velocidade (o som separado tem velocidade constante).'))
         return
       }
       const ini = iniciosNaLinha(x)[i]
       const dur = duracaoClipe(c)
-      const item = { id: novoId('k'), tipo: 'audio', fonte: c.fonte, inicio: ini, fim: ini + dur, corte: c.inicio, velocidade: c.velocidade || 1, reverso: Boolean(c.reverso), manterTom: c.manterTom !== false, volume: c.volume ?? 1, envelope: c.envelope ?? null, som: c.som ?? null, fadeIn: c.fadeIn ?? 0, fadeOut: c.fadeOut ?? 0, rotulo: `Som de ${fontes[c.fonte].arquivo.name}` }
+      const item = { id: novoId('k'), tipo: 'audio', fonte: c.fonte, inicio: ini, fim: ini + dur, corte: c.inicio, velocidade: c.velocidade || 1, reverso: Boolean(c.reverso), manterTom: c.manterTom !== false, volume: c.volume ?? 1, envelope: c.envelope ?? null, som: c.som ?? null, fadeIn: c.fadeIn ?? 0, fadeOut: c.fadeOut ?? 0, rotulo: t('Som de {nome}', { nome: fontes[c.fonte].arquivo.name }) }
       const { trilha, trilhas } = trilhaPara(x, 'narracao', item.inicio, item.fim, novoId)
       setP({ ...x, trilhas, clipes: x.clipes.map((y) => (y.id === id ? { ...y, mudo: true } : y)), camadas: [...x.camadas, { ...item, trilha }] })
       selecionar({ tipo: 'camada', id: item.id }, true)
@@ -1087,7 +1088,7 @@ export default function EditorVideo() {
       try {
         fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
       } catch {
-        setGravacao({ gravando: false, segundos: 0, erro: 'Sem acesso ao microfone. Permita o microfone para este site (no cadeado da barra de endereço).' })
+        setGravacao({ gravando: false, segundos: 0, erro: t('Sem acesso ao microfone. Permita o microfone para este site (no cadeado da barra de endereço).') })
         return
       }
       const tipo = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((m) => MediaRecorder.isTypeSupported?.(m)) ?? ''
@@ -1147,8 +1148,8 @@ export default function EditorVideo() {
       palco.current?.pausar()
       const i = pAtual.current.clipes.indexOf(c)
       const ini = iniciosNaLinha(pAtual.current)[i]
-      const t = agora()
-      if (t < ini || t > ini + duracaoClipe(c)) buscar(ini + Math.min(0.05, duracaoClipe(c) / 2))
+      const instante = agora()
+      if (instante < ini || instante > ini + duracaoClipe(c)) buscar(ini + Math.min(0.05, duracaoClipe(c) / 2))
       setSelecao({ tipo: 'clipe', id: c.id })
       setRascunho(c.geo?.recorte ?? { x: 0, y: 0, w: 1, h: 1 })
     },
@@ -1193,10 +1194,10 @@ export default function EditorVideo() {
       const c = p.clipes[i]
       if (!c) return
       selecionar({ tipo: 'clipe', id: c.id }, true)
-      titulo = `Clipe ${i + 1}`
+      titulo = t('Clipe {n}', { n: i + 1 })
       itens = [
         {
-          rotulo: 'Dividir aqui',
+          rotulo: t('Dividir aqui'),
           icone: 'separar',
           atalho: 'S',
           acao: () => {
@@ -1204,17 +1205,17 @@ export default function EditorVideo() {
             requestAnimationFrame(acoes.dividir)
           },
         },
-        { rotulo: 'Cortar até o cursor', icone: 'cortar', atalho: 'Q', acao: () => acoes.aparar('antes') },
-        { rotulo: 'Cortar a partir do cursor', icone: 'cortar', atalho: 'W', acao: () => acoes.aparar('depois') },
-        { rotulo: 'Congelar quadro (2 s)', icone: 'congelar', acao: acoes.congelar },
-        { rotulo: 'Velocidade…', icone: 'velocidade', acao: () => setFerramenta('velocidade') },
-        { rotulo: 'Filtros…', icone: 'filtro', acao: () => setFerramenta('filtros') },
-        { rotulo: 'Transição para o próximo…', icone: 'transicao', acao: () => selecionar({ tipo: 'transicao', id: c.id }), desativado: i === p.clipes.length - 1 },
-        { rotulo: c.mudo ? 'Ativar o som' : 'Deixar mudo', icone: 'semAudio', acao: () => mudarClipe(c.id, { mudo: !c.mudo }), desativado: !fontes[c.fonte]?.temAudio },
-        { rotulo: 'Separar o áudio', icone: 'onda', acao: () => acoes.separarAudio(c.id), desativado: !fontes[c.fonte]?.temAudio },
-        { rotulo: 'Duplicar', icone: 'duplicar', atalho: 'Ctrl+D', acao: () => acoes.duplicar({ tipo: 'clipe', id: c.id }) },
+        { rotulo: t('Cortar até o cursor'), icone: 'cortar', atalho: 'Q', acao: () => acoes.aparar('antes') },
+        { rotulo: t('Cortar a partir do cursor'), icone: 'cortar', atalho: 'W', acao: () => acoes.aparar('depois') },
+        { rotulo: t('Congelar quadro (2 s)'), icone: 'congelar', acao: acoes.congelar },
+        { rotulo: t('Velocidade…'), icone: 'velocidade', acao: () => setFerramenta('velocidade') },
+        { rotulo: t('Filtros…'), icone: 'filtro', acao: () => setFerramenta('filtros') },
+        { rotulo: t('Transição para o próximo…'), icone: 'transicao', acao: () => selecionar({ tipo: 'transicao', id: c.id }), desativado: i === p.clipes.length - 1 },
+        { rotulo: c.mudo ? t('Ativar o som') : t('Deixar mudo'), icone: 'semAudio', acao: () => mudarClipe(c.id, { mudo: !c.mudo }), desativado: !fontes[c.fonte]?.temAudio },
+        { rotulo: t('Separar o áudio'), icone: 'onda', acao: () => acoes.separarAudio(c.id), desativado: !fontes[c.fonte]?.temAudio },
+        { rotulo: t('Duplicar'), icone: 'duplicar', atalho: 'Ctrl+D', acao: () => acoes.duplicar({ tipo: 'clipe', id: c.id }) },
         '-',
-        { rotulo: 'Excluir clipe', icone: 'apagar', atalho: 'Del', perigo: true, acao: () => acoes.remover({ tipo: 'clipe', id: c.id }) },
+        { rotulo: t('Excluir clipe'), icone: 'apagar', atalho: 'Del', perigo: true, acao: () => acoes.remover({ tipo: 'clipe', id: c.id }) },
       ]
     } else if (alvo.tipo === 'camada') {
       const c = p.camadas.find((x) => x.id === alvo.id)
@@ -1223,46 +1224,46 @@ export default function EditorVideo() {
       const cursor = agora()
       titulo = nomeDoItem(c, fontes)
       itens = [
-        { rotulo: 'Dividir no cursor', icone: 'cortar', acao: () => acoes.dividirCamada(c.id), desativado: cursor <= c.inicio + 0.05 || cursor >= c.fim - 0.05 },
-        { rotulo: 'Duplicar', icone: 'duplicar', atalho: 'Ctrl+D', acao: () => acoes.duplicar({ tipo: 'camada', id: c.id }) },
-        { rotulo: 'Copiar', icone: 'copiar', atalho: 'Ctrl+C', acao: () => (copiado.current = { tipo: 'camada', dado: c }) },
+        { rotulo: t('Dividir no cursor'), icone: 'cortar', acao: () => acoes.dividirCamada(c.id), desativado: cursor <= c.inicio + 0.05 || cursor >= c.fim - 0.05 },
+        { rotulo: t('Duplicar'), icone: 'duplicar', atalho: 'Ctrl+D', acao: () => acoes.duplicar({ tipo: 'camada', id: c.id }) },
+        { rotulo: t('Copiar'), icone: 'copiar', atalho: 'Ctrl+C', acao: () => (copiado.current = { tipo: 'camada', dado: c }) },
         '-',
-        { rotulo: 'Começar no cursor', icone: 'tempo', acao: () => mudarCamada(c.id, { inicio: Math.min(cursor, c.fim - 0.1) }), desativado: cursor >= c.fim - 0.1 },
-        { rotulo: 'Terminar no cursor', icone: 'tempo', acao: () => mudarCamada(c.id, { fim: Math.max(cursor, c.inicio + 0.1) }), desativado: cursor <= c.inicio + 0.1 },
-        { rotulo: 'No vídeo todo', acao: () => mudarCamada(c.id, { inicio: 0, fim: Math.max(total, 0.5) }) },
+        { rotulo: t('Começar no cursor'), icone: 'tempo', acao: () => mudarCamada(c.id, { inicio: Math.min(cursor, c.fim - 0.1) }), desativado: cursor >= c.fim - 0.1 },
+        { rotulo: t('Terminar no cursor'), icone: 'tempo', acao: () => mudarCamada(c.id, { fim: Math.max(cursor, c.inicio + 0.1) }), desativado: cursor <= c.inicio + 0.1 },
+        { rotulo: t('No vídeo todo'), acao: () => mudarCamada(c.id, { inicio: 0, fim: Math.max(total, 0.5) }) },
         '-',
-        { rotulo: 'Excluir', icone: 'apagar', atalho: 'Del', perigo: true, acao: () => acoes.remover({ tipo: 'camada', id: c.id }) },
+        { rotulo: t('Excluir'), icone: 'apagar', atalho: 'Del', perigo: true, acao: () => acoes.remover({ tipo: 'camada', id: c.id }) },
       ]
     } else if (alvo.tipo === 'trilha') {
-      const t = p.trilhas.find((x) => x.id === alvo.id)
-      if (!t) return
-      titulo = t.nome
+      const tr = p.trilhas.find((x) => x.id === alvo.id)
+      if (!tr) return
+      titulo = tr.nome
       itens = [
-        t.tipo === 'visual' ? { rotulo: t.oculta ? 'Mostrar a trilha' : 'Esconder a trilha', icone: t.oculta ? 'ver' : 'verNao', acao: () => mudarTrilha(t.id, { oculta: !t.oculta }) } : { rotulo: t.muda ? 'Ativar o som' : 'Silenciar a trilha', icone: 'semAudio', acao: () => mudarTrilha(t.id, { muda: !t.muda }) },
-        { rotulo: t.bloqueada ? 'Destravar' : 'Travar', icone: t.bloqueada ? 'desbloquear' : 'bloquear', acao: () => mudarTrilha(t.id, { bloqueada: !t.bloqueada }) },
+        tr.tipo === 'visual' ? { rotulo: tr.oculta ? t('Mostrar a trilha') : t('Esconder a trilha'), icone: tr.oculta ? 'ver' : 'verNao', acao: () => mudarTrilha(tr.id, { oculta: !tr.oculta }) } : { rotulo: tr.muda ? t('Ativar o som') : t('Silenciar a trilha'), icone: 'semAudio', acao: () => mudarTrilha(tr.id, { muda: !tr.muda }) },
+        { rotulo: tr.bloqueada ? t('Destravar') : t('Travar'), icone: tr.bloqueada ? 'desbloquear' : 'bloquear', acao: () => mudarTrilha(tr.id, { bloqueada: !tr.bloqueada }) },
         '-',
-        { rotulo: 'Apagar a trilha e o que tem nela', icone: 'apagar', perigo: true, acao: () => mudar((x) => ({ camadas: x.camadas.filter((c) => c.trilha !== t.id) })) },
+        { rotulo: t('Apagar a trilha e o que tem nela'), icone: 'apagar', perigo: true, acao: () => mudar((x) => ({ camadas: x.camadas.filter((c) => c.trilha !== tr.id) })) },
       ]
     } else if (alvo.tipo === 'palco') {
-      if (vazio) itens = [{ rotulo: 'Escolher arquivos', icone: 'arquivoMais', acao: () => importar('auto') }]
+      if (vazio) itens = [{ rotulo: t('Escolher arquivos'), icone: 'arquivoMais', acao: () => importar('auto') }]
       else {
         itens = [
-          { rotulo: palco.current?.tocando() ? 'Pausar' : 'Tocar', icone: palco.current?.tocando() ? 'pausa' : 'play', atalho: 'Espaço', acao: () => palco.current?.alternar() },
+          { rotulo: palco.current?.tocando() ? t('Pausar') : t('Tocar'), icone: palco.current?.tocando() ? 'pausa' : 'play', atalho: t('Espaço'), acao: () => palco.current?.alternar() },
           '-',
-          { rotulo: 'Texto aqui', icone: 'tipo', acao: () => novaCamada('texto', alvo.pos ? { x: Math.min(Math.max(0, alvo.pos.x - 0.3), 0.4), y: Math.min(alvo.pos.y, 0.9), w: 0.6 } : {}) },
-          { rotulo: 'Censura aqui', icone: 'censura', acao: () => novaCamada('desfoque', alvo.pos ? { x: Math.min(Math.max(0, alvo.pos.x - 0.15), 0.7), y: Math.min(Math.max(0, alvo.pos.y - 0.15), 0.7) } : {}) },
-          { rotulo: 'Imagem ou vídeo por cima', icone: 'imagemMais', acao: () => importar('sobreposicao') },
+          { rotulo: t('Texto aqui'), icone: 'tipo', acao: () => novaCamada('texto', alvo.pos ? { x: Math.min(Math.max(0, alvo.pos.x - 0.3), 0.4), y: Math.min(alvo.pos.y, 0.9), w: 0.6 } : {}) },
+          { rotulo: t('Censura aqui'), icone: 'censura', acao: () => novaCamada('desfoque', alvo.pos ? { x: Math.min(Math.max(0, alvo.pos.x - 0.15), 0.7), y: Math.min(Math.max(0, alvo.pos.y - 0.15), 0.7) } : {}) },
+          { rotulo: t('Imagem ou vídeo por cima'), icone: 'imagemMais', acao: () => importar('sobreposicao') },
           '-',
-          { rotulo: 'Dividir no cursor', icone: 'cortar', atalho: 'S', acao: acoes.dividir },
-          { rotulo: 'Congelar quadro (2 s)', icone: 'congelar', acao: acoes.congelar },
-          { rotulo: 'Salvar este quadro (PNG)', icone: 'camera', acao: acoes.salvarQuadro },
+          { rotulo: t('Dividir no cursor'), icone: 'cortar', atalho: 'S', acao: acoes.dividir },
+          { rotulo: t('Congelar quadro (2 s)'), icone: 'congelar', acao: acoes.congelar },
+          { rotulo: t('Salvar este quadro (PNG)'), icone: 'camera', acao: acoes.salvarQuadro },
         ]
       }
     } else {
       itens = [
-        { rotulo: 'Ir para cá', icone: 'seta', acao: () => buscar(alvo.t) },
+        { rotulo: t('Ir para cá'), icone: 'seta', acao: () => buscar(alvo.t) },
         {
-          rotulo: 'Dividir aqui',
+          rotulo: t('Dividir aqui'),
           icone: 'separar',
           acao: () => {
             buscar(alvo.t)
@@ -1270,14 +1271,14 @@ export default function EditorVideo() {
           },
         },
         {
-          rotulo: 'Texto aqui',
+          rotulo: t('Texto aqui'),
           icone: 'tipo',
           acao: () => {
             buscar(alvo.t)
             requestAnimationFrame(() => novaCamada('texto'))
           },
         },
-        { rotulo: 'Adicionar arquivos', icone: 'arquivoMais', acao: () => importar('auto') },
+        { rotulo: t('Adicionar arquivos'), icone: 'arquivoMais', acao: () => importar('auto') },
       ]
     }
     setMenu({ x: e.clientX, y: e.clientY, titulo, itens })
@@ -1299,7 +1300,7 @@ export default function EditorVideo() {
   }, [])
   const alternarTelaCheia = () => {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
-    else caixaPalco.current?.requestFullscreen?.().catch(() => setAviso('O navegador não deixou abrir em tela cheia.'))
+    else caixaPalco.current?.requestFullscreen?.().catch(() => setAviso(t('O navegador não deixou abrir em tela cheia.')))
   }
   const mostrarControles = () => {
     setControlesVisiveis(true)
@@ -1353,8 +1354,8 @@ export default function EditorVideo() {
   /** Prévia ao arrastar bordas na linha do tempo: o player mostra o quadro da borda; ao soltar, volta. */
   const tempoAntesDaPrevia = useRef(null)
   const tocavaNaPrevia = useRef(false)
-  const aoPrevia = (t) => {
-    if (t == null) {
+  const aoPrevia = (instante) => {
+    if (instante == null) {
       if (tempoAntesDaPrevia.current != null) buscar(tempoAntesDaPrevia.current)
       tempoAntesDaPrevia.current = null
       if (tocavaNaPrevia.current) palco.current?.tocar()
@@ -1366,7 +1367,7 @@ export default function EditorVideo() {
       tocavaNaPrevia.current = Boolean(palco.current?.tocando())
       palco.current?.pausar()
     }
-    palco.current?.buscar(t)
+    palco.current?.buscar(instante)
   }
 
   const quadroAQuadro = (d) => {
@@ -1437,7 +1438,7 @@ export default function EditorVideo() {
   /* ─── Exportar ────────────────────────────────────────────────────────── */
 
   const primeiroArquivo = p.clipes.length ? fontes[p.clipes[0].fonte]?.arquivo.name : null
-  const nomePadrao = primeiroArquivo ? `${primeiroArquivo.replace(/\.[^.]+$/, '')}-editado` : 'video-editado'
+  const nomePadrao = primeiroArquivo ? t('{nome}-editado', { nome: primeiroArquivo.replace(/\.[^.]+$/, '') }) : t('video-editado')
   const nomeArquivo = p.nome || nomePadrao
 
   const exportar = (escolhas) => {
@@ -1449,16 +1450,16 @@ export default function EditorVideo() {
       palco.current?.pausar()
       const r = await exportarVideo(q, fontes, ctx)
       return [{ nome: `${escolhas.nome}.${q.formato}`, blob: r.blob, detalhe: `${r.detalhe} · ${tempo(duracaoTotal(q))}` }]
-    }, 'Preparando')
+    }, t('Preparando'))
   }
   const exportarAudio = () =>
     tarefa.executar(async (ctx) => {
       palco.current?.pausar()
       const r = await exportarVideo({ ...p, formato: 'mp3', kbpsAudio: 192 }, fontes, ctx)
       return [{ nome: `${nomeArquivo}.mp3`, blob: r.blob, detalhe: `${r.detalhe} · ${tempo(total)}` }]
-    }, 'Preparando')
+    }, t('Preparando'))
 
-  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} aoAjustar={tarefa.reiniciar} aoReiniciar={projeto ? projeto.sair : recomecar} rotuloNovo={projeto ? 'Meus projetos' : 'Outro vídeo'} />
+  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} aoAjustar={tarefa.reiniciar} aoReiniciar={projeto ? projeto.sair : recomecar} rotuloNovo={projeto ? t('Meus projetos') : t('Outro vídeo')} />
 
   const processando = tarefa.fase === 'processando'
 
@@ -1509,7 +1510,7 @@ export default function EditorVideo() {
   const info = FERRAMENTAS.find((f) => f.id === ferramenta)
   // A linha do tempo tem a altura das trilhas que existem (no máximo 40% da tela; daí em diante ela rola).
   const alturaLinha = Math.min(alturaDaLinha(p), Math.max(170, Math.round((altura || 760) * 0.4)))
-  const cab = { icone: info.icone, titulo: info.rotulo, dica: info.dica }
+  const cab = { icone: info.icone, titulo: t(info.rotulo), dica: t(info.dica) }
   const painel = () => {
     if (ferramenta === 'midia') return <PainelMidia cab={cab} ed={ed} />
     if (ferramenta === 'cortar') return <PainelCortar cab={cab} ed={ed} />
@@ -1548,7 +1549,7 @@ export default function EditorVideo() {
         multiple
         className="sr-only"
         tabIndex={-1}
-        aria-label="Escolher arquivos"
+        aria-label={t('Escolher arquivos')}
         data-entrada-arquivos=""
         onChange={(e) => {
           adicionar(e.target.files, destinoEntrada.current)
@@ -1559,16 +1560,16 @@ export default function EditorVideo() {
       {recuperado ? <AvisoRecuperado quando={recuperado} aoFechar={() => setRecuperado(null)} aoRecomecar={recomecar} /> : null}
 
       {/* Barra do topo: uma faixa fina (o espaço vai para o vídeo e as ferramentas) */}
-      <section aria-label="Arquivo" className="cartao flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
+      <section aria-label={t('Arquivo')} className="cartao flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
         <div className="flex min-w-0 flex-1 basis-60 items-center gap-x-3">
-          <div className="min-w-0 shrink">{vazio ? <p className="text-sm font-semibold text-tinta">Nenhum vídeo ainda</p> : <NomeArquivo key={nomeArquivo} nome={nomeArquivo} aoMudar={(n) => mudar({ nome: n })} desativado={processando} />}</div>
+          <div className="min-w-0 shrink">{vazio ? <p className="text-sm font-semibold text-tinta">{t('Nenhum vídeo ainda')}</p> : <NomeArquivo key={nomeArquivo} nome={nomeArquivo} aoMudar={(n) => mudar({ nome: n })} desativado={processando} />}</div>
           <p className="min-w-0 flex-1 truncate text-xs text-fraca tabular-nums" title={nomes.join(' + ')}>
-            {vazio ? 'Escolha vídeos, imagens, GIFs ou áudios para começar' : `${tempo(total)} · ${final.w} × ${final.h} px · ${p.clipes.length} ${p.clipes.length === 1 ? 'clipe' : 'clipes'}${p.camadas.length ? ` · ${p.camadas.length} ${p.camadas.length === 1 ? 'item' : 'itens'} nas trilhas` : ''}`}
+            {vazio ? t('Escolha vídeos, imagens, GIFs ou áudios para começar') : `${tempo(total)} · ${final.w} × ${final.h} px · ${tn(p.clipes.length, '{n} clipe', '{n} clipes')}${p.camadas.length ? ` · ${tn(p.camadas.length, '{n} item nas trilhas', '{n} itens nas trilhas')}` : ''}`}
           </p>
         </div>
         <div className="flex items-center gap-0.5">
-          <BotaoAcao rotulo="Desfazer (Ctrl+Z)" icone="desfazer" onClick={historico.desfazer} disabled={!historico.podeDesfazer || processando} />
-          <BotaoAcao rotulo="Refazer (Ctrl+Shift+Z)" icone="refazerAcao" onClick={historico.refazer} disabled={!historico.podeRefazer || processando} />
+          <BotaoAcao rotulo={t('Desfazer (Ctrl+Z)')} icone="desfazer" onClick={historico.desfazer} disabled={!historico.podeDesfazer || processando} />
+          <BotaoAcao rotulo={t('Refazer (Ctrl+Shift+Z)')} icone="refazerAcao" onClick={historico.refazer} disabled={!historico.podeRefazer || processando} />
         </div>
         <BotaoSalvarSair disabled={processando} />
         {processando ? (
@@ -1577,7 +1578,7 @@ export default function EditorVideo() {
           </div>
         ) : (
           <Botao tamanho="p" icone="baixar" onClick={() => setExportando(true)} disabled={vazio || !total} data-abrir-exportar="">
-            Exportar
+            {t('Exportar')}
           </Botao>
         )}
       </section>
@@ -1607,7 +1608,7 @@ export default function EditorVideo() {
         <nav
           ref={trilho}
           onScroll={medirTrilho}
-          aria-label="Ferramentas"
+          aria-label={t('Ferramentas')}
           className={`cartao flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] lg:min-h-0 lg:flex-col lg:gap-0 lg:overflow-x-hidden lg:overflow-y-auto [&::-webkit-scrollbar]:hidden ${maisAbaixo ? 'lg:[mask-image:linear-gradient(to_bottom,#000_82%,transparent)]' : ''}`}
         >
           {GRUPOS.map((g, i) => (
@@ -1619,12 +1620,12 @@ export default function EditorVideo() {
                   aria-pressed={ferramenta === f.id}
                   disabled={processando}
                   onClick={() => escolherFerramenta(f.id)}
-                  title={`${f.rotulo}: ${f.dica}`}
+                  title={`${t(f.rotulo)}: ${t(f.dica)}`}
                   data-ferramenta={f.id}
                   className={`flex min-w-[3.75rem] shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-[0.1875rem] text-center text-[0.625rem] leading-tight font-semibold transition-colors disabled:opacity-40 lg:min-w-0 ${ferramenta === f.id ? 'bg-marca text-sobre-marca' : 'text-suave hover:bg-superficie-2 hover:text-tinta'}`}
                 >
                   <Icone nome={f.icone} tamanho={17} />
-                  {f.rotulo}
+                  {t(f.rotulo)}
                 </button>
               ))}
             </div>
@@ -1632,7 +1633,7 @@ export default function EditorVideo() {
         </nav>
 
         {/* Prévia + controles */}
-        <section aria-label="Prévia" className="cartao flex min-h-0 min-w-0 flex-col overflow-hidden">
+        <section aria-label={t('Prévia')} className="cartao flex min-h-0 min-w-0 flex-col overflow-hidden">
           <div
             ref={caixaPalco}
             className={cheia ? `relative flex bg-black ${controlesVisiveis ? '' : 'cursor-none'}` : 'relative flex h-[clamp(14rem,42vh,32rem)] bg-fundo-suave lg:h-auto lg:min-h-[12rem] lg:flex-1'}
@@ -1649,11 +1650,11 @@ export default function EditorVideo() {
                   ) : (
                     <>
                       <SeloCategoria categoria="video" icone="filme" tamanho="g" />
-                      <p className="font-display text-lg font-bold text-tinta">Solte aqui vídeos, imagens, GIFs ou áudios</p>
+                      <p className="font-display text-lg font-bold text-tinta">{t('Solte aqui vídeos, imagens, GIFs ou áudios')}</p>
                       <Botao icone="arquivoMais" onClick={() => importar('auto')} data-escolher-arquivos="">
-                        Escolher arquivos
+                        {t('Escolher arquivos')}
                       </Botao>
-                      <p className="text-xs text-fraca">Vídeos e imagens entram em sequência (na ordem dos nomes); áudios viram música. Tudo é feito no seu aparelho: nada é enviado.</p>
+                      <p className="text-xs text-fraca">{t('Vídeos e imagens entram em sequência (na ordem dos nomes); áudios viram música. Tudo é feito no seu aparelho: nada é enviado.')}</p>
                     </>
                   )}
                 </div>
@@ -1688,13 +1689,13 @@ export default function EditorVideo() {
             ) : null}
             {cheia ? (
               <div className={`absolute inset-x-0 bottom-0 z-40 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-6 pt-16 pb-5 text-white transition-opacity duration-300 ${controlesVisiveis ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
-                <div role="slider" tabIndex={0} aria-label="Posição no vídeo" aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={0} className="group relative h-4 cursor-pointer" onPointerDown={percorrerCheia}>
+                <div role="slider" tabIndex={0} aria-label={t('Posição no vídeo')} aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={0} className="group relative h-4 cursor-pointer" onPointerDown={percorrerCheia}>
                   <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/25 transition-[height] group-hover:h-1.5">
                     <div ref={barraCheia} className="relative h-full rounded-full bg-white" />
                   </div>
                 </div>
                 <div className="mt-2 flex items-center gap-2">
-                  <button type="button" onClick={() => palco.current?.alternar()} aria-label={tocando ? 'Pausar' : 'Tocar'} className="grid size-11 place-items-center rounded-full hover:bg-white/15">
+                  <button type="button" onClick={() => palco.current?.alternar()} aria-label={tocando ? t('Pausar') : t('Tocar')} className="grid size-11 place-items-center rounded-full hover:bg-white/15">
                     <Icone nome={tocando ? 'pausa' : 'play'} tamanho={24} fill="currentColor" className={tocando ? '' : 'translate-x-0.5'} />
                   </button>
                   <p className="ml-1 text-base font-semibold tabular-nums">
@@ -1702,7 +1703,7 @@ export default function EditorVideo() {
                     <span className="text-white/60"> / {tempo(total)}</span>
                   </p>
                   <p className="mx-auto truncate px-4 text-sm text-white/70">{nomeArquivo}</p>
-                  <button type="button" onClick={alternarTelaCheia} aria-label="Sair da tela cheia" title="Sair da tela cheia (F ou Esc)" className="grid size-10 place-items-center rounded-full hover:bg-white/15">
+                  <button type="button" onClick={alternarTelaCheia} aria-label={t('Sair da tela cheia')} title={t('Sair da tela cheia (F ou Esc)')} className="grid size-10 place-items-center rounded-full hover:bg-white/15">
                     <Icone nome="reduzir" tamanho={20} />
                   </button>
                 </div>
@@ -1720,56 +1721,56 @@ export default function EditorVideo() {
               </span>
             </p>
             <div className="mx-auto flex items-center gap-0.5">
-              <button type="button" onClick={() => buscar(0)} disabled={vazio} aria-label="Voltar ao início" title="Voltar ao início (Home)" className={botaoPlayer}>
+              <button type="button" onClick={() => buscar(0)} disabled={vazio} aria-label={t('Voltar ao início')} title={t('Voltar ao início (Home)')} className={botaoPlayer}>
                 <Icone nome="voltarInicio" tamanho={17} />
               </button>
-              <button type="button" onClick={() => quadroAQuadro(-1)} disabled={vazio} aria-label="Quadro anterior" title="Quadro anterior (,)" className={botaoPlayer}>
+              <button type="button" onClick={() => quadroAQuadro(-1)} disabled={vazio} aria-label={t('Quadro anterior')} title={t('Quadro anterior (,)')} className={botaoPlayer}>
                 <Icone nome="quadroAnterior" tamanho={17} />
               </button>
-              <button type="button" onClick={() => palco.current?.alternar()} disabled={vazio || !total || Boolean(rascunho)} aria-label={tocando ? 'Pausar' : 'Tocar'} title={`${tocando ? 'Pausar' : 'Tocar'} (espaço)`} className="grid size-11 place-items-center rounded-full bg-marca text-sobre-marca shadow-[var(--shadow-cartao)] transition-[background-color,transform] hover:bg-marca-hover active:scale-95 disabled:opacity-40" data-tocar="">
+              <button type="button" onClick={() => palco.current?.alternar()} disabled={vazio || !total || Boolean(rascunho)} aria-label={tocando ? t('Pausar') : t('Tocar')} title={tocando ? t('Pausar (espaço)') : t('Tocar (espaço)')} className="grid size-11 place-items-center rounded-full bg-marca text-sobre-marca shadow-[var(--shadow-cartao)] transition-[background-color,transform] hover:bg-marca-hover active:scale-95 disabled:opacity-40" data-tocar="">
                 <Icone nome={tocando ? 'pausa' : 'play'} tamanho={20} className={tocando ? '' : 'translate-x-0.5'} fill="currentColor" />
               </button>
-              <button type="button" onClick={() => quadroAQuadro(1)} disabled={vazio} aria-label="Próximo quadro" title="Próximo quadro (.)" className={botaoPlayer}>
+              <button type="button" onClick={() => quadroAQuadro(1)} disabled={vazio} aria-label={t('Próximo quadro')} title={t('Próximo quadro (.)')} className={botaoPlayer}>
                 <Icone nome="quadroSeguinte" tamanho={17} />
               </button>
-              <button type="button" onClick={acoes.dividir} disabled={vazio} aria-label="Dividir no cursor" title="Dividir no cursor (S)" className={botaoPlayer}>
+              <button type="button" onClick={acoes.dividir} disabled={vazio} aria-label={t('Dividir no cursor')} title={t('Dividir no cursor (S)')} className={botaoPlayer}>
                 <Icone nome="separar" tamanho={16} />
               </button>
             </div>
             <div className="flex items-center gap-0.5">
-              <button type="button" onClick={() => setMudoPrevia((v) => !v)} aria-label={mudoPrevia ? 'Ativar o som da prévia' : 'Silenciar a prévia'} title="Som da prévia (M)" className={botaoPlayer} data-mudo-previa={mudoPrevia ? 'sim' : 'nao'}>
+              <button type="button" onClick={() => setMudoPrevia((v) => !v)} aria-label={mudoPrevia ? t('Ativar o som da prévia') : t('Silenciar a prévia')} title={t('Som da prévia (M)')} className={botaoPlayer} data-mudo-previa={mudoPrevia ? 'sim' : 'nao'}>
                 <Icone nome={mudoPrevia || !volumePrevia ? 'semAudio' : 'volume'} tamanho={16} />
               </button>
-              <input type="range" min={0} max={100} value={mudoPrevia ? 0 : Math.round(volumePrevia * 100)} onChange={(e) => (setVolumePrevia(Number(e.target.value) / 100), setMudoPrevia(false))} aria-label="Volume da prévia" className="w-16 accent-[var(--color-acento)] max-sm:hidden" />
-              <select value={qualidade} onChange={(e) => setQualidade(e.target.value)} aria-label="Qualidade da prévia" title="Qualidade da prévia (não muda o arquivo exportado)" className="h-8 cursor-pointer rounded-md bg-transparent px-1 text-xs font-semibold text-suave hover:text-tinta focus:outline-none" data-qualidade-previa="">
-                <option value="auto">Prévia: auto</option>
-                <option value="alta">Prévia: alta</option>
-                <option value="media">Prévia: média</option>
-                <option value="baixa">Prévia: baixa</option>
+              <input type="range" min={0} max={100} value={mudoPrevia ? 0 : Math.round(volumePrevia * 100)} onChange={(e) => (setVolumePrevia(Number(e.target.value) / 100), setMudoPrevia(false))} aria-label={t('Volume da prévia')} className="w-16 accent-[var(--color-acento)] max-sm:hidden" />
+              <select value={qualidade} onChange={(e) => setQualidade(e.target.value)} aria-label={t('Qualidade da prévia')} title={t('Qualidade da prévia (não muda o arquivo exportado)')} className="h-8 cursor-pointer rounded-md bg-transparent px-1 text-xs font-semibold text-suave hover:text-tinta focus:outline-none" data-qualidade-previa="">
+                <option value="auto">{t('Prévia: auto')}</option>
+                <option value="alta">{t('Prévia: alta')}</option>
+                <option value="media">{t('Prévia: média')}</option>
+                <option value="baixa">{t('Prévia: baixa')}</option>
               </select>
-              <button type="button" onClick={acoes.salvarQuadro} disabled={vazio || Boolean(lendo)} aria-label="Salvar este quadro (PNG)" title="Salvar este quadro como imagem (PNG)" className={botaoPlayer}>
+              <button type="button" onClick={acoes.salvarQuadro} disabled={vazio || Boolean(lendo)} aria-label={t('Salvar este quadro (PNG)')} title={t('Salvar este quadro como imagem (PNG)')} className={botaoPlayer}>
                 <Icone nome="camera" tamanho={16} />
               </button>
               <div className="relative">
-                <button type="button" onClick={() => setVerAtalhos((v) => !v)} aria-expanded={verAtalhos} aria-label="Atalhos do teclado" title="Atalhos do teclado" className={botaoPlayer} data-abrir-atalhos="">
+                <button type="button" onClick={() => setVerAtalhos((v) => !v)} aria-expanded={verAtalhos} aria-label={t('Atalhos do teclado')} title={t('Atalhos do teclado')} className={botaoPlayer} data-abrir-atalhos="">
                   <Icone nome="teclado" tamanho={16} />
                 </button>
                 {verAtalhos ? (
                   <div className="absolute right-0 bottom-full z-50 mb-2 w-80 rounded-xl border border-borda bg-superficie p-3 shadow-[var(--shadow-flutuante)]" data-atalhos="">
-                    <p className="mb-2 text-xs font-bold text-tinta">Atalhos do teclado</p>
+                    <p className="mb-2 text-xs font-bold text-tinta">{t('Atalhos do teclado')}</p>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-                      {ATALHOS.map(([k, o]) => (
+                      {ATALHOS.map(([k, o, traduzir]) => (
                         <div key={k} className="contents">
-                          <dt className="font-semibold whitespace-nowrap text-tinta tabular-nums">{k}</dt>
-                          <dd className="text-suave">{o}</dd>
+                          <dt className="font-semibold whitespace-nowrap text-tinta tabular-nums">{traduzir ? t(k) : k}</dt>
+                          <dd className="text-suave">{t(o)}</dd>
                         </div>
                       ))}
                     </dl>
-                    <p className="mt-2 border-t border-borda pt-2 text-[0.6875rem] text-fraca">Tudo é processado no seu aparelho: nada é enviado.</p>
+                    <p className="mt-2 border-t border-borda pt-2 text-[0.6875rem] text-fraca">{t('Tudo é processado no seu aparelho: nada é enviado.')}</p>
                   </div>
                 ) : null}
               </div>
-              <button type="button" onClick={alternarTelaCheia} disabled={vazio} aria-label="Tela cheia" title="Tela cheia (F)" className={botaoPlayer}>
+              <button type="button" onClick={alternarTelaCheia} disabled={vazio} aria-label={t('Tela cheia')} title={t('Tela cheia (F)')} className={botaoPlayer}>
                 <Icone nome="ampliar" tamanho={16} />
               </button>
             </div>
@@ -1778,14 +1779,14 @@ export default function EditorVideo() {
 
         {/* Opções da ferramenta */}
         <ContextoTopicos.Provider value={ctxTopicos}>
-          <aside className={`cartao flex min-h-0 flex-col overflow-hidden ${processando ? 'pointer-events-none opacity-50' : ''}`} aria-label="Opções da ferramenta" data-painel-opcoes="" inert={processando ? true : undefined}>
+          <aside className={`cartao flex min-h-0 flex-col overflow-hidden ${processando ? 'pointer-events-none opacity-50' : ''}`} aria-label={t('Opções da ferramenta')} data-painel-opcoes="" inert={processando ? true : undefined}>
             {painel()}
           </aside>
         </ContextoTopicos.Provider>
       </div>
 
       {/* Linha do tempo */}
-      <section aria-label="Linha do tempo" style={{ height: alturaLinha }} className={`cartao flex shrink-0 flex-col overflow-hidden ${processando ? 'pointer-events-none opacity-60' : ''}`}>
+      <section aria-label={t('Linha do tempo')} style={{ height: alturaLinha }} className={`cartao flex shrink-0 flex-col overflow-hidden ${processando ? 'pointer-events-none opacity-60' : ''}`}>
         <LinhaDoTempo
           ref={linha}
           p={p}

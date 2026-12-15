@@ -4,10 +4,11 @@
  * que o WebCrypto não abre. Nada é guardado: a chave fica só na memória.
  */
 import { ErroAmigavel } from '../../../nucleo/tarefa.js'
+import { t } from '../../../i18n/index.js'
 
 export const carregarForge = async () => {
-  const m = await import('node-forge')
-  return m.default ?? m
+  const modulo = await import('node-forge')
+  return modulo.default ?? modulo
 }
 
 /** Bytes (Uint8Array) ⇄ "binary string" do forge. */
@@ -68,10 +69,10 @@ export async function abrirCertificado(bytes, senha) {
     p12 = forge.pkcs12.pkcs12FromAsn1(asn1, false, senha ?? '')
   } catch (erro) {
     const msg = String(erro?.message ?? '')
-    if (/password|mac could not|invalid.*password/i.test(msg)) throw new ErroAmigavel('Senha do certificado incorreta.', 'senha')
-    if (/RSAPrivateKey|private key/i.test(msg)) throw new ErroAmigavel('A chave deste certificado não é RSA (provavelmente ECDSA), e ainda não conseguimos assinar com ela.')
-    if (/unsupported|not supported/i.test(msg)) throw new ErroAmigavel('Este certificado usa uma criptografia que não conseguimos abrir no navegador. Exporte de novo o .pfx (com a chave privada) e tente outra vez.')
-    throw new ErroAmigavel('Não foi possível ler o certificado. Escolha o arquivo .pfx ou .p12 do seu certificado A1.')
+    if (/password|mac could not|invalid.*password/i.test(msg)) throw new ErroAmigavel(t('Senha do certificado incorreta.'), 'senha')
+    if (/RSAPrivateKey|private key/i.test(msg)) throw new ErroAmigavel(t('A chave deste certificado não é RSA (provavelmente ECDSA), e ainda não conseguimos assinar com ela.'))
+    if (/unsupported|not supported/i.test(msg)) throw new ErroAmigavel(t('Este certificado usa uma criptografia que não conseguimos abrir no navegador. Exporte de novo o .pfx (com a chave privada) e tente outra vez.'))
+    throw new ErroAmigavel(t('Não foi possível ler o certificado. Escolha o arquivo .pfx ou .p12 do seu certificado A1.'))
   }
   const sacos = (tipo) => Object.values(p12.getBags({ bagType: tipo }))[0] ?? []
   const chaves = [...sacos(forge.pki.oids.pkcs8ShroudedKeyBag), ...sacos(forge.pki.oids.keyBag)].filter((b) => b.key)
@@ -80,14 +81,14 @@ export async function abrirCertificado(bytes, senha) {
     const temChaveDesconhecida = [...sacos(forge.pki.oids.pkcs8ShroudedKeyBag), ...sacos(forge.pki.oids.keyBag)].length > 0
     throw new ErroAmigavel(
       temChaveDesconhecida
-        ? 'A chave deste certificado não é RSA (provavelmente ECDSA), e ainda não conseguimos assinar com ela.'
-        : 'Este arquivo não tem a chave privada. Exporte o certificado “com a chave privada” (.pfx) e tente de novo.',
+        ? t('A chave deste certificado não é RSA (provavelmente ECDSA), e ainda não conseguimos assinar com ela.')
+        : t('Este arquivo não tem a chave privada. Exporte o certificado “com a chave privada” (.pfx) e tente de novo.'),
     )
   }
   const chave = chaves[0].key
   // O certificado do titular é o que tem a mesma chave pública.
   const titular = certs.find((c) => c.publicKey?.n && c.publicKey.n.equals(chave.n) && c.publicKey.e.equals(chave.e))
-  if (!titular) throw new ErroAmigavel('O arquivo tem uma chave privada, mas não o certificado dela.')
+  if (!titular) throw new ErroAmigavel(t('O arquivo tem uma chave privada, mas não o certificado dela.'))
   // Cadeia: do titular para cima, seguindo o emissor.
   const cadeia = [titular]
   for (let atual = titular; cadeia.length < 8; ) {
@@ -99,7 +100,7 @@ export async function abrirCertificado(bytes, senha) {
   }
   const agora = new Date()
   const icp = dadosIcpBrasil(forge, titular)
-  const cn = campo(titular.subject, 'CN') ?? campo(titular.subject, 'O') ?? 'Titular sem nome'
+  const cn = campo(titular.subject, 'CN') ?? campo(titular.subject, 'O') ?? t('Titular sem nome')
   // Na ICP-Brasil o CN costuma ser "NOME:CPF" ou "EMPRESA:CNPJ".
   const nome = String(cn).replace(/:\d{11,14}$/, '').trim()
   return {

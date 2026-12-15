@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useProjeto } from '../../nucleo/projetos'
 import { haQuanto } from '../../nucleo/rascunho'
 import { Icone } from '../Icone'
+import { t } from '../../i18n/index.js'
 
 /**
  * "Edição recuperada": aviso pequeno no canto da tela, que não ocupa espaço
@@ -42,14 +43,14 @@ export function AvisoRecuperado({ quando, aoFechar, aoRecomecar, duracao = 7000 
     >
       <Icone nome="check" tamanho={14} className="shrink-0 text-acento" />
       <span className="truncate">
-        Edição recuperada <span className="text-fraca">· {haQuanto(quando)}</span>
+        {t('Edição recuperada')} <span className="text-fraca">· {haQuanto(quando)}</span>
       </span>
       {aoRecomecar ? (
         <button type="button" onClick={aoRecomecar} className="shrink-0 rounded-full px-2 py-1 font-semibold text-tinta hover:bg-superficie-2">
-          Começar do zero
+          {t('Começar do zero')}
         </button>
       ) : null}
-      <button type="button" onClick={aoFechar} aria-label="Fechar aviso" className="grid size-6 shrink-0 place-items-center rounded-full text-fraca hover:bg-superficie-2 hover:text-tinta">
+      <button type="button" onClick={aoFechar} aria-label={t('Fechar aviso')} className="grid size-6 shrink-0 place-items-center rounded-full text-fraca hover:bg-superficie-2 hover:text-tinta">
         <Icone nome="fechar" tamanho={13} />
       </button>
     </div>

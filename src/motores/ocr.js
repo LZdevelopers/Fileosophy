@@ -3,15 +3,16 @@
  * próprio site (/tesseract/); os modelos de idioma vêm do jsDelivr na
  * primeira vez e ficam guardados no navegador (IndexedDB).
  */
+import { m, t } from '../i18n/index.js'
 
 export const IDIOMAS_OCR = [
-  { valor: 'por', rotulo: 'Português' },
-  { valor: 'por+eng', rotulo: 'Português + Inglês' },
-  { valor: 'eng', rotulo: 'Inglês' },
-  { valor: 'spa', rotulo: 'Espanhol' },
-  { valor: 'fra', rotulo: 'Francês' },
-  { valor: 'deu', rotulo: 'Alemão' },
-  { valor: 'ita', rotulo: 'Italiano' },
+  { valor: 'por', rotulo: m('Português') },
+  { valor: 'por+eng', rotulo: m('Português + Inglês') },
+  { valor: 'eng', rotulo: m('Inglês') },
+  { valor: 'spa', rotulo: m('Espanhol') },
+  { valor: 'fra', rotulo: m('Francês') },
+  { valor: 'deu', rotulo: m('Alemão') },
+  { valor: 'ita', rotulo: m('Italiano') },
 ]
 
 /** Cria um worker de OCR. `aoProgredir(valor, rotulo)` recebe o progresso do tesseract. */
@@ -22,12 +23,12 @@ export async function criarOcr(idioma, aoProgredir) {
     workerPath: '/tesseract/worker.min.js',
     corePath: '/tesseract/',
     workerBlobURL: false,
-    logger: (m) => {
-      if (m.status === 'recognizing text') {
+    logger: (evento) => {
+      if (evento.status === 'recognizing text') {
         fase = 'reconhecendo'
-        aoProgredir?.(m.progress, null)
-      } else if (/loading|initializ/i.test(m.status) && fase !== 'reconhecendo') {
-        aoProgredir?.(null, 'Carregando o modelo do idioma (só na primeira vez)')
+        aoProgredir?.(evento.progress, null)
+      } else if (/loading|initializ/i.test(evento.status) && fase !== 'reconhecendo') {
+        aoProgredir?.(null, t('Carregando o modelo do idioma (só na primeira vez)'))
       }
     },
   })

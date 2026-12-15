@@ -8,6 +8,7 @@ import { semExtensao } from '../../../nucleo/arquivos'
 import { ErroAmigavel, cancelado } from '../../../nucleo/tarefa'
 import { abrirLeitura, lerIntervalos, obterPdfjs } from '../index'
 import { xml } from './pacote'
+import { t } from '../../../i18n/index.js'
 
 const n = (v) => String(Math.round(v * 100) / 100)
 
@@ -24,7 +25,7 @@ export async function pdfParaSvg(arquivo, { dpi = 150, paginas = '' } = {}, { pr
   const doc = await abrirLeitura(arquivo)
   try {
     const lista = String(paginas).trim() ? lerIntervalos(paginas, doc.numPages) : Array.from({ length: doc.numPages }, (_, i) => i + 1)
-    if (lista.length > 300) throw new ErroAmigavel('Muitas páginas de uma vez (máximo de 300). Escolha um intervalo.')
+    if (lista.length > 300) throw new ErroAmigavel(t('Muitas páginas de uma vez (máximo de {maximo}). Escolha um intervalo.', { maximo: 300 }))
     const base = semExtensao(arquivo.name)
     const digitos = String(doc.numPages).length
     const saida = []
@@ -64,11 +65,11 @@ export async function pdfParaSvg(arquivo, { dpi = 150, paginas = '' } = {}, { pr
         textos.length ? `<g fill="#000000" fill-opacity="0" font-family="sans-serif" xml:space="preserve">${textos.join('')}</g>` : ''
       }</svg>`
       saida.push({
-        nome: `${base}${lista.length > 1 || doc.numPages > 1 ? `-pagina-${String(lista[i]).padStart(digitos, '0')}` : ''}.svg`,
+        nome: `${base}${lista.length > 1 || doc.numPages > 1 ? `-${t('pagina')}-${String(lista[i]).padStart(digitos, '0')}` : ''}.svg`,
         blob: new Blob([svg], { type: 'image/svg+xml' }),
-        detalhe: textos.length ? 'Página + texto selecionável' : 'Página (sem texto)',
+        detalhe: textos.length ? t('Página + texto selecionável') : t('Página (sem texto)'),
       })
-      progresso?.((i + 1) / lista.length, `Convertendo página ${i + 1} de ${lista.length}`)
+      progresso?.((i + 1) / lista.length, t('Convertendo página {n} de {total}', { n: i + 1, total: lista.length }))
     }
     return saida
   } finally {

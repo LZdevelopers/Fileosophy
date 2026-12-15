@@ -4,6 +4,7 @@
  */
 import { TAXA } from './dsp.js'
 import codigoWorklet from './saida.worklet.js?raw'
+import { t } from '../../../i18n/index.js'
 
 let seq = 0
 let urlWorklet = null
@@ -18,16 +19,16 @@ export class ClienteAudio {
     this.worker = new Worker(new URL('./motor.worker.js', import.meta.url), { type: 'module' })
     this.pedidos = new Map()
     this.worker.onmessage = (e) => {
-      const m = e.data
-      const p = this.pedidos.get(m.id)
+      const msg = e.data
+      const p = this.pedidos.get(msg.id)
       if (!p) return
-      if (m.progresso != null) p.progresso?.(m.progresso, m.rotulo)
-      else if (m.erro) {
-        this.pedidos.delete(m.id)
-        p.rejeitar(new Error(m.erro))
-      } else if (m.pronto) {
-        this.pedidos.delete(m.id)
-        p.resolver(m)
+      if (msg.progresso != null) p.progresso?.(msg.progresso, msg.rotulo ? t(msg.rotulo) : msg.rotulo)
+      else if (msg.erro) {
+        this.pedidos.delete(msg.id)
+        p.rejeitar(new Error(msg.erro))
+      } else if (msg.pronto) {
+        this.pedidos.delete(msg.id)
+        p.resolver(msg)
       }
     }
     this.ctx = null
@@ -143,7 +144,7 @@ export class ClienteAudio {
 export async function listarEntradas() {
   if (!navigator.mediaDevices?.enumerateDevices) return []
   const lista = await navigator.mediaDevices.enumerateDevices()
-  return lista.filter((d) => d.kind === 'audioinput').map((d, i) => ({ id: d.deviceId, nome: d.label || `Microfone ${i + 1}` }))
+  return lista.filter((d) => d.kind === 'audioinput').map((d, i) => ({ id: d.deviceId, nome: d.label || t('Microfone {n}', { n: i + 1 }) }))
 }
 
 /**

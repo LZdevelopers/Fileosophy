@@ -9,6 +9,7 @@
  * Posições em pontos, na página como aparece, origem no topo esquerdo.
  */
 import { ErroAmigavel, cancelado } from '../../../nucleo/tarefa'
+import { t } from '../../../i18n/index.js'
 import { abrirEdicao, abrirLeitura, lerIntervalos, obterPdfLib } from '../index'
 import { analisarPagina, isolarImagem, limparPagina } from '../conteudo'
 import { blocosDaPagina } from '../blocos'
@@ -178,7 +179,7 @@ export async function lerEstrutura(arquivo, { paginas = '', texto = true, imagen
   try {
     const lista = String(paginas ?? '').trim() ? lerIntervalos(paginas, leitura.numPages) : Array.from({ length: leitura.numPages }, (_, i) => i + 1)
     if (lista.length > MAXIMO_PAGINAS) {
-      throw new ErroAmigavel(`São ${lista.length} páginas: o máximo é ${MAXIMO_PAGINAS} por vez. Escolha um intervalo nos ajustes.`)
+      throw new ErroAmigavel(t('São {n} páginas: o máximo é {maximo} por vez. Escolha um intervalo nos ajustes.', { n: lista.length, maximo: MAXIMO_PAGINAS }))
     }
     // Para as cores, a página é desenhada (pequena) sem o texto, só para amostrar o fundo.
     const modoFundo = fundo ?? (cores ? 'semTexto' : null)
@@ -243,7 +244,7 @@ export async function lerEstrutura(arquivo, { paginas = '', texto = true, imagen
         } else if (candidatas.length) pagina.muitasImagens = candidatas.length
       }
       saida.push(pagina)
-      avancar('Lendo as páginas')
+      avancar(t('Lendo as páginas'))
     }
 
     // 2. Pixels das imagens (todas de uma vez, num PDF só de recortes).
@@ -258,7 +259,7 @@ export async function lerEstrutura(arquivo, { paginas = '', texto = true, imagen
         doc.destroy()
       }
     }
-    if (imagens) for (let i = 0; i < lista.length; i += 1) avancar('Extraindo as imagens')
+    if (imagens) for (let i = 0; i < lista.length; i += 1) avancar(t('Extraindo as imagens'))
 
     // 3. Fundo: a página sem o que virou objeto editável.
     if (modoFundo) {
@@ -297,7 +298,7 @@ export async function lerEstrutura(arquivo, { paginas = '', texto = true, imagen
             amostrar: amostra ? (ctx, esc, w, h) => amostrarCores(amostra, ctx, esc, w, h) : null,
           })
           if (fundo) p.fundo = r
-          avancar(fundo ? 'Desenhando as páginas' : 'Lendo as cores')
+          avancar(fundo ? t('Desenhando as páginas') : t('Lendo as cores'))
         }
       } finally {
         if (proprio) docFundo.destroy()
@@ -313,7 +314,7 @@ export async function lerEstrutura(arquivo, { paginas = '', texto = true, imagen
       for (const par of p.paragrafos) par.noFundo = fundo === 'pagina' || p.girada || !par.editavel
       if (cores) {
         for (const par of p.paragrafos) par.trechos = legivel(par.trechos, par.corFundo)
-        for (const t of p.tabelas) for (const l of t.linhas) for (const c of l.celulas) if (c) c.trechos = legivel(c.trechos, c.corFundo)
+        for (const tb of p.tabelas) for (const l of tb.linhas) for (const c of l.celulas) if (c) c.trechos = legivel(c.trechos, c.corFundo)
       }
       delete p.analise
     }

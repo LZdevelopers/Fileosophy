@@ -1,4 +1,13 @@
 import { anunciosLigados } from '../anuncios/config.js'
+import { idioma, traduzido } from '../i18n/index.js'
+import en from './traducoes/en.js'
+import es from './traducoes/es.js'
+
+// Nomes, títulos e descrições em outras línguas (traducoes/<língua>.js). Aqui fica
+// o português; cada item do catálogo devolve a tradução da língua da página.
+const TRADUCOES = { en, es }
+const CAMPOS_CATEGORIA = ['nome', 'titulo', 'descricao']
+const CAMPOS_FERRAMENTA = ['nome', 'titulo', 'resumo', 'descricao', 'termos', 'servidorDetalhe']
 
 /**
  * Catálogo da plataforma: categorias e ferramentas.
@@ -48,7 +57,7 @@ const RECURSOS = {
   documentos: import.meta.env?.VITE_DOCUMENTOS === '1',
 }
 
-export const categorias = [
+const CATEGORIAS = [
   {
     id: 'video',
     rota: 'video',
@@ -136,6 +145,14 @@ export const categorias = [
     icone: 'utilitarios',
   },
 ]
+
+export const categorias = CATEGORIAS.map((c) =>
+  traduzido(
+    { ...c, grupos: c.grupos?.map((g) => traduzido(g, (l) => TRADUCOES[l]?.grupos?.[`${c.id}/${g.id}`], ['nome'])) },
+    (l) => TRADUCOES[l]?.categorias?.[c.id],
+    CAMPOS_CATEGORIA,
+  ),
+)
 
 const TODAS = [
   // ─── Conversor único (todos os tipos de arquivo) ──────────────────────────
@@ -1082,13 +1099,18 @@ const comEditor = (lista) => {
   })
 }
 
-export const ferramentas = comEditor(TODAS.filter((f) => !f.requer || RECURSOS[f.requer])).filter((f) => !f.editor || f.modulo)
+const disponiveis = comEditor(TODAS.filter((f) => !f.requer || RECURSOS[f.requer])).filter((f) => !f.editor || f.modulo)
+export const ferramentas = disponiveis.map((f) => traduzido(f, (l) => TRADUCOES[l]?.ferramentas?.[f.slug], CAMPOS_FERRAMENTA))
+/** Nome e termos da ferramenta em todas as línguas (a busca acha "merge pdf" também em /es). */
+const NOMES_EM_TODAS = new Map(
+  disponiveis.map((f) => [f.slug, [f, ...Object.values(TRADUCOES).map((tr) => tr.ferramentas?.[f.slug] ?? {})].flatMap((x) => [x.nome, ...(x.termos ?? [])]).filter(Boolean)]),
+)
 
 // ─── Endereços ──────────────────────────────────────────────────────────────
 
 /**
  * Páginas fixas do site (fora do catálogo de ferramentas). Os endereços são em
- * inglês (o site vai ganhar outros idiomas); o texto continua em português.
+ * inglês e iguais nas três línguas; /en e /es só põem o prefixo na frente.
  */
 export const PAGINAS = {
   inicio: '/',
@@ -1112,9 +1134,9 @@ export const caminhoDaCategoria = (categoria) => `${PAGINAS.ferramentas}#${categ
 const porSlug = new Map(ferramentas.map((f) => [f.slug, f]))
 const porRota = new Map(ferramentas.map((f) => [f.rota, f]))
 
-/** O conversor (o link "Converter arquivos" do menu, do rodapé…): endereço e nome. */
-export const CAMINHO_CONVERSOR = caminhoDa(porSlug.get('converter'))
-export const NOME_CONVERSOR = porSlug.get('converter').nome
+/** O conversor (o link "Converter arquivos" do menu, do rodapé…). Leia CONVERSOR.nome na hora de desenhar (muda com a língua). */
+export const CONVERSOR = porSlug.get('converter')
+export const CAMINHO_CONVERSOR = caminhoDa(CONVERSOR)
 
 /**
  * Endereços antigos → endereço atual (sem a barra inicial). Abrem a página
@@ -1180,51 +1202,63 @@ export const normalizar = (texto) =>
 // ─── Busca ──────────────────────────────────────────────────────────────────
 
 /** Palavras que não ajudam a achar a ferramenta ("diminuir o tamanho DO pdf"). */
-const VAZIAS = new Set('a o as os um uma uns umas de do da dos das d em no na nos nas num numa para pra pro pros por pelo pela com sem e ou que como meu minha meus minhas seu sua seus suas esse essa este esta isso isto quero queria preciso fazer online gratis gratuito gratuita site ferramenta app aplicativo'.split(' '))
+const VAZIAS = new Set(
+  [
+    // pt
+    'a o as os um uma uns umas de do da dos das d em no na nos nas num numa para pra pro pros por pelo pela com sem e ou que como meu minha meus minhas seu sua seus suas esse essa este esta isso isto quero queria preciso fazer online gratis gratuito gratuita site ferramenta app aplicativo',
+    // en
+    'the an of in on at for with without from into and or my your this that how i want need do make free tool',
+    // es
+    'el la los las un una unos unas del al en con sin y mi mis tu tus ese esa esto como quiero necesito hacer gratuito herramienta aplicacion',
+  ]
+    .join(' ')
+    .split(' '),
+)
 
 /**
  * Sinônimos: quem digita uma palavra do grupo acha as ferramentas que usam
- * qualquer outra do mesmo grupo. Só palavras já normalizadas (sem acento) e no
+ * qualquer outra do mesmo grupo, nas três línguas (pt, en e es juntos: o
+ * grupo vale em qualquer página). Só palavras já normalizadas (sem acento) e no
  * singular. Para a busca entender um jeito novo de pedir, acrescente aqui (ou
  * nos `termos` da ferramenta, se for só dela).
  */
 const SINONIMOS = [
-  ['tirar', 'remover', 'apagar', 'excluir', 'eliminar', 'deletar', 'retirar', 'limpar'],
-  ['diminuir', 'reduzir', 'comprimir', 'compactar', 'encolher', 'otimizar', 'menor', 'leve'],
-  ['aumentar', 'ampliar', 'maior'],
-  ['juntar', 'unir', 'mesclar', 'combinar', 'agrupar', 'emendar', 'merge'],
-  ['dividir', 'separar', 'partir', 'quebrar', 'split'],
-  ['cortar', 'recortar', 'aparar', 'crop', 'trim'],
-  ['girar', 'rotacionar', 'virar', 'rodar'],
-  ['transformar', 'converter', 'conversor', 'passar', 'mudar formato', 'trocar formato'],
-  ['mudar', 'alterar', 'trocar', 'modificar', 'ajustar', 'editar', 'mexer'],
-  ['colocar', 'adicionar', 'inserir', 'botar', 'por', 'incluir', 'escrever'],
-  ['baixar', 'download', 'salvar', 'descarregar'],
-  ['imagem', 'foto', 'figura', 'jpg', 'jpeg', 'png', 'webp', 'picture'],
-  ['video', 'filme', 'clipe', 'mp4', 'gravacao de tela'],
-  ['audio', 'som', 'musica', 'mp3', 'cancao', 'podcast'],
-  ['voz', 'fala', 'narracao'],
-  ['fundo', 'background'],
-  ['texto', 'letra', 'legenda', 'frase', 'escrita'],
-  ['velocidade', 'acelerar', 'rapido', 'lento', 'devagar', 'slow'],
+  ['tirar', 'remover', 'apagar', 'excluir', 'eliminar', 'deletar', 'retirar', 'limpar', 'remove', 'delete', 'erase', 'quitar'],
+  ['diminuir', 'reduzir', 'comprimir', 'compactar', 'encolher', 'otimizar', 'menor', 'leve', 'reduce', 'compress', 'shrink', 'smaller', 'optimize', 'reducir', 'achicar'],
+  ['aumentar', 'ampliar', 'maior', 'increase', 'enlarge', 'bigger', 'agrandar'],
+  ['juntar', 'unir', 'mesclar', 'combinar', 'agrupar', 'emendar', 'merge', 'join', 'combine', 'fusionar'],
+  ['dividir', 'separar', 'partir', 'quebrar', 'split', 'divide', 'separate'],
+  ['cortar', 'recortar', 'aparar', 'crop', 'trim', 'cut'],
+  ['girar', 'rotacionar', 'virar', 'rodar', 'rotate', 'turn', 'flip', 'rotar', 'voltear'],
+  ['transformar', 'converter', 'conversor', 'passar', 'mudar formato', 'trocar formato', 'convert', 'convertir', 'convertidor', 'change format'],
+  ['mudar', 'alterar', 'trocar', 'modificar', 'ajustar', 'editar', 'mexer', 'change', 'edit', 'modify', 'adjust', 'cambiar'],
+  ['colocar', 'adicionar', 'inserir', 'botar', 'por', 'incluir', 'escrever', 'add', 'insert', 'put', 'agregar', 'anadir', 'insertar', 'poner'],
+  ['baixar', 'download', 'salvar', 'descarregar', 'save', 'descargar', 'guardar'],
+  ['imagem', 'foto', 'figura', 'jpg', 'jpeg', 'png', 'webp', 'picture', 'image', 'photo', 'imagen'],
+  ['video', 'filme', 'clipe', 'mp4', 'gravacao de tela', 'movie', 'clip'],
+  ['audio', 'som', 'musica', 'mp3', 'cancao', 'podcast', 'sound', 'music', 'song', 'sonido', 'cancion'],
+  ['voz', 'fala', 'narracao', 'voice', 'speech', 'narration', 'narracion'],
+  ['fundo', 'background', 'fondo'],
+  ['texto', 'letra', 'legenda', 'frase', 'escrita', 'text', 'caption', 'subtitle', 'subtitulo'],
+  ['velocidade', 'acelerar', 'rapido', 'lento', 'devagar', 'slow', 'speed', 'fast', 'velocidad'],
   ['volume', 'alto', 'baixo', 'ganho'],
-  ['tom', 'pitch', 'tonalidade'],
-  ['desfocar', 'borrar', 'embacar', 'blur', 'pixelar', 'censurar'],
-  ['senha', 'proteger', 'bloquear', 'cadeado', 'criptografar'],
-  ['desbloquear', 'destravar', 'abrir'],
-  ['assinar', 'assinatura', 'rubrica'],
-  ['powerpoint', 'pptx', 'ppt', 'slide', 'apresentacao'],
-  ['word', 'docx', 'doc', 'documento'],
-  ['excel', 'xlsx', 'planilha'],
-  ['zip', 'rar', '7z', 'compactado', 'zipado'],
-  ['tamanho', 'peso', 'mb', 'kb', 'dimensao'],
-  ['redimensionar', 'resize', 'dimensao', 'resolucao'],
+  ['tom', 'pitch', 'tonalidade', 'tono'],
+  ['desfocar', 'borrar', 'embacar', 'blur', 'pixelar', 'censurar', 'pixelate', 'censor', 'difuminar', 'desenfocar'],
+  ['senha', 'proteger', 'bloquear', 'cadeado', 'criptografar', 'password', 'protect', 'lock', 'encrypt', 'contrasena'],
+  ['desbloquear', 'destravar', 'abrir', 'unlock'],
+  ['assinar', 'assinatura', 'rubrica', 'sign', 'signature', 'firmar', 'firma'],
+  ['powerpoint', 'pptx', 'ppt', 'slide', 'apresentacao', 'presentation', 'presentacion', 'diapositiva'],
+  ['word', 'docx', 'doc', 'documento', 'document'],
+  ['excel', 'xlsx', 'planilha', 'spreadsheet', 'hoja de calculo'],
+  ['zip', 'rar', '7z', 'compactado', 'zipado', 'compressed', 'zipped', 'archive', 'comprimido'],
+  ['tamanho', 'peso', 'mb', 'kb', 'dimensao', 'size', 'weight', 'tamano'],
+  ['redimensionar', 'resize', 'dimensao', 'resolucao', 'resolution', 'resolucion'],
   ['qr', 'qrcode'],
-  ['marca dagua', 'watermark'],
-  ['ruido', 'chiado', 'barulho', 'zumbido'],
-  ['pagina', 'folha'],
-  ['numerar', 'numero', 'numeracao', 'paginar'],
-  ['filtro', 'efeito'],
+  ['marca dagua', 'watermark', 'marca de agua'],
+  ['ruido', 'chiado', 'barulho', 'zumbido', 'noise', 'hiss'],
+  ['pagina', 'folha', 'page', 'hoja'],
+  ['numerar', 'numero', 'numeracao', 'paginar', 'number', 'numbering', 'numeracion'],
+  ['filtro', 'efeito', 'filter', 'effect', 'efecto'],
 ]
 const GRUPO_DE = new Map(SINONIMOS.flatMap((g) => g.map((p) => [p, g])))
 
@@ -1254,21 +1288,23 @@ const indexar = (texto) => ` ${paraBusca(texto).split(' ').map(singular).join(' 
 
 /** Palavras da consulta (sem as vazias), juntando expressões de sinônimos ("marca d agua"). */
 function palavrasDa(consulta) {
-  const texto = paraBusca(consulta).replace(/\bmarca d agua\b/g, 'marca dagua')
+  const texto = paraBusca(consulta).replace(/\bmarca d agua\b/g, 'marca dagua').replace(/\bmarca de agua\b/g, 'marca dagua')
   return texto.split(' ').filter((p) => p && !VAZIAS.has(p)).map(singular)
 }
 
-// Campos de cada ferramenta, já preparados (o catálogo não muda em tempo de execução).
+// Campos de cada ferramenta, já preparados, por língua (o texto é o da língua
+// da página; o nome e os termos das outras línguas contam pouco, no "fraco").
 const indice = new Map()
 const camposDe = (f) => {
-  if (!indice.has(f)) {
-    indice.set(f, {
+  const chave = `${idioma()}:${f.slug}`
+  if (!indice.has(chave)) {
+    indice.set(chave, {
       nome: indexar(f.nome),
       forte: indexar([f.titulo, ...(f.termos ?? [])].join(' ')),
-      fraco: indexar([f.resumo, f.descricao, categoriaDa(f)?.nome, categoriaDa(f)?.rota].join(' ')),
+      fraco: indexar([f.resumo, f.descricao, categoriaDa(f)?.nome, categoriaDa(f)?.rota, ...(NOMES_EM_TODAS.get(f.slug) ?? [])].join(' ')),
     })
   }
-  return indice.get(f)
+  return indice.get(chave)
 }
 /** Onde a palavra aparece: começo de palavra vale mais que meio ("cortar" acha "recortar"). */
 const acerto = (campo, forma) => (campo.includes(` ${forma}`) ? 2 : campo.includes(forma) ? 1 : 0)
@@ -1291,8 +1327,8 @@ function pontuar(f, palavras) {
 }
 
 /** Tipos e formatos de arquivo: "pdf para word", "foto em pdf" e "mp4 para gif" pedem o conversor. */
-const FORMATO = '(pdf|word|docx?|odt|rtf|txt|html|markdown|md|excel|xlsx?|planilhas?|powerpoint|pptx?|slides?|jpe?g|png|webp|avif|gif|svg|bmp|heic|ico|imagem|imagens|fotos?|mp4|mov|mkv|webm|avi|videos?|mp3|wav|m4a|flac|ogg|opus|aac|audios?|zip|rar|7z|tar)'
-const CONVERSAO = new RegExp(`\\b${FORMATO} (para|pra|em|to) ${FORMATO}\\b`)
+const FORMATO = '(pdf|word|docx?|odt|rtf|txt|html|markdown|md|excel|xlsx?|planilhas?|powerpoint|pptx?|slides?|jpe?g|png|webp|avif|gif|svg|bmp|heic|ico|imagem|imagens|images?|imagen|imagenes|fotos?|photos?|mp4|mov|mkv|webm|avi|videos?|mp3|wav|m4a|flac|ogg|opus|aac|audios?|zip|rar|7z|tar)'
+const CONVERSAO = new RegExp(`\\b${FORMATO} (para|pra|em|to|into|a) ${FORMATO}\\b`)
 
 /**
  * Busca por nome, título, termos, resumo e descrição, com sinônimos, plural

@@ -9,13 +9,22 @@ import { APELIDOS, categoriaDa, ferramentaPorSlug, ferramentas } from './ferrame
 import { existeModulo, precarregar } from './ferramentas/carregador'
 import { conteudoDa, precarregarConteudo } from './ferramentas/conteudo'
 import { artigoDo, caminhoDoGuia, existeArtigo, guias, precarregarGuia } from './guias'
+import { definirIdioma } from './i18n/index.js'
+import { carregarTudo } from './i18n/carregar.js'
+import { idiomaDoCaminho } from './i18n/idiomas.js'
 import { metadadosDa, resolverRota, todasAsRotas } from './nucleo/rotas'
+import { precarregarDocumentacao } from './paginas/documentacao/index.js'
 import { produto } from './textos'
 
+/** HTML e metadados de um endereço (com a língua: /en/pdf/merge). */
 export async function renderizar(caminho) {
+  const lingua = idiomaDoCaminho(caminho)
+  definirIdioma(lingua)
+  await carregarTudo(lingua)
   const rota = resolverRota(caminho)
   if (rota.tipo === 'ferramenta') await Promise.all([precarregar(rota.ferramenta), precarregarConteudo(rota.ferramenta)])
   if (rota.tipo === 'guia') await precarregarGuia(rota.guia.slug)
+  if (rota.tipo === 'documentacao') await precarregarDocumentacao(lingua)
   const html = renderToString(
     <StrictMode>
       <App caminho={caminho} />

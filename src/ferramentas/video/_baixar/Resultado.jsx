@@ -3,7 +3,8 @@ import { Icone } from '../../../componentes/Icone'
 import { Aviso, BotaoLink, Etiqueta, Segmentado } from '../../../componentes/ui'
 import { baixarBlob } from '../../../nucleo/arquivos'
 import { formatarBytes, formatarDuracao, nomeSeguro } from '../../../nucleo/arquivos'
-import { INDISPONIVEL, prepararExterno, prepararFormato } from './api'
+import { INDISPONIVEL, prepararExterno, prepararFormato, textoDaApi } from './api'
+import { m, t } from '../../../i18n/index.js'
 
 /** Salva um link que já vem como anexo (o navegador não sai da página). */
 function salvarLink(url) {
@@ -17,8 +18,8 @@ function salvarLink(url) {
 
 // Erros do serviço externo que tentar de novo agora não resolve.
 const AVISO_EXTERNO = {
-  'cota-externa': 'Limite de hoje atingido',
-  'limite-pessoa': 'Muitos pedidos; tente mais tarde',
+  'cota-externa': m('Limite de hoje atingido'),
+  'limite-pessoa': m('Muitos pedidos; tente mais tarde'),
 }
 
 /** Prévia oficial da plataforma (iframe) ou a capa. */
@@ -29,7 +30,7 @@ function Player({ player, titulo, miniatura }) {
       <div className={`mx-auto w-full overflow-hidden rounded-xl bg-black ${vertical ? 'max-w-[18rem]' : ''}`}>
         <iframe
           src={player.src}
-          title={`Prévia: ${titulo}`}
+          title={t('Prévia: {titulo}', { titulo })}
           className="block w-full"
           style={{ aspectRatio: player.proporcao }}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -71,7 +72,7 @@ function Linha({ formato, titulo }) {
   const preparar = async () => {
     const atual = new AbortController()
     controle.current = atual
-    setEstado({ fase: 'preparando', valor: 0, rotulo: 'Baixando' })
+    setEstado({ fase: 'preparando', valor: 0, rotulo: m('Baixando') })
     const aoProgredir = (valor, rotulo) => setEstado({ fase: 'preparando', valor, rotulo })
     if (formato.processo.acao === 'externo') {
       try {
@@ -104,12 +105,12 @@ function Linha({ formato, titulo }) {
 
   let acao
   if (formato.indisponivel) {
-    acao = <span className="text-xs text-fraca">Grande demais</span>
+    acao = <span className="text-xs text-fraca">{t('Grande demais')}</span>
   } else if (formato.url) {
     acao = (
       <a href={comoAnexo(formato.url)} download={nome} className={`${ACAO} bg-marca text-sobre-marca hover:bg-marca-hover`} data-baixar-formato={formato.id}>
         <Icone nome="baixar" tamanho={14} />
-        Baixar
+        {t('Baixar')}
       </a>
     )
   } else if (estado.fase === 'preparando') {
@@ -121,23 +122,23 @@ function Linha({ formato, titulo }) {
             <div className={`h-full rounded-full bg-acento transition-[width] duration-200 ${pct == null ? 'esqueleto' : ''}`} style={{ width: `${pct ?? 100}%` }} />
           </div>
           <p className="mt-1 truncate text-[0.6875rem] text-fraca tabular-nums">
-            {estado.rotulo} {pct == null ? '' : `${pct}%`}
+            {t(estado.rotulo)} {pct == null ? '' : `${pct}%`}
           </p>
         </div>
-        <button type="button" onClick={() => controle.current?.abort()} className="grid size-7 shrink-0 place-items-center rounded-md text-fraca hover:bg-superficie-2 hover:text-tinta" aria-label="Cancelar">
+        <button type="button" onClick={() => controle.current?.abort()} className="grid size-7 shrink-0 place-items-center rounded-md text-fraca hover:bg-superficie-2 hover:text-tinta" aria-label={t('Cancelar')}>
           <Icone nome="fechar" tamanho={14} />
         </button>
       </div>
     )
   } else if (estado.fase === 'erro' && AVISO_EXTERNO[estado.codigo]) {
-    acao = <span className="text-xs text-fraca" data-aviso-externo={estado.codigo}>{AVISO_EXTERNO[estado.codigo]}</span>
+    acao = <span className="text-xs text-fraca" data-aviso-externo={estado.codigo}>{t(AVISO_EXTERNO[estado.codigo])}</span>
   } else if (blob || estado.link) {
     // Já salvo (a etiqueta "Baixado" diz isso): o botão é o de sempre e salva
     // de novo na hora, sem preparar nem gastar nada.
     acao = (
       <button type="button" onClick={() => (blob ? baixarBlob(blob, nome) : salvarLink(estado.link))} className={`${ACAO} bg-marca text-sobre-marca hover:bg-marca-hover`} data-baixar-formato={formato.id} data-baixado="">
         <Icone nome="baixar" tamanho={14} />
-        Baixar
+        {t('Baixar')}
       </button>
     )
   } else {
@@ -145,7 +146,7 @@ function Linha({ formato, titulo }) {
     acao = (
       <button type="button" onClick={preparar} className={`${ACAO} ${erro ? 'border border-perigo/40 bg-perigo-suave text-perigo' : 'bg-marca text-sobre-marca hover:bg-marca-hover'}`} data-baixar-formato={formato.id}>
         <Icone nome={erro ? 'refazer' : 'baixar'} tamanho={14} />
-        {erro ? 'Tentar de novo' : 'Baixar'}
+        {erro ? t('Tentar de novo') : t('Baixar')}
       </button>
     )
   }
@@ -154,15 +155,15 @@ function Linha({ formato, titulo }) {
     <tr className="border-t border-borda">
       <td className="py-2.5 pr-3">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-tinta">
-          {formato.rotulo}
-          {formato.recomendado ? <Etiqueta tom="sucesso">Recomendado</Etiqueta> : null}
+          {textoDaApi(formato.rotulo)}
+          {formato.recomendado ? <Etiqueta tom="sucesso">{t('Recomendado')}</Etiqueta> : null}
           {blob || estado.link ? (
             <Etiqueta tom="info" icone="check">
-              Baixado
+              {t('Baixado')}
             </Etiqueta>
           ) : null}
         </span>
-        {formato.detalhe ? <span className="block text-xs text-fraca">{formato.detalhe}</span> : null}
+        {formato.detalhe ? <span className="block text-xs text-fraca">{textoDaApi(formato.detalhe)}</span> : null}
       </td>
       <td className="py-2.5 pr-3">
         <span className="rounded-md bg-superficie-2 px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold text-suave uppercase">{formato.extensao}</span>
@@ -183,11 +184,11 @@ function Tabela({ formatos, tipo, titulo }) {
     <table className="w-full border-collapse text-left">
       <thead>
         <tr className="text-[0.6875rem] font-semibold tracking-wide text-fraca uppercase">
-          <th className="pr-3 pb-2 font-semibold">Qualidade</th>
-          <th className="pr-3 pb-2 font-semibold">Formato</th>
-          <th className="hidden pr-3 pb-2 font-semibold sm:table-cell">Tamanho</th>
+          <th className="pr-3 pb-2 font-semibold">{t('Qualidade')}</th>
+          <th className="pr-3 pb-2 font-semibold">{t('Formato')}</th>
+          <th className="hidden pr-3 pb-2 font-semibold sm:table-cell">{t('Tamanho')}</th>
           <th className="pb-2 text-right font-semibold">
-            <span className="sr-only">Ação</span>
+            <span className="sr-only">{t('Ação')}</span>
           </th>
         </tr>
       </thead>
@@ -210,23 +211,23 @@ function Downloads({ midia, tipo, aoTipo }) {
         valor={tipo}
         aoMudar={aoTipo}
         opcoes={[
-          { valor: 'video', rotulo: 'Vídeo (MP4)', icone: 'filme' },
-          { valor: 'audio', rotulo: 'Só o áudio (MP3)', icone: 'musica' },
+          { valor: 'video', rotulo: t('Vídeo (MP4)'), icone: 'filme' },
+          { valor: 'audio', rotulo: t('Só o áudio (MP3)'), icone: 'musica' },
         ]}
         className="mb-3"
       />
       {/* As duas tabelas ficam montadas: trocar de aba não perde um arquivo sendo preparado. */}
-      {['video', 'audio'].map((t) => (
-        <div key={t} hidden={t !== tipo} data-tabela-formatos={t}>
-          {tipos.includes(t) ? <Tabela formatos={midia.formatos} tipo={t} titulo={midia.titulo} /> : <p className="rounded-lg bg-superficie-2 p-3 text-sm text-suave">{t === 'audio' ? 'Este conteúdo não tem áudio para baixar.' : 'Este conteúdo não tem vídeo para baixar.'}</p>}
+      {['video', 'audio'].map((aba) => (
+        <div key={aba} hidden={aba !== tipo} data-tabela-formatos={aba}>
+          {tipos.includes(aba) ? <Tabela formatos={midia.formatos} tipo={aba} titulo={textoDaApi(midia.titulo)} /> : <p className="rounded-lg bg-superficie-2 p-3 text-sm text-suave">{aba === 'audio' ? t('Este conteúdo não tem áudio para baixar.') : t('Este conteúdo não tem vídeo para baixar.')}</p>}
         </div>
       ))}
       <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-fraca">
         <Icone nome="info" tamanho={14} className="mt-px" />
         <span>
-          “Baixar” salva o arquivo na sua pasta de downloads, em qualquer navegador.
-          {temProcesso ? ' Os que mostram uma barra (HD, MP3) são montados no seu navegador antes e salvam sozinhos ao terminar.' : ''}
-          {temExterno ? ' Os “preparados por um serviço parceiro” ficam prontos fora do nosso servidor (de segundos a alguns minutos) e também salvam sozinhos.' : ''}
+          {t('“Baixar” salva o arquivo na sua pasta de downloads, em qualquer navegador.')}
+          {temProcesso ? ` ${t('Os que mostram uma barra (HD, MP3) são montados no seu navegador antes e salvam sozinhos ao terminar.')}` : ''}
+          {temExterno ? ` ${t('Os “preparados por um serviço parceiro” ficam prontos fora do nosso servidor (de segundos a alguns minutos) e também salvam sozinhos.')}` : ''}
         </span>
       </p>
     </div>
@@ -235,7 +236,7 @@ function Downloads({ midia, tipo, aoTipo }) {
 
 /** Link para baixar a capa (via /api/miniatura, que só aceita hosts de capa). */
 function linkMiniatura(midia) {
-  const nome = encodeURIComponent(`${midia.titulo} (miniatura)`)
+  const nome = encodeURIComponent(t('{titulo} (miniatura)', { titulo: textoDaApi(midia.titulo) }))
   if (midia.fonte === 'youtube') {
     const id = /[?&]v=([\w-]{11})/.exec(midia.origem)?.[1]
     return id ? `/api/miniatura?yt=${id}&nome=${nome}` : null
@@ -247,24 +248,25 @@ export function Resultado({ midia, aoLimpar, tipo, aoTipo }) {
   const indisponivel = !midia.download.disponivel ? INDISPONIVEL[midia.download.motivo] : null
   const duracao = midia.duracao ? formatarDuracao(midia.duracao) : null
   const miniatura = linkMiniatura(midia)
+  const titulo = textoDaApi(midia.titulo)
 
   return (
-    <article aria-label={`Resultado: ${midia.titulo}`} className="cartao animate-surgir p-4 sm:p-5">
+    <article aria-label={t('Resultado: {titulo}', { titulo })} className="cartao animate-surgir p-4 sm:p-5">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="flex flex-col gap-3 self-start">
-          <Player player={midia.player} titulo={midia.titulo} miniatura={midia.miniatura} />
+          <Player player={midia.player} titulo={titulo} miniatura={midia.miniatura} />
           {miniatura ? (
             <a href={miniatura} className="inline-flex items-center gap-1.5 self-start text-xs font-semibold text-suave hover:text-tinta">
               <Icone nome="imagemBaixar" tamanho={15} />
-              Baixar a miniatura
+              {t('Baixar a miniatura')}
             </a>
           ) : null}
         </div>
 
         <div className="flex min-w-0 flex-col">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-xl leading-snug [overflow-wrap:anywhere]">{midia.titulo}</h2>
-            <button type="button" onClick={aoLimpar} className="grid size-8 shrink-0 place-items-center rounded-lg text-fraca hover:bg-superficie-2 hover:text-tinta" aria-label="Limpar resultado">
+            <h2 className="text-xl leading-snug [overflow-wrap:anywhere]">{titulo}</h2>
+            <button type="button" onClick={aoLimpar} className="grid size-8 shrink-0 place-items-center rounded-lg text-fraca hover:bg-superficie-2 hover:text-tinta" aria-label={t('Limpar resultado')}>
               <Icone nome="fechar" tamanho={16} />
             </button>
           </div>
@@ -293,14 +295,14 @@ export function Resultado({ midia, aoLimpar, tipo, aoTipo }) {
             ) : (
               <Aviso
                 tom="alerta"
-                titulo={indisponivel?.titulo ?? 'Download indisponível'}
+                titulo={indisponivel ? t(indisponivel.titulo) : t('Download indisponível')}
                 acao={
                   <BotaoLink href={midia.origem} target="_blank" rel="noopener noreferrer" variante="secundario" tamanho="p" icone="externo">
-                    Abrir na plataforma
+                    {t('Abrir na plataforma')}
                   </BotaoLink>
                 }
               >
-                {indisponivel?.texto}
+                {indisponivel ? t(indisponivel.texto) : null}
               </Aviso>
             )}
           </div>
@@ -312,7 +314,7 @@ export function Resultado({ midia, aoLimpar, tipo, aoTipo }) {
 
 export function ResultadoCarregando() {
   return (
-    <div className="cartao p-4 sm:p-5" aria-busy="true" aria-label="Buscando informações">
+    <div className="cartao p-4 sm:p-5" aria-busy="true" aria-label={t('Buscando informações')}>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="esqueleto aspect-video w-full rounded-xl" />
         <div className="flex flex-col gap-3">

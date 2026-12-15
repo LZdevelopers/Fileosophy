@@ -1,8 +1,9 @@
 
 import { Entrada, Seletor } from '../../componentes/ui'
 import { useSalvo } from '../../nucleo/salvo'
+import { t, tagIdioma } from '../../i18n/index.js'
 
-/** Unidades em bytes. Decimais (SI, como os fabricantes de disco) e binárias (como o Windows). */
+/** Unidades em bytes. Decimais (SI, como os fabricantes de disco) e binárias (como o Windows). Nomes de unidade não se traduzem. */
 export const UNIDADES = [
   { id: 'bit', rotulo: 'bits', bytes: 1 / 8 },
   { id: 'B', rotulo: 'bytes (B)', bytes: 1 },
@@ -22,7 +23,7 @@ export function converter(valor, de, para) {
   return (valor * a.bytes) / b.bytes
 }
 
-const fmt = (n) => (Number.isFinite(n) ? n.toLocaleString('pt-BR', { maximumFractionDigits: n < 1 ? 8 : n < 100 ? 4 : 2 }) : '—')
+const fmt = (n) => (Number.isFinite(n) ? n.toLocaleString(tagIdioma(), { maximumFractionDigits: n < 1 ? 8 : n < 100 ? 4 : 2 }) : '—')
 
 export default function Unidades() {
   const [valor, setValor] = useSalvo('valor', '1')
@@ -32,10 +33,10 @@ export default function Unidades() {
   return (
     <div className="grid gap-5 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
       <div className="cartao flex flex-col gap-4 p-4 sm:p-5">
-        <Entrada rotulo="Valor" valor={valor} aoMudar={setValor} inputMode="decimal" />
-        <Seletor rotulo="Unidade" valor={de} aoMudar={setDe} opcoes={UNIDADES.map((u) => ({ valor: u.id, rotulo: u.rotulo }))} />
+        <Entrada rotulo={t('Valor')} valor={valor} aoMudar={setValor} inputMode="decimal" />
+        <Seletor rotulo={t('Unidade')} valor={de} aoMudar={setDe} opcoes={UNIDADES.map((u) => ({ valor: u.id, rotulo: u.rotulo }))} />
         <p className="text-xs leading-relaxed text-fraca">
-          <strong className="text-suave">Por que meu HD de 1 TB aparece com 931 GB?</strong> Fabricantes usam unidades decimais (1 TB = 10¹² bytes); o Windows mostra em binárias (1 TiB = 2⁴⁰ bytes) mas escreve “GB”.
+          <strong className="text-suave">{t('Por que meu HD de 1 TB aparece com 931 GB?')}</strong> {t('Fabricantes usam unidades decimais (1 TB = 10¹² bytes); o Windows mostra em binárias (1 TiB = 2⁴⁰ bytes) mas escreve “GB”.')}
         </p>
       </div>
       <div className="cartao overflow-hidden">

@@ -25,6 +25,7 @@ compactados — no navegador, gratuito, sem anúncios e sem cadastro.
 - [Publicação na Vercel](#publicação-na-vercel)
 - [Variáveis de ambiente](#variáveis-de-ambiente)
 - [Rotas e cabeçalhos](#rotas-e-cabeçalhos)
+- [Línguas](#línguas)
 - [SEO, guias e anúncios](#seo-guias-e-anúncios)
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Limitações conhecidas](#limitações-conhecidas)
@@ -264,6 +265,31 @@ Localmente ficam num `.env` (modelo em `.env.example`, fora do Git). O
   imagem e LibreOffice.
 - Funções: `api/youtube.js` e `api/tiktok.js` até 300 s, com cancelamento.
 
+## Línguas
+
+O site existe em português (na raiz: `/pdf/merge`), inglês (`/en/pdf/merge`)
+e espanhol latino-americano (`/es/pdf/merge`). Os caminhos depois do prefixo
+são os mesmos nas três línguas. Como marcar e traduzir textos:
+[src/i18n/README.md](src/i18n/README.md).
+
+- **Escolha automática:** quem abre um endereço sem prefixo vai para a língua
+  do navegador (`Accept-Language`); outra língua (francês, japonês…) vai para
+  o inglês. A escolha feita no seletor do topo fica no cookie `idioma` e vale
+  mais que o navegador. Robôs de busca, que não mandam `Accept-Language`,
+  ficam onde pediram. As regras (307) saem de `node dev/vercel-rotas.mjs`.
+- **Uma língua por página:** a língua vem do endereço; trocar de língua
+  recarrega a página. O build gera cada página nas três línguas, com
+  `<html lang>`, `hreflang` (x-default = inglês), `og:locale` e o sitemap com
+  as versões alternativas.
+- **Interface:** o texto em português fica no código, dentro de `t()`, e os
+  dicionários `src/i18n/en/` e `src/i18n/es/` são baixados por parte (a base
+  e a de cada ferramenta). `node dev/i18n.mjs` mantém os dicionários em dia
+  com o código; o `npm test` falha se faltar tradução.
+- **Conteúdo:** textos globais em `src/textos/`; nomes e descrições do
+  catálogo em `src/ferramentas/traducoes/`; texto das ferramentas em
+  `src/ferramentas/conteudo/en/` e `es/`; guias em `src/guias/artigos/en/` e
+  `es/`; documentação em `src/paginas/documentacao/`.
+
 ## SEO, guias e anúncios
 
 Detalhes e passo a passo (Search Console, Bing, AdSense) em
@@ -313,7 +339,8 @@ hipotetic/
 ├── src/
 │   ├── ferramentas/catalogo.js      # categorias e ferramentas (rotas, textos, SEO, ícones)
 │   ├── ferramentas/<categoria>/     # uma ferramenta ou editor por arquivo (chunk próprio)
-│   ├── ferramentas/conteudo/        # texto abaixo de cada ferramenta (para que serve, perguntas…)
+│   ├── ferramentas/conteudo/        # texto abaixo de cada ferramenta (para que serve, perguntas…); en/ e es/
+│   ├── ferramentas/traducoes/       # nomes, títulos e descrições do catálogo em en e es
 │   ├── guias/                       # guias (/guides): lista e artigos
 │   ├── anuncios/                    # anúncios (desligados): configuração, espaços, consentimento
 │   ├── seo/                         # verificação do Search Console e do Bing
@@ -322,7 +349,8 @@ hipotetic/
 │   ├── nucleo/                      # roteador, rotas e metadados, arquivos, tarefas, preferências, projetos
 │   ├── paginas/                     # início, /tools, guias, documentação, sobre, contato, privacidade, cookies, termos, 404
 │   ├── estilos/app.css              # tokens e estilos (Tailwind v4)
-│   ├── textos.js                    # nome, endereço e textos globais (pt-BR)
+│   ├── i18n/                        # línguas, t(), dicionários da interface (en, es)
+│   ├── textos/                      # nome, endereço e textos globais (pt, en, es)
 │   └── servidor.jsx                 # entrada da pré-renderização
 ├── api/                             # funções da Vercel: download por link, miniatura, documentos
 │   └── _lib/                        # clientes do YouTube/TikTok, repasse, HTTP (não é rota)

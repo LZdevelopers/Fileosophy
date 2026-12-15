@@ -7,24 +7,25 @@
  * ao lado maior da imagem: a prévia reduzida na tela e o arquivo em tamanho
  * real ficam iguais. O "aleatório" tem semente fixa pelo mesmo motivo.
  */
+import { m } from '../../i18n/index.js'
 
 export const EFEITOS = [
-  { id: 'lapis', nome: 'Desenho a lápis', grupo: 'artistico' },
-  { id: 'meio-tom', nome: 'Meio-tom', grupo: 'artistico' },
-  { id: 'pixel', nome: 'Pixel art', grupo: 'artistico' },
-  { id: 'posterizar', nome: 'Pôster', grupo: 'artistico' },
-  { id: 'relevo', nome: 'Relevo', grupo: 'artistico' },
-  { id: 'oleo', nome: 'Pintura a óleo', grupo: 'artistico' },
-  { id: 'grao', nome: 'Grão de filme', grupo: 'retro' },
-  { id: 'vhs', nome: 'VHS', grupo: 'retro' },
-  { id: 'glitch', nome: 'Glitch', grupo: 'retro' },
-  { id: 'cromatica', nome: 'Aberração cromática', grupo: 'retro' },
-  { id: 'brilho', nome: 'Brilho suave', grupo: 'luz' },
-  { id: 'duotone', nome: 'Duotone', grupo: 'luz' },
-  { id: 'neon', nome: 'Neon', grupo: 'luz' },
-  { id: 'vazamento', nome: 'Vazamento de luz', grupo: 'luz' },
-  { id: 'movimento', nome: 'Desfoque de movimento', grupo: 'lente' },
-  { id: 'miniatura', nome: 'Miniatura (tilt-shift)', grupo: 'lente' },
+  { id: 'lapis', nome: m('Desenho a lápis'), grupo: 'artistico' },
+  { id: 'meio-tom', nome: m('Meio-tom'), grupo: 'artistico' },
+  { id: 'pixel', nome: m('Pixel art'), grupo: 'artistico' },
+  { id: 'posterizar', nome: m('Pôster'), grupo: 'artistico' },
+  { id: 'relevo', nome: m('Relevo'), grupo: 'artistico' },
+  { id: 'oleo', nome: m('Pintura a óleo'), grupo: 'artistico' },
+  { id: 'grao', nome: m('Grão de filme'), grupo: 'retro' },
+  { id: 'vhs', nome: m('VHS'), grupo: 'retro' },
+  { id: 'glitch', nome: m('Glitch'), grupo: 'retro' },
+  { id: 'cromatica', nome: m('Aberração cromática'), grupo: 'retro' },
+  { id: 'brilho', nome: m('Brilho suave'), grupo: 'luz' },
+  { id: 'duotone', nome: m('Duotone'), grupo: 'luz' },
+  { id: 'neon', nome: m('Neon'), grupo: 'luz' },
+  { id: 'vazamento', nome: m('Vazamento de luz'), grupo: 'luz' },
+  { id: 'movimento', nome: m('Desfoque de movimento'), grupo: 'lente' },
+  { id: 'miniatura', nome: m('Miniatura (tilt-shift)'), grupo: 'lente' },
 ]
 export const INTENSIDADE_PADRAO = 0.7
 
@@ -337,12 +338,12 @@ function neon(f, k) {
       const p = (yy, xx) => g[yy * W + xx]
       const gx = -p(y - 1, x - 1) - 2 * p(y, x - 1) - p(y + 1, x - 1) + p(y - 1, x + 1) + 2 * p(y, x + 1) + p(y + 1, x + 1)
       const gy = -p(y - 1, x - 1) - 2 * p(y - 1, x) - p(y - 1, x + 1) + p(y + 1, x - 1) + 2 * p(y + 1, x) + p(y + 1, x + 1)
-      const m = Math.min(1, Math.hypot(gx, gy) / 255)
+      const borda = Math.min(1, Math.hypot(gx, gy) / 255)
       // A borda com a própria cor, saturada; o resto escuro
       const max = Math.max(o[i], o[i + 1], o[i + 2], 1)
-      d[i] = (o[i] / max) * 255 * m
-      d[i + 1] = (o[i + 1] / max) * 255 * m
-      d[i + 2] = (o[i + 2] / max) * 255 * m
+      d[i] = (o[i] / max) * 255 * borda
+      d[i + 1] = (o[i + 1] / max) * 255 * borda
+      d[i + 2] = (o[i + 2] / max) * 255 * borda
     }
   }
   ctx.putImageData(img, 0, 0)
@@ -479,8 +480,8 @@ function oleo(f, k) {
         const y1 = Math.min(H, y + oy + r + 1)
         const n = (x1 - x0) * (y1 - y0)
         if (n <= 0) continue
-        const m = area(3, x0, y0, x1, y1) / n
-        const variancia = area(4, x0, y0, x1, y1) / n - m * m
+        const media = area(3, x0, y0, x1, y1) / n
+        const variancia = area(4, x0, y0, x1, y1) / n - media * media
         if (variancia < melhor) {
           melhor = variancia
           q0 = area(0, x0, y0, x1, y1) / n

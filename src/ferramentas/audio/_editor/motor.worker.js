@@ -7,6 +7,7 @@ import { Motor, TAMANHO_BLOCO } from './motor.js'
 import { EscritorWav, Medidor } from './medidas.js'
 import { TAXA, fft, hann, medirPerfilRuido, N_RUIDO } from './dsp.js'
 import { novoProjeto } from './projeto.js'
+import { m } from '../../../i18n/index.js'
 
 const motor = new Motor(TAXA)
 let saida = null // porta do AudioWorklet
@@ -164,7 +165,7 @@ async function exportar({ id, projeto: p, de, ate, bits = 16, canais = 2, normal
   if (normalizar) {
     // 1ª passada: mede o resultado (pico e loudness) para achar o ganho.
     const med = new Medidor(TAXA, { mono: canais === 1 })
-    await renderizarAosPoucos(motorSeparado(p, opcoes), de, ate, (L, R, n) => med.somar(L, R, n), (v) => responder(id, { progresso: v / etapas, rotulo: 'Medindo o volume' }), id, cauda)
+    await renderizarAosPoucos(motorSeparado(p, opcoes), de, ate, (L, R, n) => med.somar(L, R, n), (v) => responder(id, { progresso: v / etapas, rotulo: m('Medindo o volume') }), id, cauda)
     const lufs = med.lufs
     const alvoPico = 10 ** ((normalizar.pico ?? -1) / 20)
     if (normalizar.tipo === 'lufs' && Number.isFinite(lufs)) ganho = 10 ** ((normalizar.lufs - lufs) / 20)
@@ -190,7 +191,7 @@ async function exportar({ id, projeto: p, de, ate, bits = 16, canais = 2, normal
       }
       med.somar(L, R, n)
     },
-    (v) => responder(id, { progresso: (etapas - 1 + v) / etapas, rotulo: 'Gerando o áudio' }),
+    (v) => responder(id, { progresso: (etapas - 1 + v) / etapas, rotulo: m('Gerando o áudio') }),
     id,
     cauda,
   )

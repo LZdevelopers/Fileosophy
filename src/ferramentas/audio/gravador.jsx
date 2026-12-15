@@ -9,10 +9,11 @@ import { useRota } from '../../nucleo/roteador'
 import { useUrlObjeto } from '../../nucleo/url'
 import { OpcoesSaidaAudio, estimarBytesAudio } from './_comum'
 import { useSalvo } from '../../nucleo/salvo'
+import { t, tn } from '../../i18n/index.js'
 
 /** Formato que o navegador grava (Chrome/Edge: WebM Opus; Firefox: Ogg; Safari: MP4). */
 const TIPOS = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm']
-const tipoDeGravacao = () => (typeof MediaRecorder === 'undefined' ? null : (TIPOS.find((t) => MediaRecorder.isTypeSupported?.(t)) ?? ''))
+const tipoDeGravacao = () => (typeof MediaRecorder === 'undefined' ? null : (TIPOS.find((tipo) => MediaRecorder.isTypeSupported?.(tipo)) ?? ''))
 const extensaoDoTipo = (mime) => (/mp4/.test(mime) ? 'm4a' : /ogg/.test(mime) ? 'ogg' : 'webm')
 
 /** 83.4 → "1:23.4" */
@@ -23,7 +24,7 @@ const cronometro = (ms) => {
 }
 
 /** Nome de uma gravação: o que a pessoa deu, ou "gravacao-N". */
-const nomeDa = (tomada, indice) => tomada.nome ?? `gravacao-${indice + 1}`
+const nomeDa = (tomada, indice) => tomada.nome ?? t('gravacao-{n}', { n: indice + 1 })
 
 function Tomada({ tomada, indice, salvando, aoBaixar, aoRenomear, aoRemover }) {
   const url = useUrlObjeto(tomada.blob)
@@ -33,27 +34,27 @@ function Tomada({ tomada, indice, salvando, aoBaixar, aoRenomear, aoRemover }) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 sm:px-5">
       <div className="w-40 min-w-0 shrink-0">
-        <NomeEditavel nome={nome} aoMudar={aoRenomear} rotulo="Renomear a gravação" />
+        <NomeEditavel nome={nome} aoMudar={aoRenomear} rotulo={t('Renomear a gravação')} />
         <p className="text-xs text-fraca tabular-nums">{formatarDuracao(tomada.duracao)}</p>
       </div>
-      <MiniPlayer url={url} rotulo={`gravação ${indice + 1}`} duracao={tomada.duracao} className="min-w-48 flex-1" />
+      <MiniPlayer url={url} rotulo={t('gravação {n}', { n: indice + 1 })} duracao={tomada.duracao} className="min-w-48 flex-1" />
       <div className="flex shrink-0 items-center gap-2">
         <Botao
           variante="secundario"
           tamanho="p"
           icone="onda"
-          title="Cortar, ajustar volume, tirar silêncio…"
+          title={t('Cortar, ajustar volume, tirar silêncio…')}
           onClick={() => {
             entregar('audio/editor', new File([tomada.blob], `${nome}.${extensaoDoTipo(tomada.blob.type)}`, { type: tomada.blob.type }))
             navegar('/audio/editor')
           }}
         >
-          Editar
+          {t('Editar')}
         </Botao>
         <Botao tamanho="p" icone="baixar" carregando={salvando != null} onClick={aoBaixar} data-baixar-gravacao="">
-          {salvando != null ? `${Math.round(salvando * 100)}%` : 'Baixar'}
+          {salvando != null ? `${Math.round(salvando * 100)}%` : t('Baixar')}
         </Botao>
-        <button type="button" onClick={aoRemover} aria-label={`Apagar gravação ${indice + 1}`} title="Apagar" className="grid size-8 place-items-center rounded-lg text-fraca transition-colors hover:bg-superficie-2 hover:text-perigo">
+        <button type="button" onClick={aoRemover} aria-label={t('Apagar gravação {n}', { n: indice + 1 })} title={t('Apagar')} className="grid size-8 place-items-center rounded-lg text-fraca transition-colors hover:bg-superficie-2 hover:text-perigo">
           <Icone nome="apagar" tamanho={16} />
         </button>
       </div>
@@ -126,7 +127,7 @@ export default function Gravador() {
   const encerrarSessao = () => {
     const s = sessao.current
     if (!s) return
-    s.stream.getTracks().forEach((t) => t.stop())
+    s.stream.getTracks().forEach((faixa) => faixa.stop())
     s.ctx.close().catch(() => {})
     sessao.current = null
     cancelAnimationFrame(quadro.current)
@@ -144,7 +145,7 @@ export default function Gravador() {
     setErro(null)
     const tipo = tipoDeGravacao()
     if (tipo == null || !navigator.mediaDevices?.getUserMedia) {
-      setErro('Este navegador não grava áudio. Use um Chrome, Edge, Firefox ou Safari atual.')
+      setErro(t('Este navegador não grava áudio. Use um Chrome, Edge, Firefox ou Safari atual.'))
       return
     }
     setFase('pedindo')
@@ -157,10 +158,10 @@ export default function Gravador() {
       setFase('parado')
       setErro(
         e?.name === 'NotAllowedError'
-          ? 'O acesso ao microfone foi negado. Clique no cadeado ao lado do endereço do site, permita o microfone e tente de novo.'
+          ? t('O acesso ao microfone foi negado. Clique no cadeado ao lado do endereço do site, permita o microfone e tente de novo.')
           : e?.name === 'NotFoundError'
-            ? 'Nenhum microfone encontrado. Conecte um e tente de novo.'
-            : 'Não foi possível usar o microfone (ele pode estar em uso por outro programa).',
+            ? t('Nenhum microfone encontrado. Conecte um e tente de novo.')
+            : t('Não foi possível usar o microfone (ele pode estar em uso por outro programa).'),
       )
       return
     }
@@ -183,7 +184,7 @@ export default function Gravador() {
       const duracao = decorrido() / 1000
       if (!s.descartar && partes.length) {
         const blob = new Blob(partes, { type: rec.mimeType || tipo || 'audio/webm' })
-        setTomadas((t) => [...t, { id: `t${Date.now()}`, blob, duracao }])
+        setTomadas((lista) => [...lista, { id: `t${Date.now()}`, blob, duracao }])
       }
       encerrarSessao()
       tempo.current = { acumulado: 0, desde: 0 }
@@ -236,14 +237,14 @@ export default function Gravador() {
   })
 
   const ativo = fase === 'gravando' || fase === 'pausado'
-  const converter = async (t, s, progresso) => {
+  const converter = async (tomada, s, progresso) => {
     const { converterAudio } = await import('../../motores/midia')
-    return (await converterAudio(new File([t.blob], `g.${extensaoDoTipo(t.blob.type)}`, { type: t.blob.type }), { formato: s.formato, bitrate: s.bitrate }, { progresso })).blob
+    return (await converterAudio(new File([tomada.blob], `g.${extensaoDoTipo(tomada.blob.type)}`, { type: tomada.blob.type }), { formato: s.formato, bitrate: s.bitrate }, { progresso })).blob
   }
-  const baixarUma = async (t, s, nome) => {
-    setSalvando({ id: t.id, valor: 0 })
+  const baixarUma = async (tomada, s, nome) => {
+    setSalvando({ id: tomada.id, valor: 0 })
     try {
-      baixarBlob(await converter(t, s, (v) => setSalvando({ id: t.id, valor: v ?? 0 })), `${nome}.${s.formato}`)
+      baixarBlob(await converter(tomada, s, (v) => setSalvando({ id: tomada.id, valor: v ?? 0 })), `${nome}.${s.formato}`)
     } finally {
       setSalvando(null)
     }
@@ -264,11 +265,11 @@ export default function Gravador() {
 
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label="Gravador" className="cartao overflow-hidden">
+      <section aria-label={t('Gravador')} className="cartao overflow-hidden">
         <div className="flex flex-col items-center px-4 pt-8 pb-6 sm:px-6">
           <p className={`flex items-center gap-2 text-xs font-bold tracking-wide uppercase ${fase === 'gravando' ? 'text-perigo' : 'text-fraca'}`}>
             <span className={`size-2 rounded-full ${fase === 'gravando' ? 'animate-pulse bg-perigo' : fase === 'pausado' ? 'bg-alerta' : 'bg-borda-forte'}`} />
-            {fase === 'gravando' ? 'Gravando' : fase === 'pausado' ? 'Pausado' : fase === 'pedindo' ? 'Aguardando o microfone' : 'Pronto para gravar'}
+            {fase === 'gravando' ? t('Gravando') : fase === 'pausado' ? t('Pausado') : fase === 'pedindo' ? t('Aguardando o microfone') : t('Pronto para gravar')}
           </p>
           <p className="mt-2 font-display text-5xl font-bold text-tinta tabular-nums sm:text-6xl">
             <span ref={relogio}>0:00.0</span>
@@ -277,13 +278,13 @@ export default function Gravador() {
             {ativo ? (
               <canvas ref={canvas} className="size-full" />
             ) : (
-              <p className="grid size-full place-items-center px-4 text-center text-sm text-fraca">{tomadas.length ? 'Grave mais uma, se quiser.' : 'O nível do microfone aparece aqui enquanto você grava.'}</p>
+              <p className="grid size-full place-items-center px-4 text-center text-sm text-fraca">{tomadas.length ? t('Grave mais uma, se quiser.') : t('O nível do microfone aparece aqui enquanto você grava.')}</p>
             )}
           </div>
 
           <div className="mt-6 flex items-center gap-4">
             {ativo ? (
-              <button type="button" onClick={() => parar(true)} aria-label="Descartar esta gravação" title="Descartar" className="grid size-12 place-items-center rounded-full text-suave transition-colors hover:bg-superficie-2 hover:text-perigo">
+              <button type="button" onClick={() => parar(true)} aria-label={t('Descartar esta gravação')} title={t('Descartar')} className="grid size-12 place-items-center rounded-full text-suave transition-colors hover:bg-superficie-2 hover:text-perigo">
                 <Icone nome="apagar" tamanho={20} />
               </button>
             ) : null}
@@ -291,8 +292,8 @@ export default function Gravador() {
               type="button"
               onClick={() => (ativo ? parar() : gravar())}
               disabled={fase === 'pedindo'}
-              aria-label={ativo ? 'Parar' : 'Gravar'}
-              title={`${ativo ? 'Parar e guardar' : 'Começar a gravar'} (espaço)`}
+              aria-label={ativo ? t('Parar') : t('Gravar')}
+              title={ativo ? t('Parar e guardar (espaço)') : t('Começar a gravar (espaço)')}
               className="grid size-20 place-items-center rounded-full bg-perigo text-white shadow-[0_10px_30px_-10px_var(--color-perigo)] transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
             >
               {ativo ? <span className="size-7 rounded-md bg-white" /> : <span className="size-8 rounded-full bg-white" />}
@@ -301,8 +302,8 @@ export default function Gravador() {
               <button
                 type="button"
                 onClick={fase === 'gravando' ? pausar : continuar}
-                aria-label={fase === 'gravando' ? 'Pausar' : 'Continuar'}
-                title={fase === 'gravando' ? 'Pausar' : 'Continuar'}
+                aria-label={fase === 'gravando' ? t('Pausar') : t('Continuar')}
+                title={fase === 'gravando' ? t('Pausar') : t('Continuar')}
                 className="grid size-12 place-items-center rounded-full text-suave transition-colors hover:bg-superficie-2 hover:text-tinta"
               >
                 <Icone nome={fase === 'gravando' ? 'pausa' : 'play'} tamanho={20} fill="currentColor" />
@@ -314,16 +315,16 @@ export default function Gravador() {
         {!ativo ? (
           <div className="grid gap-4 border-t border-borda bg-fundo-suave px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-6">
             <div className="flex flex-wrap gap-x-5 gap-y-2">
-              <Caixa rotulo="Reduzir ruído do ambiente" marcado={o.ruido} aoMudar={(v) => mudar({ ruido: v })} />
-              <Caixa rotulo="Cancelar eco" marcado={o.eco} aoMudar={(v) => mudar({ eco: v })} />
-              <Caixa rotulo="Volume automático" marcado={o.ganho} aoMudar={(v) => mudar({ ganho: v })} />
+              <Caixa rotulo={t('Reduzir ruído do ambiente')} marcado={o.ruido} aoMudar={(v) => mudar({ ruido: v })} />
+              <Caixa rotulo={t('Cancelar eco')} marcado={o.eco} aoMudar={(v) => mudar({ eco: v })} />
+              <Caixa rotulo={t('Volume automático')} marcado={o.ganho} aoMudar={(v) => mudar({ ganho: v })} />
             </div>
             {dispositivos.length > 1 ? (
               <Seletor
-                rotulo="Microfone"
+                rotulo={t('Microfone')}
                 valor={o.dispositivo}
                 aoMudar={(v) => mudar({ dispositivo: v })}
-                opcoes={[{ valor: '', rotulo: 'Padrão do sistema' }, ...dispositivos.map((d, i) => ({ valor: d.deviceId, rotulo: d.label || `Microfone ${i + 1}` }))]}
+                opcoes={[{ valor: '', rotulo: t('Padrão do sistema') }, ...dispositivos.map((d, i) => ({ valor: d.deviceId, rotulo: d.label || t('Microfone {n}', { n: i + 1 }) }))]}
                 className="sm:w-64"
               />
             ) : null}
@@ -332,34 +333,34 @@ export default function Gravador() {
       </section>
 
       {erro ? (
-        <Aviso tom="erro" titulo="Não deu para gravar">
+        <Aviso tom="erro" titulo={t('Não deu para gravar')}>
           {erro}
         </Aviso>
       ) : null}
 
       {tomadas.length ? (
-        <section aria-label="Gravações" className="cartao">
+        <section aria-label={t('Gravações')} className="cartao">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-borda px-4 py-3 sm:px-5">
             <p className="flex items-baseline gap-2">
-              <span className="font-display text-base font-bold text-tinta">{tomadas.length === 1 ? '1 gravação' : `${tomadas.length} gravações`}</span>
-              <span className="text-xs text-fraca">ficam só nesta aba</span>
+              <span className="font-display text-base font-bold text-tinta">{tn(tomadas.length, '1 gravação', '{n} gravações')}</span>
+              <span className="text-xs text-fraca">{t('ficam só nesta aba')}</span>
             </p>
             {tomadas.length > 1 ? (
               <Botao variante="secundario" tamanho="p" icone="pastaCompactada" carregando={zipando} onClick={() => setBaixando({ alvo: 'todas', formato: o.formato, bitrate: o.bitrate })}>
-                Baixar todas
+                {t('Baixar todas')}
               </Botao>
             ) : null}
           </header>
           <ul className="divide-y divide-borda">
-            {tomadas.map((t, i) => (
+            {tomadas.map((tomada, i) => (
               <Tomada
-                key={t.id}
-                tomada={t}
+                key={tomada.id}
+                tomada={tomada}
                 indice={i}
-                salvando={salvando?.id === t.id ? salvando.valor : null}
-                aoBaixar={() => setBaixando({ alvo: t.id, formato: o.formato, bitrate: o.bitrate })}
-                aoRenomear={(nome) => setTomadas((lista) => lista.map((x) => (x.id === t.id ? { ...x, nome } : x)))}
-                aoRemover={() => setTomadas((lista) => lista.filter((x) => x.id !== t.id))}
+                salvando={salvando?.id === tomada.id ? salvando.valor : null}
+                aoBaixar={() => setBaixando({ alvo: tomada.id, formato: o.formato, bitrate: o.bitrate })}
+                aoRenomear={(nome) => setTomadas((lista) => lista.map((x) => (x.id === tomada.id ? { ...x, nome } : x)))}
+                aoRemover={() => setTomadas((lista) => lista.filter((x) => x.id !== tomada.id))}
               />
             ))}
           </ul>
@@ -369,10 +370,10 @@ export default function Gravador() {
       <DialogoBaixar
         aberto={Boolean(baixando)}
         aoFechar={() => setBaixando(null)}
-        titulo={baixando?.alvo === 'todas' ? `Baixar ${tomadas.length} gravações` : 'Baixar a gravação'}
-        nome={baixando?.alvo === 'todas' ? 'gravacoes' : alvo >= 0 ? nomeDa(tomadas[alvo], alvo) : ''}
+        titulo={baixando?.alvo === 'todas' ? t('Baixar {n} gravações', { n: tomadas.length }) : t('Baixar a gravação')}
+        nome={baixando?.alvo === 'todas' ? t('gravacoes') : alvo >= 0 ? nomeDa(tomadas[alvo], alvo) : ''}
         extensao={baixando?.alvo === 'todas' ? 'zip' : baixando?.formato}
-        resumo={baixando ? <span data-estimativa="">Tamanho estimado: ~{formatarBytes(estimarBytesAudio(baixando.formato, baixando.bitrate, segundosBaixando))}{baixando.alvo === 'todas' ? ` · um ZIP com cada gravação em ${baixando.formato.toUpperCase()}` : ''}</span> : null}
+        resumo={baixando ? <span data-estimativa="">{t('Tamanho estimado: ~{tamanho}', { tamanho: formatarBytes(estimarBytesAudio(baixando.formato, baixando.bitrate, segundosBaixando)) })}{baixando.alvo === 'todas' ? ` · ${t('um ZIP com cada gravação em {formato}', { formato: baixando.formato.toUpperCase() })}` : ''}</span> : null}
         aoConfirmar={(nome) => {
           const s = baixando
           mudar({ formato: s.formato, bitrate: s.bitrate })

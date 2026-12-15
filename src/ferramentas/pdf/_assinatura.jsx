@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SeletorArquivos } from '../../componentes/ferramenta/SeletorArquivos'
 import { Botao, Caixa, Entrada, Segmentado } from '../../componentes/ui'
+import { t } from '../../i18n/index.js'
 
 /** Recorta o canvas até o conteúdo (pixels não transparentes), com folga. */
 function aparar(canvas) {
@@ -48,7 +49,7 @@ function Desenhar({ cor, aoMudar }) {
       <canvas
         ref={canvas}
         className="h-48 w-full touch-none rounded-lg border border-dashed border-borda-forte bg-white"
-        aria-label="Área para desenhar a assinatura"
+        aria-label={t('Área para desenhar a assinatura')}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId)
           desenhando.current = ponto(e)
@@ -84,7 +85,7 @@ function Desenhar({ cor, aoMudar }) {
           aoMudar(null)
         }}
       >
-        Limpar
+        {t('Limpar')}
       </Botao>
     </div>
   )
@@ -109,9 +110,9 @@ function Digitar({ cor, aoMudar }) {
   }, [nome, cor, aoMudar])
   return (
     <div className="flex flex-col gap-3">
-      <Entrada rotulo="Seu nome" valor={nome} aoMudar={setNome} maxLength={60} autoFocus />
+      <Entrada rotulo={t('Seu nome')} valor={nome} aoMudar={setNome} maxLength={60} autoFocus />
       <div className="grid h-28 place-items-center rounded-lg border border-borda bg-white px-4 text-4xl text-neutral-900" style={{ fontFamily: FONTES_MANUSCRITAS, fontStyle: 'italic', color: cor }}>
-        {nome || <span className="text-sm text-neutral-400 not-italic">A prévia aparece aqui</span>}
+        {nome || <span className="text-sm text-neutral-400 not-italic">{t('A prévia aparece aqui')}</span>}
       </div>
     </div>
   )
@@ -146,8 +147,8 @@ function Enviar({ aoMudar }) {
   }, [arquivos, tirarFundo, aoMudar])
   return (
     <div className="flex flex-col gap-3">
-      <SeletorArquivos arquivos={arquivos} aoMudar={setArquivos} multiplos={false} extensoes={['png', 'jpg', 'jpeg', 'webp']} descricaoFormatos="Foto ou imagem da assinatura" compacto />
-      <Caixa rotulo="Remover o fundo branco" dica="Para assinaturas fotografadas em papel." marcado={tirarFundo} aoMudar={setTirarFundo} />
+      <SeletorArquivos arquivos={arquivos} aoMudar={setArquivos} multiplos={false} extensoes={['png', 'jpg', 'jpeg', 'webp']} descricaoFormatos={t('Foto ou imagem da assinatura')} compacto />
+      <Caixa rotulo={t('Remover o fundo branco')} dica={t('Para assinaturas fotografadas em papel.')} marcado={tirarFundo} aoMudar={setTirarFundo} />
     </div>
   )
 }
@@ -169,7 +170,7 @@ export function DialogoAssinatura({ aberto, aoFechar, aoConfirmar }) {
     <dialog ref={dialogo} onClose={aoFechar} className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-borda bg-superficie p-0 text-texto shadow-[var(--shadow-flutuante)] backdrop:bg-sobreposicao">
       {aberto ? (
         <div className="flex flex-col gap-4 p-5">
-          <h2 className="text-lg">Sua assinatura</h2>
+          <h2 className="text-lg">{t('Sua assinatura')}</h2>
           <Segmentado
             valor={modo}
             aoMudar={(m) => {
@@ -177,13 +178,13 @@ export function DialogoAssinatura({ aberto, aoFechar, aoConfirmar }) {
               setResultado(null)
             }}
             opcoes={[
-              { valor: 'desenhar', rotulo: 'Desenhar', icone: 'pincel' },
-              { valor: 'digitar', rotulo: 'Digitar', icone: 'tipo' },
-              { valor: 'enviar', rotulo: 'Imagem', icone: 'imagem' },
+              { valor: 'desenhar', rotulo: t('Desenhar'), icone: 'pincel' },
+              { valor: 'digitar', rotulo: t('Digitar'), icone: 'tipo' },
+              { valor: 'enviar', rotulo: t('Imagem'), icone: 'imagem' },
             ]}
           />
           {modo !== 'enviar' ? (
-            <div className="flex gap-2" role="radiogroup" aria-label="Cor da tinta">
+            <div className="flex gap-2" role="radiogroup" aria-label={t('Cor da tinta')}>
               {['#1a2b6d', '#0b0b0d', '#1d5bd8'].map((c) => (
                 <button key={c} type="button" role="radio" aria-checked={cor === c} aria-label={c} onClick={() => setCor(c)} className={`size-7 rounded-full border-2 ${cor === c ? 'border-acento' : 'border-transparent'}`} style={{ background: c }} />
               ))}
@@ -194,10 +195,10 @@ export function DialogoAssinatura({ aberto, aoFechar, aoConfirmar }) {
           {modo === 'enviar' ? <Enviar key="e" aoMudar={setResultado} /> : null}
           <div className="flex justify-end gap-2">
             <Botao variante="secundario" onClick={aoFechar}>
-              Cancelar
+              {t('Cancelar')}
             </Botao>
             <Botao icone="check" disabled={!resultado} onClick={() => aoConfirmar(resultado)}>
-              Usar assinatura
+              {t('Usar assinatura')}
             </Botao>
           </div>
         </div>

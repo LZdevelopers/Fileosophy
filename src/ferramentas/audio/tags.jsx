@@ -8,21 +8,22 @@ import { detectarTipo, extensaoDe, mimeDe } from '../../nucleo/arquivos'
 import { ErroAmigavel } from '../../nucleo/tarefa'
 import { useSalvo, useTarefaSalva } from '../../nucleo/salvo'
 import { useUrlObjeto } from '../../nucleo/url'
+import { m, t } from '../../i18n/index.js'
 
 const FORMATOS = ['mp3', 'm4a', 'flac', 'ogg', 'opus', 'wav']
 const COM_CAPA = ['mp3', 'm4a', 'flac']
 
 /** Campos editáveis → chave do ffmpeg (e apelidos com que ela pode aparecer). */
 const CAMPOS = [
-  { id: 'title', rotulo: 'Título', apelidos: ['title'] },
-  { id: 'artist', rotulo: 'Artista', apelidos: ['artist'] },
-  { id: 'album', rotulo: 'Álbum', apelidos: ['album'] },
-  { id: 'album_artist', rotulo: 'Artista do álbum', apelidos: ['album_artist', 'albumartist', 'album artist'] },
-  { id: 'date', rotulo: 'Ano', apelidos: ['date', 'year'], dica: 'Ex.: 2024' },
-  { id: 'track', rotulo: 'Faixa', apelidos: ['track', 'tracknumber'], dica: 'Ex.: 3 ou 3/12' },
-  { id: 'genre', rotulo: 'Gênero', apelidos: ['genre'] },
-  { id: 'composer', rotulo: 'Compositor', apelidos: ['composer'] },
-  { id: 'comment', rotulo: 'Comentário', apelidos: ['comment', 'description'], largo: true },
+  { id: 'title', rotulo: m('Título'), apelidos: ['title'] },
+  { id: 'artist', rotulo: m('Artista'), apelidos: ['artist'] },
+  { id: 'album', rotulo: m('Álbum'), apelidos: ['album'] },
+  { id: 'album_artist', rotulo: m('Artista do álbum'), apelidos: ['album_artist', 'albumartist', 'album artist'] },
+  { id: 'date', rotulo: m('Ano'), apelidos: ['date', 'year'], dica: m('Ex.: 2024') },
+  { id: 'track', rotulo: m('Faixa'), apelidos: ['track', 'tracknumber'], dica: m('Ex.: 3 ou 3/12') },
+  { id: 'genre', rotulo: m('Gênero'), apelidos: ['genre'] },
+  { id: 'composer', rotulo: m('Compositor'), apelidos: ['composer'] },
+  { id: 'comment', rotulo: m('Comentário'), apelidos: ['comment', 'description'], largo: true },
 ]
 const VAZIO = Object.fromEntries(CAMPOS.map((c) => [c.id, '']))
 
@@ -52,14 +53,14 @@ async function lerArquivo(arquivo) {
     aoLog: (l) => {
       if (/Stream #.*Video:/.test(l)) temCapa = true
     },
-    rotulo: 'Lendo as tags',
+    rotulo: t('Lendo as tags'),
   })
   const brutas = lerFfmetadata(new TextDecoder().decode(meta))
   const valores = { ...VAZIO }
   for (const c of CAMPOS) valores[c.id] = c.apelidos.map((a) => brutas[a]).find((v) => v != null) ?? ''
   let capa = null
   if (temCapa) {
-    const dados = await executarFfmpeg({ entradas: [{ nome: entrada, dados: arquivo }], args: ['-i', entrada, '-an', '-map', '0:v:0', '-c', 'copy', '-f', 'image2'], saida: 'capa.img', rotulo: 'Lendo a capa' }).catch(() => null)
+    const dados = await executarFfmpeg({ entradas: [{ nome: entrada, dados: arquivo }], args: ['-i', entrada, '-an', '-map', '0:v:0', '-c', 'copy', '-f', 'image2'], saida: 'capa.img', rotulo: t('Lendo a capa') }).catch(() => null)
     if (dados?.length) {
       const blob = new Blob([dados])
       const tipo = await detectarTipo(blob)
@@ -112,7 +113,7 @@ function Editor({ arquivo, aoTrocar }) {
       })
       .catch((e) => {
         console.error(e)
-        if (vivo) setErro('Não foi possível ler este arquivo. Ele pode estar corrompido.')
+        if (vivo) setErro(t('Não foi possível ler este arquivo. Ele pode estar corrompido.'))
       })
     return () => {
       vivo = false
@@ -146,17 +147,17 @@ function Editor({ arquivo, aoTrocar }) {
         if (ext === 'mp3') args.push('-metadata:s:v', 'title=Album cover', '-metadata:s:v', 'comment=Cover (front)')
       }
       if (ext === 'mp3') args.push('-id3v2_version', '3', '-write_id3v1', '1')
-      const dados = await executarFfmpeg({ entradas, args, saida: `saida.${ext}`, aoProgredir: ctx.progresso, sinal: ctx.sinal, rotulo: 'Gravando as tags' }).catch((e) => {
+      const dados = await executarFfmpeg({ entradas, args, saida: `saida.${ext}`, aoProgredir: ctx.progresso, sinal: ctx.sinal, rotulo: t('Gravando as tags') }).catch((e) => {
         if (e?.name === 'AbortError') throw e
-        throw new ErroAmigavel('Não foi possível gravar as tags neste arquivo.')
+        throw new ErroAmigavel(t('Não foi possível gravar as tags neste arquivo.'))
       })
-      return [{ nome: arquivo.name, blob: new Blob([dados], { type: mimeDe(ext) }), detalhe: 'tags atualizadas, áudio intacto' }]
-    }, 'Gravando as tags')
+      return [{ nome: arquivo.name, blob: new Blob([dados], { type: mimeDe(ext) }), detalhe: t('tags atualizadas, áudio intacto') }]
+    }, t('Gravando as tags'))
 
-  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} aoAjustar={tarefa.reiniciar} aoReiniciar={aoTrocar} rotuloNovo="Outro arquivo" />
+  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} aoAjustar={tarefa.reiniciar} aoReiniciar={aoTrocar} rotuloNovo={t('Outro arquivo')} />
   if (erro) {
     return (
-      <Aviso tom="erro" titulo="Não deu para abrir" acao={<Botao variante="secundario" tamanho="p" onClick={aoTrocar}>Escolher outro</Botao>}>
+      <Aviso tom="erro" titulo={t('Não deu para abrir')} acao={<Botao variante="secundario" tamanho="p" onClick={aoTrocar}>{t('Escolher outro')}</Botao>}>
         {erro}
       </Aviso>
     )
@@ -164,27 +165,27 @@ function Editor({ arquivo, aoTrocar }) {
   if (!lido) {
     return (
       <div className="cartao p-8">
-        <Progresso valor={null} rotulo="Lendo as tags" />
+        <Progresso valor={null} rotulo={t('Lendo as tags')} />
       </div>
     )
   }
 
   const processando = tarefa.fase === 'processando'
   return (
-    <section aria-label="Tags" className="cartao">
+    <section aria-label={t('Tags')} className="cartao">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-borda px-4 py-3 sm:px-5">
         <p className="min-w-0 flex-1 truncate text-sm font-semibold text-tinta" title={arquivo.name}>
           {arquivo.name}
         </p>
         <Botao variante="fantasma" tamanho="p" icone="recomecar" onClick={aoTrocar} disabled={processando}>
-          Trocar arquivo
+          {t('Trocar arquivo')}
         </Botao>
       </div>
 
       <div className={`grid gap-6 p-4 sm:p-5 md:grid-cols-[14rem_minmax(0,1fr)] ${processando ? 'pointer-events-none opacity-60' : ''}`} inert={processando ? true : undefined}>
         <div className="flex flex-col gap-3">
           <div className="xadrez grid aspect-square w-full place-items-center overflow-hidden rounded-xl border border-borda bg-fundo-suave">
-            {urlCapa ? <img src={urlCapa} alt="Capa" className="size-full object-cover" /> : <Icone nome="musica" tamanho={48} className="text-fraca" />}
+            {urlCapa ? <img src={urlCapa} alt={t('Capa')} className="size-full object-cover" /> : <Icone nome="musica" tamanho={48} className="text-fraca" />}
           </div>
           {aceitaCapa ? (
             <div className="flex gap-2">
@@ -193,7 +194,7 @@ function Editor({ arquivo, aoTrocar }) {
                 type="file"
                 accept="image/*"
                 className="sr-only"
-                aria-label="Imagem da capa"
+                aria-label={t('Imagem da capa')}
                 onChange={(e) => {
                   const img = e.target.files?.[0]
                   e.target.value = ''
@@ -201,19 +202,19 @@ function Editor({ arquivo, aoTrocar }) {
                 }}
               />
               <Botao variante="secundario" tamanho="p" icone="imagemMais" className="flex-1" onClick={() => entradaCapa.current?.click()}>
-                {capa ? 'Trocar capa' : 'Pôr capa'}
+                {capa ? t('Trocar capa') : t('Pôr capa')}
               </Botao>
-              {capa ? <Botao variante="fantasma" tamanho="p" icone="apagar" onClick={() => setCapa(null)} aria-label="Remover capa" title="Remover capa" /> : null}
+              {capa ? <Botao variante="fantasma" tamanho="p" icone="apagar" onClick={() => setCapa(null)} aria-label={t('Remover capa')} title={t('Remover capa')} /> : null}
             </div>
           ) : (
-            <p className="text-xs text-fraca">{ext.toUpperCase()} não guarda capa. Para ter capa, converta para MP3, M4A ou FLAC.</p>
+            <p className="text-xs text-fraca">{t('{formato} não guarda capa. Para ter capa, converta para MP3, M4A ou FLAC.', { formato: ext.toUpperCase() })}</p>
           )}
         </div>
 
         <div className="flex flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
             {CAMPOS.map((c) => (
-              <Entrada key={c.id} rotulo={c.rotulo} valor={valores[c.id]} aoMudar={(v) => setValores((x) => ({ ...x, [c.id]: v }))} placeholder={c.dica} className={c.largo ? 'sm:col-span-2' : ''} />
+              <Entrada key={c.id} rotulo={t(c.rotulo)} valor={valores[c.id]} aoMudar={(v) => setValores((x) => ({ ...x, [c.id]: v }))} placeholder={c.dica ? t(c.dica) : undefined} className={c.largo ? 'sm:col-span-2' : ''} />
             ))}
           </div>
           {tarefa.fase === 'erro' ? <Aviso tom="erro">{tarefa.mensagem}</Aviso> : null}
@@ -227,7 +228,7 @@ function Editor({ arquivo, aoTrocar }) {
                 setCapa(null)
               }}
             >
-              Apagar todas as tags
+              {t('Apagar todas as tags')}
             </Botao>
             {processando ? (
               <div className="w-72">
@@ -235,11 +236,11 @@ function Editor({ arquivo, aoTrocar }) {
               </div>
             ) : (
               <Botao icone="baixar" onClick={salvar}>
-                Salvar e baixar
+                {t('Salvar e baixar')}
               </Botao>
             )}
           </div>
-          <p className="text-xs text-fraca">O áudio não é recomprimido: só as informações mudam.</p>
+          <p className="text-xs text-fraca">{t('O áudio não é recomprimido: só as informações mudam.')}</p>
         </div>
       </div>
     </section>

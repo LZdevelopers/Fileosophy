@@ -10,6 +10,7 @@ import { OpcoesConversao } from './Opcoes'
 import { NomeEditavel, partesDoNome } from '../ferramenta/Baixar'
 import { SeletorFormato } from './SeletorFormato'
 import { useUrlObjeto } from '../../nucleo/url'
+import { m, t, tn } from '../../i18n/index.js'
 
 /**
  * Conversor universal, no estilo "solte o arquivo e escolha o formato":
@@ -47,7 +48,7 @@ function LinkBaixar({ resultado }) {
       className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-marca px-3.5 text-[0.8125rem] font-semibold text-sobre-marca transition-colors hover:bg-marca-hover"
     >
       <Icone nome="baixar" tamanho={15} />
-      Baixar
+      {t('Baixar')}
     </a>
   )
 }
@@ -58,20 +59,20 @@ function Estado({ item }) {
     return (
       <span className={`${base} bg-acento-suave text-acento`}>
         <Icone nome="carregando" tamanho={12} className="animate-girar" />
-        {item.progresso == null ? 'Convertendo' : `${Math.round(item.progresso * 100)}%`}
+        {item.progresso == null ? t('Convertendo') : `${Math.round(item.progresso * 100)}%`}
       </span>
     )
   }
-  if (item.estado === 'fila') return <span className={`${base} bg-superficie-2 text-fraca`}>Na fila</span>
+  if (item.estado === 'fila') return <span className={`${base} bg-superficie-2 text-fraca`}>{t('Na fila')}</span>
   if (item.estado === 'concluido') {
     return (
       <span className={`${base} bg-sucesso-suave text-sucesso`}>
         <Icone nome="check" tamanho={12} strokeWidth={2.5} />
-        Pronto
+        {t('Pronto')}
       </span>
     )
   }
-  if (item.estado === 'erro') return <span className={`${base} bg-perigo-suave text-perigo`}>Erro</span>
+  if (item.estado === 'erro') return <span className={`${base} bg-perigo-suave text-perigo`}>{t('Erro')}</span>
   return null
 }
 
@@ -118,7 +119,7 @@ function Linha({ item, ocupado, aoEscolher, aoMudarOpcoes, aoRemover, aoRenomear
                   {resultado.detalhe ? ` · ${resultado.detalhe}` : ''}
                 </>
               ) : item.incluidoEm ? (
-                'Junto no mesmo PDF'
+                t('Junto no mesmo PDF')
               ) : (
                 <>
                   {item.entrada.rotulo} · {formatarBytes(item.arquivo.size)}
@@ -129,20 +130,20 @@ function Linha({ item, ocupado, aoEscolher, aoMudarOpcoes, aoRemover, aoRenomear
         </div>
 
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs text-fraca">para</span>
+          <span className="text-xs text-fraca">{t('para')}</span>
           <SeletorFormato destinos={destinos} valor={item.destino} aoEscolher={aoEscolher} desativado={travado} />
           <span className="flex w-24 justify-center max-sm:hidden">
             <Estado item={item} />
           </span>
-          {temAjustes ? <BotaoIcone rotulo="Ajustes da conversão" icone="ajustar" ativo={ajustes} disabled={travado} onClick={() => setAjustes((a) => !a)} /> : <span className="size-9 max-sm:hidden" />}
-          {resultado ? <LinkBaixar resultado={resultado} /> : <BotaoIcone rotulo={`Remover ${item.arquivo.name}`} icone="fechar" disabled={travado} onClick={aoRemover} />}
+          {temAjustes ? <BotaoIcone rotulo={t('Ajustes da conversão')} icone="ajustar" ativo={ajustes} disabled={travado} onClick={() => setAjustes((a) => !a)} /> : <span className="size-9 max-sm:hidden" />}
+          {resultado ? <LinkBaixar resultado={resultado} /> : <BotaoIcone rotulo={t('Remover {nome}', { nome: item.arquivo.name })} icone="fechar" disabled={travado} onClick={aoRemover} />}
         </div>
       </div>
 
       {aviso && item.estado !== 'erro' ? (
         <p className="mt-2 flex items-start gap-1.5 text-xs text-fraca" data-aviso-conversao>
           <Icone nome="info" tamanho={14} className="mt-px shrink-0" />
-          {aviso}
+          {t(aviso)}
         </p>
       ) : null}
 
@@ -154,8 +155,8 @@ function Linha({ item, ocupado, aoEscolher, aoMudarOpcoes, aoRemover, aoRenomear
 
       {item.estado === 'convertendo' ? (
         <div className="mt-2.5">
-          <div className="mb-1 truncate text-xs text-fraca">{item.rotulo}</div>
-          <div className="h-1 overflow-hidden rounded-full bg-superficie-3" role="progressbar" aria-label={`Convertendo ${item.arquivo.name}`} aria-valuenow={item.progresso == null ? undefined : Math.round(item.progresso * 100)}>
+          <div className="mb-1 truncate text-xs text-fraca">{t(item.rotulo)}</div>
+          <div className="h-1 overflow-hidden rounded-full bg-superficie-3" role="progressbar" aria-label={t('Convertendo {nome}', { nome: item.arquivo.name })} aria-valuenow={item.progresso == null ? undefined : Math.round(item.progresso * 100)}>
             {item.progresso == null ? (
               <div className="esqueleto h-full w-full" style={{ backgroundImage: 'linear-gradient(90deg, transparent, var(--color-acento), transparent)' }} />
             ) : (
@@ -217,21 +218,21 @@ export function Conversor() {
     const recusados = []
     for (const arquivo of novos) {
       if (!arquivo.size) {
-        recusados.push({ nome: arquivo.name, motivo: 'arquivo vazio' })
+        recusados.push({ nome: arquivo.name, motivo: t('arquivo vazio') })
         continue
       }
       const entrada = await identificar(arquivo).catch(() => null)
       if (!entrada) {
-        recusados.push({ nome: arquivo.name, motivo: 'não reconhecemos este formato (ou ainda não há conversão para ele)' })
+        recusados.push({ nome: arquivo.name, motivo: t('não reconhecemos este formato (ou ainda não há conversão para ele)') })
         continue
       }
       if (arquivo.size > limiteDe(entrada)) {
-        recusados.push({ nome: arquivo.name, motivo: `maior que o limite de ${formatarBytes(limiteDe(entrada))} para ${entrada.rotulo}` })
+        recusados.push({ nome: arquivo.name, motivo: t('maior que o limite de {limite} para {formato}', { limite: formatarBytes(limiteDe(entrada)), formato: entrada.rotulo }) })
         continue
       }
       const destinos = destinosPara(entrada, arquivo.size)
       if (!destinos.length) {
-        recusados.push({ nome: arquivo.name, motivo: entrada.tipo === 'documento' || entrada.tipo === 'texto' ? 'a conversão de documentos não está disponível agora' : 'ainda não há conversão para este formato' })
+        recusados.push({ nome: arquivo.name, motivo: entrada.tipo === 'documento' || entrada.tipo === 'texto' ? t('a conversão de documentos não está disponível agora') : t('ainda não há conversão para este formato') })
         continue
       }
       if (destinos.some((d) => d.servidor)) aquecerServidor()
@@ -239,7 +240,7 @@ export function Conversor() {
     }
     setValidando(false)
     const vagas = MAXIMO - itensRef.current.length
-    if (aceitos.length > vagas) recusados.push({ nome: `${aceitos.length - vagas} arquivo(s)`, motivo: `o máximo é ${MAXIMO} por vez` })
+    if (aceitos.length > vagas) recusados.push({ nome: tn(aceitos.length - vagas, '1 arquivo', '{n} arquivos'), motivo: t('o máximo é {n} por vez', { n: MAXIMO }) })
     setRejeitados(recusados)
     if (aceitos.length && vagas > 0) setItens((atual) => [...atual, ...aceitos.slice(0, MAXIMO - atual.length)])
   }
@@ -308,7 +309,7 @@ export function Conversor() {
       if (atual.signal.aborted) break
       const [principal] = grupo
       const ids = grupo.map((i) => i.id)
-      atualizar(ids, { estado: 'convertendo', progresso: null, rotulo: 'Preparando' })
+      atualizar(ids, { estado: 'convertendo', progresso: null, rotulo: m('Preparando') })
       let ultimo = 0
       const ctx = {
         sinal: atual.signal,
@@ -328,7 +329,7 @@ export function Conversor() {
             { ...opcoesPadrao(principal.entrada, 'pdf'), ...principal.opcoes },
             ctx,
           )
-          resultado = { nome: 'imagens.pdf', blob: r.blob, detalhe: `${r.paginas} páginas` }
+          resultado = { nome: `${t('imagens')}.pdf`, blob: r.blob, detalhe: tn(r.paginas, '1 página', '{n} páginas') }
         } else {
           resultado = await converter(principal.arquivo, principal.entrada, principal.destino, principal.opcoes, ctx)
         }
@@ -338,7 +339,7 @@ export function Conversor() {
       } catch (erro) {
         if (atual.signal.aborted || erro?.name === 'AbortError') break
         console.error(erro)
-        atualizar(ids, { estado: 'erro', erro: erro?.mensagem ?? 'Não foi possível converter este arquivo. Ele pode estar corrompido ou usar um recurso que o navegador não lê.' })
+        atualizar(ids, { estado: 'erro', erro: erro?.mensagem ?? t('Não foi possível converter este arquivo. Ele pode estar corrompido ou usar um recurso que o navegador não lê.') })
       }
     }
     if (atual.signal.aborted) {
@@ -352,7 +353,7 @@ export function Conversor() {
   const baixarTudo = async () => {
     setZipando(0)
     try {
-      baixarBlob(await zipar(concluidos.map((i) => i.resultado), setZipando), 'convertidos.zip')
+      baixarBlob(await zipar(concluidos.map((i) => i.resultado), setZipando), `${t('convertidos')}.zip`)
     } finally {
       setZipando(null)
     }
@@ -406,30 +407,30 @@ export function Conversor() {
           <span className="grid size-14 place-items-center rounded-2xl bg-marca text-sobre-marca shadow-[var(--shadow-cartao)]">
             <Icone nome={validando ? 'carregando' : 'enviar'} tamanho={24} className={validando ? 'animate-girar' : ''} />
           </span>
-          <p className="mt-5 text-lg font-semibold text-tinta">{arrastando ? 'Solte para adicionar' : 'Solte seus arquivos aqui'}</p>
-          <p className="mt-1 text-sm text-suave">O formato é reconhecido sozinho e você escolhe para qual quer converter.</p>
+          <p className="mt-5 text-lg font-semibold text-tinta">{arrastando ? t('Solte para adicionar') : t('Solte seus arquivos aqui')}</p>
+          <p className="mt-1 text-sm text-suave">{t('O formato é reconhecido sozinho e você escolhe para qual quer converter.')}</p>
           <Botao tamanho="g" icone="arquivoMais" className="mt-5" onClick={() => entradaArquivo.current?.click()} disabled={validando}>
-            Escolher arquivos
+            {t('Escolher arquivos')}
           </Botao>
-          <p className="mt-4 text-xs text-fraca">ou cole com Ctrl+V</p>
-          <ul className="mt-6 flex max-w-lg flex-wrap justify-center gap-1.5" aria-label="Alguns formatos aceitos">
+          <p className="mt-4 text-xs text-fraca">{t('ou cole com Ctrl+V')}</p>
+          <ul className="mt-6 flex max-w-lg flex-wrap justify-center gap-1.5" aria-label={t('Alguns formatos aceitos')}>
             {EXEMPLOS.map((e) => (
               <li key={e} className="rounded-md border border-borda bg-superficie px-2 py-0.5 text-[0.6875rem] font-semibold text-fraca">
                 {e}
               </li>
             ))}
-            <li className="px-1 py-0.5 text-[0.6875rem] text-fraca">e outros</li>
+            <li className="px-1 py-0.5 text-[0.6875rem] text-fraca">{t('e outros')}</li>
           </ul>
         </div>
       ) : (
-        <section aria-label={terminou ? 'Resultado' : 'Arquivos'} className="cartao overflow-visible">
+        <section aria-label={terminou ? t('Resultado') : t('Arquivos')} className="cartao overflow-visible">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-borda px-4 py-2.5 text-xs text-fraca sm:px-5">
             <span className="tabular-nums">
-              {itens.length} {itens.length === 1 ? 'arquivo' : 'arquivos'} · {formatarBytes(total)}
+              {tn(itens.length, '1 arquivo', '{n} arquivos')} · {formatarBytes(total)}
             </span>
             {destinosComuns.length && !terminou ? (
               <span className="flex items-center gap-2">
-                Converter todos para
+                {t('Converter todos para')}
                 <SeletorFormato
                   destinos={destinosComuns}
                   valor={destinoComum}
@@ -455,14 +456,14 @@ export function Conversor() {
           </ul>
           {arrastando ? (
             <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-[var(--radius-cartao)] border-2 border-dashed border-acento bg-acento-suave/90 text-sm font-semibold text-acento">
-              Solte para adicionar
+              {t('Solte para adicionar')}
             </div>
           ) : null}
         </section>
       )}
 
       {rejeitados.length ? (
-        <Aviso tom="alerta" titulo={rejeitados.length === 1 ? 'Um arquivo não foi aceito' : `${rejeitados.length} arquivos não foram aceitos`} aoFechar={() => setRejeitados([])}>
+        <Aviso tom="alerta" titulo={tn(rejeitados.length, 'Um arquivo não foi aceito', '{n} arquivos não foram aceitos')} aoFechar={() => setRejeitados([])}>
           <ul className="mt-1 space-y-0.5">
             {rejeitados.slice(0, 6).map((r, i) => (
               <li key={i} className="[overflow-wrap:anywhere]">
@@ -476,47 +477,47 @@ export function Conversor() {
       {!vazio ? (
         <>
           {imagensParaPdf.length > 1 && !terminou ? (
-            <Caixa rotulo="Juntar as imagens em um PDF só" dica="Uma imagem por página, na ordem da lista." marcado={juntarPdf} aoMudar={setJuntarPdf} />
+            <Caixa rotulo={t('Juntar as imagens em um PDF só')} dica={t('Uma imagem por página, na ordem da lista.')} marcado={juntarPdf} aoMudar={setJuntarPdf} />
           ) : null}
           {usaServidor && !terminou ? (
             <p className="flex items-start gap-1.5 text-xs text-fraca">
               <Icone nome="servidor" tamanho={14} className="mt-px shrink-0" />
-              Documentos (DOCX, ODT, PDF…) são convertidos no nosso servidor com o LibreOffice e apagados na hora. O resto não sai do seu aparelho.
+              {t('Documentos (DOCX, ODT, PDF…) são convertidos no nosso servidor com o LibreOffice e apagados na hora. O resto não sai do seu aparelho.')}
             </p>
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             {terminou ? (
               <Botao variante="secundario" icone="recomecar" onClick={recomecar}>
-                Converter outros arquivos
+                {t('Converter outros arquivos')}
               </Botao>
             ) : (
               <Botao variante="secundario" icone={validando ? undefined : 'arquivoMais'} carregando={validando} disabled={convertendo || itens.length >= MAXIMO} onClick={() => entradaArquivo.current?.click()}>
-                Adicionar mais arquivos
+                {t('Adicionar mais arquivos')}
               </Botao>
             )}
 
             <div className="flex flex-wrap items-center gap-3">
               {terminou && concluidos.length > 1 ? (
                 <Botao icone="pastaCompactada" carregando={zipando != null} onClick={baixarTudo}>
-                  {zipando != null ? `Compactando ${Math.round(zipando * 100)}%` : 'Baixar tudo (.zip)'}
+                  {zipando != null ? t('Compactando {pct}%', { pct: Math.round(zipando * 100) }) : t('Baixar tudo (.zip)')}
                 </Botao>
               ) : null}
               {convertendo ? (
                 <Botao variante="secundario" onClick={cancelar}>
-                  Cancelar
+                  {t('Cancelar')}
                 </Botao>
               ) : null}
               {!terminou ? (
                 <Botao tamanho="g" iconeDireita="seta" onClick={converterTudo} disabled={convertendo || !pendentes.length} carregando={convertendo}>
-                  {convertendo ? 'Convertendo' : 'Converter'}
+                  {convertendo ? t('Convertendo') : t('Converter')}
                 </Botao>
               ) : null}
             </div>
           </div>
           {semDestino.length && !convertendo ? (
             <p className="-mt-1 text-right text-xs text-fraca">
-              {semDestino.length === itens.length ? 'Escolha o formato de saída de cada arquivo.' : `Falta escolher o formato de ${semDestino.length} ${semDestino.length === 1 ? 'arquivo' : 'arquivos'}.`}
+              {semDestino.length === itens.length ? t('Escolha o formato de saída de cada arquivo.') : tn(semDestino.length, 'Falta escolher o formato de 1 arquivo.', 'Falta escolher o formato de {n} arquivos.')}
             </p>
           ) : null}
         </>

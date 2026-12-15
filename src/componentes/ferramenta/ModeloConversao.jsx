@@ -2,6 +2,7 @@ import { useSalvo, useTarefaSalva } from '../../nucleo/salvo'
 import { Aviso, Botao, Progresso } from '../ui'
 import { Resultados } from './Resultados'
 import { SeletorArquivos } from './SeletorArquivos'
+import { t } from '../../i18n/index.js'
 
 /**
  * Modelo das ferramentas "arquivos entram → arquivos saem", o padrão de toda
@@ -29,8 +30,8 @@ export function ModeloConversao({
   opcoesIniciais = {},
   Configuracoes,
   processar,
-  rotuloAcao = 'Converter',
-  rotuloProcessando = 'Processando',
+  rotuloAcao = t('Converter'),
+  rotuloProcessando = t('Processando'),
   validarOpcoes,
   aviso,
   nomeZip,
@@ -91,7 +92,7 @@ export function ModeloConversao({
         {aviso ? <Aviso tom="info">{aviso}</Aviso> : null}
         {problema && !processando ? <Aviso tom="alerta">{problema}</Aviso> : null}
         {tarefa.fase === 'erro' ? (
-          <Aviso tom="erro" titulo="Não deu certo">
+          <Aviso tom="erro" titulo={t('Não deu certo')}>
             {tarefa.mensagem}
           </Aviso>
         ) : null}
@@ -100,13 +101,12 @@ export function ModeloConversao({
           <Progresso valor={tarefa.progresso} rotulo={tarefa.rotulo} aoCancelar={tarefa.cancelar} />
         ) : (
           <Botao tamanho="g" className="w-full" icone="seta" onClick={iniciar} disabled={!pronto}>
-            {rotuloAcao}
-            {arquivos.length > 1 ? ` ${arquivos.length} arquivos` : ''}
+            {arquivos.length > 1 ? t('{acao} {n} arquivos', { acao: rotuloAcao, n: arquivos.length }) : rotuloAcao}
           </Botao>
         )}
         {!arquivos.length && !processando ? (
           <p className="-mt-2 text-center text-xs text-fraca">
-            {minimoArquivos > 1 ? `Adicione pelo menos ${minimoArquivos} arquivos para começar.` : 'Adicione um arquivo para começar.'}
+            {minimoArquivos > 1 ? t('Adicione pelo menos {n} arquivos para começar.', { n: minimoArquivos }) : t('Adicione um arquivo para começar.')}
           </p>
         ) : null}
       </aside>

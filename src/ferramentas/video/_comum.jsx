@@ -1,4 +1,5 @@
 import { Segmentado, Seletor } from '../../componentes/ui'
+import { t } from '../../i18n/index.js'
 
 /** Controles e utilidades repetidos nas ferramentas de vídeo. */
 
@@ -9,12 +10,12 @@ export const FORMATOS_VIDEO = [
   { valor: 'mkv', rotulo: 'MKV' },
 ]
 
-export function EscolhaFormatoVideo({ valor, aoMudar, rotulo = 'Formato de saída' }) {
+export function EscolhaFormatoVideo({ valor, aoMudar, rotulo = t('Formato de saída') }) {
   const dicas = {
-    mp4: 'Abre em qualquer aparelho, rede social e programa. A escolha mais segura.',
-    webm: 'Formato aberto da web (VP9). Ótimo para sites; menos aceito em programas de edição.',
-    mov: 'Padrão da Apple (QuickTime). Bom para iPhone, Mac e Final Cut.',
-    mkv: 'Contêiner flexível, comum em filmes e séries.',
+    mp4: t('Abre em qualquer aparelho, rede social e programa. A escolha mais segura.'),
+    webm: t('Formato aberto da web (VP9). Ótimo para sites; menos aceito em programas de edição.'),
+    mov: t('Padrão da Apple (QuickTime). Bom para iPhone, Mac e Final Cut.'),
+    mkv: t('Contêiner flexível, comum em filmes e séries.'),
   }
   return <Segmentado rotulo={rotulo} valor={valor} aoMudar={aoMudar} opcoes={FORMATOS_VIDEO} dica={dicas[valor]} />
 }
@@ -22,16 +23,16 @@ export function EscolhaFormatoVideo({ valor, aoMudar, rotulo = 'Formato de saíd
 export function QualidadeVideo({ valor, aoMudar }) {
   return (
     <Segmentado
-      rotulo="Qualidade"
+      rotulo={t('Qualidade')}
       valor={valor}
       aoMudar={aoMudar}
       opcoes={[
-        { valor: 'baixa', rotulo: 'Menor' },
-        { valor: 'media', rotulo: 'Média' },
-        { valor: 'alta', rotulo: 'Alta' },
-        { valor: 'muito_alta', rotulo: 'Máxima' },
+        { valor: 'baixa', rotulo: t('Menor') },
+        { valor: 'media', rotulo: t('Média') },
+        { valor: 'alta', rotulo: t('Alta') },
+        { valor: 'muito_alta', rotulo: t('Máxima') },
       ]}
-      dica={{ baixa: 'Arquivo pequeno, para enviar rápido.', media: 'Boa para redes sociais e mensagens.', alta: 'Quase igual ao original.', muito_alta: 'Prioriza a qualidade; arquivo maior.' }[valor]}
+      dica={{ baixa: t('Arquivo pequeno, para enviar rápido.'), media: t('Boa para redes sociais e mensagens.'), alta: t('Quase igual ao original.'), muito_alta: t('Prioriza a qualidade; arquivo maior.') }[valor]}
     />
   )
 }
@@ -39,11 +40,11 @@ export function QualidadeVideo({ valor, aoMudar }) {
 export function Resolucao({ valor, aoMudar }) {
   return (
     <Seletor
-      rotulo="Resolução"
+      rotulo={t('Resolução')}
       valor={String(valor)}
       aoMudar={(v) => aoMudar(Number(v))}
       opcoes={[
-        { valor: '0', rotulo: 'Manter a original' },
+        { valor: '0', rotulo: t('Manter a original') },
         { valor: '2160', rotulo: '4K (2160p)' },
         { valor: '1440', rotulo: '1440p' },
         { valor: '1080', rotulo: 'Full HD (1080p)' },
@@ -51,7 +52,7 @@ export function Resolucao({ valor, aoMudar }) {
         { valor: '480', rotulo: '480p' },
         { valor: '360', rotulo: '360p' },
       ]}
-      dica="Nunca aumentamos o vídeo: se ele já for menor, fica como está."
+      dica={t('Nunca aumentamos o vídeo: se ele já for menor, fica como está.')}
     />
   )
 }
@@ -59,14 +60,14 @@ export function Resolucao({ valor, aoMudar }) {
 export function Fps({ valor, aoMudar }) {
   return (
     <Seletor
-      rotulo="Quadros por segundo"
+      rotulo={t('Quadros por segundo')}
       valor={String(valor)}
       aoMudar={(v) => aoMudar(Number(v))}
       opcoes={[
-        { valor: '0', rotulo: 'Manter o original' },
+        { valor: '0', rotulo: t('Manter o original') },
         { valor: '60', rotulo: '60 fps' },
         { valor: '30', rotulo: '30 fps' },
-        { valor: '24', rotulo: '24 fps (cinema)' },
+        { valor: '24', rotulo: t('24 fps (cinema)') },
         { valor: '15', rotulo: '15 fps' },
       ]}
     />

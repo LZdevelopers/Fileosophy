@@ -1,10 +1,12 @@
-import { CAMINHO_CONVERSOR, NOME_CONVERSOR, PAGINAS } from '../../ferramentas/catalogo'
+import { CAMINHO_CONVERSOR, CONVERSOR, PAGINAS } from '../../ferramentas/catalogo'
+import { t } from '../../i18n/index.js'
 import { Link } from '../../nucleo/roteador'
 import { produto, rodape } from '../../textos'
 import { AssinaturaLzdev, Marca } from './Marca'
 import { precisaPerguntar, reabrirEscolha } from '../../anuncios/consentimento'
 
-const LINKS = [{ rotulo: NOME_CONVERSOR, para: CAMINHO_CONVERSOR }, { rotulo: 'Todas as ferramentas', para: PAGINAS.ferramentas }, ...rodape.links.map((l) => ({ rotulo: l.rotulo, para: PAGINAS[l.pagina] }))]
+// Na hora de desenhar (os nomes mudam com a língua).
+const links = () => [{ rotulo: CONVERSOR.nome, para: CAMINHO_CONVERSOR }, { rotulo: t('Todas as ferramentas'), para: PAGINAS.ferramentas }, ...rodape.links.map((l) => ({ rotulo: l.rotulo, para: PAGINAS[l.pagina] }))]
 
 /**
  * Rodapé compacto: marca e assinatura de um lado, links do outro. Some enquanto
@@ -18,9 +20,9 @@ export function Rodape() {
           <Marca />
           <AssinaturaLzdev />
         </div>
-        <nav aria-label="Rodapé">
+        <nav aria-label={t('Rodapé')}>
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            {LINKS.map((l) => (
+            {links().map((l) => (
               <li key={l.para}>
                 <Link para={l.para} className="text-suave transition-colors hover:text-tinta">
                   {l.rotulo}
@@ -33,7 +35,7 @@ export function Rodape() {
       <div className="border-t border-borda">
         <div className="container-pagina flex flex-col gap-2 py-3 text-xs text-fraca md:flex-row md:items-center md:justify-between">
           <p>
-            © {new Date().getFullYear()} LZdev · {rodape.frase} Grátis{produto.semAnuncios ? ', sem anúncios' : ''} e sem cadastro.
+            © {new Date().getFullYear()} LZdev · {rodape.frase} {produto.semAnuncios ? t('Grátis, sem anúncios e sem cadastro.') : t('Grátis e sem cadastro.')}
           </p>
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {rodape.institucionais.map((l) => (
@@ -46,7 +48,7 @@ export function Rodape() {
             {precisaPerguntar() ? (
               <li>
                 <button type="button" onClick={reabrirEscolha} className="transition-colors hover:text-tinta">
-                  Preferências de anúncios
+                  {t('Preferências de anúncios')}
                 </button>
               </li>
             ) : null}

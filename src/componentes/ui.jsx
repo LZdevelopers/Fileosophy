@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Link } from '../nucleo/roteador'
 import { Icone } from './Icone'
+import { t } from '../i18n/index.js'
 import { CORES_3D, Glifo, GlifoEditor, temGlifo } from './inicio/Glifo'
 
 /* ==========================================================================
@@ -27,24 +28,24 @@ export function classesBotao(variante = 'primario', tamanho = 'm', extra = '') {
 }
 
 export function Botao({ variante, tamanho, icone, iconeDireita, carregando, children, className = '', type = 'button', ...props }) {
-  const t = tamanho === 'p' ? 15 : 17
+  const tam = tamanho === 'p' ? 15 : 17
   return (
     <button type={type} className={classesBotao(variante, tamanho, className)} disabled={carregando || props.disabled} {...props}>
-      {carregando ? <Icone nome="carregando" tamanho={t} className="animate-girar" /> : icone ? <Icone nome={icone} tamanho={t} /> : null}
+      {carregando ? <Icone nome="carregando" tamanho={tam} className="animate-girar" /> : icone ? <Icone nome={icone} tamanho={tam} /> : null}
       {children}
-      {iconeDireita ? <Icone nome={iconeDireita} tamanho={t} /> : null}
+      {iconeDireita ? <Icone nome={iconeDireita} tamanho={tam} /> : null}
     </button>
   )
 }
 
 /** Botão com aparência de link interno (navega sem recarregar) ou externo. */
 export function BotaoLink({ para, href, variante, tamanho, icone, iconeDireita, children, className = '', ...props }) {
-  const t = tamanho === 'p' ? 15 : 17
+  const tam = tamanho === 'p' ? 15 : 17
   const conteudo = (
     <>
-      {icone ? <Icone nome={icone} tamanho={t} /> : null}
+      {icone ? <Icone nome={icone} tamanho={tam} /> : null}
       {children}
-      {iconeDireita ? <Icone nome={iconeDireita} tamanho={t} /> : null}
+      {iconeDireita ? <Icone nome={iconeDireita} tamanho={tam} /> : null}
     </>
   )
   const classes = classesBotao(variante, tamanho, className)
@@ -174,7 +175,7 @@ export function Deslizante({ rotulo, dica, valor, aoMudar, min = 0, max = 100, p
         value={valor}
         onChange={(e) => aoMudar(Number(e.target.value))}
         onDoubleClick={padrao === undefined ? undefined : () => aoMudar(padrao)}
-        title={padrao === undefined ? undefined : 'Clique duas vezes para voltar ao padrão'}
+        title={padrao === undefined ? undefined : t('Clique duas vezes para voltar ao padrão')}
         className="deslizante"
         style={{ '--preenchido': preenchido }}
       />
@@ -209,17 +210,17 @@ const TONS = {
 }
 
 export function Aviso({ tom = 'info', titulo, children, acao, aoFechar, className = '' }) {
-  const t = TONS[tom]
+  const estilo = TONS[tom]
   return (
-    <div role={tom === 'erro' ? 'alert' : 'status'} className={`flex items-start gap-3 rounded-xl border p-3.5 text-sm ${t.caixa} ${className}`}>
-      <Icone nome={t.icone} tamanho={18} className={`mt-px ${t.cor}`} />
+    <div role={tom === 'erro' ? 'alert' : 'status'} className={`flex items-start gap-3 rounded-xl border p-3.5 text-sm ${estilo.caixa} ${className}`}>
+      <Icone nome={estilo.icone} tamanho={18} className={`mt-px ${estilo.cor}`} />
       <div className="min-w-0 flex-1 leading-relaxed text-texto">
         {titulo ? <p className="font-semibold text-tinta">{titulo}</p> : null}
         {children ? <div className={titulo ? 'mt-0.5' : ''}>{children}</div> : null}
         {acao ? <div className="mt-2.5">{acao}</div> : null}
       </div>
       {aoFechar ? (
-        <button type="button" onClick={aoFechar} className="grid size-7 shrink-0 place-items-center rounded-md text-fraca hover:bg-black/5 hover:text-tinta" aria-label="Fechar aviso">
+        <button type="button" onClick={aoFechar} className="grid size-7 shrink-0 place-items-center rounded-md text-fraca hover:bg-black/5 hover:text-tinta" aria-label={t('Fechar aviso')}>
           <Icone nome="fechar" tamanho={15} />
         </button>
       ) : null}
@@ -243,7 +244,9 @@ export function Etiqueta({ children, tom = 'neutro', icone, className = '' }) {
 }
 
 /** Barra de progresso. `valor` 0→1, ou null para indeterminado. */
-export function Progresso({ valor, rotulo, detalhe, aoCancelar }) {
+export function Progresso({ valor, rotulo: rotuloDado, detalhe, aoCancelar }) {
+  // O rótulo pode vir de um motor (marcado com m()): traduz aqui.
+  const rotulo = typeof rotuloDado === 'string' ? t(rotuloDado) : rotuloDado
   const pct = valor == null ? null : Math.round(Math.min(Math.max(valor, 0), 1) * 100)
   return (
     <div className="flex items-center gap-3" role="status" aria-live="polite">
@@ -269,7 +272,7 @@ export function Progresso({ valor, rotulo, detalhe, aoCancelar }) {
       </div>
       {aoCancelar ? (
         <Botao variante="secundario" tamanho="p" onClick={aoCancelar}>
-          Cancelar
+          {t('Cancelar')}
         </Botao>
       ) : null}
     </div>

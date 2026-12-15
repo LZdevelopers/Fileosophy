@@ -4,6 +4,7 @@ import { CamadaNoPalco } from '../../video/_camada'
 import { CURSOR_CONTA_GOTAS } from '../_cursor'
 import { censuraPintada } from './censura'
 import { caixaGirada, maiorDentroGirado } from './documento'
+import { t, tagIdioma } from '../../../i18n/index.js'
 
 /*
  * A "mesa" do editor de imagem: a imagem e as camadas, com zoom e mão.
@@ -330,7 +331,7 @@ export function Tela({
       {contaGotas ? <LupaCor area={area} w={w} h={h} amostrar={amostrarCor} /> : null}
       {contaGotas ? (
         <p className="pointer-events-none absolute top-3 left-1/2 z-40 -translate-x-1/2 rounded-full bg-black/75 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow" data-conta-gotas="">
-          Clique na imagem para pegar a cor · Esc cancela
+          {t('Clique na imagem para pegar a cor · Esc cancela')}
         </p>
       ) : null}
       {detectando ? (
@@ -341,10 +342,10 @@ export function Tela({
           data-detectando=""
         >
           <Icone nome="carregando" tamanho={14} className="animate-girar" />
-          A IA está detectando o objeto…
+          {t('A IA está detectando o objeto…')}
           {aoCancelarDeteccao ? (
             <button type="button" onClick={aoCancelarDeteccao} className="h-7 rounded-full bg-white/15 px-3 text-xs font-semibold text-white hover:bg-white/25" data-cancelar-deteccao="">
-              Cancelar
+              {t('Cancelar')}
             </button>
           ) : null}
         </div>
@@ -357,10 +358,10 @@ export function Tela({
         >
           <span className="flex items-center gap-1.5">
             <Icone nome="perspectiva" tamanho={14} className="text-acento" />
-            Distorcendo: arraste os 4 cantos
+            {t('Distorcendo: arraste os 4 cantos')}
           </span>
           <button type="button" onClick={aoConcluirDistorcao} className="h-7 rounded-full bg-marca px-3 text-xs font-semibold text-sobre-marca hover:opacity-90" data-concluir-distorcao="">
-            Concluir
+            {t('Concluir')}
           </button>
         </div>
       ) : null}
@@ -389,7 +390,7 @@ export function Tela({
               ].map((st, i) => <div key={i} className="pointer-events-none absolute z-[15] bg-superficie-2/85" style={st} data-fora-do-quadro="" />)
             : null}
           <div className="absolute inset-0" style={{ transform: angulo ? `rotate(${angulo}deg)` : undefined }}>
-            <canvas ref={visor} draggable={false} className="absolute inset-0 size-full" style={{ imageRendering: pixelado ? 'pixelated' : 'auto', opacity: baseOculta ? 0 : 1 }} aria-label="Imagem" />
+            <canvas ref={visor} draggable={false} className="absolute inset-0 size-full" style={{ imageRendering: pixelado ? 'pixelated' : 'auto', opacity: baseOculta ? 0 : 1 }} aria-label={t('Imagem')} data-visor="" />
 
             {/* Camadas (texto, imagem, desenho) — as mesmas do editor de vídeo */}
             <div className={camadasInterativas ? '' : 'pointer-events-none'}>
@@ -463,7 +464,7 @@ export function Tela({
               data-endireitar=""
             >
               <span className="absolute -top-6 left-0 rounded bg-black/70 px-1.5 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap text-white tabular-nums">
-                {Math.round(quadroGirado.w)} × {Math.round(quadroGirado.h)} px · {angulo.toLocaleString('pt-BR')}°
+                {Math.round(quadroGirado.w)} × {Math.round(quadroGirado.h)} px · {angulo.toLocaleString(tagIdioma())}°
               </span>
             </div>
           ) : null}
@@ -484,7 +485,7 @@ export function Tela({
                     // Ímã: perto do tamanho atual ou do original (resolução da foto), gruda nele.
                     const alvos = [{ w, h }, ...(tamanhoOriginal && (tamanhoOriginal.w !== w || tamanhoOriginal.h !== h) ? [tamanhoOriginal] : [])]
                     const ima = 10 / escala // 10 px na tela
-                    const grudar = (v, k) => alvos.reduce((m, a) => (Math.abs(v - a[k]) <= ima ? a[k] : m), v)
+                    const grudar = (v, k) => alvos.reduce((perto, a) => (Math.abs(v - a[k]) <= ima ? a[k] : perto), v)
                     return arrastar((dx, dy) => {
                       let nw = lado === 'base' ? r0.w : Math.max(1, Math.round(r0.w + dx))
                       let nh = lado === 'direita' ? r0.h : Math.max(1, Math.round(r0.h + dy))
@@ -509,8 +510,7 @@ export function Tela({
               ))}
               {naTamanho ? (
                 <span className="pointer-events-none absolute -bottom-7 left-0 rounded bg-acento px-1.5 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap text-white tabular-nums">
-                  Novo: {rascunho.w} × {rascunho.h}
-                  {tamanhoOriginal && rascunho.w === tamanhoOriginal.w && rascunho.h === tamanhoOriginal.h ? ' · tamanho original' : ''}
+                  {tamanhoOriginal && rascunho.w === tamanhoOriginal.w && rascunho.h === tamanhoOriginal.h ? t('Novo: {w} × {h} · tamanho original', { w: rascunho.w, h: rascunho.h }) : t('Novo: {w} × {h}', { w: rascunho.w, h: rascunho.h })}
                 </span>
               ) : null}
             </>
@@ -777,10 +777,10 @@ function BarraCamada({ id, versao, aoEditar, aoExcluir }) {
       onPointerDown={(e) => e.stopPropagation()}
       data-barra-camada=""
     >
-      <button type="button" onClick={() => aoEditar?.(id)} aria-label="Editar a camada" title="Editar a camada" className="grid size-7 place-items-center rounded-md text-suave hover:bg-superficie-2 hover:text-tinta">
+      <button type="button" onClick={() => aoEditar?.(id)} aria-label={t('Editar a camada')} title={t('Editar a camada')} className="grid size-7 place-items-center rounded-md text-suave hover:bg-superficie-2 hover:text-tinta">
         <Icone nome="lapis" tamanho={14} />
       </button>
-      <button type="button" onClick={() => aoExcluir?.(id)} aria-label="Excluir a camada (Delete)" title="Excluir a camada (Delete)" className="grid size-7 place-items-center rounded-md text-suave hover:bg-superficie-2 hover:text-perigo">
+      <button type="button" onClick={() => aoExcluir?.(id)} aria-label={t('Excluir a camada (Delete)')} title={t('Excluir a camada (Delete)')} className="grid size-7 place-items-center rounded-md text-suave hover:bg-superficie-2 hover:text-perigo">
         <Icone nome="apagar" tamanho={14} />
       </button>
     </div>

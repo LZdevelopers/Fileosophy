@@ -6,6 +6,7 @@ import { Botao, Etiqueta } from '../ui'
 import { NomeEditavel, partesDoNome } from './Baixar'
 import { iconeDoArquivo } from './SeletorArquivos'
 import { useUrlsObjeto } from '../../nucleo/url'
+import { t, tagIdioma, tn } from '../../i18n/index.js'
 
 /** URLs temporárias dos resultados, liberadas quando o componente sai. */
 function useUrls(itens) {
@@ -42,7 +43,7 @@ export function Resultados(props) {
   return <ListaResultados key={chave} chave={chave} {...props} />
 }
 
-function ListaResultados({ chave, itens, aoReiniciar, aoAjustar, duracao, rotuloNovo = 'Nova operação', nomeZip = 'arquivos.zip', extra }) {
+function ListaResultados({ chave, itens, aoReiniciar, aoAjustar, duracao, rotuloNovo = t('Nova operação'), nomeZip = `${t('arquivos')}.zip`, extra }) {
   const urls = useUrls(itens)
   const [zipando, setZipando] = useState(null)
   // Nomes (renomeáveis) de cada arquivo e do ZIP — salvos junto com o resultado.
@@ -68,22 +69,22 @@ function ListaResultados({ chave, itens, aoReiniciar, aoAjustar, duracao, rotulo
   }
 
   return (
-    <section aria-label="Resultado" className="cartao animate-surgir overflow-hidden">
+    <section aria-label={t('Resultado')} className="cartao animate-surgir overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-borda bg-sucesso-suave/60 px-4 py-3 sm:px-5">
         <p className="flex items-center gap-2 text-sm font-semibold text-tinta">
           <span className="grid size-6 place-items-center rounded-full bg-sucesso text-white escuro:text-fundo">
             <Icone nome="check" tamanho={14} strokeWidth={2.5} />
           </span>
-          {itens.length === 1 ? 'Arquivo pronto' : `${itens.length} arquivos prontos`}
+          {tn(itens.length, 'Arquivo pronto', '{n} arquivos prontos')}
           <span className="font-normal text-fraca">
             · {formatarBytes(total)}
-            {duracao ? ` · ${duracao < 1000 ? 'menos de 1 s' : `${(duracao / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s`}` : ''}
+            {duracao ? ` · ${duracao < 1000 ? t('menos de 1 s') : `${(duracao / 1000).toLocaleString(tagIdioma(), { maximumFractionDigits: 1 })} s`}` : ''}
           </span>
         </p>
         <div className="flex flex-wrap gap-2">
           {aoAjustar ? (
             <Botao variante="fantasma" tamanho="p" icone="ajustar" onClick={aoAjustar}>
-              Ajustar e refazer
+              {t('Ajustar e refazer')}
             </Botao>
           ) : null}
           {aoReiniciar ? (
@@ -116,7 +117,7 @@ function ListaResultados({ chave, itens, aoReiniciar, aoAjustar, duracao, rotulo
                 {formatarBytes(item.blob.size)}
                 {item.original ? (
                   <Etiqueta tom={item.blob.size < item.original ? 'sucesso' : 'neutro'}>
-                    {variacao(item.original, item.blob.size)} ({formatarBytes(item.original)} antes)
+                    {t('{variacao} ({tamanho} antes)', { variacao: variacao(item.original, item.blob.size), tamanho: formatarBytes(item.original) })}
                   </Etiqueta>
                 ) : null}
                 {item.detalhe ? <span>{item.detalhe}</span> : null}
@@ -128,7 +129,7 @@ function ListaResultados({ chave, itens, aoReiniciar, aoAjustar, duracao, rotulo
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-marca px-3.5 text-[0.8125rem] font-semibold text-sobre-marca transition-colors hover:bg-marca-hover"
             >
               <Icone nome="baixar" tamanho={15} />
-              Baixar
+              {t('Baixar')}
             </a>
           </li>
         ))}
@@ -137,10 +138,10 @@ function ListaResultados({ chave, itens, aoReiniciar, aoAjustar, duracao, rotulo
       {itens.length > 1 ? (
         <footer className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t border-borda px-4 py-3 sm:px-5">
           <span className="min-w-0">
-            <NomeEditavel nome={partesDoNome(zip)[0]} extensao="zip" aoMudar={(n) => setZip(`${n}.zip`)} rotulo="Renomear o ZIP" />
+            <NomeEditavel nome={partesDoNome(zip)[0]} extensao="zip" aoMudar={(n) => setZip(`${n}.zip`)} rotulo={t('Renomear o ZIP')} />
           </span>
           <Botao icone="pastaCompactada" carregando={zipando != null} onClick={baixarTudo}>
-            {zipando != null ? `Compactando ${Math.round(zipando * 100)}%` : 'Baixar tudo (.zip)'}
+            {zipando != null ? t('Compactando {pct}%', { pct: Math.round(zipando * 100) }) : t('Baixar tudo (.zip)')}
           </Botao>
         </footer>
       ) : null}

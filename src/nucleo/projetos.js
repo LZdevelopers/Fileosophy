@@ -1,4 +1,5 @@
 import { produto } from '../textos'
+import { m, t } from '../i18n/index.js'
 import { createContext, useContext, useEffect, useRef } from 'react'
 import { apagar, apagarTudo, copiarTudo, guardar, guardarVarios, ler, lerTudo } from './rascunho'
 
@@ -21,7 +22,10 @@ const chaveLista = (slug) => `projetos:${slug}`
 const chavePrevia = (slug, id) => `projetos:${slug}:previa:${id}`
 export const prefixoDoProjeto = (slug, id) => `projeto:${slug}:${id}:`
 const novoIdProjeto = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-export const NOME_PADRAO = 'Projeto sem nome'
+// Guardado assim (em português) na lista; quem mostra usa nomeVisivel().
+export const NOME_PADRAO = m('Projeto sem nome')
+/** Nome para mostrar: o nome padrão aparece na língua da página. */
+export const nomeVisivel = (nome) => (!nome || nome === NOME_PADRAO ? t(NOME_PADRAO) : nome)
 
 /* Quem mostra a lista é avisado quando ela muda (prévia nova, nome…). */
 const ouvintes = new Set()
@@ -124,7 +128,7 @@ export const duplicarProjeto = (slug, id) =>
   mudarLista(slug, async (lista) => {
     const original = lista.find((x) => x.id === id)
     if (!original) return { lista }
-    const copia = { ...original, id: novoIdProjeto(), nome: `${original.nome} (cópia)`, nomeManual: true, criado: Date.now(), mexido: Date.now() }
+    const copia = { ...original, id: novoIdProjeto(), nome: t('{nome} (cópia)', { nome: nomeVisivel(original.nome) }), nomeManual: true, criado: Date.now(), mexido: Date.now() }
     await copiarTudo(prefixoDoProjeto(slug, id), prefixoDoProjeto(slug, copia.id))
     const previa = await ler(chavePrevia(slug, id))
     if (previa) await guardar(chavePrevia(slug, copia.id), previa)
@@ -220,7 +224,7 @@ function desempacotar(valor, pasta) {
   if (!valor || typeof valor !== 'object') return valor
   const dados = (n) => {
     const d = pasta[`arquivos/${n}`]
-    if (!d) throw new ErroProjeto('O arquivo do projeto está incompleto.')
+    if (!d) throw new ErroProjeto(t('O arquivo do projeto está incompleto.'))
     return d
   }
   if (typeof valor.__blob === 'number') {
@@ -238,13 +242,13 @@ function desempacotar(valor, pasta) {
 }
 
 /** Nome de arquivo seguro a partir do nome do projeto. */
-const nomeDeArquivo = (nome) => (nome || NOME_PADRAO).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'projeto'
+const nomeDeArquivo = (nome) => nomeVisivel(nome).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || t('projeto')
 
 /** Gera o arquivo do projeto (File .fileosophy). */
 export async function exportarProjeto(slug, id) {
   const lista = await listarProjetos(slug)
   const projeto = lista.find((x) => x.id === id)
-  if (!projeto) throw new ErroProjeto('Este projeto não existe mais.')
+  if (!projeto) throw new ErroProjeto(t('Este projeto não existe mais.'))
   const prefixo = prefixoDoProjeto(slug, id)
   const arquivos = []
   const chaves = (await lerTudo(prefixo))
@@ -268,11 +272,11 @@ export async function importarProjeto(slug, arquivo) {
     pasta = unzipSync(new Uint8Array(await arquivo.arrayBuffer()))
     meta = JSON.parse(strFromU8(pasta['projeto.json']))
   } catch {
-    throw new ErroProjeto(`“${arquivo.name}” não é um arquivo de projeto do ${produto.nome}.`)
+    throw new ErroProjeto(t('“{arquivo}” não é um arquivo de projeto do {site}.', { arquivo: arquivo.name, site: produto.nome }))
   }
-  if (!APPS_ACEITOS.has(meta?.app) || !Array.isArray(meta.chaves)) throw new ErroProjeto(`“${arquivo.name}” não é um arquivo de projeto do ${produto.nome}.`)
-  if (meta.formato > FORMATO) throw new ErroProjeto('Este projeto foi feito numa versão mais nova do site. Recarregue a página e tente de novo.')
-  if (meta.editor !== slug) throw new ErroProjeto('Este projeto é de outro editor.', { editor: meta.editor })
+  if (!APPS_ACEITOS.has(meta?.app) || !Array.isArray(meta.chaves)) throw new ErroProjeto(t('“{arquivo}” não é um arquivo de projeto do {site}.', { arquivo: arquivo.name, site: produto.nome }))
+  if (meta.formato > FORMATO) throw new ErroProjeto(t('Este projeto foi feito numa versão mais nova do site. Recarregue a página e tente de novo.'))
+  if (meta.editor !== slug) throw new ErroProjeto(t('Este projeto é de outro editor.'), { editor: meta.editor })
   const id = novoIdProjeto()
   const prefixo = prefixoDoProjeto(slug, id)
   const pares = meta.chaves.map(([chave, valor]) => [prefixo + chave, desempacotar(valor, pasta)])
@@ -346,8 +350,8 @@ export function useProjetoSalvo({ pronto = true, vazio, versao, nome, gerar }) {
       projeto.atualizar({ vazio, nome: nome || undefined, previa, ...(mexeu ? { mexido: Date.now() } : {}) })
     }
     pendente.current = rodar
-    const t = setTimeout(rodar, 1200)
-    return () => clearTimeout(t)
+    const espera = setTimeout(rodar, 1200)
+    return () => clearTimeout(espera)
   }, [projeto, pronto, vazio, versao, nome])
   // Saiu antes da hora: grava já.
   useEffect(() => () => pendente.current?.(), [])

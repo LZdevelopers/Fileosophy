@@ -9,6 +9,7 @@
 import { abrirEdicao, abrirLeitura, obterPdfjs, obterPdfLib } from '../../../motores/pdf'
 import { analisarPagina, isolarImagem, limparPagina } from '../../../motores/pdf/conteudo'
 import { blocosDaPagina, itensInclinados } from '../../../motores/pdf/blocos'
+import { m } from '../../../i18n/index.js'
 
 /* pdf-lib, um por arquivo (carregado só quando se edita algo da página). */
 const edicoes = new WeakMap()
@@ -81,7 +82,7 @@ export async function estruturaDe(arquivo, doc, indice) {
           const [x0, y0, x1, y1] = im.caixa
           const [a, b, c, d] = im.ctm
           const reta = Math.abs(b) < 1e-6 && Math.abs(c) < 1e-6 && Math.abs(a) > 0 && Math.abs(d) > 0
-          return { ...im, x: vx(x0), y: vy(y1), w: x1 - x0, h: y1 - y0, espelhoH: a < 0, espelhoV: d < 0, editavel: reta, motivo: reta ? null : 'Esta imagem está inclinada no PDF: não dá para mexer nela aqui.' }
+          return { ...im, x: vx(x0), y: vy(y1), w: x1 - x0, h: y1 - y0, espelhoH: a < 0, espelhoV: d < 0, editavel: reta, motivo: reta ? null : m('Esta imagem está inclinada no PDF: não dá para mexer nela aqui.') }
         })
         return { blocos: blocosDaPagina(itens, vista, analise), inclinados: itensInclinados(itens, vista), imagens, rotacao, temTexto: itens.some((i) => i.str?.trim()) }
       })(),

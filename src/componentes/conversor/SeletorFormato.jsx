@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { FORMATOS, GRUPOS } from '../../motores/conversor'
 import { Icone } from '../Icone'
+import { t } from '../../i18n/index.js'
 
 /**
  * Botão "para [formato ▾]" que abre a lista de formatos possíveis, separados
@@ -61,7 +62,7 @@ export function SeletorFormato({ destinos, valor, aoEscolher, desativado, compac
         aria-haspopup="dialog"
         aria-expanded={aberto}
         aria-controls={aberto ? id : undefined}
-        aria-label={valor ? `Formato de saída: ${FORMATOS[valor].rotulo}. Trocar` : 'Escolher o formato de saída'}
+        aria-label={valor ? t('Formato de saída: {formato}. Trocar', { formato: FORMATOS[valor].rotulo }) : t('Escolher o formato de saída')}
         disabled={desativado}
         onClick={() => setAberto((a) => !a)}
         className={`inline-flex items-center justify-between gap-2 rounded-lg border font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -72,7 +73,7 @@ export function SeletorFormato({ destinos, valor, aoEscolher, desativado, compac
             : 'border-acento/50 bg-acento-suave text-acento hover:border-acento'
         }`}
       >
-        {valor ? FORMATOS[valor].rotulo : 'Escolher'}
+        {valor ? FORMATOS[valor].rotulo : t('Escolher')}
         <Icone nome="setaBaixo" tamanho={14} className={`transition-transform ${aberto ? 'rotate-180' : ''}`} />
       </button>
 
@@ -80,19 +81,19 @@ export function SeletorFormato({ destinos, valor, aoEscolher, desativado, compac
         <div
           id={id}
           role="dialog"
-          aria-label="Escolher o formato de saída"
+          aria-label={t('Escolher o formato de saída')}
           className="cartao animate-surgir fixed inset-x-3 bottom-3 z-40 overflow-hidden shadow-[0_18px_50px_-12px_rgb(0_0_0/0.45)] sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:bottom-auto sm:mt-2 sm:w-[25rem]"
         >
           <div className="border-b border-borda p-2">
             <label className="relative block">
-              <span className="sr-only">Buscar formato</span>
+              <span className="sr-only">{t('Buscar formato')}</span>
               <Icone nome="buscar" tamanho={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fraca" />
               <input
                 ref={campo}
                 type="search"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                placeholder="Buscar formato"
+                placeholder={t('Buscar formato')}
                 className="h-9 w-full rounded-lg border border-borda bg-fundo-suave pr-3 pl-9 text-sm text-tinta placeholder:text-fraca focus:border-acento focus:outline-none"
               />
             </label>
@@ -111,7 +112,7 @@ export function SeletorFormato({ destinos, valor, aoEscolher, desativado, compac
                       }`}
                     >
                       <Icone nome={g.icone} tamanho={15} />
-                      {g.nome}
+                      {t(g.nome)}
                       <Icone nome="setaDireita" tamanho={13} className={`ml-auto ${g.id === grupoAtual ? 'opacity-60' : 'opacity-0'}`} />
                     </button>
                   </li>
@@ -128,7 +129,7 @@ export function SeletorFormato({ destinos, valor, aoEscolher, desativado, compac
                       key={d.ext}
                       type="button"
                       disabled={Boolean(d.bloqueio)}
-                      title={d.bloqueio ?? (d.servidor ? `${d.dica ?? f.dica} Convertido no nosso servidor.` : (d.dica ?? f.dica))}
+                      title={d.bloqueio != null ? t(d.bloqueio) : d.servidor ? t('{dica} Convertido no nosso servidor.', { dica: t(d.dica ?? f.dica) }) : t(d.dica ?? f.dica)}
                       onClick={() => escolher(d.ext)}
                       className={`relative inline-flex h-9 items-center justify-center gap-1 rounded-md border text-[0.8125rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                         ativo ? 'border-marca bg-marca text-sobre-marca' : 'border-borda bg-superficie text-tinta hover:border-borda-forte hover:bg-superficie-2'
@@ -140,7 +141,7 @@ export function SeletorFormato({ destinos, valor, aoEscolher, desativado, compac
                   )
                 })
               ) : (
-                <p className="col-span-3 px-1 py-3 text-sm text-fraca">Nenhum formato com “{busca}”.</p>
+                <p className="col-span-3 px-1 py-3 text-sm text-fraca">{t('Nenhum formato com “{busca}”.', { busca })}</p>
               )}
             </div>
           </div>

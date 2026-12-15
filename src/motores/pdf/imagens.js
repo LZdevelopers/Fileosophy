@@ -7,6 +7,7 @@
 import { detectarTipo, semExtensao } from '../../nucleo/arquivos'
 import { ErroAmigavel, cancelado } from '../../nucleo/tarefa'
 import { abrirLeitura, desenharPagina, lerIntervalos, obterPdfLib, salvarPdf } from './index'
+import { t } from '../../i18n/index.js'
 
 const PAPEIS = { a4: [595.28, 841.89], carta: [612, 792], a5: [419.53, 595.28] }
 
@@ -77,7 +78,7 @@ export async function imagensParaPdf(arquivos, { papel = 'a4', orientacao = 'aut
       const h = img.height * escala
       doc.addPage([pw, ph]).drawImage(embutida, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h })
     }
-    progresso?.((i + 1) / arquivos.length, arquivos.length > 1 ? `Adicionando (${i + 1} de ${arquivos.length})` : 'Criando o PDF')
+    progresso?.((i + 1) / arquivos.length, arquivos.length > 1 ? t('Adicionando ({n} de {total})', { n: i + 1, total: arquivos.length }) : t('Criando o PDF'))
   }
   return { blob: await salvarPdf(doc), paginas: doc.getPageCount() }
 }
@@ -92,7 +93,7 @@ export async function pdfParaImagens(arquivo, { formato = 'jpg', dpi = 150, pagi
   const doc = await abrirLeitura(arquivo)
   try {
     const lista = String(paginas).trim() ? lerIntervalos(paginas, doc.numPages) : Array.from({ length: doc.numPages }, (_, i) => i + 1)
-    if (lista.length > 500) throw new ErroAmigavel('Muitas páginas de uma vez (máximo de 500). Escolha um intervalo.')
+    if (lista.length > 500) throw new ErroAmigavel(t('Muitas páginas de uma vez (máximo de {maximo}). Escolha um intervalo.', { maximo: 500 }))
     const base = semExtensao(arquivo.name)
     const digitos = String(doc.numPages).length
     const saida = []
@@ -101,9 +102,9 @@ export async function pdfParaImagens(arquivo, { formato = 'jpg', dpi = 150, pagi
       const n = lista[i]
       const canvas = await desenharPagina(doc, n, dpi / 72, { sinal })
       const blob = await new Promise((ok) => canvas.toBlob(ok, MIME[formato], 0.9))
-      saida.push({ nome: `${base}-pagina-${String(n).padStart(digitos, '0')}.${formato}`, blob, detalhe: `${canvas.width} × ${canvas.height} px` })
+      saida.push({ nome: `${base}-${t('pagina')}-${String(n).padStart(digitos, '0')}.${formato}`, blob, detalhe: `${canvas.width} × ${canvas.height} px` })
       canvas.width = 0 // libera a memória do canvas
-      progresso?.((i + 1) / lista.length, `Convertendo página ${i + 1} de ${lista.length}`)
+      progresso?.((i + 1) / lista.length, t('Convertendo página {n} de {total}', { n: i + 1, total: lista.length }))
     }
     return saida
   } finally {

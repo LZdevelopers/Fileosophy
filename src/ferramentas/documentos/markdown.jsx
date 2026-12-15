@@ -4,18 +4,20 @@ import { AreaTexto, Botao, Caixa, Segmentado } from '../../componentes/ui'
 import { ESTILO } from '../../motores/markdown'
 import { lerTexto } from '../../nucleo/arquivos'
 import { useSalvo } from '../../nucleo/salvo'
+import { t, tagIdioma } from '../../i18n/index.js'
 
-const EXEMPLO = `# Título do documento
+// Função (não constante): o exemplo sai na língua da página.
+const exemplo = () => `# ${t('Título do documento')}
 
-Escreva em **Markdown** e veja o resultado ao lado.
+${t('Escreva em **Markdown** e veja o resultado ao lado.')}
 
-## Lista
+## ${t('Lista')}
 
-- Itens com *ênfase*
-- [Links](https://lzdev.com.br)
-- \`código\` no meio do texto
+- ${t('Itens com *ênfase*')}
+- [${t('Links')}](https://lzdev.com.br)
+- ${t('`código` no meio do texto')}
 
-| Coluna | Valor |
+| ${t('Coluna')} | ${t('Valor')} |
 | ------ | ----- |
 | A      | 1     |
 `
@@ -23,7 +25,7 @@ Escreva em **Markdown** e veja o resultado ao lado.
 
 /** Markdown → HTML (com página completa e estilo opcional), prévia isolada e "salvar como PDF" pelo próprio navegador. */
 export default function Markdown() {
-  const [texto, setTexto] = useSalvo('texto', EXEMPLO)
+  const [texto, setTexto] = useSalvo('texto', exemplo())
   const [html, setHtml] = useState('')
   const [completo, setCompleto] = useSalvo('completo', true)
   const [vista, setVista] = useSalvo('vista', 'previa')
@@ -42,8 +44,8 @@ export default function Markdown() {
     }
   }, [texto])
 
-  const titulo = /^#\s+(.+)$/m.exec(texto)?.[1]?.trim() ?? 'Documento'
-  const documento = `<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${titulo.replace(/</g, '&lt;')}</title>\n<style>${ESTILO}</style>\n</head>\n<body>\n${html}</body>\n</html>\n`
+  const titulo = /^#\s+(.+)$/m.exec(texto)?.[1]?.trim() ?? t('Documento')
+  const documento = `<!doctype html>\n<html lang="${tagIdioma()}">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${titulo.replace(/</g, '&lt;')}</title>\n<style>${ESTILO}</style>\n</head>\n<body>\n${html}</body>\n</html>\n`
   const saida = completo ? documento : html
 
   return (
@@ -61,15 +63,15 @@ export default function Markdown() {
           }}
         />
         <Botao variante="secundario" tamanho="p" icone="arquivoMais" onClick={() => entrada.current?.click()}>
-          Abrir arquivo .md
+          {t('Abrir arquivo .md')}
         </Botao>
-        <Caixa rotulo="Página completa (com estilo)" marcado={completo} aoMudar={setCompleto} className="ml-1" />
+        <Caixa rotulo={t('Página completa (com estilo)')} marcado={completo} aoMudar={setCompleto} className="ml-1" />
         <div className="ml-auto flex flex-wrap gap-2">
-          <Botao tamanho="p" icone="baixar" onClick={() => pedirNome({ titulo: 'Baixar HTML', nome: `${titulo.slice(0, 60) || 'documento'}.html`, gerar: new Blob([saida], { type: 'text/html;charset=utf-8' }) })}>
-            Baixar HTML
+          <Botao tamanho="p" icone="baixar" onClick={() => pedirNome({ titulo: t('Baixar HTML'), nome: `${titulo.slice(0, 60) || t('documento')}.html`, gerar: new Blob([saida], { type: 'text/html;charset=utf-8' }) })}>
+            {t('Baixar HTML')}
           </Botao>
           <Botao variante="secundario" tamanho="p" icone="pdf" onClick={() => quadro.current?.contentWindow?.print()} disabled={vista !== 'previa'}>
-            Salvar como PDF
+            {t('Salvar como PDF')}
           </Botao>
         </div>
       </div>
@@ -80,20 +82,20 @@ export default function Markdown() {
             valor={vista}
             aoMudar={setVista}
             opcoes={[
-              { valor: 'previa', rotulo: 'Prévia' },
+              { valor: 'previa', rotulo: t('Prévia') },
               { valor: 'codigo', rotulo: 'HTML' },
             ]}
           />
           {vista === 'previa' ? (
             // sandbox sem scripts: HTML do usuário nunca roda no nosso domínio.
-            <iframe ref={quadro} title="Prévia do HTML" sandbox="allow-same-origin allow-modals" srcDoc={documento} className="h-[calc(60vh-2.5rem)] w-full rounded-[var(--radius-controle)] border border-borda-forte bg-white" />
+            <iframe ref={quadro} title={t('Prévia do HTML')} sandbox="allow-same-origin allow-modals" srcDoc={documento} className="h-[calc(60vh-2.5rem)] w-full rounded-[var(--radius-controle)] border border-borda-forte bg-white" />
           ) : (
             <pre className="h-[calc(60vh-2.5rem)] overflow-auto rounded-[var(--radius-controle)] border border-borda-forte bg-fundo-suave p-3 font-mono text-xs whitespace-pre-wrap text-texto">{saida}</pre>
           )}
         </div>
       </div>
       {dialogoNome}
-      <p className="text-xs text-fraca">“Salvar como PDF” abre a impressão do navegador: escolha “Salvar como PDF” no destino.</p>
+      <p className="text-xs text-fraca">{t('“Salvar como PDF” abre a impressão do navegador: escolha “Salvar como PDF” no destino.')}</p>
     </div>
   )
 }

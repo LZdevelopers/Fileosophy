@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Icone } from '../Icone'
 import { guardarComArquivos, lerComArquivos } from '../../nucleo/arquivosSalvos'
 import { usePrefixoSalvo } from '../../nucleo/salvo'
+import { t, tagIdioma } from '../../i18n/index.js'
 
 /*
  * Peças comuns aos editores (áudio e vídeo): o mesmo padrão de tela, o mesmo
@@ -11,8 +12,8 @@ import { usePrefixoSalvo } from '../../nucleo/salvo'
 /** 65.43 → "1:05.4" */
 export const tempo = (s) => {
   const v = Math.max(0, s || 0)
-  const m = Math.floor(v / 60)
-  return `${m}:${(v - m * 60).toFixed(1).padStart(4, '0')}`
+  const min = Math.floor(v / 60)
+  return `${min}:${(v - min * 60).toFixed(1).padStart(4, '0')}`
 }
 /** "1:05.4" / "65,4" → 65.4 (NaN se inválido). */
 export const lerTempo = (texto) => {
@@ -38,15 +39,15 @@ export function Velocidade({ valor, aoMudar }) {
     <div className="flex flex-col gap-2.5">
       <div className="-mt-2 flex items-center justify-between gap-3">
         <label htmlFor={id} className="text-xs font-semibold tracking-wide text-fraca uppercase">
-          Velocidade
+          {t('Velocidade')}
         </label>
         <div className="flex items-center gap-1.5">
           <input
             id={id}
             inputMode="decimal"
-            value={texto ?? valor.toLocaleString('pt-BR')}
+            value={texto ?? valor.toLocaleString(tagIdioma(), { useGrouping: false })}
             onFocus={(e) => {
-              setTexto(valor.toLocaleString('pt-BR'))
+              setTexto(valor.toLocaleString(tagIdioma(), { useGrouping: false }))
               e.currentTarget.select()
             }}
             onChange={(e) => {
@@ -65,7 +66,7 @@ export function Velocidade({ valor, aoMudar }) {
           <span className="text-sm font-semibold text-suave">×</span>
           {valor !== 1 ? (
             <button type="button" onClick={() => aoMudar(1)} className="ml-1 text-xs font-semibold text-suave hover:text-tinta">
-              Normal
+              {t('Normal')}
             </button>
           ) : null}
         </div>
@@ -76,15 +77,15 @@ export function Velocidade({ valor, aoMudar }) {
         max={2}
         step={0.01}
         value={posicao}
-        aria-label="Velocidade (0,25× a 4×)"
-        aria-valuetext={`${valor.toLocaleString('pt-BR')}×`}
+        aria-label={t('Velocidade (0,25× a 4×)')}
+        aria-valuetext={`${valor.toLocaleString(tagIdioma())}×`}
         onChange={(e) => fixar(2 ** Number(e.target.value))}
         onDoubleClick={() => aoMudar(1)}
         className="deslizante"
         style={{ '--preenchido': `${((posicao + 2) / 4) * 100}%` }}
       />
       <div className="flex justify-between text-[0.6875rem] text-fraca tabular-nums">
-        <span>0,25×</span>
+        <span>{(0.25).toLocaleString(tagIdioma())}×</span>
         <span>1×</span>
         <span>4×</span>
       </div>
@@ -314,8 +315,8 @@ export function CampoTempo({ rotulo, valor, aoMudar }) {
   // Lê o valor do próprio campo: o estado pode ainda não ter sido atualizado.
   const aplicar = (e) => {
     setEditando(false)
-    const t = lerTempo(e?.currentTarget?.value ?? texto)
-    if (!Number.isNaN(t)) aoMudar(t)
+    const lido = lerTempo(e?.currentTarget?.value ?? texto)
+    if (!Number.isNaN(lido)) aoMudar(lido)
   }
   return (
     <label className="flex flex-col gap-1 text-[0.6875rem] font-semibold tracking-wide text-fraca uppercase">

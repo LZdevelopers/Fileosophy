@@ -15,6 +15,7 @@
  */
 import { lerEstrutura } from './estrutura'
 import { DECLARACAO, aplicativoOffice, emu, empacotar, extImagem, hex, propriedadesOffice, RELS_RAIZ, xml } from './pacote'
+import { t, tn, tagIdioma } from '../../../i18n/index.js'
 
 const MODOS = ['fidelidade', 'equilibrado', 'editavel'] // textos e avisos: MODOS_PPTX em motores/conversor.js
 
@@ -30,7 +31,7 @@ const MAX_LADO = 56 * 72
 function trechosXml(trechos, s) {
   const partes = []
   for (const t of trechos) {
-    const rPr = `<a:rPr lang="pt-BR" sz="${Math.max(100, Math.min(400000, Math.round(t.tamanho * s * 100)))}"${t.negrito ? ' b="1"' : ''}${t.italico ? ' i="1"' : ''}${t.sublinhado ? ' u="sng"' : ''}${t.tachado ? ' strike="sngStrike"' : ''} dirty="0"><a:solidFill><a:srgbClr val="${hex(t.cor)}"/></a:solidFill><a:latin typeface="${xml(t.fonte)}"/><a:cs typeface="${xml(t.fonte)}"/></a:rPr>`
+    const rPr = `<a:rPr lang="${tagIdioma()}" sz="${Math.max(100, Math.min(400000, Math.round(t.tamanho * s * 100)))}"${t.negrito ? ' b="1"' : ''}${t.italico ? ' i="1"' : ''}${t.sublinhado ? ' u="sng"' : ''}${t.tachado ? ' strike="sngStrike"' : ''} dirty="0"><a:solidFill><a:srgbClr val="${hex(t.cor)}"/></a:solidFill><a:latin typeface="${xml(t.fonte)}"/><a:cs typeface="${xml(t.fonte)}"/></a:rPr>`
     String(t.texto)
       .split('\n')
       .forEach((pedaco, i) => {
@@ -38,7 +39,7 @@ function trechosXml(trechos, s) {
         if (pedaco) partes.push(`<a:r>${rPr}<a:t>${xml(pedaco)}</a:t></a:r>`)
       })
   }
-  return { corpo: partes.join(''), fim: trechos[0] ? `<a:endParaRPr lang="pt-BR" sz="${Math.max(100, Math.round(trechos[0].tamanho * s * 100))}" dirty="0"/>` : '' }
+  return { corpo: partes.join(''), fim: trechos[0] ? `<a:endParaRPr lang="${tagIdioma()}" sz="${Math.max(100, Math.round(trechos[0].tamanho * s * 100))}" dirty="0"/>` : '' }
 }
 
 const ALINHAR = { esquerda: 'l', centro: 'ctr', direita: 'r', justificado: 'just' }
@@ -95,7 +96,7 @@ export async function pdfParaPptx(arquivo, { modo = 'equilibrado', paginas = '' 
     { progresso: (v, r) => ctx.progresso?.(v * 0.9, r), sinal: ctx.sinal },
   )
   const lista = estrutura.paginas
-  ctx.progresso?.(0.92, 'Montando a apresentação')
+  ctx.progresso?.(0.92, t('Montando a apresentação'))
 
   // Tamanho do slide: o da primeira página (dentro dos limites do PowerPoint).
   const p0 = lista[0]
@@ -198,11 +199,11 @@ export async function pdfParaPptx(arquivo, { modo = 'equilibrado', paginas = '' 
     ],
     'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   )
-  ctx.progresso?.(1, 'Pronto')
+  ctx.progresso?.(1, t('Pronto'))
 
-  const partes = [`${lista.length} ${lista.length === 1 ? 'slide' : 'slides'}`]
-  if (m !== 'fidelidade') partes.push(`${caixas} ${caixas === 1 ? 'caixa de texto' : 'caixas de texto'}`)
-  if (comoImagem) partes.push(`${comoImagem} ${comoImagem === 1 ? 'página ficou' : 'páginas ficaram'} só como imagem`)
+  const partes = [tn(lista.length, '1 slide', '{n} slides')]
+  if (m !== 'fidelidade') partes.push(tn(caixas, '1 caixa de texto', '{n} caixas de texto'))
+  if (comoImagem) partes.push(tn(comoImagem, '1 página ficou só como imagem', '{n} páginas ficaram só como imagem'))
   return { blob, detalhe: partes.join(' · ') }
 }
 

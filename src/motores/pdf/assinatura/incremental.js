@@ -9,6 +9,7 @@
  */
 import { produto } from '../../../textos.js'
 import { ErroAmigavel } from '../../../nucleo/tarefa.js'
+import { t, tagIdioma } from '../../../i18n/index.js'
 
 const obterPdfLib = () => import('pdf-lib')
 
@@ -41,7 +42,8 @@ export function dataPdf(d) {
 }
 const dataLegivel = (d) => {
   const fuso = -d.getTimezoneOffset()
-  return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()} ${dois(d.getHours())}:${dois(d.getMinutes())} (UTC${fuso >= 0 ? '+' : '-'}${dois(Math.floor(Math.abs(fuso) / 60))}:${dois(Math.abs(fuso) % 60)})`
+  // Data no formato da língua da página (15/12/2026, 12/15/2026); hora em 24 h.
+  return `${d.toLocaleDateString(tagIdioma(), { day: '2-digit', month: '2-digit', year: 'numeric' })} ${dois(d.getHours())}:${dois(d.getMinutes())} (UTC${fuso >= 0 ? '+' : '-'}${dois(Math.floor(Math.abs(fuso) / 60))}:${dois(Math.abs(fuso) % 60)})`
 }
 
 const hexAleatorio = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase()
@@ -75,22 +77,22 @@ async function linhasDoSelo({ nome, documento, motivo, data }) {
   const largura = 210
   const util = largura - 16
   const caber = (texto, fonte, tamanho, minimo = tamanho) => {
-    let t = sanear(texto)
+    let linha = sanear(texto)
     let tam = tamanho
-    while (tam > minimo && fonte.widthOfTextAtSize(t, tam) > util) tam -= 0.25
-    while (t.length > 1 && fonte.widthOfTextAtSize(t, tam) > util) t = `${t.slice(0, -2)}…`
-    return { t, tam }
+    while (tam > minimo && fonte.widthOfTextAtSize(linha, tam) > util) tam -= 0.25
+    while (linha.length > 1 && fonte.widthOfTextAtSize(linha, tam) > util) linha = `${linha.slice(0, -2)}…`
+    return { linha, tam }
   }
   const linhas = []
   const por = (texto, fonte, tamanho, cor, minimo) => {
-    const { t, tam } = caber(texto, fonte === 'B' ? negrito : normal, tamanho, minimo)
-    linhas.push({ texto: t, fonte, tamanho: tam, cor })
+    const { linha, tam } = caber(texto, fonte === 'B' ? negrito : normal, tamanho, minimo)
+    linhas.push({ texto: linha, fonte, tamanho: tam, cor })
   }
-  por('ASSINADO DIGITALMENTE', 'B', 6.5, '0.47 0.49 0.53')
+  por(t('ASSINADO DIGITALMENTE'), 'B', 6.5, '0.47 0.49 0.53')
   por(nome, 'B', 10, '0.07 0.07 0.09', 7)
   if (documento) por(documento, 'N', 7.5, '0.25 0.27 0.3')
-  por(`Data: ${dataLegivel(data)}`, 'N', 7.5, '0.25 0.27 0.3')
-  if (motivo) por(`Motivo: ${motivo}`, 'N', 7.5, '0.25 0.27 0.3')
+  por(t('Data: {data}', { data: dataLegivel(data) }), 'N', 7.5, '0.25 0.27 0.3')
+  if (motivo) por(t('Motivo: {motivo}', { motivo }), 'N', 7.5, '0.25 0.27 0.3')
   const altura = 12 + linhas.reduce((a, l) => a + l.tamanho * 1.32, 0)
   return { linhas, largura, altura }
 }
@@ -144,16 +146,16 @@ export async function prepararAssinatura(original, opcoes) {
   try {
     doc = await PDFDocument.load(original, { updateMetadata: false, ignoreEncryption: true })
   } catch {
-    throw new ErroAmigavel('Não foi possível abrir este PDF. Ele pode estar corrompido.')
+    throw new ErroAmigavel(t('Não foi possível abrir este PDF. Ele pode estar corrompido.'))
   }
-  if (doc.isEncrypted) throw new ErroAmigavel('Este PDF tem senha. Tire a senha antes de assinar (em “Senha do PDF”).', 'senha')
+  if (doc.isEncrypted) throw new ErroAmigavel(t('Este PDF tem senha. Tire a senha antes de assinar (em “Senha do PDF”).'), 'senha')
   const ctx = doc.context
 
   // Onde está a última tabela de referências e de que tipo ela é.
   const cauda = latin1(original.subarray(Math.max(0, original.length - 2048)))
   const iXref = cauda.lastIndexOf('startxref')
   const anterior = iXref >= 0 ? Number(/startxref\s+(\d+)/.exec(cauda.slice(iXref))?.[1]) : NaN
-  if (!Number.isFinite(anterior) || anterior >= original.length) throw new ErroAmigavel('Este PDF tem a estrutura danificada e não pode ser assinado sem ser reescrito. Abra e salve de novo (por exemplo, pelo Comprimir PDF) e tente outra vez.')
+  if (!Number.isFinite(anterior) || anterior >= original.length) throw new ErroAmigavel(t('Este PDF tem a estrutura danificada e não pode ser assinado sem ser reescrito. Abra e salve de novo (por exemplo, pelo Comprimir PDF) e tente outra vez.'))
   const xrefStream = !latin1(original.subarray(anterior, anterior + 4)).startsWith('xref')
   const tamanhoAntes = Number(/\/Size\s+(\d+)/.exec(latin1(original.subarray(anterior)))?.[1] ?? 0)
 

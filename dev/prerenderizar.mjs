@@ -1,6 +1,8 @@
 // Pré-renderização: transforma o build (SPA) em um HTML estático por endereço,
 // com título, descrição, canonical, Open Graph e JSON-LD próprios — o que os
 // buscadores e as prévias de link (WhatsApp, X…) leem sem executar JavaScript.
+// Cada endereço sai nas três línguas: /pdf/merge (pt), /en/pdf/merge e
+// /es/pdf/merge, com <html lang>, hreflang e og:locale próprios.
 // Também gera 404.html, sitemap.xml (com a data da última mudança real de
 // cada página), robots.txt e, com anúncios ligados, ads.txt.
 //
@@ -19,6 +21,7 @@ const { renderizar, todasAsRotas, conferirCatalogo, produto } = await import(pat
 const { conferirVercel } = await import('./vercel-rotas.mjs')
 const { VERIFICACAO } = await import('../src/seo/verificacao.js')
 const { ANUNCIOS, anunciosLigados, idDoEditor } = await import('../src/anuncios/config.js')
+const { IDIOMAS, IDIOMA_RESERVA, caminhoNoIdioma } = await import('../src/i18n/idiomas.js')
 
 const problemas = await conferirCatalogo()
 const vercel = conferirVercel()
@@ -52,18 +55,19 @@ const daInicial = [
 ]
 
 function cabeca(meta, modulo, inicial = false) {
+  const lingua = IDIOMAS.find((i) => i.tag === meta.idioma) ?? IDIOMAS[0]
   const linhas = [
     `<title>${escapar(meta.titulo)}</title>`,
     `<meta name="description" content="${escapar(meta.descricao)}" />`,
     // Página fora do índice (404) não aponta canonical para lugar nenhum.
     meta.indexar ? `<link rel="canonical" href="${escapar(meta.url)}" />` : '',
     ...(inicial ? daInicial : []),
-    // Um idioma por enquanto; com traduções, cada versão entra aqui (hreflang).
-    meta.indexar ? `<link rel="alternate" hreflang="${produto.idioma}" href="${escapar(meta.url)}" />` : '',
-    meta.indexar ? `<link rel="alternate" hreflang="x-default" href="${escapar(meta.url)}" />` : '',
+    // A mesma página nas três línguas, e o inglês para as demais (x-default).
+    ...(meta.indexar ? meta.alternativas.map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${escapar(a.url)}" />`) : []),
     meta.indexar ? '' : '<meta name="robots" content="noindex" />',
     `<meta property="og:type" content="${meta.tipoOg ?? 'website'}" />`,
-    `<meta property="og:locale" content="${produto.idioma.replace('-', '_')}" />`,
+    `<meta property="og:locale" content="${lingua.og}" />`,
+    ...IDIOMAS.filter((i) => i !== lingua).map((i) => `<meta property="og:locale:alternate" content="${i.og}" />`),
     `<meta property="og:site_name" content="${escapar(produto.nome)}" />`,
     `<meta property="og:title" content="${escapar(meta.titulo)}" />`,
     `<meta property="og:description" content="${escapar(meta.descricao)}" />`,
@@ -110,27 +114,47 @@ const datas = {
   },
 }
 
+/** HTML da página: a casca do build com a cabeça, o conteúdo e a língua. */
+const montar = (meta, modulo, inicial, html) =>
+  modelo.replace('<html lang="pt-BR"', `<html lang="${meta.idioma}"`).replace('<!--cabeca-->', cabeca(meta, modulo, inicial)).replace('<!--app-->', html)
+
+/** Arquivo de um endereço: /pdf/merge → pdf/merge.html; /en → en/index.html (a Vercel serve sem a extensão: cleanUrls). */
+function arquivoDe(caminho) {
+  if (caminho === '/') return join(DIST, 'index.html')
+  if (IDIOMAS.some((i) => i.prefixo === caminho)) return join(DIST, caminho.slice(1), 'index.html')
+  return join(DIST, `${caminho.slice(1)}.html`)
+}
+
 const rotas = todasAsRotas()
-for (const caminho of rotas) {
+const enderecos = IDIOMAS.flatMap((i) => rotas.map((r) => caminhoNoIdioma(r, i.codigo)))
+for (const caminho of enderecos) {
   const { html, meta, modulo } = await renderizar(caminho)
-  const pagina = modelo.replace('<!--cabeca-->', cabeca(meta, modulo, caminho === '/')).replace('<!--app-->', html)
+  const inicial = caminho === '/' // verificação do Search Console e do AdSense: só na raiz
   datas.registrar(caminho, meta, html)
-  // /pdf/merge → dist/pdf/merge.html (a Vercel serve sem a extensão: cleanUrls).
-  gravar(caminho === '/' ? join(DIST, 'index.html') : join(DIST, `${caminho.slice(1)}.html`), pagina)
+  gravar(arquivoDe(caminho), montar(meta, modulo, inicial, html))
 }
 
 // 404: mesma casca, conteúdo "não encontrada", sem indexar.
 {
   const { html, meta } = await renderizar('/404')
-  gravar(join(DIST, '404.html'), modelo.replace('<!--cabeca-->', cabeca(meta)).replace('<!--app-->', html))
+  gravar(join(DIST, '404.html'), montar(meta, null, false, html))
+}
+
+/** Endereço do sitemap, com as versões nas outras línguas (xhtml:link) e o x-default. */
+function urlDoSitemap(caminho) {
+  const completo = (c) => `${produto.url}${c === '/' ? '/' : c}`
+  const alternativas = [...IDIOMAS.map((i) => [i.tag, caminhoNoIdioma(caminho, i.codigo)]), ['x-default', caminhoNoIdioma(caminho, IDIOMA_RESERVA)]]
+    .map(([tag, c]) => `\n    <xhtml:link rel="alternate" hreflang="${tag}" href="${completo(c)}" />`)
+    .join('')
+  return `  <url>\n    <loc>${completo(caminho)}</loc>\n    <lastmod>${datas.agora[caminho].data}</lastmod>${alternativas}\n  </url>`
 }
 
 writeFileSync(ARQUIVO_DATAS, `${JSON.stringify(datas.agora, null, 1)}\n`)
 gravar(
   join(DIST, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${rotas.map((r) => `  <url><loc>${produto.url}${r === '/' ? '/' : r}</loc><lastmod>${datas.agora[r].data}</lastmod></url>`).join('\n')}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${enderecos.map(urlDoSitemap).join('\n')}
 </urlset>
 `,
 )
@@ -139,4 +163,4 @@ if (anunciosLigados()) gravar(join(DIST, 'ads.txt'), `google.com, ${idDoEditor()
 gravar(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${produto.url}/sitemap.xml\n`)
 
 if (existsSync(SSR)) rmSync(SSR, { recursive: true, force: true })
-console.log(`Pré-renderizadas ${rotas.length} páginas + 404, sitemap.xml e robots.txt.`)
+console.log(`Pré-renderizadas ${enderecos.length} páginas (${rotas.length} em ${IDIOMAS.length} línguas) + 404, sitemap.xml e robots.txt.`)

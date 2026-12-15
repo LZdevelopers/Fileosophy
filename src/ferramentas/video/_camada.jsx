@@ -5,6 +5,8 @@ import { PADRAO_BLUR, PADRAO_CAMADA, estiloTexto, medirTexto } from './_projeto'
 import { caminhoForma, linhaDoGradiente, pinturaDa } from '../imagem/_editor/formas'
 import { conteudoDaCaixa } from '../imagem/_editor/censura'
 import { caixaDosCantos, cantosPx, matrix3d, moverCanto } from '../imagem/_editor/perspectiva'
+import { NOMES_TIPO } from './_paineis/comum'
+import { t } from '../../i18n/index.js'
 
 const IMA_CENTRO = 7 // px: distância para grudar no centro do vídeo
 
@@ -251,8 +253,8 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
       let d = ((Math.atan2(ev.clientY - ccy, ev.clientX - ccx) - a0) * 180) / Math.PI
       const reto = Math.round(d / 90) * 90
       if (Math.abs(d - reto) < 4) d = reto
-      const t = (d * Math.PI) / 180
-      const [cs, sn] = [Math.cos(t), Math.sin(t)]
+      const rad = (d * Math.PI) / 180
+      const [cs, sn] = [Math.cos(rad), Math.sin(rad)]
       aoMudar({ cantos: q0.map(([x, y]) => [(px + (x - px) * cs - (y - py) * sn) / W, (py + (x - px) * sn + (y - py) * cs) / H]) })
     })
   }
@@ -359,7 +361,7 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
         }}
         className={`absolute cursor-move ${sel ? '' : 'hover:outline-1 hover:outline-white/60'}`}
         style={fantasma ? { ...geometria, visibility: 'visible', pointerEvents: c.bloqueada ? 'none' : undefined } : { ...geometria, visibility: sempreVisivel ? 'visible' : 'hidden', mixBlendMode: c.mistura && c.mistura !== 'normal' ? c.mistura : mistura, opacity: sempreVisivel ? c.opacidade : undefined, pointerEvents: c.bloqueada ? 'none' : undefined, filter: c.sombraCamada ? sombraCss(c.sombraCamada, W, H) : undefined }}
-        aria-label={`Camada: ${c.tipo}`}
+        aria-label={t('Camada: {tipo}', { tipo: NOMES_TIPO[c.tipo] ? t(NOMES_TIPO[c.tipo]) : c.tipo })}
         data-camada={c.id}
       >
         {conteudo}
@@ -382,8 +384,8 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
               }}
               className="absolute z-20 size-5 -translate-x-1/2 -translate-y-1/2 cursor-crosshair rounded-full border-[3px] border-white bg-acento shadow-[0_0_0_2px_var(--color-acento),0_2px_6px_rgb(0_0_0/0.4)]"
               style={{ left: x, top: y }}
-              aria-label={`Canto ${i + 1} (arraste para distorcer)`}
-              title="Arraste para distorcer"
+              aria-label={t('Canto {n} (arraste para distorcer)', { n: i + 1 })}
+              title={t('Arraste para distorcer')}
               data-canto={i}
             />
           ))}
@@ -404,11 +406,11 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
                 onPointerDown={redimensionarCantos(sx, sy)}
                 className={`pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 border-2 border-acento bg-white shadow ${sx && sy ? 'size-3.5 rounded-full' : sx ? 'h-5 w-2 rounded-full' : 'h-2 w-5 rounded-full'}`}
                 style={{ left: `${(sx + 1) * 50}%`, top: `${(sy + 1) * 50}%`, cursor: `${cursor}-resize` }}
-                aria-label="Redimensionar"
+                aria-label={t('Redimensionar')}
               />
             ))}
             <span className="absolute -top-6 left-1/2 h-6 w-px -translate-x-1/2 bg-acento" />
-            <span onPointerDown={girarCantos} className="pointer-events-auto absolute -top-9 left-1/2 grid size-6 -translate-x-1/2 cursor-grab place-items-center rounded-full border-2 border-acento bg-white text-acento shadow active:cursor-grabbing" aria-label="Girar" title="Arraste para girar">
+            <span onPointerDown={girarCantos} className="pointer-events-auto absolute -top-9 left-1/2 grid size-6 -translate-x-1/2 cursor-grab place-items-center rounded-full border-2 border-acento bg-white text-acento shadow active:cursor-grabbing" aria-label={t('Girar')} title={t('Arraste para girar')}>
               <Icone nome="girar" tamanho={12} className="pointer-events-none" />
             </span>
           </div>
@@ -425,13 +427,13 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
               onPointerDown={redimensionar(sx, sy)}
               className={`pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 border-2 border-acento bg-white shadow ${sx && sy ? 'size-3.5 rounded-full' : sx ? 'h-5 w-2 rounded-full' : 'h-2 w-5 rounded-full'}`}
               style={{ left: `${(sx + 1) * 50}%`, top: `${(sy + 1) * 50}%`, cursor: `${cursor}-resize` }}
-              aria-label="Redimensionar"
+              aria-label={t('Redimensionar')}
             />
           ))}
           {c.tipo !== 'desfoque' ? (
             <>
               <span className="absolute -top-6 left-1/2 h-6 w-px -translate-x-1/2 bg-acento" />
-              <span onPointerDown={girar} className="pointer-events-auto absolute -top-9 left-1/2 grid size-6 -translate-x-1/2 cursor-grab place-items-center rounded-full border-2 border-acento bg-white text-[0.625rem] font-bold text-acento shadow active:cursor-grabbing" aria-label="Girar" title="Arraste para girar">
+              <span onPointerDown={girar} className="pointer-events-auto absolute -top-9 left-1/2 grid size-6 -translate-x-1/2 cursor-grab place-items-center rounded-full border-2 border-acento bg-white text-[0.625rem] font-bold text-acento shadow active:cursor-grabbing" aria-label={t('Girar')} title={t('Arraste para girar')}>
                 <Icone nome="girar" tamanho={12} className="pointer-events-none" />
               </span>
               {c.girar ? <span className="absolute -top-9 left-[calc(50%+1.25rem)] rounded bg-black/70 px-1 text-[0.625rem] font-semibold text-white tabular-nums">{c.girar}°</span> : null}
@@ -447,31 +449,31 @@ export function CamadaNoPalco({ cam, fonte, palco, sel, registrar, registrarVide
 function SvgForma({ c, L, A, esp, espelho }) {
   if (!(L > 0) || !(A > 0)) return null
   const { d, pontas } = caminhoForma(c, L, A, esp)
-  const t = pinturaDa(c)
-  const idGrad = c.gradiente && t.preencher ? `grad-${c.id}` : null
+  const pintura = pinturaDa(c)
+  const idGrad = c.gradiente && pintura.preencher ? `grad-${c.id}` : null
   const linha = idGrad ? linhaDoGradiente(c.anguloGradiente ?? 135, L, A) : null
   return (
     <svg width={L} height={A} viewBox={`0 0 ${L} ${A}`} className="pointer-events-none absolute inset-0 overflow-visible" style={{ transform: espelho }} aria-hidden="true">
       {idGrad ? (
         <defs>
           <linearGradient id={idGrad} gradientUnits="userSpaceOnUse" x1={linha[0]} y1={linha[1]} x2={linha[2]} y2={linha[3]}>
-            <stop offset="0" stopColor={t.preencher} />
+            <stop offset="0" stopColor={pintura.preencher} />
             <stop offset="1" stopColor={c.corGradiente ?? '#ffffff'} />
           </linearGradient>
         </defs>
       ) : null}
       <path
         d={d}
-        fill={idGrad ? `url(#${idGrad})` : (t.preencher ?? 'none')}
-        stroke={t.contornar ?? 'none'}
+        fill={idGrad ? `url(#${idGrad})` : (pintura.preencher ?? 'none')}
+        stroke={pintura.contornar ?? 'none'}
         strokeWidth={esp}
-        strokeLinejoin={t.juncao}
-        strokeLinecap={t.ponta}
+        strokeLinejoin={pintura.juncao}
+        strokeLinecap={pintura.ponta}
         strokeMiterlimit={10}
-        strokeDasharray={c.tracejado && t.contornar ? `${esp * 2.5} ${esp * 2}` : undefined}
+        strokeDasharray={c.tracejado && pintura.contornar ? `${esp * 2.5} ${esp * 2}` : undefined}
       />
       {pontas.map((p) => (
-        <path key={p} d={p} fill={t.corPonta} />
+        <path key={p} d={p} fill={pintura.corPonta} />
       ))}
     </svg>
   )

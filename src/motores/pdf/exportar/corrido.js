@@ -5,6 +5,7 @@
  * começa numa página nova.
  */
 import { lerEstrutura, ordemDeLeitura } from './estrutura'
+import { t, tn } from '../../../i18n/index.js'
 
 /**
  * { pagina: { largura, altura, margens: { topo, direita, fundo, esquerda } },
@@ -143,9 +144,9 @@ export async function documentoCorrido(arquivo, { paginas = '' } = {}, ctx = {})
 
 /** Texto do resumo da conversão ("3 páginas · 2 imagens · …"). */
 export function detalheCorrido({ paginas, imagens, tabelas, semTexto }) {
-  const partes = [`${paginas} ${paginas === 1 ? 'página' : 'páginas'}`]
-  if (tabelas) partes.push(`${tabelas} ${tabelas === 1 ? 'tabela' : 'tabelas'}`)
-  if (imagens) partes.push(`${imagens} ${imagens === 1 ? 'imagem' : 'imagens'}`)
-  if (semTexto) partes.push(semTexto === paginas ? 'sem texto: use o OCR antes' : `${semTexto} sem texto (use o OCR)`)
+  const partes = [tn(paginas, '1 página', '{n} páginas')]
+  if (tabelas) partes.push(tn(tabelas, '1 tabela', '{n} tabelas'))
+  if (imagens) partes.push(tn(imagens, '1 imagem', '{n} imagens'))
+  if (semTexto) partes.push(semTexto === paginas ? t('sem texto: use o OCR antes') : t('{n} sem texto (use o OCR)', { n: semTexto }))
   return partes.join(' · ')
 }

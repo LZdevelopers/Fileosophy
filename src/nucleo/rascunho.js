@@ -8,6 +8,8 @@
  * antiga nunca chega depois de uma nova (abrir uma conexão por operação
  * deixava isso ao acaso e um estado velho podia ficar por cima do novo).
  */
+import { t } from '../i18n/index.js'
+
 const BANCO = 'hipotetic'
 const LOJA = 'rascunhos'
 
@@ -188,8 +190,8 @@ export const apagarVarios = (chaves) => acompanharOperar('readwrite', (loja) => 
 /** "há 5 min", "há 2 h", "ontem"… para avisar de quando é o rascunho. */
 export function haQuanto(quando) {
   const s = (Date.now() - quando) / 1000
-  if (s < 90) return 'agora há pouco'
-  if (s < 3600) return `há ${Math.round(s / 60)} min`
-  if (s < 86400) return `há ${Math.round(s / 3600)} h`
-  return s < 172800 ? 'ontem' : `há ${Math.round(s / 86400)} dias`
+  if (s < 90) return t('agora há pouco')
+  if (s < 3600) return t('há {n} min', { n: Math.round(s / 60) })
+  if (s < 86400) return t('há {n} h', { n: Math.round(s / 3600) })
+  return s < 172800 ? t('ontem') : t('há {n} dias', { n: Math.round(s / 86400) })
 }

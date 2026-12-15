@@ -10,30 +10,32 @@ import { ErroAmigavel } from '../../nucleo/tarefa'
 import { TRECHO_MINIMO, batidas, bpmDoToque } from './_bpm/analise.js'
 import { decodificar } from './_editor/fontes.js'
 import { TAXA } from './_editor/dsp.js'
+import { m, t, tagIdioma } from '../../i18n/index.js'
+import { Trad } from '../../i18n/Trad.jsx'
 
 const COLUNAS = 2400
 const NIVEIS_CONFIANCA = [
-  [0.7, 'Alta', 'text-sucesso', 'bg-sucesso'],
-  [0.45, 'Média', 'text-alerta', 'bg-alerta'],
-  [0, 'Baixa', 'text-perigo', 'bg-perigo'],
+  [0.7, m('Alta'), 'text-sucesso', 'bg-sucesso'],
+  [0.45, m('Média'), 'text-alerta', 'bg-alerta'],
+  [0, m('Baixa'), 'text-perigo', 'bg-perigo'],
 ]
 const MOTIVOS = {
-  continuo: 'Quase não há ataques (som contínuo, sem batidas marcadas): não dá para medir um andamento com segurança.',
-  fraco: 'A batida não é regular o bastante neste trecho. Confira pelo metrônomo ou toque no ritmo.',
-  muda: 'O andamento muda ao longo do trecho. Selecione uma parte mais curta e analise só ela.',
-  curto: 'O trecho é curto demais para ter certeza. Selecione pelo menos 15–20 s.',
+  continuo: m('Quase não há ataques (som contínuo, sem batidas marcadas): não dá para medir um andamento com segurança.'),
+  fraco: m('A batida não é regular o bastante neste trecho. Confira pelo metrônomo ou toque no ritmo.'),
+  muda: m('O andamento muda ao longo do trecho. Selecione uma parte mais curta e analise só ela.'),
+  curto: m('O trecho é curto demais para ter certeza. Selecione pelo menos 15–20 s.'),
 }
 /** Abaixo disso não há andamento a mostrar: só um palpite, em letra pequena. */
 const SEM_ANDAMENTO = 0.15
 const RELACOES = {
-  metade: 'metade',
-  dobro: 'dobro',
-  '2/3': '2/3 (ternário)',
-  '3/2': '3/2 (ternário)',
+  metade: m('metade'),
+  dobro: m('dobro'),
+  '2/3': m('2/3 (ternário)'),
+  '3/2': m('3/2 (ternário)'),
 }
 
 /** "128" quando é praticamente inteiro, "127,4" quando não. */
-const mostrarBpm = (b) => (Math.abs(b - Math.round(b)) < 0.05 ? String(Math.round(b)) : b.toFixed(1).replace('.', ','))
+const mostrarBpm = (b) => (Math.abs(b - Math.round(b)) < 0.05 ? String(Math.round(b)) : b.toLocaleString(tagIdioma(), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }))
 
 /** Picos (mínimo e máximo, mono) em COLUNAS fatias, para desenhar a onda. */
 function picos(canais) {
@@ -385,24 +387,24 @@ function Toque({ bpm, alternativas, aoEscolher }) {
   let comparacao = null
   if (valor && bpm) {
     const perto = (a, b) => Math.abs(a / b - 1) < 0.05
-    if (perto(valor, bpm)) comparacao = { texto: 'Bate com o resultado.' }
+    if (perto(valor, bpm)) comparacao = { texto: t('Bate com o resultado.') }
     else {
       const alt = alternativas?.find((a) => perto(valor, a.bpm))
       if (alt)
         comparacao = {
-          texto: `Bate com ${mostrarBpm(alt.bpm)} BPM (${RELACOES[alt.relacao]} do resultado).`,
+          texto: t('Bate com {bpm} BPM ({relacao} do resultado).', { bpm: mostrarBpm(alt.bpm), relacao: t(RELACOES[alt.relacao]) }),
           alt,
         }
       else
         comparacao = {
-          texto: 'Diferente do resultado: confira se tocou em todas as batidas.',
+          texto: t('Diferente do resultado: confira se tocou em todas as batidas.'),
         }
     }
   }
 
   return (
     <div className="flex flex-col gap-3" data-toque>
-      <h3 className="text-xs font-semibold tracking-wide text-fraca uppercase">Toque no ritmo</h3>
+      <h3 className="text-xs font-semibold tracking-wide text-fraca uppercase">{t('Toque no ritmo')}</h3>
       <button
         type="button"
         data-bater
@@ -423,7 +425,7 @@ function Toque({ bpm, alternativas, aoEscolher }) {
           {valor ? <span className="ml-1 text-sm font-semibold text-fraca">BPM</span> : null}
         </span>
         <span className="text-xs text-fraca">
-          {toques.length === 0 ? 'Clique (ou aperte T) a cada batida' : toques.length < 4 ? `Continue… ${toques.length} de 4 toques` : `${toques.length} toques · pare 2,5 s para recomeçar`}
+          {toques.length === 0 ? t('Clique (ou aperte T) a cada batida') : toques.length < 4 ? t('Continue… {n} de 4 toques', { n: toques.length }) : t('{n} toques · pare 2,5 s para recomeçar', { n: toques.length })}
         </span>
       </button>
       {comparacao ? (
@@ -431,7 +433,7 @@ function Toque({ bpm, alternativas, aoEscolher }) {
           {comparacao.texto}{' '}
           {comparacao.alt ? (
             <button type="button" className="font-semibold text-acento hover:underline" onClick={() => aoEscolher(comparacao.alt.bpm)}>
-              Usar {mostrarBpm(comparacao.alt.bpm)}
+              {t('Usar {bpm}', { bpm: mostrarBpm(comparacao.alt.bpm) })}
             </button>
           ) : null}
         </p>
@@ -448,58 +450,59 @@ function Medidor({ r, escolhido, aoEscolher, copiado, aoCopiar }) {
     <div className="flex flex-col gap-4" data-resultado-bpm data-incerto={r.incerto ? 'sim' : undefined}>
       {semAndamento ? (
         <div>
-          <p className="text-xs font-semibold tracking-wide text-fraca uppercase">Andamento</p>
+          <p className="text-xs font-semibold tracking-wide text-fraca uppercase">{t('Andamento')}</p>
           <p className="mt-1 text-3xl font-bold text-tinta" data-sem-andamento>
-            Sem andamento claro
+            {t('Sem andamento claro')}
           </p>
           <p className="mt-1 text-sm text-fraca tabular-nums">
-            Palpite mais provável: <span data-bpm>{mostrarBpm(r.bpm)}</span> BPM, mas pouco confiável.
+            <Trad texto="Palpite mais provável: {bpm} BPM, mas pouco confiável." bpm={<span data-bpm>{mostrarBpm(r.bpm)}</span>} />
           </p>
         </div>
       ) : (
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold tracking-wide text-fraca uppercase">{escolhido ? 'Andamento escolhido' : 'Andamento'}</p>
+            <p className="text-xs font-semibold tracking-wide text-fraca uppercase">{escolhido ? t('Andamento escolhido') : t('Andamento')}</p>
             <p className="leading-none font-bold text-tinta tabular-nums">
               <span className="text-6xl" data-bpm>
                 {mostrarBpm(bpm)}
               </span>
               <span className="ml-2 text-xl text-fraca">BPM</span>
             </p>
-            {r.incerto ? <p className="mt-1 text-sm font-semibold text-perigo">Resultado incerto</p> : null}
+            {r.incerto ? <p className="mt-1 text-sm font-semibold text-perigo">{t('Resultado incerto')}</p> : null}
           </div>
           <Botao variante="secundario" tamanho="p" icone={copiado ? 'check' : 'copiar'} onClick={() => aoCopiar(mostrarBpm(bpm))}>
-            {copiado ? 'Copiado' : 'Copiar'}
+            {copiado ? t('Copiado') : t('Copiar')}
           </Botao>
         </div>
       )}
 
       <div className="flex flex-col gap-1.5" data-confianca={Math.round(r.confianca * 100)}>
         <div className="flex justify-between text-xs">
-          <span className="font-semibold text-fraca">Confiança</span>
+          <span className="font-semibold text-fraca">{t('Confiança')}</span>
           <span className={`font-semibold ${cor}`}>
-            {nivel} · {Math.round(r.confianca * 100)}%
+            {t(nivel)} · {Math.round(r.confianca * 100)}%
           </span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-borda">
           <div className={`h-full rounded-full ${fundo}`} style={{ width: `${Math.max(3, r.confianca * 100)}%` }} />
         </div>
         <p className="text-xs text-fraca tabular-nums">
-          Medido em {formatarDuracao(r.duracao)} de áudio
-          {r.janelas.length ? ` · ${Math.round(r.acordo * 100)}% dos trechos de 10 s concordam` : ''}.
+          {r.janelas.length
+            ? t('Medido em {duracao} de áudio · {acordo}% dos trechos de 10 s concordam.', { duracao: formatarDuracao(r.duracao), acordo: Math.round(r.acordo * 100) })
+            : t('Medido em {duracao} de áudio.', { duracao: formatarDuracao(r.duracao) })}
         </p>
       </div>
 
-      {r.incerto && r.motivo ? <Aviso tom="alerta">{MOTIVOS[r.motivo]}</Aviso> : null}
+      {r.incerto && r.motivo ? <Aviso tom="alerta">{t(MOTIVOS[r.motivo])}</Aviso> : null}
       {r.variacao ? (
         <Aviso tom="info">
-          O andamento varia ao longo do trecho: de {mostrarBpm(r.variacao.de)} a {mostrarBpm(r.variacao.ate)} BPM. Para medir uma parte só, selecione-a na onda.
+          {t('O andamento varia ao longo do trecho: de {de} a {ate} BPM. Para medir uma parte só, selecione-a na onda.', { de: mostrarBpm(r.variacao.de), ate: mostrarBpm(r.variacao.ate) })}
         </Aviso>
       ) : null}
 
       {semAndamento ? null : (
         <div className="flex flex-col gap-2">
-          <p className="text-xs font-semibold tracking-wide text-fraca uppercase">Também pode ser</p>
+          <p className="text-xs font-semibold tracking-wide text-fraca uppercase">{t('Também pode ser')}</p>
           <div className="flex flex-wrap gap-2">
             {r.alternativas.map((a) => (
               <button
@@ -512,17 +515,17 @@ function Medidor({ r, escolhido, aoEscolher, copiado, aoCopiar }) {
               >
                 <span className="text-sm font-bold text-tinta tabular-nums">{mostrarBpm(a.bpm)} BPM</span>
                 <span className="text-[0.6875rem] text-fraca">
-                  {RELACOES[a.relacao]} · apoio {Math.round(a.apoio * 100)}%
+                  {t(RELACOES[a.relacao])} · {t('apoio {n}%', { n: Math.round(a.apoio * 100) })}
                 </span>
               </button>
             ))}
             {escolhido ? (
               <button type="button" onClick={() => aoEscolher(null)} className="self-center px-2 text-xs font-semibold text-acento hover:underline">
-                Voltar para {mostrarBpm(r.bpm)}
+                {t('Voltar para {bpm}', { bpm: mostrarBpm(r.bpm) })}
               </button>
             ) : null}
           </div>
-          <p className="text-xs text-fraca">Metade e dobro soam “certos” na mesma música: escolha o que combina com a sua contagem. O apoio diz quanto a batida sustenta cada opção.</p>
+          <p className="text-xs text-fraca">{t('Metade e dobro soam “certos” na mesma música: escolha o que combina com a sua contagem. O apoio diz quanto a batida sustenta cada opção.')}</p>
         </div>
       )}
     </div>
@@ -533,7 +536,7 @@ function Detector({ arquivo, aoTrocar }) {
   const [som, setSom] = useState(null)
   const [carregando, setCarregando] = useState({
     valor: null,
-    rotulo: 'Lendo o áudio',
+    rotulo: t('Lendo o áudio'),
   })
   const [erro, setErro] = useState(null)
   const [trecho, setTrecho] = useState(null)
@@ -556,7 +559,7 @@ function Detector({ arquivo, aoTrocar }) {
       setResultado({ de, ate, r })
     } catch (e) {
       console.error(e)
-      setErro('Não foi possível analisar este trecho.')
+      setErro(t('Não foi possível analisar este trecho.'))
     } finally {
       setAnalisando(false)
     }
@@ -570,13 +573,13 @@ function Detector({ arquivo, aoTrocar }) {
     ;(async () => {
       try {
         const { canais, duracao } = await decodificar(arquivo, {
-          progresso: (v, rotulo) => vivo && setCarregando({ valor: v, rotulo: rotulo ?? 'Lendo o áudio' }),
+          progresso: (v, rotulo) => vivo && setCarregando({ valor: v, rotulo: rotulo ?? t('Lendo o áudio') }),
         })
         if (!vivo) return
         const mono = new Float32Array(canais[0].length)
         for (const c of canais) for (let i = 0; i < mono.length; i += 1) mono[i] += c[i] / canais.length
-        setCarregando({ valor: 0, rotulo: 'Procurando as batidas' })
-        await a.pedir({ tipo: 'carregar', mono, taxa: TAXA }, [mono.buffer], (p) => vivo && setCarregando({ valor: p, rotulo: 'Procurando as batidas' }))
+        setCarregando({ valor: 0, rotulo: t('Procurando as batidas') })
+        await a.pedir({ tipo: 'carregar', mono, taxa: TAXA }, [mono.buffer], (p) => vivo && setCarregando({ valor: p, rotulo: t('Procurando as batidas') }))
         if (!vivo) return
         setSom({ canais, duracao, picos: picos(canais) })
         if (duracao >= TRECHO_MINIMO) {
@@ -586,7 +589,7 @@ function Detector({ arquivo, aoTrocar }) {
         }
       } catch (e) {
         console.error(e)
-        if (vivo) setErro(e instanceof ErroAmigavel ? e.message : 'Não foi possível ler o áudio deste arquivo.')
+        if (vivo) setErro(e instanceof ErroAmigavel ? e.message : t('Não foi possível ler o áudio deste arquivo.'))
       } finally {
         if (vivo) setAnalisando(false)
       }
@@ -603,9 +606,9 @@ function Detector({ arquivo, aoTrocar }) {
     if (!som) return undefined
     let q = 0
     const laco = () => {
-      const t = player.posicao()
-      cabecaRef.current?.posicionar(t)
-      setRelogio((v) => (Math.abs(v - t) >= 0.1 ? t : v))
+      const agora = player.posicao()
+      cabecaRef.current?.posicionar(agora)
+      setRelogio((v) => (Math.abs(v - agora) >= 0.1 ? agora : v))
       if (player.tocando) q = requestAnimationFrame(laco)
     }
     laco()
@@ -654,10 +657,10 @@ function Detector({ arquivo, aoTrocar }) {
     return (
       <Aviso
         tom="erro"
-        titulo="Não deu para abrir"
+        titulo={t('Não deu para abrir')}
         acao={
           <Botao variante="secundario" tamanho="p" onClick={aoTrocar}>
-            Escolher outro
+            {t('Escolher outro')}
           </Botao>
         }
       >
@@ -681,7 +684,7 @@ function Detector({ arquivo, aoTrocar }) {
           <p className="text-xs text-fraca tabular-nums">{som ? formatarDuracao(som.duracao) : '…'}</p>
         </div>
         <Botao variante="fantasma" tamanho="p" icone="recomecar" onClick={aoTrocar}>
-          Trocar arquivo
+          {t('Trocar arquivo')}
         </Botao>
       </div>
 
@@ -699,8 +702,8 @@ function Detector({ arquivo, aoTrocar }) {
               grade={grade}
               analisado={resultado && !resultado.r.erro ? resultado : null}
               cabecaRef={cabecaRef}
-              aoBuscar={(t) =>
-                player.tocando ? player.tocar(t, lacoAtual && t >= lacoAtual.a && t < lacoAtual.b ? lacoAtual : null) : (player.buscar(t), cabecaRef.current?.posicionar(t), setRelogio(t))
+              aoBuscar={(x) =>
+                player.tocando ? player.tocar(x, lacoAtual && x >= lacoAtual.a && x < lacoAtual.b ? lacoAtual : null) : (player.buscar(x), cabecaRef.current?.posicionar(x), setRelogio(x))
               }
             />
             <div className="flex flex-wrap items-end gap-3">
@@ -708,7 +711,7 @@ function Detector({ arquivo, aoTrocar }) {
                 type="button"
                 data-tocar-bpm
                 onClick={tocarOuPausar}
-                aria-label={player.tocando ? 'Pausar' : 'Tocar'}
+                aria-label={player.tocando ? t('Pausar') : t('Tocar')}
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-tinta text-fundo transition-transform active:scale-95"
               >
                 <Icone nome={player.tocando ? 'pausa' : 'play'} tamanho={18} />
@@ -716,56 +719,56 @@ function Detector({ arquivo, aoTrocar }) {
               <p className="self-center text-sm font-semibold text-tinta tabular-nums" data-relogio-bpm>
                 {tempo(relogio)} <span className="text-fraca">/ {tempo(som.duracao)}</span>
               </p>
-              <Caixa rotulo="Metrônomo junto" marcado={comMetronomo} aoMudar={setComMetronomo} className="self-center" />
+              <Caixa rotulo={t('Metrônomo junto')} marcado={comMetronomo} aoMudar={setComMetronomo} className="self-center" />
               <div className="ml-auto flex items-end gap-2">
                 <CampoTempo
-                  rotulo="Início"
+                  rotulo={t('Início')}
                   valor={trecho?.a ?? 0}
                   aoMudar={(v) =>
-                    setTrecho((t) => ({
-                      a: Math.max(0, Math.min(v, (t?.b ?? som.duracao) - 0.2)),
-                      b: t?.b ?? som.duracao,
+                    setTrecho((tr) => ({
+                      a: Math.max(0, Math.min(v, (tr?.b ?? som.duracao) - 0.2)),
+                      b: tr?.b ?? som.duracao,
                     }))
                   }
                 />
                 <CampoTempo
-                  rotulo="Fim"
+                  rotulo={t('Fim')}
                   valor={trecho?.b ?? som.duracao}
                   aoMudar={(v) =>
-                    setTrecho((t) => ({
-                      a: t?.a ?? 0,
-                      b: Math.min(som.duracao, Math.max(v, (t?.a ?? 0) + 0.2)),
+                    setTrecho((tr) => ({
+                      a: tr?.a ?? 0,
+                      b: Math.min(som.duracao, Math.max(v, (tr?.a ?? 0) + 0.2)),
                     }))
                   }
                 />
               </div>
             </div>
-            <p className="text-xs text-fraca">Arraste na onda para escolher um trecho (o player repete só ele); clique para ir a um ponto. Os tracinhos no alto marcam as batidas encontradas.</p>
+            <p className="text-xs text-fraca">{t('Arraste na onda para escolher um trecho (o player repete só ele); clique para ir a um ponto. Os tracinhos no alto marcam as batidas encontradas.')}</p>
             <div className="flex flex-wrap items-center gap-2 border-t border-borda pt-4">
               <Botao icone="metronomo" onClick={() => analisar(alvo.de, alvo.ate)} carregando={analisando} disabled={analisando || curtoDemais} data-analisar>
-                {trecho && !mesmoAlvo ? 'Analisar o trecho' : mesmoAlvo ? 'Analisar de novo' : 'Analisar BPM'}
+                {trecho && !mesmoAlvo ? t('Analisar o trecho') : mesmoAlvo ? t('Analisar de novo') : t('Analisar BPM')}
               </Botao>
               {trecho ? (
                 <Botao variante="fantasma" tamanho="p" onClick={() => setTrecho(null)}>
-                  Usar o áudio todo
+                  {t('Usar o áudio todo')}
                 </Botao>
               ) : null}
               <span className="text-xs text-fraca tabular-nums">
-                {trecho ? `Trecho: ${tempo(alvo.de)} – ${tempo(alvo.ate)} (${formatarDuracao(alvo.ate - alvo.de)})` : 'Áudio todo'}
-                {curtoDemais ? ` · escolha pelo menos ${TRECHO_MINIMO} s` : ''}
+                {trecho ? t('Trecho: {de} – {ate} ({duracao})', { de: tempo(alvo.de), ate: tempo(alvo.ate), duracao: formatarDuracao(alvo.ate - alvo.de) }) : t('Áudio todo')}
+                {curtoDemais ? ` · ${t('escolha pelo menos {n} s', { n: TRECHO_MINIMO })}` : ''}
               </span>
             </div>
           </div>
 
           <div className="flex flex-col gap-6 lg:border-l lg:border-borda lg:pl-6">
             {analisando && !resultado ? (
-              <Progresso valor={null} rotulo="Analisando o andamento" />
+              <Progresso valor={null} rotulo={t('Analisando o andamento')} />
             ) : resultado?.r?.erro === 'semRitmo' ? (
-              <Aviso tom="alerta" titulo="Sem batida para medir">
-                Este trecho está em silêncio ou sem ataques. Escolha uma parte com música.
+              <Aviso tom="alerta" titulo={t('Sem batida para medir')}>
+                {t('Este trecho está em silêncio ou sem ataques. Escolha uma parte com música.')}
               </Aviso>
             ) : resultado?.r?.erro === 'curto' ? (
-              <Aviso tom="alerta">O áudio é curto demais: são precisos pelo menos {TRECHO_MINIMO} s.</Aviso>
+              <Aviso tom="alerta">{t('O áudio é curto demais: são precisos pelo menos {n} s.', { n: TRECHO_MINIMO })}</Aviso>
             ) : r ? (
               <div className={analisando ? 'opacity-50' : ''}>
                 <Medidor r={r} escolhido={escolhido} aoEscolher={setEscolhido} copiado={copiado} aoCopiar={copiar} />
@@ -790,7 +793,7 @@ export default function Bpm() {
         aoMudar={setArquivos}
         multiplos={false}
         extensoes={[...EXTENSOES_AUDIO, ...EXTENSOES_VIDEO]}
-        descricaoFormatos={`${DESCRICAO_AUDIO} ou vídeo com música`}
+        descricaoFormatos={t('{formatos} ou vídeo com música', { formatos: DESCRICAO_AUDIO })}
         limiteBytes={LIMITE_VIDEO}
       />
     )

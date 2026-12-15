@@ -2,6 +2,7 @@ import { caminhoDa, corDa } from '../ferramentas/catalogo'
 import { Link } from '../nucleo/roteador'
 import { Icone } from './Icone'
 import { SeloCategoria } from './ui'
+import { t } from '../i18n/index.js'
 
 /**
  * Cartão de ferramenta: o ícone em bloco colorido (o mesmo da página inicial),
@@ -17,11 +18,11 @@ export function Cartao({ f, atraso = 0, grande = false }) {
         className={`relative flex h-full animate-surgir flex-col rounded-2xl border border-borda bg-superficie transition-[translate,box-shadow,border-color] duration-300 ease-suave group-hover:-translate-y-1 group-hover:border-borda-forte group-hover:shadow-[var(--shadow-flutuante)] focus-visible:-translate-y-1 ${grande ? 'min-h-60 p-7' : 'p-5'}`}
         style={{ animationDelay: `${atraso}ms` }}
       >
-        {f.novo ? <span className="absolute top-4 right-4 rounded-full bg-marca px-2 py-0.5 text-[0.625rem] font-bold tracking-wide text-sobre-marca uppercase">Novo</span> : null}
+        {f.novo ? <span className="absolute top-4 right-4 rounded-full bg-marca px-2 py-0.5 text-[0.625rem] font-bold tracking-wide text-sobre-marca uppercase">{t('Novo')}</span> : null}
         <SeloCategoria categoria={corDa(f)} icone={f.icone} tamanho={grande ? 'gg' : 'g'} className="transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3" />
         <span className={`flex items-center gap-1.5 font-display leading-snug font-bold text-tinta ${grande ? 'mt-5 text-xl' : 'mt-4 text-[1.0625rem]'}`}>
           {f.nome}
-          {f.servidor ? <Icone nome="servidor" tamanho={13} className="text-fraca" aria-label="usa o servidor" /> : null}
+          {f.servidor ? <Icone nome="servidor" tamanho={13} className="text-fraca" aria-label={t('usa o servidor')} /> : null}
         </span>
         <span className={`mt-2 leading-relaxed text-suave ${grande ? 'text-[0.9375rem]' : 'text-sm'}`}>{f.resumo}</span>
       </Link>

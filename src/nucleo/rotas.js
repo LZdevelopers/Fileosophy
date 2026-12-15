@@ -1,6 +1,8 @@
 import { APELIDOS, PAGINAS, caminhoDa, caminhoDaCategoria, categoriaDa, categorias, ferramentaPorCaminho, ferramentas } from '../ferramentas/catalogo'
 import { conteudoDa } from '../ferramentas/conteudo'
 import { caminhoDoGuia, guiaPorSlug, guias } from '../guias'
+import { idioma, t, tagIdioma, tc } from '../i18n/index.js'
+import { IDIOMAS, IDIOMA_RESERVA, caminhoNoIdioma, caminhoSemIdioma, idiomaDoCaminho } from '../i18n/idiomas.js'
 import { paginas, produto } from '../textos'
 import { normalizarCaminho } from './roteador'
 
@@ -11,9 +13,15 @@ import { normalizarCaminho } from './roteador'
  *   /privacy, /terms      → páginas de texto
  *   /pdf/unir (antigo)    → redirecionar para o endereço atual
  *   resto                 → 404
+ * Com língua (/en/pdf/merge), a rota é a mesma; `idioma` diz qual e
+ * `caminho` vem sem o prefixo.
  */
 export function resolverRota(caminhoBruto) {
-  const caminho = normalizarCaminho(caminhoBruto)
+  const completo = normalizarCaminho(caminhoBruto)
+  return { ...resolverSemIdioma(caminhoSemIdioma(completo)), idioma: idiomaDoCaminho(completo) }
+}
+
+function resolverSemIdioma(caminho) {
   if (caminho === PAGINAS.inicio) return { tipo: 'inicio', caminho }
   if (caminho === PAGINAS.ferramentas) return { tipo: 'ferramentas', caminho }
   if (caminho === PAGINAS.documentacao) return { tipo: 'documentacao', caminho }
@@ -31,18 +39,24 @@ export function resolverRota(caminhoBruto) {
   return { tipo: '404', caminho }
 }
 
-/** Todos os endereços para pré-renderizar e para o sitemap. */
+/** Todos os endereços (sem a língua) para pré-renderizar e para o sitemap; cada um existe nas três línguas. */
 export function todasAsRotas() {
   return [PAGINAS.inicio, PAGINAS.ferramentas, PAGINAS.documentacao, ...ferramentas.map(caminhoDa), PAGINAS.guias, ...guias.map(caminhoDoGuia), ...Object.keys(paginas).map((p) => PAGINAS[p])]
 }
 
 const sufixo = ` · ${produto.nome}`
 
+/** Endereço completo de um caminho numa língua (a da página, se não disser). */
+const urlDe = (caminho, lingua = idioma()) => {
+  const c = caminhoNoIdioma(caminho, lingua)
+  return produto.url + (c === '/' ? '/' : c)
+}
+
 /** BreadcrumbList a partir de [nome, caminho]. */
 const migalhasDe = (itens) => ({
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
-  itemListElement: itens.map(([name, caminho], i) => ({ '@type': 'ListItem', position: i + 1, name, item: produto.url + (caminho === '/' ? '/' : caminho) })),
+  itemListElement: itens.map(([name, caminho], i) => ({ '@type': 'ListItem', position: i + 1, name, item: urlDe(caminho) })),
 })
 
 /** Quem publica o site (página inicial e artigos). Só dados reais: nome, endereço, logo e contato. */
@@ -60,10 +74,13 @@ const ORGANIZACAO = {
 /**
  * Metadados da página: <title>, description, canonical, Open Graph e dados
  * estruturados (JSON-LD). Usados no build (HTML estático) e na navegação.
+ * `alternativas`: a mesma página nas outras línguas (hreflang); x-default é o
+ * inglês, para quem usa uma língua que o site não tem.
  */
 export function metadadosDa(rota) {
-  const url = produto.url + (rota.caminho === '/' ? '/' : rota.caminho)
-  const base = { url, indexar: true }
+  const url = urlDe(rota.caminho)
+  const alternativas = [...IDIOMAS.map((i) => ({ hreflang: i.tag, url: urlDe(rota.caminho, i.codigo) })), { hreflang: 'x-default', url: urlDe(rota.caminho, IDIOMA_RESERVA) }]
+  const base = { url, indexar: true, alternativas, idioma: tagIdioma() }
 
   if (rota.tipo === 'inicio') {
     return {
@@ -72,7 +89,7 @@ export function metadadosDa(rota) {
       descricao: produto.descricao,
       jsonld: {
         '@context': 'https://schema.org',
-        '@graph': [ORGANIZACAO, { '@type': 'WebSite', '@id': `${produto.url}/#site`, name: produto.nome, url: `${produto.url}/`, description: produto.descricao, inLanguage: produto.idioma, publisher: { '@id': ORGANIZACAO['@id'] } }],
+        '@graph': [ORGANIZACAO, { '@type': 'WebSite', '@id': `${produto.url}/#site`, name: produto.nome, url: urlDe('/'), description: produto.descricao, inLanguage: tagIdioma(), publisher: { '@id': ORGANIZACAO['@id'] } }],
       },
     }
   }
@@ -80,8 +97,8 @@ export function metadadosDa(rota) {
   if (rota.tipo === 'ferramentas') {
     return {
       ...base,
-      titulo: `Todas as ferramentas${sufixo}`,
-      descricao: `${ferramentas.length} ferramentas grátis para vídeo, áudio, imagens, PDF, documentos e arquivos compactados. Sem cadastro e, quase sempre, sem enviar nada.`,
+      titulo: `${t('Todas as ferramentas')}${sufixo}`,
+      descricao: t('{n} ferramentas grátis para vídeo, áudio, imagens, PDF, documentos e arquivos compactados. Sem cadastro e, quase sempre, sem enviar nada.', { n: ferramentas.length }),
     }
   }
 
@@ -92,8 +109,8 @@ export function metadadosDa(rota) {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Início', item: `${produto.url}/` },
-        ...(c ? [{ '@type': 'ListItem', position: 2, name: c.nome, item: `${produto.url}${caminhoDaCategoria(c)}` }] : []),
+        { '@type': 'ListItem', position: 1, name: tc('navegação', 'Início'), item: urlDe('/') },
+        ...(c ? [{ '@type': 'ListItem', position: 2, name: c.nome, item: urlDe(caminhoDaCategoria(c)) }] : []),
         { '@type': 'ListItem', position: c ? 3 : 2, name: f.nome, item: url },
       ],
     }
@@ -104,11 +121,11 @@ export function metadadosDa(rota) {
       description: f.descricao,
       url,
       applicationCategory: ['video', 'audio', 'imagem'].includes(c?.id) ? 'MultimediaApplication' : 'UtilitiesApplication',
-      operatingSystem: 'Qualquer (navegador)',
-      browserRequirements: 'Requer JavaScript e um navegador atual.',
+      operatingSystem: t('Qualquer (navegador)'),
+      browserRequirements: t('Requer JavaScript e um navegador atual.'),
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' },
-      inLanguage: produto.idioma,
+      inLanguage: tagIdioma(),
     }
     // Perguntas frequentes: as mesmas que aparecem na página (SobreFerramenta).
     // No build o conteúdo já está carregado; na navegação o JSON-LD não muda.
@@ -126,9 +143,9 @@ export function metadadosDa(rota) {
   if (rota.tipo === 'guias') {
     return {
       ...base,
-      titulo: `Guias: formatos, tamanho e qualidade de arquivos${sufixo}`,
-      descricao: 'Guias práticos sobre arquivos: qual formato de imagem usar, como reduzir um PDF, converter áudio, recortar fotos e preparar vídeos para as redes.',
-      jsonld: migalhasDe([['Início', '/'], ['Guias', PAGINAS.guias]]),
+      titulo: `${t('Guias: formatos, tamanho e qualidade de arquivos')}${sufixo}`,
+      descricao: t('Guias práticos sobre arquivos: qual formato de imagem usar, como reduzir um PDF, converter áudio, recortar fotos e preparar vídeos para as redes.'),
+      jsonld: migalhasDe([[tc('navegação', 'Início'), '/'], [t('Guias'), PAGINAS.guias]]),
     }
   }
 
@@ -140,7 +157,7 @@ export function metadadosDa(rota) {
       descricao: g.descricao,
       tipoOg: 'article',
       jsonld: [
-        migalhasDe([['Início', '/'], ['Guias', PAGINAS.guias], [g.titulo, rota.caminho]]),
+        migalhasDe([[tc('navegação', 'Início'), '/'], [t('Guias'), PAGINAS.guias], [g.titulo, rota.caminho]]),
         {
           '@context': 'https://schema.org',
           '@type': 'Article',
@@ -151,9 +168,9 @@ export function metadadosDa(rota) {
           image: `${produto.url}/og.png`,
           datePublished: g.publicado,
           dateModified: g.atualizado,
-          inLanguage: produto.idioma,
-          author: { '@type': 'Organization', name: produto.nome, url: `${produto.url}/` },
-          publisher: { '@type': 'Organization', name: produto.nome, url: `${produto.url}/`, logo: { '@type': 'ImageObject', url: `${produto.url}/icone-512.png` } },
+          inLanguage: tagIdioma(),
+          author: { '@type': 'Organization', name: produto.nome, url: urlDe('/') },
+          publisher: { '@type': 'Organization', name: produto.nome, url: urlDe('/'), logo: { '@type': 'ImageObject', url: `${produto.url}/icone-512.png` } },
         },
       ],
     }
@@ -162,8 +179,8 @@ export function metadadosDa(rota) {
   if (rota.tipo === 'documentacao') {
     return {
       ...base,
-      titulo: `Documentação${sufixo}`,
-      descricao: 'Como o site funciona, onde os arquivos são processados, o que cada ferramenta faz, atalhos de teclado, limites e dúvidas comuns.',
+      titulo: `${t('Documentação')}${sufixo}`,
+      descricao: t('Como o site funciona, onde os arquivos são processados, o que cada ferramenta faz, atalhos de teclado, limites e dúvidas comuns.'),
     }
   }
 
@@ -174,7 +191,7 @@ export function metadadosDa(rota) {
 
   if (rota.tipo === 'redirecionar') return { ...base, indexar: false, titulo: produto.nome, descricao: produto.descricao }
 
-  return { ...base, indexar: false, titulo: `Página não encontrada${sufixo}`, descricao: produto.descricao }
+  return { ...base, indexar: false, titulo: `${t('Página não encontrada')}${sufixo}`, descricao: produto.descricao }
 }
 
 export { categorias }

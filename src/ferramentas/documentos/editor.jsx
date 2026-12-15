@@ -13,6 +13,7 @@ import { useSalvo } from '../../nucleo/salvo'
 import { ContextoTopicos } from '../imagem/_editor/painel'
 import { FERRAMENTAS, SAIDAS } from './_editor/modelo'
 import { PainelBuscar, PainelDocumento, PainelInserir, PainelPagina, PainelParagrafo, PainelTexto } from './_editor/paineis'
+import { t, tagIdioma, tn } from '../../i18n/index.js'
 
 /*
  * Editor de documentos (DOCX, ODT, RTF, DOC, TXT): o próprio LibreOffice,
@@ -82,8 +83,8 @@ export default function EditorDocumentos() {
 
   useEffect(() => {
     if (!aviso) return undefined
-    const t = setTimeout(() => setAviso(null), 3500)
-    return () => clearTimeout(t)
+    const temporizador = setTimeout(() => setAviso(null), 3500)
+    return () => clearTimeout(temporizador)
   }, [aviso])
 
   // ─── LibreOffice ──────────────────────────────────────────────────────────
@@ -93,7 +94,7 @@ export default function EditorDocumentos() {
     return office.pedir(cmd, dados)
   }, [])
 
-  const focar = () => requestAnimationFrame(() => officeRef.current && import('../../motores/office').then((m) => m.canvasDoOffice().focus()))
+  const focar = () => requestAnimationFrame(() => officeRef.current && import('../../motores/office').then((motor) => motor.canvasDoOffice().focus()))
 
   // Comando repetido muitas vezes seguidas (arrastar no seletor de cor): um
   // envio por vez e, enquanto ele roda, só o último pedido espera. Sem isso os
@@ -111,7 +112,7 @@ export default function EditorDocumentos() {
         const item = { proximo: null, aoTerminar }
         continuos.current.set(comando, item)
         pedir('uno', { comando, args: a })
-          .catch((e) => setErro(e?.mensagem ?? 'O comando não funcionou.'))
+          .catch((e) => setErro(e?.mensagem ?? t('O comando não funcionou.')))
           .finally(() => {
             if (item.proximo) return enviar(item.proximo)
             continuos.current.delete(comando)
@@ -125,7 +126,7 @@ export default function EditorDocumentos() {
 
   const uno = useCallback(
     (comando, args) => {
-      pedir('uno', { comando, args }).catch((e) => setErro(e?.mensagem ?? 'O comando não funcionou.'))
+      pedir('uno', { comando, args }).catch((e) => setErro(e?.mensagem ?? t('O comando não funcionou.')))
       focar()
     },
     [pedir],
@@ -171,22 +172,22 @@ export default function EditorDocumentos() {
       setErro(null)
       setFase((f) => (f === 'pronto' ? 'abrindo' : 'carregando'))
       try {
-        const m = await import('../../motores/office')
-        const office = await m.obterOffice((valor, rotulo) => setProgresso({ valor, rotulo }))
+        const motor = await import('../../motores/office')
+        const office = await motor.obterOffice((valor, rotulo) => setProgresso({ valor, rotulo }))
         officeRef.current = office
         // O canvas do LibreOffice vem para o palco.
-        palco.current?.append(m.canvasDoOffice())
-        m.redimensionado()
+        palco.current?.append(motor.canvasDoOffice())
+        motor.redimensionado()
         setFase('abrindo')
         let de = null
-        if (d.arquivo) de = await m.colocarArquivo(office, d.arquivo, d.ext)
+        if (d.arquivo) de = await motor.colocarArquivo(office, d.arquivo, d.ext)
         try {
           await office.pedir('abrir', de ? { de } : { novo: true })
         } finally {
           if (de) office.apagar(de)
         }
         abertoRef.current = { arquivo: d.arquivo }
-        m.redimensionado()
+        motor.redimensionado()
         setFase('pronto')
         setEstados({})
         office.pedir('zoom', { valor: 100 }).catch(() => {})
@@ -199,7 +200,7 @@ export default function EditorDocumentos() {
       } catch (e) {
         console.warn('editor de documentos:', e)
         setFase('erro')
-        setErro(e?.codigo === 'abrir' ? 'O LibreOffice não conseguiu abrir este arquivo. Ele pode estar corrompido ou protegido por senha.' : (e?.mensagem ?? 'Não foi possível abrir o documento.'))
+        setErro(e?.codigo === 'abrir' ? t('O LibreOffice não conseguiu abrir este arquivo. Ele pode estar corrompido ou protegido por senha.') : (e?.mensagem ?? t('Não foi possível abrir o documento.')))
       }
     },
     [atualizarInfo, fontes.length],
@@ -210,7 +211,7 @@ export default function EditorDocumentos() {
     const office = officeRef.current
     if (!office || !pronto) return undefined
     const parar = [
-      office.ouvir('estado', (m) => setEstados((s) => ({ ...s, [m.id]: { valor: m.valor, ativo: m.ativo } }))),
+      office.ouvir('estado', (msg) => setEstados((s) => ({ ...s, [msg.id]: { valor: msg.valor, ativo: msg.ativo } }))),
       office.ouvir('mudou', aoMudar),
       office.ouvir('quebrou', (motivo) => {
         setFase('erro')
@@ -225,7 +226,7 @@ export default function EditorDocumentos() {
     if (!prontoSalvo || !doc || abertoRef.current) return
     if (!officePossivel()) {
       setFase('erro')
-      setErro('Este navegador não consegue rodar o LibreOffice nesta página. Use uma versão recente do Chrome, Edge, Firefox ou Safari.')
+      setErro(t('Este navegador não consegue rodar o LibreOffice nesta página. Use uma versão recente do Chrome, Edge, Firefox ou Safari.'))
       return
     }
     abertoRef.current = { arquivo: doc.arquivo }
@@ -236,7 +237,7 @@ export default function EditorDocumentos() {
   useEffect(
     () => () => {
       if (autosalvar.current) gravarAgora()
-      import('../../motores/office').then((m) => m.guardarCanvas())
+      import('../../motores/office').then((motor) => motor.guardarCanvas())
     },
     [gravarAgora],
   )
@@ -245,7 +246,7 @@ export default function EditorDocumentos() {
   useEffect(() => {
     const el = palco.current
     if (!el) return undefined
-    const obs = new ResizeObserver(() => officeRef.current && import('../../motores/office').then((m) => m.redimensionado()))
+    const obs = new ResizeObserver(() => officeRef.current && import('../../motores/office').then((motor) => motor.redimensionado()))
     obs.observe(el)
     // Arrastar no documento seleciona o texto DELE, não o da página.
     const semSelecao = (e) => e.preventDefault()
@@ -276,10 +277,10 @@ export default function EditorDocumentos() {
   // ─── Abrir arquivos ───────────────────────────────────────────────────────
   const abrirArquivo = async (arquivo) => {
     if (!arquivo) return
-    if (arquivo.size > LIMITE) return setErro('Documento grande demais (até 100 MB).')
+    if (arquivo.size > LIMITE) return setErro(t('Documento grande demais (até 100 MB).'))
     const ext = await extensaoReal(arquivo)
-    if (!ext) return setErro('Este arquivo não é um documento de texto que o editor abre (DOCX, ODT, RTF, DOC ou TXT). Planilhas e apresentações podem ser convertidas no Conversor.')
-    if (!officePossivel()) return setErro('Este navegador não consegue rodar o LibreOffice nesta página. Use uma versão recente do Chrome, Edge, Firefox ou Safari.')
+    if (!ext) return setErro(t('Este arquivo não é um documento de texto que o editor abre (DOCX, ODT, RTF, DOC ou TXT). Planilhas e apresentações podem ser convertidas no Conversor.'))
+    if (!officePossivel()) return setErro(t('Este navegador não consegue rodar o LibreOffice nesta página. Use uma versão recente do Chrome, Edge, Firefox ou Safari.'))
     const d = { nome: semExtensao(arquivo.name), formato: ext === 'txt' ? 'txt' : ext, arquivo, ext }
     abertoRef.current = { arquivo }
     setDoc(d)
@@ -287,8 +288,8 @@ export default function EditorDocumentos() {
   }
 
   const novoDocumento = () => {
-    if (!officePossivel()) return setErro('Este navegador não consegue rodar o LibreOffice nesta página. Use uma versão recente do Chrome, Edge, Firefox ou Safari.')
-    const d = { nome: 'Documento sem título', formato: 'docx', arquivo: null, ext: null }
+    if (!officePossivel()) return setErro(t('Este navegador não consegue rodar o LibreOffice nesta página. Use uma versão recente do Chrome, Edge, Firefox ou Safari.'))
+    const d = { nome: t('Documento sem título'), formato: 'docx', arquivo: null, ext: null }
     abertoRef.current = { arquivo: null }
     setDoc(d)
     abrirNoOffice(d)
@@ -308,7 +309,7 @@ export default function EditorDocumentos() {
       atualizarInfo()
       aoMudar()
     } catch (e) {
-      setErro(e?.mensagem ?? 'Não foi possível mudar a página.')
+      setErro(e?.mensagem ?? t('Não foi possível mudar a página.'))
     }
     focar()
   }
@@ -316,21 +317,21 @@ export default function EditorDocumentos() {
   const buscar = async (acao) => {
     try {
       const r = await pedir('buscar', { ...busca, acao })
-      if (acao === 'todos') setResultadoBusca(r.trocados ? `${r.trocados} ${r.trocados === 1 ? 'troca feita' : 'trocas feitas'}.` : 'Nada encontrado.')
-      else if (!r.achou) setResultadoBusca('Nada encontrado.')
-      else setResultadoBusca(`${r.total} ${r.total === 1 ? 'ocorrência' : 'ocorrências'}${r.voltou ? ' · voltou ao começo' : ''}`)
+      if (acao === 'todos') setResultadoBusca(r.trocados ? tn(r.trocados, '1 troca feita.', '{n} trocas feitas.') : t('Nada encontrado.'))
+      else if (!r.achou) setResultadoBusca(t('Nada encontrado.'))
+      else setResultadoBusca(r.voltou ? tn(r.total, '1 ocorrência · voltou ao começo', '{n} ocorrências · voltou ao começo') : tn(r.total, '1 ocorrência', '{n} ocorrências'))
     } catch (e) {
-      setErro(e?.mensagem ?? 'A busca não funcionou.')
+      setErro(e?.mensagem ?? t('A busca não funcionou.'))
     }
   }
 
   const inserirImagem = async (arquivo) => {
     if (!arquivo) return
     try {
-      const m = await import('../../motores/office')
+      const motor = await import('../../motores/office')
       const tipo = (await detectarTipo(arquivo).catch(() => null))?.ext
-      if (!['png', 'jpg', 'gif', 'webp', 'bmp', 'svg'].includes(tipo)) return setErro('Escolha uma imagem PNG, JPG, GIF, WEBP, BMP ou SVG.')
-      const de = await m.colocarArquivo(officeRef.current, arquivo, tipo)
+      if (!['png', 'jpg', 'gif', 'webp', 'bmp', 'svg'].includes(tipo)) return setErro(t('Escolha uma imagem PNG, JPG, GIF, WEBP, BMP ou SVG.'))
+      const de = await motor.colocarArquivo(officeRef.current, arquivo, tipo)
       try {
         await pedir('imagem', { de })
       } finally {
@@ -338,12 +339,12 @@ export default function EditorDocumentos() {
       }
       focar()
     } catch (e) {
-      setErro(e?.mensagem ?? 'Não foi possível inserir a imagem.')
+      setErro(e?.mensagem ?? t('Não foi possível inserir a imagem.'))
     }
   }
 
   const baixar = async ({ nome, formato }) => {
-    setOcupado('Gerando o arquivo')
+    setOcupado(t('Gerando o arquivo'))
     try {
       const { FILTROS } = await import('../../motores/office')
       const para = `/tmp/hipotetic-saida.${formato}`
@@ -353,7 +354,7 @@ export default function EditorDocumentos() {
       baixarBlob(new Blob([bytes], { type: MIMES[formato] }), `${nome}.${formato}`)
       if (nome !== doc.nome) setDoc((d) => ({ ...d, nome }))
     } catch (e) {
-      setErro(e?.mensagem ?? 'Não foi possível gerar o arquivo.')
+      setErro(e?.mensagem ?? t('Não foi possível gerar o arquivo.'))
     } finally {
       setOcupado(null)
     }
@@ -370,10 +371,10 @@ export default function EditorDocumentos() {
             uno={uno}
             aoImagem={() => entradaImagem.current?.click()}
             aoTabela={(linhas, colunas) => {
-              pedir('tabela', { linhas, colunas }).then(focar, (e) => setErro(e?.mensagem ?? 'Não foi possível inserir a tabela.'))
+              pedir('tabela', { linhas, colunas }).then(focar, (e) => setErro(e?.mensagem ?? t('Não foi possível inserir a tabela.')))
             }}
             aoLink={(endereco, rotulo) => {
-              pedir('link', { endereco, rotulo }).then(focar, (e) => setErro(e?.mensagem ?? 'Não foi possível inserir o link.'))
+              pedir('link', { endereco, rotulo }).then(focar, (e) => setErro(e?.mensagem ?? t('Não foi possível inserir o link.')))
             }}
           />
         )
@@ -391,10 +392,10 @@ export default function EditorDocumentos() {
               try {
                 const r = await pedir('metadados', { mudar: { Title: meta.titulo ?? '', Author: meta.autor ?? '', Subject: meta.assunto ?? '' } })
                 setMeta({ ...r, mexido: false })
-                setAviso('Gravado no documento.')
+                setAviso(t('Gravado no documento.'))
                 aoMudar()
               } catch (e) {
-                setErro(e?.mensagem ?? 'Não foi possível gravar.')
+                setErro(e?.mensagem ?? t('Não foi possível gravar.'))
               }
             }}
           />
@@ -407,15 +408,17 @@ export default function EditorDocumentos() {
   const ctxTopicos = { ler: (k) => topicosSalvos?.[k], definir: (k, v) => setTopicosSalvos((x) => ({ ...(x ?? {}), [k]: v })) }
   const carregando = fase === 'carregando' || fase === 'abrindo'
   const nInfo = info?.paginas
-  const linhaInfo = vazio ? 'Abra um documento ou comece um em branco' : !pronto ? 'Abrindo…' : `${nInfo ?? '…'} ${nInfo === 1 ? 'página' : 'páginas'}${typeof info?.palavras === 'number' ? ` · ${info.palavras.toLocaleString('pt-BR')} ${info.palavras === 1 ? 'palavra' : 'palavras'}` : ''}`
+  const paginasInfo = typeof nInfo === 'number' ? tn(nInfo, '1 página', '{n} páginas') : t('{n} páginas', { n: '…' })
+  const palavrasInfo = typeof info?.palavras === 'number' ? tn(info.palavras, '1 palavra', '{n} palavras', { n: info.palavras.toLocaleString(tagIdioma()) }) : null
+  const linhaInfo = vazio ? t('Abra um documento ou comece um em branco') : !pronto ? t('Abrindo…') : palavrasInfo ? `${paginasInfo} · ${palavrasInfo}` : paginasInfo
 
   return (
     <div ref={raiz} className="flex flex-col gap-3 overflow-y-auto overscroll-contain lg:overflow-hidden" style={altura ? { height: altura } : undefined} data-editor-documentos="">
       {/* Barra do topo */}
-      <section aria-label="Documento" className="cartao flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-5">
+      <section aria-label={t('Documento')} className="cartao flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-5">
         <SeloCategoria categoria="documentos" icone="documentos" tamanho="p" />
         <div className="min-w-0 flex-1 basis-40">
-          {vazio ? <p className="text-sm font-semibold text-tinta">Nenhum documento aberto</p> : <NomeEditavel key={doc.nome} nome={doc.nome} extensao={doc.formato} aoMudar={(n) => setDoc((d) => ({ ...d, nome: n }))} rotulo="Renomear o documento" />}
+          {vazio ? <p className="text-sm font-semibold text-tinta">{t('Nenhum documento aberto')}</p> : <NomeEditavel key={doc.nome} nome={doc.nome} extensao={doc.formato} aoMudar={(n) => setDoc((d) => ({ ...d, nome: n }))} rotulo={t('Renomear o documento')} />}
           <p className="text-xs text-fraca tabular-nums" data-info-documento="">
             {linhaInfo}
           </p>
@@ -426,7 +429,7 @@ export default function EditorDocumentos() {
           accept={ACEITOS}
           className="sr-only"
           tabIndex={-1}
-          aria-label="Escolher documento"
+          aria-label={t('Escolher documento')}
           onChange={(e) => {
             abrirArquivo(e.target.files?.[0])
             e.target.value = ''
@@ -434,19 +437,19 @@ export default function EditorDocumentos() {
         />
         {vazio ? (
           <Botao variante="secundario" tamanho="p" icone="arquivoMais" onClick={() => entradaDoc.current?.click()}>
-            Escolher documento
+            {t('Escolher documento')}
           </Botao>
         ) : null}
         <BotaoSalvarSair disabled={carregando} />
         <div className="flex items-center gap-0.5">
-          <BotaoAcao rotulo="Desfazer (Ctrl+Z)" icone="desfazer" onClick={() => uno('Undo')} disabled={!pronto || estados.Undo?.ativo === false} data-comando="Undo" />
-          <BotaoAcao rotulo="Refazer (Ctrl+Y)" icone="refazerAcao" onClick={() => uno('Redo')} disabled={!pronto || estados.Redo?.ativo === false} data-comando="Redo" />
+          <BotaoAcao rotulo={t('Desfazer (Ctrl+Z)')} icone="desfazer" onClick={() => uno('Undo')} disabled={!pronto || estados.Undo?.ativo === false} data-comando="Undo" />
+          <BotaoAcao rotulo={t('Refazer (Ctrl+Y)')} icone="refazerAcao" onClick={() => uno('Redo')} disabled={!pronto || estados.Redo?.ativo === false} data-comando="Redo" />
         </div>
         <label className="relative flex items-center rounded-lg border border-borda px-0.5">
-          <span className="sr-only">Zoom</span>
-          <select value={zoom} onChange={(e) => mudarZoom(e.target.value)} disabled={!pronto} className="h-8 w-[7.5rem] cursor-pointer appearance-none rounded-md bg-transparent text-center text-xs font-semibold text-suave tabular-nums hover:text-tinta focus:outline-none" aria-label="Zoom" data-zoom="">
-            <option value="largura">Largura da tela</option>
-            <option value="pagina">Página inteira</option>
+          <span className="sr-only">{t('Zoom')}</span>
+          <select value={zoom} onChange={(e) => mudarZoom(e.target.value)} disabled={!pronto} className="h-8 w-[7.5rem] cursor-pointer appearance-none rounded-md bg-transparent text-center text-xs font-semibold text-suave tabular-nums hover:text-tinta focus:outline-none" aria-label={t('Zoom')} data-zoom="">
+            <option value="largura">{t('Largura da tela')}</option>
+            <option value="pagina">{t('Página inteira')}</option>
             {ZOOMS.map((z) => (
               <option key={z} value={String(z)}>
                 {z}%
@@ -460,7 +463,7 @@ export default function EditorDocumentos() {
           </div>
         ) : (
           <Botao icone="baixar" onClick={() => setBaixando({ formato: SAIDAS.some(([e]) => e === doc?.formato) ? doc.formato : 'docx' })} disabled={!pronto}>
-            Baixar
+            {t('Baixar')}
           </Botao>
         )}
       </section>
@@ -470,7 +473,7 @@ export default function EditorDocumentos() {
           {erro}
           {fase === 'erro' && doc ? (
             <button type="button" className="ml-2 font-semibold underline" onClick={() => abrirNoOffice(doc)}>
-              Tentar de novo
+              {t('Tentar de novo')}
             </button>
           ) : null}
         </Aviso>
@@ -478,7 +481,7 @@ export default function EditorDocumentos() {
 
       <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[4.75rem_minmax(0,1fr)_22rem]">
         {/* Ferramentas */}
-        <nav aria-label="Ferramentas" className="cartao flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] lg:min-h-0 lg:flex-col lg:gap-0.5 lg:overflow-x-hidden lg:overflow-y-auto [&::-webkit-scrollbar]:hidden">
+        <nav aria-label={t('Ferramentas')} className="cartao flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] lg:min-h-0 lg:flex-col lg:gap-0.5 lg:overflow-x-hidden lg:overflow-y-auto [&::-webkit-scrollbar]:hidden">
           {FERRAMENTAS.map((f) => (
             <button
               key={f.id}
@@ -486,12 +489,12 @@ export default function EditorDocumentos() {
               aria-pressed={ferramenta === f.id}
               disabled={!pronto}
               onClick={() => setFerramenta(f.id)}
-              title={`${f.rotulo}: ${f.dica}`}
+              title={`${t(f.rotulo)}: ${t(f.dica)}`}
               data-ferramenta={f.id}
               className={`flex min-w-[3.75rem] shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-1 text-center text-[0.625rem] leading-tight font-semibold transition-colors disabled:opacity-40 lg:min-w-0 ${ferramenta === f.id ? 'bg-marca text-sobre-marca' : 'text-suave hover:bg-superficie-2 hover:text-tinta'}`}
             >
               <Icone nome={f.icone} tamanho={18} />
-              {f.rotulo}
+              {t(f.rotulo)}
             </button>
           ))}
         </nav>
@@ -499,7 +502,7 @@ export default function EditorDocumentos() {
         {/* Documento */}
         <div className="flex min-h-0 flex-col gap-2">
           <section
-            aria-label="Documento em edição"
+            aria-label={t('Documento em edição')}
             onDragOver={(e) => {
               if (![...(e.dataTransfer?.types ?? [])].includes('Files')) return
               e.preventDefault()
@@ -522,34 +525,34 @@ export default function EditorDocumentos() {
               <div className="relative m-auto flex w-full flex-col items-center gap-4 px-4 py-6">
                 <button type="button" onClick={() => entradaDoc.current?.click()} className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-borda-forte px-10 py-12 text-center hover:border-fraca">
                   <SeloCategoria categoria="documentos" icone="documentos" tamanho="gg" />
-                  <span className="font-display text-lg font-bold text-tinta">Escolha ou arraste um documento aqui</span>
-                  <span className="max-w-md text-sm text-suave">DOCX, ODT, RTF, DOC ou TXT, com o layout do arquivo. Edite e baixe em Word, ODT, PDF e outros. O documento não sai do seu aparelho.</span>
+                  <span className="font-display text-lg font-bold text-tinta">{t('Escolha ou arraste um documento aqui')}</span>
+                  <span className="max-w-md text-sm text-suave">{t('DOCX, ODT, RTF, DOC ou TXT, com o layout do arquivo. Edite e baixe em Word, ODT, PDF e outros. O documento não sai do seu aparelho.')}</span>
                 </button>
                 <Botao variante="secundario" icone="arquivoMais" onClick={novoDocumento} data-documento-novo="">
-                  Começar um documento em branco
+                  {t('Começar um documento em branco')}
                 </Botao>
-                <p className="max-w-md text-center text-xs text-fraca">Na primeira vez, o navegador baixa o LibreOffice (cerca de 50 MB). Depois ele fica guardado.</p>
+                <p className="max-w-md text-center text-xs text-fraca">{t('Na primeira vez, o navegador baixa o LibreOffice (cerca de 50 MB). Depois ele fica guardado.')}</p>
               </div>
             ) : null}
             {!vazio && carregando ? (
               <div className="relative m-auto w-full max-w-sm px-6" data-carregando-office="">
-                <Progresso valor={fase === 'abrindo' ? null : progresso.valor} rotulo={fase === 'abrindo' ? 'Abrindo o documento' : progresso.rotulo || 'Carregando o LibreOffice'} />
+                <Progresso valor={fase === 'abrindo' ? null : progresso.valor} rotulo={fase === 'abrindo' ? t('Abrindo o documento') : progresso.rotulo || t('Carregando o LibreOffice')} />
               </div>
             ) : null}
           </section>
           {pronto ? (
-            <footer className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[0.6875rem] text-fraca" aria-label="Status" data-status="">
-              <span className="tabular-nums">{info?.pagina && info?.paginas ? `Página ${info.pagina} de ${info.paginas}` : ''}</span>
-              <span className="min-w-0 flex-1 truncate">Clique no documento e digite · Ctrl+Z desfaz · arraste uma imagem para inserir</span>
-              <span>Salvo no navegador</span>
+            <footer className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[0.6875rem] text-fraca" aria-label={t('Status')} data-status="">
+              <span className="tabular-nums">{info?.pagina && info?.paginas ? t('Página {n} de {total}', { n: info.pagina, total: info.paginas }) : ''}</span>
+              <span className="min-w-0 flex-1 truncate">{t('Clique no documento e digite · Ctrl+Z desfaz · arraste uma imagem para inserir')}</span>
+              <span>{t('Salvo no navegador')}</span>
             </footer>
           ) : null}
         </div>
 
         {/* Painel da ferramenta */}
         <ContextoTopicos.Provider value={ctxTopicos}>
-          <aside className="cartao flex min-h-0 flex-col overflow-hidden" aria-label="Opções da ferramenta" data-painel-opcoes="">
-            {pronto ? painel() : <p className="p-4 text-sm text-fraca">{vazio ? 'Abra um documento para ver as ferramentas.' : 'As ferramentas aparecem quando o documento abrir.'}</p>}
+          <aside className="cartao flex min-h-0 flex-col overflow-hidden" aria-label={t('Opções da ferramenta')} data-painel-opcoes="">
+            {pronto ? painel() : <p className="p-4 text-sm text-fraca">{vazio ? t('Abra um documento para ver as ferramentas.') : t('As ferramentas aparecem quando o documento abrir.')}</p>}
           </aside>
         </ContextoTopicos.Provider>
       </div>
@@ -566,7 +569,7 @@ export default function EditorDocumentos() {
         accept="image/png,image/jpeg,image/gif,image/webp,image/bmp,image/svg+xml"
         className="sr-only"
         tabIndex={-1}
-        aria-label="Escolher imagem"
+        aria-label={t('Escolher imagem')}
         data-entrada-imagem=""
         onChange={(e) => {
           inserirImagem(e.target.files?.[0])
@@ -577,18 +580,18 @@ export default function EditorDocumentos() {
       <DialogoBaixar
         aberto={Boolean(baixando)}
         aoFechar={() => setBaixando(null)}
-        titulo="Baixar o documento"
+        titulo={t('Baixar o documento')}
         nome={doc?.nome}
         extensao={baixando?.formato}
-        rotuloConfirmar="Baixar"
-        resumo={baixando ? SAIDAS.find(([e]) => e === baixando.formato)?.[2] : null}
+        rotuloConfirmar={t('Baixar')}
+        resumo={baixando ? SAIDAS.filter(([e]) => e === baixando.formato).map(([, , dica]) => t(dica))[0] ?? null : null}
         aoConfirmar={(nome) => {
           const s = { ...baixando, nome }
           setBaixando(null)
           baixar(s)
         }}
       >
-        {baixando ? <OpcoesCartoes rotulo="Formato" valor={baixando.formato} aoMudar={(v) => setBaixando((b) => ({ ...b, formato: v }))} opcoes={SAIDAS.map(([valor, rotulo, dica]) => ({ valor, rotulo, dica }))} /> : null}
+        {baixando ? <OpcoesCartoes rotulo={t('Formato')} valor={baixando.formato} aoMudar={(v) => setBaixando((b) => ({ ...b, formato: v }))} opcoes={SAIDAS.map(([valor, rotulo, dica]) => ({ valor, rotulo: t(rotulo), dica: t(dica) }))} /> : null}
       </DialogoBaixar>
     </div>
   )

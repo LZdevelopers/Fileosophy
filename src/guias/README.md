@@ -9,6 +9,9 @@ do site); texto em português.
   metadados (Article) e as páginas de ferramenta ("Guias relacionados") usam.
 - `index.js` — reexporta a lista e carrega o texto de cada guia.
 - `artigos/<slug>.js` — o texto de cada guia, baixado só na página dele.
+- `artigos/en/<slug>.js`, `artigos/es/<slug>.js` — o mesmo guia em inglês e
+  espanhol (mesmas seções); `traducoes/<língua>.js` — título, descrição e
+  categorias. Sem a tradução, vale o português (o `npm test` falha).
 
 ## Formato do artigo
 

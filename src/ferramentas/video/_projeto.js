@@ -24,6 +24,8 @@
  * Fontes (fora do histórico): { [id]: { arquivo, tipo, largura, altura, duracao, temAudio, url, … } }
  */
 
+import { m, mc, t, tagIdioma } from '../../i18n/index.js'
+
 export const VERSAO = 2
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v))
 const limitar01 = (x) => limitar(x, 0, 1)
@@ -117,14 +119,14 @@ export function tempoNoClipe(c, local) {
 
 /** Rampas prontas (as 5 velocidades: começo, ¼, meio, ¾ e fim). */
 export const CURVAS = [
-  { id: 'montagem', rotulo: 'Montagem', curva: [2, 2, 0.5, 2, 2], dica: 'Rápido, câmera lenta no meio, rápido' },
-  { id: 'heroi', rotulo: 'Herói', curva: [1, 1, 0.25, 1, 1], dica: 'Câmera lenta dramática no meio' },
-  { id: 'bala', rotulo: 'Bala', curva: [1, 0.2, 0.2, 0.2, 1], dica: 'Quase parado por quase todo o trecho' },
-  { id: 'salto', rotulo: 'Salto', curva: [0.5, 0.5, 3, 0.5, 0.5], dica: 'Lento, um salto rápido, lento' },
-  { id: 'entrada', rotulo: 'Entrada rápida', curva: [4, 2, 1, 1, 1], dica: 'Começa acelerado e assenta' },
-  { id: 'saida', rotulo: 'Saída rápida', curva: [1, 1, 1, 2, 4], dica: 'Normal e acelera no fim' },
-  { id: 'acelerar', rotulo: 'Acelerar', curva: [0.5, 0.75, 1, 2, 3], dica: 'Vai ganhando velocidade' },
-  { id: 'desacelerar', rotulo: 'Desacelerar', curva: [3, 2, 1, 0.75, 0.5], dica: 'Vai perdendo velocidade' },
+  { id: 'montagem', rotulo: m('Montagem'), curva: [2, 2, 0.5, 2, 2], dica: m('Rápido, câmera lenta no meio, rápido') },
+  { id: 'heroi', rotulo: m('Herói'), curva: [1, 1, 0.25, 1, 1], dica: m('Câmera lenta dramática no meio') },
+  { id: 'bala', rotulo: m('Bala'), curva: [1, 0.2, 0.2, 0.2, 1], dica: m('Quase parado por quase todo o trecho') },
+  { id: 'salto', rotulo: m('Salto'), curva: [0.5, 0.5, 3, 0.5, 0.5], dica: m('Lento, um salto rápido, lento') },
+  { id: 'entrada', rotulo: m('Entrada rápida'), curva: [4, 2, 1, 1, 1], dica: m('Começa acelerado e assenta') },
+  { id: 'saida', rotulo: m('Saída rápida'), curva: [1, 1, 1, 2, 4], dica: m('Normal e acelera no fim') },
+  { id: 'acelerar', rotulo: m('Acelerar'), curva: [0.5, 0.75, 1, 2, 3], dica: m('Vai ganhando velocidade') },
+  { id: 'desacelerar', rotulo: m('Desacelerar'), curva: [3, 2, 1, 0.75, 0.5], dica: m('Vai perdendo velocidade') },
 ]
 /** Velocidades constantes prontas. */
 export const VELOCIDADES = [0.25, 0.5, 0.75, 1, 1.5, 2, 4, 8]
@@ -238,13 +240,13 @@ export function localizar(p, t) {
 
 /** Formatos de tela (proporção do vídeo final). */
 export const PROPORCOES = [
-  { id: null, rotulo: 'Original', dica: 'A do 1º clipe' },
-  { id: '16:9', rotulo: '16:9', dica: 'YouTube' },
-  { id: '9:16', rotulo: '9:16', dica: 'Reels, TikTok, Shorts' },
-  { id: '1:1', rotulo: '1:1', dica: 'Quadrado' },
-  { id: '4:5', rotulo: '4:5', dica: 'Feed do Instagram' },
-  { id: '4:3', rotulo: '4:3', dica: 'Clássico' },
-  { id: '21:9', rotulo: '21:9', dica: 'Cinema' },
+  { id: null, rotulo: m('Original'), dica: m('A do 1º clipe') },
+  { id: '16:9', rotulo: '16:9', dica: m('YouTube') },
+  { id: '9:16', rotulo: '9:16', dica: m('Reels, TikTok, Shorts') },
+  { id: '1:1', rotulo: '1:1', dica: m('Quadrado') },
+  { id: '4:5', rotulo: '4:5', dica: m('Feed do Instagram') },
+  { id: '4:3', rotulo: '4:3', dica: m('Clássico') },
+  { id: '21:9', rotulo: '21:9', dica: m('Cinema') },
 ]
 /** Fundo desfocado: largura do quadro minúsculo e o desfoque nele (prévia e exportação usam os mesmos). */
 export const LARGURA_FUNDO = 48
@@ -256,13 +258,13 @@ export const razao = (id) => {
 
 /** Resoluções de saída: o lado menor (ou "manter" / personalizada). */
 export const RESOLUCOES = [
-  { id: 0, rotulo: 'Original' },
+  { id: 0, rotulo: m('Original') },
   { id: 480, rotulo: '480p' },
   { id: 720, rotulo: '720p' },
   { id: 1080, rotulo: '1080p' },
   { id: 1440, rotulo: '1440p' },
   { id: 2160, rotulo: '4K' },
-  { id: 'personalizada', rotulo: 'Personalizada' },
+  { id: 'personalizada', rotulo: m('Personalizada') },
 ]
 export const LADO_MAX = 4096
 
@@ -307,12 +309,12 @@ export function tamanhoFinal(p, fontes, extra = {}) {
  * quando algo é colocado nela e some quando fica vazia.
  */
 export const PAPEIS = {
-  texto: { tipo: 'visual', nome: 'Texto', icone: 'tipo' },
-  grafico: { tipo: 'visual', nome: 'Elementos', icone: 'imagem' },
-  sobreposicao: { tipo: 'visual', nome: 'Vídeo por cima', icone: 'filme' },
-  musica: { tipo: 'audio', nome: 'Música', icone: 'musica' },
-  efeitos: { tipo: 'audio', nome: 'Efeitos sonoros', icone: 'onda' },
-  narracao: { tipo: 'audio', nome: 'Narração', icone: 'microfone' },
+  texto: { tipo: 'visual', nome: m('Texto'), icone: 'tipo' },
+  grafico: { tipo: 'visual', nome: m('Elementos'), icone: 'imagem' },
+  sobreposicao: { tipo: 'visual', nome: m('Vídeo por cima'), icone: 'filme' },
+  musica: { tipo: 'audio', nome: m('Música'), icone: 'musica' },
+  efeitos: { tipo: 'audio', nome: m('Efeitos sonoros'), icone: 'onda' },
+  narracao: { tipo: 'audio', nome: m('Narração'), icone: 'microfone' },
 }
 const ORDEM_PAPEIS = Object.keys(PAPEIS)
 
@@ -326,8 +328,8 @@ export function limparTrilhas(p) {
 
 /** Nome de uma trilha nova do papel: "Texto", "Texto 2"… (o primeiro número livre). */
 function nomeDaTrilha(trilhas, papel) {
-  const base = PAPEIS[papel]?.nome ?? 'Trilha'
-  const nomes = new Set(trilhas.map((t) => t.nome))
+  const base = PAPEIS[papel] ? t(PAPEIS[papel].nome) : t('Trilha')
+  const nomes = new Set(trilhas.map((tr) => tr.nome))
   if (!nomes.has(base)) return base
   let n = 2
   while (nomes.has(`${base} ${n}`)) n += 1
@@ -363,12 +365,12 @@ export function inserirTrilha(trilhas, papel, novoId, onde = null) {
 
 /** Trilhas da versão anterior (projetos antigos são convertidos com elas e as vazias somem). */
 const trilhasPadrao = () => [
-  { id: 't-texto', tipo: 'visual', papel: 'texto', nome: PAPEIS.texto.nome },
-  { id: 't-grafico', tipo: 'visual', papel: 'grafico', nome: PAPEIS.grafico.nome },
-  { id: 't-sobreposicao', tipo: 'visual', papel: 'sobreposicao', nome: PAPEIS.sobreposicao.nome },
-  { id: 't-musica', tipo: 'audio', papel: 'musica', nome: PAPEIS.musica.nome },
-  { id: 't-efeitos', tipo: 'audio', papel: 'efeitos', nome: PAPEIS.efeitos.nome },
-  { id: 't-narracao', tipo: 'audio', papel: 'narracao', nome: PAPEIS.narracao.nome },
+  { id: 't-texto', tipo: 'visual', papel: 'texto', nome: t(PAPEIS.texto.nome) },
+  { id: 't-grafico', tipo: 'visual', papel: 'grafico', nome: t(PAPEIS.grafico.nome) },
+  { id: 't-sobreposicao', tipo: 'visual', papel: 'sobreposicao', nome: t(PAPEIS.sobreposicao.nome) },
+  { id: 't-musica', tipo: 'audio', papel: 'musica', nome: t(PAPEIS.musica.nome) },
+  { id: 't-efeitos', tipo: 'audio', papel: 'efeitos', nome: t(PAPEIS.efeitos.nome) },
+  { id: 't-narracao', tipo: 'audio', papel: 'narracao', nome: t(PAPEIS.narracao.nome) },
 ]
 /** O papel natural de cada tipo de item. */
 export const papelDoTipo = (tipo) => ({ video: 'sobreposicao', imagem: 'grafico', forma: 'grafico', texto: 'texto', desfoque: 'texto', audio: 'musica' })[tipo] ?? 'grafico'
@@ -397,17 +399,17 @@ export function trilhaPara(p, papel, inicio, fim, novoId) {
 /* ─── Animações de entrada e saída das camadas ──────────────────────────── */
 
 export const ANIMACOES = [
-  { id: 'fade', rotulo: 'Aparecer (fade)' },
-  { id: 'baixo', rotulo: 'Deslizar de baixo' },
-  { id: 'cima', rotulo: 'Deslizar de cima' },
-  { id: 'esquerda', rotulo: 'Deslizar da esquerda' },
-  { id: 'direita', rotulo: 'Deslizar da direita' },
-  { id: 'zoom', rotulo: 'Zoom' },
-  { id: 'pulo', rotulo: 'Pulo (pop)' },
-  { id: 'girar', rotulo: 'Girar' },
-  { id: 'desfocar', rotulo: 'Foco (desfoque)' },
-  { id: 'digitar', rotulo: 'Máquina de escrever', soTexto: true },
-  { id: 'letras', rotulo: 'Letra por letra (fade)', soTexto: true },
+  { id: 'fade', rotulo: m('Aparecer (fade)') },
+  { id: 'baixo', rotulo: m('Deslizar de baixo') },
+  { id: 'cima', rotulo: m('Deslizar de cima') },
+  { id: 'esquerda', rotulo: m('Deslizar da esquerda') },
+  { id: 'direita', rotulo: m('Deslizar da direita') },
+  { id: 'zoom', rotulo: m('Zoom') },
+  { id: 'pulo', rotulo: m('Pulo (pop)') },
+  { id: 'girar', rotulo: m('Girar') },
+  { id: 'desfocar', rotulo: m('Foco (desfoque)') },
+  { id: 'digitar', rotulo: m('Máquina de escrever'), soTexto: true },
+  { id: 'letras', rotulo: m('Letra por letra (fade)'), soTexto: true },
 ]
 const DESLIZE = 0.18 // fração do quadro que a camada percorre
 const VETOR = { baixo: [0, 1], cima: [0, -1], esquerda: [-1, 0], direita: [1, 0] }
@@ -638,30 +640,30 @@ const hexRgba = (hex, a) => {
 
 /** Estilos prontos de texto (aplicados por cima do texto selecionado ou num novo). */
 export const ESTILOS_TEXTO = [
-  { id: 'titulo', rotulo: 'Título', d: { tamanho: 0.11, peso: 800, cor: '#ffffff', fundo: false, contorno: false, sombra: true, fonte: 'jakarta' } },
-  { id: 'subtitulo', rotulo: 'Subtítulo', d: { tamanho: 0.06, peso: 600, cor: '#ffffff', fundo: false, contorno: false, sombra: true, fonte: 'inter' } },
-  { id: 'legenda', rotulo: 'Legenda', d: { tamanho: 0.055, peso: 600, cor: '#ffffff', fundo: true, corFundo: '#000000', opacidadeFundo: 0.6, contorno: false, sombra: false, fonte: 'inter' } },
-  { id: 'contorno', rotulo: 'Contorno', d: { tamanho: 0.08, peso: 900, cor: '#ffffff', fundo: false, contorno: true, corContorno: '#000000', espessuraContorno: 0.14, sombra: false, fonte: 'impact', maiusculas: true } },
-  { id: 'destaque', rotulo: 'Destaque', d: { tamanho: 0.07, peso: 800, cor: '#111111', fundo: true, corFundo: '#facc15', opacidadeFundo: 1, contorno: false, sombra: false, fonte: 'jakarta' } },
-  { id: 'neon', rotulo: 'Neon', d: { tamanho: 0.08, peso: 700, cor: '#f0abfc', fundo: false, contorno: false, sombra: { cor: '#d946ef', opacidade: 1, desfoque: 0.5, x: 0, y: 0 }, fonte: 'jakarta' } },
-  { id: 'cinema', rotulo: 'Cinema', d: { tamanho: 0.05, peso: 400, cor: '#f5f5f4', fundo: false, contorno: false, sombra: true, fonte: 'georgia', espacamento: 0.25, maiusculas: true } },
-  { id: 'maquina', rotulo: 'Máquina', d: { tamanho: 0.055, peso: 500, cor: '#ffffff', fundo: true, corFundo: '#000000', opacidadeFundo: 0.4, contorno: false, sombra: false, fonte: 'courier' } },
+  { id: 'titulo', rotulo: m('Título'), d: { tamanho: 0.11, peso: 800, cor: '#ffffff', fundo: false, contorno: false, sombra: true, fonte: 'jakarta' } },
+  { id: 'subtitulo', rotulo: mc('estilo de texto', 'Subtítulo'), d: { tamanho: 0.06, peso: 600, cor: '#ffffff', fundo: false, contorno: false, sombra: true, fonte: 'inter' } },
+  { id: 'legenda', rotulo: m('Legenda'), d: { tamanho: 0.055, peso: 600, cor: '#ffffff', fundo: true, corFundo: '#000000', opacidadeFundo: 0.6, contorno: false, sombra: false, fonte: 'inter' } },
+  { id: 'contorno', rotulo: m('Contorno'), d: { tamanho: 0.08, peso: 900, cor: '#ffffff', fundo: false, contorno: true, corContorno: '#000000', espessuraContorno: 0.14, sombra: false, fonte: 'impact', maiusculas: true } },
+  { id: 'destaque', rotulo: m('Destaque'), d: { tamanho: 0.07, peso: 800, cor: '#111111', fundo: true, corFundo: '#facc15', opacidadeFundo: 1, contorno: false, sombra: false, fonte: 'jakarta' } },
+  { id: 'neon', rotulo: m('Neon'), d: { tamanho: 0.08, peso: 700, cor: '#f0abfc', fundo: false, contorno: false, sombra: { cor: '#d946ef', opacidade: 1, desfoque: 0.5, x: 0, y: 0 }, fonte: 'jakarta' } },
+  { id: 'cinema', rotulo: m('Cinema'), d: { tamanho: 0.05, peso: 400, cor: '#f5f5f4', fundo: false, contorno: false, sombra: true, fonte: 'georgia', espacamento: 0.25, maiusculas: true } },
+  { id: 'maquina', rotulo: m('Máquina'), d: { tamanho: 0.055, peso: 500, cor: '#ffffff', fundo: true, corFundo: '#000000', opacidadeFundo: 0.4, contorno: false, sombra: false, fonte: 'courier' } },
 ]
 
 /** Uma camada de texto nova. */
 export function novoTexto(id, trilha, inicio, fim, d = {}) {
-  return { id, trilha, tipo: 'texto', inicio, fim, x: 0.1, y: 0.72, w: 0.8, h: 0.15, texto: 'Seu texto aqui', tamanho: 0.07, cor: '#ffffff', negrito: true, alinhar: 'centro', fundo: true, corFundo: '#000000', opacidadeFundo: 0.55, opacidade: 1, ...d }
+  return { id, trilha, tipo: 'texto', inicio, fim, x: 0.1, y: 0.72, w: 0.8, h: 0.15, texto: t('Seu texto aqui'), tamanho: 0.07, cor: '#ffffff', negrito: true, alinhar: 'centro', fundo: true, corFundo: '#000000', opacidadeFundo: 0.55, opacidade: 1, ...d }
 }
 
 /* ─── Saída: qualidade, tamanho estimado, GIF ─────────────────────────────── */
 
 /** Níveis de qualidade: bits por pixel por quadro (dá um tamanho previsível). */
 export const QUALIDADES_VIDEO = [
-  { id: 'maxima', rotulo: 'Máxima', bpp: 0.16, dica: 'Quase sem perda. Arquivo grande.' },
-  { id: 'alta', rotulo: 'Alta', bpp: 0.1, dica: 'Recomendada para YouTube e redes sociais.' },
-  { id: 'media', rotulo: 'Média', bpp: 0.065, dica: 'Boa imagem com bem menos espaço.' },
-  { id: 'baixa', rotulo: 'Baixa', bpp: 0.04, dica: 'Para mandar por mensagem.' },
-  { id: 'minima', rotulo: 'Mínima', bpp: 0.025, dica: 'O menor arquivo possível.' },
+  { id: 'maxima', rotulo: m('Máxima'), bpp: 0.16, dica: m('Quase sem perda. Arquivo grande.') },
+  { id: 'alta', rotulo: m('Alta'), bpp: 0.1, dica: m('Recomendada para YouTube e redes sociais.') },
+  { id: 'media', rotulo: m('Média'), bpp: 0.065, dica: m('Boa imagem com bem menos espaço.') },
+  { id: 'baixa', rotulo: m('Baixa'), bpp: 0.04, dica: m('Para mandar por mensagem.') },
+  { id: 'minima', rotulo: m('Mínima'), bpp: 0.025, dica: m('O menor arquivo possível.') },
 ]
 export const PADRAO_GIF = { largura: 480, fps: 15, loop: true }
 /** GIF só faz sentido em trechos curtos (fica enorme). */
@@ -697,7 +699,7 @@ export function estimarBytes(p, fontes, extra = {}) {
 }
 export const emMB = (bytes) => {
   const v = bytes / MB
-  return v >= 100 ? `${Math.round(v)} MB` : v >= 1 ? `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
+  return v >= 100 ? `${Math.round(v)} MB` : v >= 1 ? `${v.toLocaleString(tagIdioma(), { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
 /* ─── Projeto novo e migração dos antigos ───────────────────────────────── */
@@ -815,7 +817,7 @@ export function migrar(bruto, fontes = null) {
       if (livre) c.trilha = livre.id
       else {
         extra += 1
-        const nova = { id: `t-m${extra}`, tipo: 'visual', papel: base.papel, nome: `${PAPEIS[base.papel].nome} ${extra + 1}` }
+        const nova = { id: `t-m${extra}`, tipo: 'visual', papel: base.papel, nome: `${t(PAPEIS[base.papel].nome)} ${extra + 1}` }
         // As camadas antigas de cima ficam nas trilhas de cima
         trilhas.splice(0, 0, nova)
         c.trilha = nova.id

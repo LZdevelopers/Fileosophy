@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ElementoCaixa, Moldura, PontasLinha, TextoNaPagina, Traco, useVariante } from './Elementos'
 import { aplicarFormulario, camposDe, desenhar, estruturaDe, paginaLimpa, temRemocao, textoDe } from './leitura'
 import { caixaDe, montarMargens, transformavel } from './modelo'
+import { t } from '../../../i18n/index.js'
 
 /*
  * Uma página no editor: o desenho fiel (pdf.js) e, por cima, as camadas:
@@ -345,7 +346,7 @@ export function Pagina(props) {
       className={`relative mx-auto shrink-0 bg-white shadow-[var(--shadow-cartao)] select-none ${cursor}`}
       style={{ width: W * escala, height: H * escala }}
     >
-      {pg.branca ? null : <canvas ref={canvas} className="pointer-events-none absolute inset-0 size-full" aria-label={`Página ${numero}`} />}
+      {pg.branca ? null : <canvas ref={canvas} className="pointer-events-none absolute inset-0 size-full" aria-label={t('Página {n}', { n: numero })} />}
       {!pg.branca && !pronta ? <div className="esqueleto pointer-events-none absolute inset-0" /> : null}
 
       {/* Camada base: gira junto com a página */}
@@ -359,7 +360,7 @@ export function Pagina(props) {
                   key={i}
                   className={`absolute leading-none whitespace-pre text-transparent ${mostrarIncertas && w.c < 60 ? 'rounded-[2px] bg-[#f59e0b]/35 outline outline-[#f59e0b]' : ''}`}
                   style={{ left: w.x * escala, top: w.y * escala, width: w.w * escala, height: w.h * escala, fontSize: w.h * escala * 0.9 }}
-                  title={mostrarIncertas && w.c < 60 ? `Confiança baixa (${w.c}%): pode estar errado` : undefined}
+                  title={mostrarIncertas && w.c < 60 ? t('Confiança baixa ({c}%): pode estar errado', { c: w.c }) : undefined}
                   data-incerta={w.c < 60 ? '' : undefined}
                 >
                   {w.t}{' '}
@@ -385,15 +386,15 @@ export function Pagina(props) {
             <button
               key={b.id}
               type="button"
-              aria-label={b.editavel ? `Editar o texto “${b.texto.slice(0, 40)}”` : `Texto que não dá para editar: ${b.texto.slice(0, 40)}`}
-              title={b.editavel ? `${b.fonteOriginal ?? 'Texto'}${b.fonteExata ? '' : ' (fonte parecida)'} · clique para editar${b.misto ? ' · tem partes com outro estilo: ao editar, fica tudo no estilo principal' : ''}` : b.motivo}
+              aria-label={b.editavel ? t('Editar o texto “{texto}”', { texto: b.texto.slice(0, 40) }) : t('Texto que não dá para editar: {texto}', { texto: b.texto.slice(0, 40) })}
+              title={b.editavel ? [b.fonteExata ? (b.fonteOriginal ?? t('Texto')) : t('{fonte} (fonte parecida)', { fonte: b.fonteOriginal ?? t('Texto') }), t('clique para editar'), b.misto ? t('tem partes com outro estilo: ao editar, fica tudo no estilo principal') : null].filter(Boolean).join(' · ') : b.motivo && t(b.motivo)}
               data-bloco={b.editavel ? 'editavel' : 'travado'}
               data-texto-bloco={b.texto.slice(0, 60)}
               onPointerDown={(e) => {
                 e.stopPropagation()
                 e.preventDefault()
                 if (b.editavel) aoBloco(pg, b)
-                else aoAviso(b.motivo)
+                else aoAviso(b.motivo && t(b.motivo))
               }}
               className={`absolute rounded-[2px] outline-1 transition-colors ${b.editavel ? 'cursor-text outline-dashed outline-acento/0 hover:bg-acento/10 hover:outline-acento' : 'cursor-not-allowed outline-dashed outline-transparent hover:outline-[#f59e0b]'}`}
               style={{ left: (b.x0 - 2) * escala, top: b.topo * escala, width: (b.x1 - b.x0 + 4) * escala, height: (b.fundo - b.topo) * escala }}
@@ -407,14 +408,14 @@ export function Pagina(props) {
             <button
               key={im.id}
               type="button"
-              aria-label="Imagem do PDF: clique para mexer nela"
-              title={im.editavel ? 'Clique para mover, trocar, recortar ou apagar esta imagem' : im.motivo}
+              aria-label={t('Imagem do PDF: clique para mexer nela')}
+              title={im.editavel ? t('Clique para mover, trocar, recortar ou apagar esta imagem') : im.motivo && t(im.motivo)}
               data-imagem-pagina={im.id}
               onPointerDown={(e) => {
                 e.stopPropagation()
                 e.preventDefault()
                 if (im.editavel) aoImagemDaPagina(pg, im)
-                else aoAviso(im.motivo)
+                else aoAviso(im.motivo && t(im.motivo))
               }}
               className="absolute outline-2 outline-dashed outline-acento/40 hover:bg-acento/10 hover:outline-acento"
               style={{ left: im.x * escala, top: im.y * escala, width: im.w * escala, height: im.h * escala }}

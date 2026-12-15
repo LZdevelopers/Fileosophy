@@ -43,6 +43,16 @@ export default {
 }
 ```
 
+## Outras línguas
+
+`en/<categoria>.js` e `es/<categoria>.js` têm as mesmas ferramentas, com a
+mesma estrutura (mesmo número de parágrafos, passos e perguntas, mesmas
+`relacionadas` e `formatos`). A `palavraChave` e as `intencoes` são as
+buscas reais naquela língua, e a palavra-chave aparece no título ou na
+descrição de `../traducoes/<língua>.js`. Os nomes de botões citados batem com
+a interface traduzida. Sem o arquivo da língua, a página mostra o português
+(o `npm test` falha). Estilo: `src/i18n/README.md`.
+
 ## Regras do texto
 
 - Português do Brasil, "você", direto e simples, como o resto do site. Sem

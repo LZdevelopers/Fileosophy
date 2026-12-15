@@ -8,15 +8,16 @@
  * com o motivo (texto girado, dentro de um grupo, fonte sem medidas…).
  */
 import { fonteParecida } from './fontes.js'
+import { m } from '../../i18n/index.js'
 
 const MOTIVOS = {
-  girado: 'Texto inclinado: não dá para editar aqui.',
-  grupo: 'Este texto está dentro de um grupo do PDF (usado como um carimbo ou modelo). Editar mudaria todos os lugares que o usam.',
-  fonte: 'A fonte deste texto não informa as medidas das letras: tirar o texto deslocaria o resto da linha.',
-  misturado: 'Este texto está gravado junto com outro trecho da página e não dá para separá-los.',
+  girado: m('Texto inclinado: não dá para editar aqui.'),
+  grupo: m('Este texto está dentro de um grupo do PDF (usado como um carimbo ou modelo). Editar mudaria todos os lugares que o usam.'),
+  fonte: m('A fonte deste texto não informa as medidas das letras: tirar o texto deslocaria o resto da linha.'),
+  misturado: m('Este texto está gravado junto com outro trecho da página e não dá para separá-los.'),
 }
 /** Aviso ao editar um bloco com pedaços de outro estilo (vai no editor). */
-export const AVISO_MISTO = 'Este texto tinha partes com outro estilo (negrito, cor, sublinhado…). Ao editar, ele fica todo no estilo principal. Ctrl+Z desfaz.'
+export const AVISO_MISTO = m('Este texto tinha partes com outro estilo (negrito, cor, sublinhado…). Ao editar, ele fica todo no estilo principal. Ctrl+Z desfaz.')
 
 const quaseIgual = (a, b, tol) => Math.abs(a - b) <= tol
 

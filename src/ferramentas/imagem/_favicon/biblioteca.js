@@ -7,6 +7,7 @@ import { larguraDoTexto, novaCamadaImagem, novaCamadaTexto, novaId } from '../_e
 import { PADRAO_FORMA } from '../_editor/formas'
 import { CATEGORIAS_ICONES } from './icones'
 import { LADO_DOC, rasterizarSvgTexto, svgDoIcone } from './motor'
+import { m, t } from '../../../i18n/index.js'
 
 export const ICONES = Object.fromEntries(CATEGORIAS_ICONES.flatMap((c) => c.icones.map((i) => [i.id, i.dados])))
 
@@ -20,12 +21,12 @@ export function camadaDoFundo(cfg0, id) {
   const forma = cfg.forma === 'circulo' ? 'elipse' : cfg.forma === 'quadrado' ? 'retangulo' : 'arredondado'
   const borda = cfg.borda
   // Com borda, a forma encolhe meia espessura (a borda inteira fica dentro do quadro)
-  const m = borda ? cfg.espBorda / 2 / LADO_DOC : 0
+  const margem = borda ? cfg.espBorda / 2 / LADO_DOC : 0
   return {
     ...PADRAO_FORMA,
     id: id ?? novaId(),
     tipo: 'forma',
-    nome: 'Fundo do ícone',
+    nome: t('Fundo do ícone'),
     fundoIcone: cfg,
     forma,
     estilo: borda ? 'ambos' : 'preenchido',
@@ -36,10 +37,10 @@ export function camadaDoFundo(cfg0, id) {
     gradiente: cfg.tipo === 'degrade',
     corGradiente: cfg.cor2,
     anguloGradiente: cfg.angulo,
-    x: m,
-    y: m,
-    w: 1 - m * 2,
-    h: 1 - m * 2,
+    x: margem,
+    y: margem,
+    w: 1 - margem * 2,
+    h: 1 - margem * 2,
     girar: 0,
     opacidade: 1,
     mistura: 'normal',
@@ -59,13 +60,13 @@ export const DEGRADES = [
 ]
 
 export const PALETAS = [
-  { nome: 'Vibrante', cores: ['#4f46e5', '#ec4899', '#f97316', '#facc15', '#22c55e'] },
-  { nome: 'Oceano', cores: ['#0c4a6e', '#0369a1', '#0ea5e9', '#7dd3fc', '#f0f9ff'] },
-  { nome: 'Terra', cores: ['#78350f', '#b45309', '#d97706', '#fcd34d', '#fef3c7'] },
-  { nome: 'Floresta', cores: ['#14532d', '#15803d', '#22c55e', '#86efac', '#f0fdf4'] },
-  { nome: 'Pastel', cores: ['#fbcfe8', '#c7d2fe', '#bae6fd', '#bbf7d0', '#fef08a'] },
-  { nome: 'Neutra', cores: ['#0f172a', '#334155', '#94a3b8', '#e2e8f0', '#ffffff'] },
-  { nome: 'Neon', cores: ['#22d3ee', '#a3e635', '#f472b6', '#facc15', '#111827'] },
+  { nome: m('Vibrante'), cores: ['#4f46e5', '#ec4899', '#f97316', '#facc15', '#22c55e'] },
+  { nome: m('Oceano'), cores: ['#0c4a6e', '#0369a1', '#0ea5e9', '#7dd3fc', '#f0f9ff'] },
+  { nome: m('Terra'), cores: ['#78350f', '#b45309', '#d97706', '#fcd34d', '#fef3c7'] },
+  { nome: m('Floresta'), cores: ['#14532d', '#15803d', '#22c55e', '#86efac', '#f0fdf4'] },
+  { nome: m('Pastel'), cores: ['#fbcfe8', '#c7d2fe', '#bae6fd', '#bbf7d0', '#fef08a'] },
+  { nome: m('Neutra'), cores: ['#0f172a', '#334155', '#94a3b8', '#e2e8f0', '#ffffff'] },
+  { nome: m('Neon'), cores: ['#22d3ee', '#a3e635', '#f472b6', '#facc15', '#111827'] },
 ]
 
 /* ─── Ícones ────────────────────────────────────────────────────────────── */
@@ -76,7 +77,7 @@ export const PADRAO_ICONE = { cor: '#ffffff', espessura: 2, preenchido: false }
 export async function camadaDeIcone(id, opcoes, caixa = { x: 0.2, y: 0.2, w: 0.6 }) {
   const icone = { id, ...PADRAO_ICONE, ...opcoes }
   const blob = await rasterizarSvgTexto(svgDoIcone(ICONES[id], icone), 1024)
-  const base = novaCamadaImagem(blob, 1024, 1024, LADO_DOC, LADO_DOC, `Ícone · ${id}`)
+  const base = novaCamadaImagem(blob, 1024, 1024, LADO_DOC, LADO_DOC, t('Ícone · {id}', { id }))
   return { ...base, x: caixa.x, y: caixa.y, w: caixa.w, h: caixa.w, icone }
 }
 

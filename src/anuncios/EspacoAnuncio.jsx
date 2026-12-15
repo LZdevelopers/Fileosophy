@@ -4,6 +4,7 @@ import { ISOLADAS, useRota } from '../nucleo/roteador'
 import { resolverRota } from '../nucleo/rotas'
 import { ANUNCIOS, anunciosLigados } from './config'
 import { precisaPerguntar, useEscolhaDeAnuncios } from './consentimento'
+import { t } from '../i18n/index.js'
 
 /** O script do AdSense, uma vez por página (só quando um espaço vai aparecer). */
 let scriptPedido = false
@@ -62,8 +63,8 @@ export function EspacoAnuncio({ id, className = '' }) {
 
   if (!pode) return null
   return (
-    <aside aria-label="Publicidade" className={`mx-auto w-full max-w-3xl ${className}`}>
-      <p className="mb-1 text-[0.6875rem] tracking-wide text-fraca uppercase">Publicidade</p>
+    <aside aria-label={t('Publicidade')} className={`mx-auto w-full max-w-3xl ${className}`}>
+      <p className="mb-1 text-[0.6875rem] tracking-wide text-fraca uppercase">{t('Publicidade')}</p>
       <div style={{ minHeight: espaco.altura }} className="overflow-hidden rounded-[var(--radius-cartao)] border border-borda bg-fundo-suave">
         <ins
           ref={ins}

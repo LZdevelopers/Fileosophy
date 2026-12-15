@@ -5,6 +5,7 @@ import { AreaTexto, Aviso, Botao, Entrada, Progresso, Segmentado } from '../../c
 import { formatarBytes } from '../../nucleo/arquivos'
 import { cancelado } from '../../nucleo/tarefa'
 import { useSalvo, useTarefaSalva } from '../../nucleo/salvo'
+import { t } from '../../i18n/index.js'
 
 const ALGORITMOS = ['MD5', 'SHA-1', 'SHA-256', 'SHA-512', 'CRC32']
 const PEDACO = 8 * 1024 * 1024
@@ -37,7 +38,7 @@ function Linha({ algoritmo, valor, esperado }) {
       <code className="font-mono text-xs break-all text-tinta">{valor}</code>
       <button
         type="button"
-        aria-label={`Copiar ${algoritmo}`}
+        aria-label={t('Copiar {algoritmo}', { algoritmo })}
         onClick={async () => {
           await navigator.clipboard.writeText(valor)
           setCopiado(true)
@@ -60,15 +61,15 @@ export default function Hash() {
 
   const calcular = () =>
     tarefa.executar(async ({ progresso, sinal }) => {
-      if (modo === 'texto') return [{ nome: 'Texto', hashes: await calcularHashes(texto) }]
+      if (modo === 'texto') return [{ nome: t('Texto'), hashes: await calcularHashes(texto) }]
       const saida = []
       for (let i = 0; i < arquivos.length; i += 1) {
         const { arquivo } = arquivos[i]
-        const hashes = await calcularHashes(arquivo, (v) => progresso((i + v) / arquivos.length, `Calculando ${arquivo.name}`), sinal)
+        const hashes = await calcularHashes(arquivo, (v) => progresso((i + v) / arquivos.length, t('Calculando {nome}', { nome: arquivo.name })), sinal)
         saida.push({ nome: arquivo.name, tamanho: arquivo.size, hashes })
       }
       return saida
-    }, 'Calculando')
+    }, t('Calculando'))
 
   const alvo = esperado.trim().toLowerCase()
   const resultado = tarefa.fase === 'pronto' ? tarefa.resultado : null
@@ -84,33 +85,33 @@ export default function Hash() {
         }}
         className="max-w-sm"
         opcoes={[
-          { valor: 'arquivo', rotulo: 'Arquivos' },
-          { valor: 'texto', rotulo: 'Texto' },
+          { valor: 'arquivo', rotulo: t('Arquivos') },
+          { valor: 'texto', rotulo: t('Texto') },
         ]}
       />
       {modo === 'arquivo' ? (
-        <SeletorArquivos arquivos={arquivos} aoMudar={(l) => { setArquivos(l); tarefa.reiniciar() }} descricaoFormatos="Qualquer arquivo, de qualquer tamanho" compacto={Boolean(arquivos.length)} />
+        <SeletorArquivos arquivos={arquivos} aoMudar={(l) => { setArquivos(l); tarefa.reiniciar() }} descricaoFormatos={t('Qualquer arquivo, de qualquer tamanho')} compacto={Boolean(arquivos.length)} />
       ) : (
-        <AreaTexto rotulo="Texto" valor={texto} aoMudar={(v) => { setTexto(v); tarefa.reiniciar() }} className="[&_textarea]:font-sans" />
+        <AreaTexto rotulo={t('Texto')} valor={texto} aoMudar={(v) => { setTexto(v); tarefa.reiniciar() }} className="[&_textarea]:font-sans" />
       )}
-      <Entrada rotulo="Conferir com um hash (opcional)" valor={esperado} aoMudar={setEsperado} placeholder="Cole o hash publicado pelo site para verificar se o arquivo é íntegro" spellCheck="false" />
+      <Entrada rotulo={t('Conferir com um hash (opcional)')} valor={esperado} aoMudar={setEsperado} placeholder={t('Cole o hash publicado pelo site para verificar se o arquivo é íntegro')} spellCheck="false" />
       {tarefa.fase === 'processando' ? (
         <Progresso valor={tarefa.progresso} rotulo={tarefa.rotulo} aoCancelar={tarefa.cancelar} />
       ) : (
         <Botao tamanho="g" icone="hash" className="self-start" onClick={calcular} disabled={modo === 'arquivo' ? !arquivos.length : !texto}>
-          Calcular hashes
+          {t('Calcular hashes')}
         </Botao>
       )}
       {tarefa.fase === 'erro' ? <Aviso tom="erro">{tarefa.mensagem}</Aviso> : null}
       {resultado ? (
         <>
           {alvo ? (
-            <Aviso tom={encontrou ? 'sucesso' : 'erro'} titulo={encontrou ? 'O hash confere' : 'O hash NÃO confere'}>
-              {encontrou ? 'O arquivo é idêntico ao original publicado.' : 'O arquivo é diferente do esperado: pode estar corrompido, incompleto ou ter sido alterado.'}
+            <Aviso tom={encontrou ? 'sucesso' : 'erro'} titulo={encontrou ? t('O hash confere') : t('O hash NÃO confere')}>
+              {encontrou ? t('O arquivo é idêntico ao original publicado.') : t('O arquivo é diferente do esperado: pode estar corrompido, incompleto ou ter sido alterado.')}
             </Aviso>
           ) : null}
           {resultado.map((r) => (
-            <section key={r.nome} className="cartao overflow-hidden" aria-label={`Hashes de ${r.nome}`}>
+            <section key={r.nome} className="cartao overflow-hidden" aria-label={t('Hashes de {nome}', { nome: r.nome })}>
               <h2 className="border-b border-borda bg-fundo-suave px-4 py-2.5 font-sans text-sm font-semibold text-tinta">
                 {r.nome} {r.tamanho != null ? <span className="font-normal text-fraca">· {formatarBytes(r.tamanho)}</span> : null}
               </h2>

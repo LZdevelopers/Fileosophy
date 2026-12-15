@@ -6,6 +6,7 @@
  * Tudo carregado sob demanda (import dinâmico).
  */
 import { ErroAmigavel } from '../../nucleo/tarefa'
+import { t, tn } from '../../i18n/index.js'
 
 export const LIMITE_PDF = 300 * 1024 * 1024
 
@@ -41,9 +42,9 @@ export async function abrirLeitura(fonte, { senha } = {}) {
     return doc
   } catch (erro) {
     if (erro?.name === 'PasswordException') {
-      throw new ErroAmigavel(senha ? 'Senha incorreta.' : 'Este PDF é protegido por senha. Use “Desbloquear PDF” com a senha antes.', 'senha')
+      throw new ErroAmigavel(senha ? t('Senha incorreta.') : t('Este PDF é protegido por senha. Use “Desbloquear PDF” com a senha antes.'), 'senha')
     }
-    throw new ErroAmigavel('Não foi possível abrir este PDF. Ele pode estar corrompido ou não ser um PDF de verdade.')
+    throw new ErroAmigavel(t('Não foi possível abrir este PDF. Ele pode estar corrompido ou não ser um PDF de verdade.'))
   }
 }
 
@@ -114,9 +115,9 @@ export async function abrirEdicao(fonte) {
     doc = await PDFDocument.load(bytes, { updateMetadata: false })
   } catch (erro) {
     if (/encrypted/i.test(String(erro?.message))) {
-      throw new ErroAmigavel('Este PDF é protegido por senha. Use “Desbloquear PDF” com a senha antes.', 'senha')
+      throw new ErroAmigavel(t('Este PDF é protegido por senha. Use “Desbloquear PDF” com a senha antes.'), 'senha')
     }
-    throw new ErroAmigavel('Não foi possível abrir este PDF. Ele pode estar corrompido.')
+    throw new ErroAmigavel(t('Não foi possível abrir este PDF. Ele pode estar corrompido.'))
   }
   return doc
 }
@@ -136,13 +137,13 @@ export function lerIntervalos(texto, total) {
     .split(/[,;]+/)
     .map((p) => p.trim())
     .filter(Boolean)
-  if (!partes.length) throw new ErroAmigavel('Informe as páginas, por exemplo: 1-3, 5, 8-10.')
+  if (!partes.length) throw new ErroAmigavel(t('Informe as páginas, por exemplo: 1-3, 5, 8-10.'))
   for (const parte of partes) {
-    const m = /^(\d*)\s*(?:-|–|a|até)\s*(\d*)$/i.exec(parte) ?? (/^\d+$/.test(parte) ? [parte, parte, parte] : null)
-    if (!m) throw new ErroAmigavel(`Não entendi “${parte}”. Use números e intervalos, como 1-3, 5.`)
-    const inicio = m[1] === '' ? 1 : Number(m[1])
-    const fim = m[2] === '' ? total : Number(m[2])
-    if (inicio < 1 || fim > total || inicio > fim) throw new ErroAmigavel(`O intervalo “${parte}” não existe: o PDF tem ${total} ${total === 1 ? 'página' : 'páginas'}.`)
+    const achado = /^(\d*)\s*(?:-|–|a|até)\s*(\d*)$/i.exec(parte) ?? (/^\d+$/.test(parte) ? [parte, parte, parte] : null)
+    if (!achado) throw new ErroAmigavel(t('Não entendi “{parte}”. Use números e intervalos, como 1-3, 5.', { parte }))
+    const inicio = achado[1] === '' ? 1 : Number(achado[1])
+    const fim = achado[2] === '' ? total : Number(achado[2])
+    if (inicio < 1 || fim > total || inicio > fim) throw new ErroAmigavel(tn(total, 'O intervalo “{parte}” não existe: o PDF tem 1 página.', 'O intervalo “{parte}” não existe: o PDF tem {n} páginas.', { parte }))
     for (let p = inicio; p <= fim; p += 1) paginas.push(p)
   }
   return paginas

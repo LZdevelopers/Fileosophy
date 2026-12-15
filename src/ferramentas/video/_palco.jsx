@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { CamadaNoPalco } from './_camada'
+import { t } from '../../i18n/index.js'
 import { volumeNoEnvelope } from './_motor/audio'
 import { ativa, clipeNativo, cssDoClipe, desenharQuadro, tempoDaCamada, usosNoTempo } from './_motor/compor'
 import { QuadrosReversos } from './_motor/reverso'
@@ -92,8 +93,8 @@ function AjusteClipe({ caixa: b, palco, enquadro, angulo, aoMudar, aoGirar, aoGu
   return (
     <div
       role="group"
-      aria-label="Ajustar o clipe na tela"
-      title="Arraste para mover; puxe os cantos para dar zoom; a alça de cima gira"
+      aria-label={t('Ajustar o clipe na tela')}
+      title={t('Arraste para mover; puxe os cantos para dar zoom; a alça de cima gira')}
       onPointerDown={(e) => e.button === 0 && mover(e)}
       className="absolute z-10 cursor-move outline-2 outline-white shadow-[0_0_0_1px_rgb(0_0_0/0.5)]"
       style={{ left: b.x, top: b.y, width: b.w, height: b.h, transform: angulo ? `rotate(${angulo}deg)` : undefined }}
@@ -105,10 +106,10 @@ function AjusteClipe({ caixa: b, palco, enquadro, angulo, aoMudar, aoGirar, aoGu
         [1, 1, 'nwse'],
         [0, 1, 'nesw'],
       ].map(([x, y, cursor]) => (
-        <span key={`${x}${y}`} aria-label="Zoom do clipe" onPointerDown={(e) => e.button === 0 && zoom(e)} className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border-2 border-black/40 bg-white" style={{ left: `${x * 100}%`, top: `${y * 100}%`, cursor: `${cursor}-resize` }} />
+        <span key={`${x}${y}`} aria-label={t('Zoom do clipe')} onPointerDown={(e) => e.button === 0 && zoom(e)} className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border-2 border-black/40 bg-white" style={{ left: `${x * 100}%`, top: `${y * 100}%`, cursor: `${cursor}-resize` }} />
       ))}
       <span className="absolute -top-6 left-1/2 h-6 w-px -translate-x-1/2 bg-white" />
-      <span onPointerDown={(e) => e.button === 0 && girar(e)} className="absolute -top-9 left-1/2 size-5 -translate-x-1/2 cursor-grab rounded-full border-2 border-black/40 bg-white" aria-label="Girar o clipe" title="Arraste para girar" />
+      <span onPointerDown={(e) => e.button === 0 && girar(e)} className="absolute -top-9 left-1/2 size-5 -translate-x-1/2 cursor-grab rounded-full border-2 border-black/40 bg-white" aria-label={t('Girar o clipe')} title={t('Arraste para girar')} />
       <span className="pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 rounded bg-black/70 px-1.5 py-0.5 text-[0.6875rem] font-semibold whitespace-nowrap text-white tabular-nums">
         {Math.round(enquadro.zoom * 100)}%{angulo ? ` · ${angulo}°` : ''}
       </span>
@@ -168,7 +169,7 @@ function Recorte({ valor: r, aoMudar, largura, altura, proporcao }) {
   return (
     <div className="absolute inset-0" data-recorte="">
       <div className="pointer-events-none absolute inset-0" style={{ clipPath: `polygon(0 0,100% 0,100% 100%,0 100%,0 0,${pos(r.x)} ${pos(r.y)},${pos(r.x)} ${pos(r.y + r.h)},${pos(r.x + r.w)} ${pos(r.y + r.h)},${pos(r.x + r.w)} ${pos(r.y)},${pos(r.x)} ${pos(r.y)})`, background: 'rgb(0 0 0 / 0.6)' }} />
-      <div role="group" aria-label="Área do recorte" onPointerDown={alca(0, 0)} className="absolute cursor-move border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.5)]" style={{ left: pos(r.x), top: pos(r.y), width: pos(r.w), height: pos(r.h) }}>
+      <div role="group" aria-label={t('Área do recorte')} onPointerDown={alca(0, 0)} className="absolute cursor-move border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.5)]" style={{ left: pos(r.x), top: pos(r.y), width: pos(r.w), height: pos(r.h) }}>
         <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
           {Array.from({ length: 9 }, (_, i) => (
             <span key={i} className="border border-white/25" />
@@ -687,13 +688,13 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
 
   /* ─── Alças por cima ──────────────────────────────────────────────────── */
 
-  const t = tocandoRef.current ? tRef.current : tempoVisto
+  const instante = tocandoRef.current ? tRef.current : tempoVisto
   const palco = { w: caixa.w, h: caixa.h }
   const trilhaDe = new Map(p.trilhas.map((x) => [x.id, x]))
   // Camadas visuais que aparecem agora (as de cima por último, para pegarem o clique).
   const ordemTrilha = new Map(p.trilhas.map((x, i) => [x.id, i]))
   const visiveis = p.camadas
-    .filter((c) => c.tipo !== 'audio' && c.tipo !== 'ajuste' && ativa(c, t) && !trilhaDe.get(c.trilha)?.oculta && !c.oculta)
+    .filter((c) => c.tipo !== 'audio' && c.tipo !== 'ajuste' && ativa(c, instante) && !trilhaDe.get(c.trilha)?.oculta && !c.oculta)
     .sort((a, b) => (ordemTrilha.get(b.trilha) ?? 0) - (ordemTrilha.get(a.trilha) ?? 0))
 
   // Clipe selecionado (Transformar / Recortar)
@@ -703,7 +704,7 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
     const f = fontes[clipeSel.fonte]
     const i = p.clipes.indexOf(clipeSel)
     const ini = iniciosNaLinha(p)[i]
-    const noTempo = t >= ini - 1e-3 && t <= ini + duracaoClipe(clipeSel) + 1e-3
+    const noTempo = instante >= ini - 1e-3 && instante <= ini + duracaoClipe(clipeSel) + 1e-3
     if (f && noTempo) {
       if (modo === 'recortar') {
         const semCorte = tamanhoDoClipe({ ...clipeSel, geo: { ...clipeSel.geo, recorte: null } }, f)
@@ -744,7 +745,7 @@ export const Palco = forwardRef(function Palco({ p, fontes, total, final, qualid
         <canvas ref={(el) => {
           canvas.current = el
           if (el) el.quadroCompleto = quadroCompleto // os testes leem o quadro inteiro daqui
-        }} onPointerDown={clicarNoVideo} className="absolute inset-0 size-full" aria-label="Prévia do vídeo" data-previa="" />
+        }} onPointerDown={clicarNoVideo} className="absolute inset-0 size-full" aria-label={t('Prévia do vídeo')} data-previa="" />
         {visiveis.map((c) => (
           <CamadaNoPalco
             key={c.id}

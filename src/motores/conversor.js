@@ -6,60 +6,61 @@
  */
 import { detectarTipo, extensaoDe, semExtensao, trocarExtensao } from '../nucleo/arquivos'
 import { ErroAmigavel, cancelado } from '../nucleo/tarefa'
+import { m, t, tn } from '../i18n/index.js'
 import { LIMITE_SERVIDOR, servidorDocumentos } from './documentos'
 import { ENTRADAS, destinosOffice, officePossivel } from './office/formatos.js'
 
 /** Grupos de formatos de destino, na ordem em que aparecem no seletor. */
 export const GRUPOS = [
-  { id: 'imagem', nome: 'Imagem', icone: 'imagem' },
-  { id: 'video', nome: 'Vídeo', icone: 'video' },
-  { id: 'audio', nome: 'Áudio', icone: 'audio' },
-  { id: 'documento', nome: 'Documento', icone: 'documentos' },
-  { id: 'compactado', nome: 'Compactado', icone: 'compactados' },
+  { id: 'imagem', nome: m('Imagem'), icone: 'imagem' },
+  { id: 'video', nome: m('Vídeo'), icone: 'video' },
+  { id: 'audio', nome: m('Áudio'), icone: 'audio' },
+  { id: 'documento', nome: m('Documento'), icone: 'documentos' },
+  { id: 'compactado', nome: m('Compactado'), icone: 'compactados' },
 ]
 
 /** Formatos de destino. */
 export const FORMATOS = {
-  jpg: { rotulo: 'JPG', grupo: 'imagem', dica: 'Fotos. Abre em tudo; sem transparência.' },
-  png: { rotulo: 'PNG', grupo: 'imagem', dica: 'Sem perdas e com transparência.' },
-  webp: { rotulo: 'WEBP', grupo: 'imagem', dica: 'Bem menor que JPG e PNG, com transparência.' },
-  avif: { rotulo: 'AVIF', grupo: 'imagem', dica: 'O menor de todos; alguns programas antigos não abrem.' },
-  gif: { rotulo: 'GIF', grupo: 'imagem', dica: 'Animação sem som que toca em qualquer lugar.' },
-  svg: { rotulo: 'SVG', grupo: 'imagem', dica: 'Imagem da web que abre em qualquer navegador.' },
-  mp4: { rotulo: 'MP4', grupo: 'video', dica: 'Abre em qualquer aparelho e rede social.' },
-  webm: { rotulo: 'WEBM', grupo: 'video', dica: 'Formato aberto da web.' },
-  mov: { rotulo: 'MOV', grupo: 'video', dica: 'Padrão da Apple (QuickTime).' },
-  mkv: { rotulo: 'MKV', grupo: 'video', dica: 'Contêiner flexível, comum em filmes.' },
-  mp3: { rotulo: 'MP3', grupo: 'audio', dica: 'Toca em tudo.' },
-  m4a: { rotulo: 'M4A', grupo: 'audio', dica: 'AAC: menor que MP3 na mesma qualidade.' },
-  aac: { rotulo: 'AAC', grupo: 'audio', dica: 'AAC puro (ADTS).' },
-  wav: { rotulo: 'WAV', grupo: 'audio', dica: 'Sem compressão: qualidade máxima, arquivo grande.' },
-  flac: { rotulo: 'FLAC', grupo: 'audio', dica: 'Sem perdas e menor que WAV.' },
-  ogg: { rotulo: 'OGG', grupo: 'audio', dica: 'Vorbis, formato aberto.' },
-  opus: { rotulo: 'OPUS', grupo: 'audio', dica: 'Ótimo para voz; o do WhatsApp.' },
-  pdf: { rotulo: 'PDF', grupo: 'documento', dica: 'Layout fixo, para enviar e imprimir.' },
-  docx: { rotulo: 'DOCX', grupo: 'documento', dica: 'Microsoft Word.' },
-  odt: { rotulo: 'ODT', grupo: 'documento', dica: 'LibreOffice e Google Docs.' },
-  doc: { rotulo: 'DOC', grupo: 'documento', dica: 'Word antigo (97 a 2003).' },
-  pptx: { rotulo: 'PPTX', grupo: 'documento', dica: 'Microsoft PowerPoint.' },
-  odp: { rotulo: 'ODP', grupo: 'documento', dica: 'Apresentação do LibreOffice Impress.' },
-  xlsx: { rotulo: 'XLSX', grupo: 'documento', dica: 'Microsoft Excel.' },
-  ods: { rotulo: 'ODS', grupo: 'documento', dica: 'Planilha do LibreOffice Calc.' },
-  csv: { rotulo: 'CSV', grupo: 'documento', dica: 'Tabela em texto: abre em qualquer planilha.' },
-  rtf: { rotulo: 'RTF', grupo: 'documento', dica: 'Texto formatado simples.' },
-  txt: { rotulo: 'TXT', grupo: 'documento', dica: 'Só o texto, sem formatação.' },
-  html: { rotulo: 'HTML', grupo: 'documento', dica: 'Página web.' },
-  zip: { rotulo: 'ZIP', grupo: 'compactado', dica: 'Abre em qualquer computador e celular.' },
-  '7z': { rotulo: '7Z', grupo: 'compactado', dica: 'Compressão maior; precisa do 7-Zip.' },
-  tar: { rotulo: 'TAR', grupo: 'compactado', dica: 'Só empacota, sem comprimir.' },
-  'tar.gz': { rotulo: 'TAR.GZ', grupo: 'compactado', dica: 'Padrão em Linux e servidores.' },
+  jpg: { rotulo: 'JPG', grupo: 'imagem', dica: m('Fotos. Abre em tudo; sem transparência.') },
+  png: { rotulo: 'PNG', grupo: 'imagem', dica: m('Sem perdas e com transparência.') },
+  webp: { rotulo: 'WEBP', grupo: 'imagem', dica: m('Bem menor que JPG e PNG, com transparência.') },
+  avif: { rotulo: 'AVIF', grupo: 'imagem', dica: m('O menor de todos; alguns programas antigos não abrem.') },
+  gif: { rotulo: 'GIF', grupo: 'imagem', dica: m('Animação sem som que toca em qualquer lugar.') },
+  svg: { rotulo: 'SVG', grupo: 'imagem', dica: m('Imagem da web que abre em qualquer navegador.') },
+  mp4: { rotulo: 'MP4', grupo: 'video', dica: m('Abre em qualquer aparelho e rede social.') },
+  webm: { rotulo: 'WEBM', grupo: 'video', dica: m('Formato aberto da web.') },
+  mov: { rotulo: 'MOV', grupo: 'video', dica: m('Padrão da Apple (QuickTime).') },
+  mkv: { rotulo: 'MKV', grupo: 'video', dica: m('Contêiner flexível, comum em filmes.') },
+  mp3: { rotulo: 'MP3', grupo: 'audio', dica: m('Toca em tudo.') },
+  m4a: { rotulo: 'M4A', grupo: 'audio', dica: m('AAC: menor que MP3 na mesma qualidade.') },
+  aac: { rotulo: 'AAC', grupo: 'audio', dica: m('AAC puro (ADTS).') },
+  wav: { rotulo: 'WAV', grupo: 'audio', dica: m('Sem compressão: qualidade máxima, arquivo grande.') },
+  flac: { rotulo: 'FLAC', grupo: 'audio', dica: m('Sem perdas e menor que WAV.') },
+  ogg: { rotulo: 'OGG', grupo: 'audio', dica: m('Vorbis, formato aberto.') },
+  opus: { rotulo: 'OPUS', grupo: 'audio', dica: m('Ótimo para voz; o do WhatsApp.') },
+  pdf: { rotulo: 'PDF', grupo: 'documento', dica: m('Layout fixo, para enviar e imprimir.') },
+  docx: { rotulo: 'DOCX', grupo: 'documento', dica: m('Microsoft Word.') },
+  odt: { rotulo: 'ODT', grupo: 'documento', dica: m('LibreOffice e Google Docs.') },
+  doc: { rotulo: 'DOC', grupo: 'documento', dica: m('Word antigo (97 a 2003).') },
+  pptx: { rotulo: 'PPTX', grupo: 'documento', dica: m('Microsoft PowerPoint.') },
+  odp: { rotulo: 'ODP', grupo: 'documento', dica: m('Apresentação do LibreOffice Impress.') },
+  xlsx: { rotulo: 'XLSX', grupo: 'documento', dica: m('Microsoft Excel.') },
+  ods: { rotulo: 'ODS', grupo: 'documento', dica: m('Planilha do LibreOffice Calc.') },
+  csv: { rotulo: 'CSV', grupo: 'documento', dica: m('Tabela em texto: abre em qualquer planilha.') },
+  rtf: { rotulo: 'RTF', grupo: 'documento', dica: m('Texto formatado simples.') },
+  txt: { rotulo: 'TXT', grupo: 'documento', dica: m('Só o texto, sem formatação.') },
+  html: { rotulo: 'HTML', grupo: 'documento', dica: m('Página web.') },
+  zip: { rotulo: 'ZIP', grupo: 'compactado', dica: m('Abre em qualquer computador e celular.') },
+  '7z': { rotulo: '7Z', grupo: 'compactado', dica: m('Compressão maior; precisa do 7-Zip.') },
+  tar: { rotulo: 'TAR', grupo: 'compactado', dica: m('Só empacota, sem comprimir.') },
+  'tar.gz': { rotulo: 'TAR.GZ', grupo: 'compactado', dica: m('Padrão em Linux e servidores.') },
 }
 
 /** Modos do PDF → PowerPoint (o motor fica em motores/pdf/exportar/pptx.js). */
 export const MODOS_PPTX = {
-  fidelidade: { rotulo: 'Fidelidade visual', dica: 'Cada slide fica idêntico à página do PDF, mas como imagem: o texto não é editável.' },
-  equilibrado: { rotulo: 'Equilibrado', dica: 'Fica quase igual ao PDF e o texto vira caixas de texto editáveis. Desenhos, gráficos e texto girado ficam no fundo, como imagem.' },
-  editavel: { rotulo: 'Editável', dica: 'Texto em parágrafos que se ajustam ao editar e imagens soltas para mover. O visual pode mudar um pouco (fontes e quebras de linha).' },
+  fidelidade: { rotulo: m('Fidelidade visual'), dica: m('Cada slide fica idêntico à página do PDF, mas como imagem: o texto não é editável.') },
+  equilibrado: { rotulo: m('Equilibrado'), dica: m('Fica quase igual ao PDF e o texto vira caixas de texto editáveis. Desenhos, gráficos e texto girado ficam no fundo, como imagem.') },
+  editavel: { rotulo: m('Editável'), dica: m('Texto em parágrafos que se ajustam ao editar e imagens soltas para mover. O visual pode mudar um pouco (fontes e quebras de linha).') },
 }
 
 const MB = 1024 * 1024
@@ -145,11 +146,11 @@ export function destinosPara(entrada, tamanho = 0) {
   } else if (tipo === 'pdf') {
     lista = [
       ...['jpg', 'png', 'webp'].map((e) => ({ ext: e })),
-      { ext: 'svg', dica: 'A página como imagem dentro do SVG, com o texto selecionável por cima.' },
-      { ext: 'docx', dica: 'Word: texto e imagens editáveis. O layout pode mudar.' },
-      { ext: 'odt', dica: 'LibreOffice e Google Docs: texto e imagens editáveis. O layout pode mudar.' },
-      { ext: 'pptx', dica: 'PowerPoint: um slide por página, em três modos (fiel, equilibrado ou editável).' },
-      { ext: 'xlsx', dica: 'Excel: o texto em linhas e colunas. Bom para tabelas simples.' },
+      { ext: 'svg', dica: m('A página como imagem dentro do SVG, com o texto selecionável por cima.') },
+      { ext: 'docx', dica: m('Word: texto e imagens editáveis. O layout pode mudar.') },
+      { ext: 'odt', dica: m('LibreOffice e Google Docs: texto e imagens editáveis. O layout pode mudar.') },
+      { ext: 'pptx', dica: m('PowerPoint: um slide por página, em três modos (fiel, equilibrado ou editável).') },
+      { ext: 'xlsx', dica: m('Excel: o texto em linhas e colunas. Bom para tabelas simples.') },
       { ext: 'txt' },
     ]
   } else if (tipo === 'documento') {
@@ -166,7 +167,7 @@ export function destinosPara(entrada, tamanho = 0) {
   }
   return lista
     .filter((d) => d.ext !== ext)
-    .map((d) => (d.servidor && tamanho > LIMITE_SERVIDOR ? { ...d, bloqueio: 'Até 4,4 MB para conversão no servidor' } : d))
+    .map((d) => (d.servidor && tamanho > LIMITE_SERVIDOR ? { ...d, bloqueio: m('Até 4,4 MB para conversão no servidor') } : d))
 }
 
 /**
@@ -175,16 +176,19 @@ export function destinosPara(entrada, tamanho = 0) {
  */
 export function avisoDe(entrada, destino, opcoes = {}) {
   if (entrada?.tipo === 'pdf') {
-    if (destino === 'pptx') return MODOS_PPTX[opcoes.modo ?? 'equilibrado']?.dica ?? null
-    if (destino === 'docx' || destino === 'odt') return 'Texto, imagens e tabelas simples viram conteúdo editável, na ordem de leitura. Desenhos e colunas não são recriados: o layout pode ficar diferente do PDF.'
-    if (destino === 'xlsx') return 'As tabelas do PDF viram linhas e colunas; o resto do texto fica na coluna A. Tabelas com células mescladas podem precisar de ajuste.'
-    if (destino === 'svg') return 'A página entra como imagem dentro do SVG, com o texto selecionável por cima. As formas não ficam editáveis como vetor.'
+    if (destino === 'pptx') {
+      const dica = MODOS_PPTX[opcoes.modo ?? 'equilibrado']?.dica
+      return dica ? t(dica) : null
+    }
+    if (destino === 'docx' || destino === 'odt') return t('Texto, imagens e tabelas simples viram conteúdo editável, na ordem de leitura. Desenhos e colunas não são recriados: o layout pode ficar diferente do PDF.')
+    if (destino === 'xlsx') return t('As tabelas do PDF viram linhas e colunas; o resto do texto fica na coluna A. Tabelas com células mescladas podem precisar de ajuste.')
+    if (destino === 'svg') return t('A página entra como imagem dentro do SVG, com o texto selecionável por cima. As formas não ficam editáveis como vetor.')
   }
-  if (entrada?.ext === 'svg' && destino === 'pdf') return 'O SVG entra no PDF como imagem em alta resolução (não continua vetorial).'
+  if (entrada?.ext === 'svg' && destino === 'pdf') return t('O SVG entra no PDF como imagem em alta resolução (não continua vetorial).')
   if (destinosPara(entrada).find((d) => d.ext === destino)?.office) {
-    const primeira = 'Na primeira conversão o navegador baixa o LibreOffice (cerca de 50 MB); depois ele fica guardado. O arquivo não sai do aparelho.'
-    if (destino === 'csv') return `Só a primeira aba da planilha vai para o CSV. ${primeira}`
-    if (destino === 'txt') return `Só o texto, sem formatação nem imagens. ${primeira}`
+    const primeira = t('Na primeira conversão o navegador baixa o LibreOffice (cerca de 50 MB); depois ele fica guardado. O arquivo não sai do aparelho.')
+    if (destino === 'csv') return t('Só a primeira aba da planilha vai para o CSV. {aviso}', { aviso: primeira })
+    if (destino === 'txt') return t('Só o texto, sem formatação nem imagens. {aviso}', { aviso: primeira })
     return primeira
   }
   return null
@@ -220,13 +224,13 @@ export async function converter(arquivo, entrada, destino, opcoes = {}, ctx = {}
   // ─── Imagens ─────────────────────────────────────────────────────────────
   if (tipo === 'imagem' && grupo === 'imagem') {
     const { processarLote } = await import('./imagem')
-    const [r] = await processarLote([{ arquivo }], () => ({ escalaSvg: o.escalaSvg ?? 1, saida: { formato: destino, qualidade: o.qualidade, fundo: '#ffffff' } }), { ...ctx, rotulo: 'Convertendo' })
+    const [r] = await processarLote([{ arquivo }], () => ({ escalaSvg: o.escalaSvg ?? 1, saida: { formato: destino, qualidade: o.qualidade, fundo: '#ffffff' } }), { ...ctx, rotulo: t('Convertendo') })
     return { nome: r.nome, blob: r.blob, detalhe: r.detalhe, largura: r.largura, altura: r.altura }
   }
   if (tipo === 'imagem' && destino === 'pdf') {
     const { imagensParaPdf } = await import('./pdf/imagens')
     const r = await imagensParaPdf([arquivo], o, ctx)
-    return { nome, blob: r.blob, detalhe: '1 página' }
+    return { nome, blob: r.blob, detalhe: t('1 página') }
   }
 
   // ─── Vídeo e áudio ──────────────────────────────────────────────────────
@@ -237,8 +241,8 @@ export async function converter(arquivo, entrada, destino, opcoes = {}, ctx = {}
   if (tipo === 'video' && destino === 'gif') {
     const { gerarGif, lerTempo } = await import('./gif')
     const [ini, fim] = [lerTempo(o.inicio), lerTempo(o.fim)]
-    if (Number.isNaN(ini) || Number.isNaN(fim)) throw new ErroAmigavel('Use o tempo como minutos:segundos, por exemplo 0:12 ou 1:05.5.')
-    if (ini != null && fim != null && fim <= ini) throw new ErroAmigavel('O fim do trecho precisa ser depois do início.')
+    if (Number.isNaN(ini) || Number.isNaN(fim)) throw new ErroAmigavel(t('Use o tempo como minutos:segundos, por exemplo 0:12 ou 1:05.5.'))
+    if (ini != null && fim != null && fim <= ini) throw new ErroAmigavel(t('O fim do trecho precisa ser depois do início.'))
     const r = await gerarGif(arquivo, { inicio: o.inicio, fim: o.fim, largura: o.largura, fps: o.fps, loop: true }, ctx)
     return { nome, blob: r.blob, detalhe: r.detalhe }
   }
@@ -253,14 +257,14 @@ export async function converter(arquivo, entrada, destino, opcoes = {}, ctx = {}
     const paginas = await pdfParaSvg(arquivo, { dpi: o.dpi, paginas: o.paginas }, ctx)
     if (paginas.length === 1) return { ...paginas[0], nome }
     const { zipar } = await import('../nucleo/arquivos')
-    return { nome: `${semExtensao(arquivo.name)}-svg.zip`, blob: await zipar(paginas), detalhe: `${paginas.length} páginas em ZIP` }
+    return { nome: `${semExtensao(arquivo.name)}-svg.zip`, blob: await zipar(paginas), detalhe: t('{n} páginas em ZIP', { n: paginas.length }) }
   }
   if (tipo === 'pdf' && ['pptx', 'docx', 'odt', 'xlsx'].includes(destino)) {
     const motores = {
-      pptx: () => import('./pdf/exportar/pptx').then((m) => m.pdfParaPptx),
-      docx: () => import('./pdf/exportar/docx').then((m) => m.pdfParaDocx),
-      odt: () => import('./pdf/exportar/odt').then((m) => m.pdfParaOdt),
-      xlsx: () => import('./pdf/exportar/xlsx').then((m) => m.pdfParaXlsx),
+      pptx: () => import('./pdf/exportar/pptx').then((mod) => mod.pdfParaPptx),
+      docx: () => import('./pdf/exportar/docx').then((mod) => mod.pdfParaDocx),
+      odt: () => import('./pdf/exportar/odt').then((mod) => mod.pdfParaOdt),
+      xlsx: () => import('./pdf/exportar/xlsx').then((mod) => mod.pdfParaXlsx),
     }
     const exportar = await motores[destino]()
     return { nome, ...(await exportar(arquivo, o, ctx)) }
@@ -272,16 +276,16 @@ export async function converter(arquivo, entrada, destino, opcoes = {}, ctx = {}
     // Várias páginas: um ZIP com uma imagem por página.
     const { zipar } = await import('../nucleo/arquivos')
     const blob = await zipar(paginas)
-    return { nome: `${semExtensao(arquivo.name)}-${destino}.zip`, blob, detalhe: `${paginas.length} páginas em ZIP` }
+    return { nome: `${semExtensao(arquivo.name)}-${destino}.zip`, blob, detalhe: t('{n} páginas em ZIP', { n: paginas.length }) }
   }
   if (tipo === 'pdf' && destino === 'txt') {
     const { abrirLeitura, extrairTexto } = await import('./pdf')
     const doc = await abrirLeitura(arquivo)
     try {
-      const paginas = await extrairTexto(doc, (v) => ctx.progresso?.(v, 'Lendo as páginas'), ctx.sinal)
+      const paginas = await extrairTexto(doc, (v) => ctx.progresso?.(v, t('Lendo as páginas')), ctx.sinal)
       const texto = paginas.join('\n\n')
-      if (!texto.trim()) throw new ErroAmigavel('Este PDF não tem texto (as páginas são imagens). Use o OCR em PDF para reconhecer o texto.')
-      return { nome, blob: new Blob([texto], { type: 'text/plain;charset=utf-8' }), detalhe: `${paginas.length} páginas` }
+      if (!texto.trim()) throw new ErroAmigavel(t('Este PDF não tem texto (as páginas são imagens). Use o OCR em PDF para reconhecer o texto.'))
+      return { nome, blob: new Blob([texto], { type: 'text/plain;charset=utf-8' }), detalhe: tn(paginas.length, '1 página', '{n} páginas') }
     } finally {
       doc.destroy()
     }
@@ -292,7 +296,7 @@ export async function converter(arquivo, entrada, destino, opcoes = {}, ctx = {}
     const { textoParaPdf } = await import('./pdf/texto')
     const { lerTexto } = await import('../nucleo/arquivos')
     const r = await textoParaPdf(await lerTexto(arquivo), { papel: o.pagina, fonte: o.fonte, tamanho: o.tamanhoLetra, titulo: semExtensao(arquivo.name) }, ctx)
-    return { nome, blob: r.blob, detalhe: `${r.paginas} ${r.paginas === 1 ? 'página' : 'páginas'}` }
+    return { nome, blob: r.blob, detalhe: tn(r.paginas, '1 página', '{n} páginas') }
   }
   if (tipo === 'markdown' && destino === 'html') {
     const { markdownParaHtml } = await import('./markdown')
@@ -327,23 +331,23 @@ export async function converter(arquivo, entrada, destino, opcoes = {}, ctx = {}
       const { lerTexto } = await import('../nucleo/arquivos')
       envio = new File([await markdownParaHtml(await lerTexto(arquivo))], `${semExtensao(arquivo.name)}.html`, { type: 'text/html' })
     }
-    ctx.progresso?.(null, 'Convertendo no servidor')
+    ctx.progresso?.(null, t('Convertendo no servidor'))
     return { nome, blob: await converterNoServidor(envio, destino, ctx.sinal) }
   }
 
   // ─── Compactados ─────────────────────────────────────────────────────────
   if (tipo === 'compactado') {
     const { conferirSeguranca, criar, extrair, listar } = await import('./compactados')
-    ctx.progresso?.(null, 'Lendo o arquivo')
+    ctx.progresso?.(null, t('Lendo o arquivo'))
     const l = await listar(arquivo)
-    if (l.precisaSenha || l.senhaErrada) throw new ErroAmigavel('Este arquivo é protegido por senha. Use “Extrair arquivos” para abri-lo com a senha.')
+    if (l.precisaSenha || l.senhaErrada) throw new ErroAmigavel(t('Este arquivo é protegido por senha. Use “Extrair arquivos” para abri-lo com a senha.'))
     conferirSeguranca(l, arquivo.size)
     cancelado(ctx.sinal)
     const extraidos = await extrair(l)
     const blob = await criar(extraidos.map((e) => ({ caminho: e.caminho, dados: e.blob })), { formato: destino, nivel: 5 }, ctx.progresso)
     const base = semExtensao(arquivo.name).replace(/\.tar$/i, '')
-    return { nome: `${base}.${destino}`, blob, detalhe: `${extraidos.length} ${extraidos.length === 1 ? 'arquivo' : 'arquivos'}` }
+    return { nome: `${base}.${destino}`, blob, detalhe: tn(extraidos.length, '1 arquivo', '{n} arquivos') }
   }
 
-  throw new ErroAmigavel(`Não é possível converter ${entrada.rotulo} para ${FORMATOS[destino]?.rotulo ?? destino}.`)
+  throw new ErroAmigavel(t('Não é possível converter {origem} para {destino}.', { origem: entrada.rotulo, destino: FORMATOS[destino]?.rotulo ?? destino }))
 }

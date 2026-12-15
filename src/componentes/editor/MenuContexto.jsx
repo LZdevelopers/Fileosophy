@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icone } from '../Icone'
+import { t } from '../../i18n/index.js'
 
 /**
  * Menu do botão direito (no lugar do menu do navegador). Abre onde o mouse
@@ -48,7 +49,7 @@ export function MenuContexto({ menu, aoFechar }) {
     <div
       ref={caixa}
       role="menu"
-      aria-label={menu.titulo ?? 'Opções'}
+      aria-label={menu.titulo ?? t('Opções')}
       onContextMenu={(e) => e.preventDefault()}
       className="fixed z-[70] min-w-52 animate-surgir rounded-xl border border-borda bg-superficie p-1.5 shadow-[var(--shadow-flutuante)]"
       style={{ left: pos?.x ?? menu.x, top: pos?.y ?? menu.y, visibility: pos ? 'visible' : 'hidden' }}

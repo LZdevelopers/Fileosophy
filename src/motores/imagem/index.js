@@ -4,6 +4,7 @@
  */
 import { ErroAmigavel, cancelado } from '../../nucleo/tarefa'
 import { detectarTipo, extensaoDe, trocarExtensao } from '../../nucleo/arquivos'
+import { t } from '../../i18n/index.js'
 
 const PARALELOS = typeof navigator !== 'undefined' ? Math.max(1, Math.min(2, (navigator.hardwareConcurrency || 2) - 1)) : 1
 
@@ -12,7 +13,7 @@ let proximo = 0
 
 function criarPool() {
   if (typeof OffscreenCanvas === 'undefined') {
-    throw new ErroAmigavel('Seu navegador não suporta o processamento de imagens. Atualize para uma versão recente do Chrome, Edge, Firefox ou Safari.')
+    throw new ErroAmigavel(t('Seu navegador não suporta o processamento de imagens. Atualize para uma versão recente do Chrome, Edge, Firefox ou Safari.'))
   }
   pool = Array.from({ length: PARALELOS }, () => {
     const worker = new Worker(new URL('./imagem.worker.js', import.meta.url), { type: 'module' })
@@ -47,8 +48,8 @@ export async function tamanhoSvg(arquivo) {
   const texto = await arquivo.text()
   const raiz = /<svg\b[^>]*>/i.exec(texto)?.[0] ?? ''
   const num = (nome) => {
-    const m = new RegExp(`\\b${nome}\\s*=\\s*["']\\s*([\\d.]+)\\s*(px)?\\s*["']`, 'i').exec(raiz)
-    return m ? Number(m[1]) : null
+    const achado = new RegExp(`\\b${nome}\\s*=\\s*["']\\s*([\\d.]+)\\s*(px)?\\s*["']`, 'i').exec(raiz)
+    return achado ? Number(achado[1]) : null
   }
   let largura = num('width')
   let altura = num('height')
@@ -77,7 +78,7 @@ export async function rasterizarSvg(arquivo, escala = 1, ladoMaior = null) {
     await img.decode()
     const w = Math.max(1, Math.round(largura * escala))
     const h = Math.max(1, Math.round(altura * escala))
-    if (w * h > 16_000 * 16_000) throw new ErroAmigavel('O SVG ficaria grande demais com essa escala.')
+    if (w * h > 16_000 * 16_000) throw new ErroAmigavel(t('O SVG ficaria grande demais com essa escala.'))
     const c = document.createElement('canvas')
     c.width = w
     c.height = h
@@ -85,7 +86,7 @@ export async function rasterizarSvg(arquivo, escala = 1, ladoMaior = null) {
     return await createImageBitmap(c)
   } catch (erro) {
     if (erro instanceof ErroAmigavel) throw erro
-    throw new ErroAmigavel('Não foi possível ler este SVG. Ele pode usar recursos externos (fontes, imagens) que o navegador bloqueia.')
+    throw new ErroAmigavel(t('Não foi possível ler este SVG. Ele pode usar recursos externos (fontes, imagens) que o navegador bloqueia.'))
   } finally {
     URL.revokeObjectURL(url)
   }
@@ -108,14 +109,14 @@ export async function dimensoes(arquivo) {
  * `nome` para o arquivo de saída e `escalaSvg`.
  * Devolve [{ nome, blob, original, detalhe }].
  */
-export async function processarLote(itens, receitaDe, { progresso, sinal, rotulo = 'Processando imagens' }) {
+export async function processarLote(itens, receitaDe, { progresso, sinal, rotulo = t('Processando imagens') }) {
   const lista = pool ?? criarPool()
   const resultados = new Array(itens.length)
   let feitos = 0
   let indice = 0
   const aoCancelar = () => encerrarPool()
   sinal?.addEventListener('abort', aoCancelar, { once: true })
-  progresso(0, itens.length > 1 ? `${rotulo} (0 de ${itens.length})` : rotulo)
+  progresso(0, itens.length > 1 ? t('{rotulo} ({n} de {total})', { rotulo, n: 0, total: itens.length }) : rotulo)
 
   const trabalhar = async (slot) => {
     while (indice < itens.length) {
@@ -131,7 +132,7 @@ export async function processarLote(itens, receitaDe, { progresso, sinal, rotulo
       } catch (erro) {
         cancelado(sinal)
         console.error(erro)
-        throw new ErroAmigavel(`Não foi possível processar “${arquivo.name}”. O arquivo pode estar corrompido ou em um formato que o navegador não lê.`)
+        throw new ErroAmigavel(t('Não foi possível processar “{nome}”. O arquivo pode estar corrompido ou em um formato que o navegador não lê.', { nome: arquivo.name }))
       }
       const ext = receita.saida.formato
       resultados[i] = {
@@ -143,7 +144,7 @@ export async function processarLote(itens, receitaDe, { progresso, sinal, rotulo
         altura: r.altura,
       }
       feitos += 1
-      progresso(feitos / itens.length, itens.length > 1 ? `${rotulo} (${feitos} de ${itens.length})` : rotulo)
+      progresso(feitos / itens.length, itens.length > 1 ? t('{rotulo} ({n} de {total})', { rotulo, n: feitos, total: itens.length }) : rotulo)
     }
   }
 

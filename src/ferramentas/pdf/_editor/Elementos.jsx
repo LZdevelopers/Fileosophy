@@ -3,6 +3,7 @@ import { Icone } from '../../../componentes/Icone'
 import { carregarVariante, pilhaCss, registrarNoNavegador } from '../../../motores/pdf/fontes'
 import { ESTILO_TRECHO, diagramarTexto, estiloBase, normalizar, variantesDoTexto } from '../../../motores/pdf/rico'
 import { caixaDe, transformavel } from './modelo'
+import { t } from '../../../i18n/index.js'
 
 /*
  * Elementos por cima da página (o que a pessoa pôs ou editou). Tudo em
@@ -267,7 +268,7 @@ export function Moldura({ el, escala, aoMudar, aoComecar }) {
   return (
     <div className="pointer-events-none absolute" style={{ left: el.x * escala, top: el.y * escala, width: el.w * escala, height: el.h * escala, transform: `rotate(${el.rot || 0}deg)` }} data-moldura="">
       <div className="absolute -inset-px outline-2 outline-acento" />
-      <span className="pointer-events-auto absolute left-1/2 grid size-5 -translate-x-1/2 cursor-grab place-items-center rounded-full border-2 border-white bg-acento text-white shadow" style={{ top: -26 }} onPointerDown={arrastar('girar')} title="Girar (Shift: sem encaixar)" aria-label="Girar" data-alca="girar">
+      <span className="pointer-events-auto absolute left-1/2 grid size-5 -translate-x-1/2 cursor-grab place-items-center rounded-full border-2 border-white bg-acento text-white shadow" style={{ top: -26 }} onPointerDown={arrastar('girar')} title={t('Girar (Shift: sem encaixar)')} aria-label={t('Girar')} data-alca="girar">
         <Icone nome="girar" tamanho={11} />
       </span>
       {ALCAS.filter((a) => (el.tipo === 'texto' ? a === 'e' || a === 'w' : true)).map((a) => (
@@ -506,7 +507,7 @@ export function TextoNaPagina({ el, escala, aoMudar, aoSair, aoSelecao, aoAtalho
       suppressContentEditableWarning
       role="textbox"
       aria-multiline="true"
-      aria-label="Texto"
+      aria-label={t('Texto')}
       tabIndex={0}
       onInput={(e) => {
         const r = lerCampo(e.currentTarget)

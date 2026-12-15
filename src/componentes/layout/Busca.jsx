@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { buscarFerramentas, caminhoDa, categoriaDa, corDa, populares } from '../../ferramentas/catalogo'
+import { naLingua, t } from '../../i18n/index.js'
 import { useRota } from '../../nucleo/roteador'
 import { textos } from '../../textos'
 import { Icone } from '../Icone'
@@ -37,7 +38,7 @@ export function ListaResultados({ id, resultados, ativo, setAtivo, aoEscolher })
         return (
           <li key={f.slug} id={`${id}-${i}`} role="option" aria-selected={i === ativo}>
             <a
-              href={caminhoDa(f)}
+              href={naLingua(caminhoDa(f))}
               onMouseMove={() => setAtivo(i)}
               onClick={(e) => {
                 if (e.ctrlKey || e.metaKey || e.shiftKey) return
@@ -51,7 +52,7 @@ export function ListaResultados({ id, resultados, ativo, setAtivo, aoEscolher })
                 <span className="block truncate text-sm font-semibold text-tinta">{f.nome}</span>
                 <span className="block truncate text-xs text-fraca">{f.resumo}</span>
               </span>
-              <span className="hidden shrink-0 text-xs text-fraca sm:block">{categoria?.nome ?? 'Conversor'}</span>
+              <span className="hidden shrink-0 text-xs text-fraca sm:block">{categoria?.nome ?? t('Conversor')}</span>
             </a>
           </li>
         )

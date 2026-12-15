@@ -1,4 +1,5 @@
 import { Modos } from '../../componentes/ferramenta/Modos'
+import { t } from '../../i18n/index.js'
 import Desbloquear from './desbloquear'
 import Proteger from './proteger'
 
@@ -7,8 +8,8 @@ export default function Senha() {
   return (
     <Modos
       modos={[
-        { valor: 'proteger', rotulo: 'Colocar senha', icone: 'pdfCadeado', Componente: Proteger },
-        { valor: 'desbloquear', rotulo: 'Remover senha', icone: 'desbloquear', Componente: Desbloquear },
+        { valor: 'proteger', rotulo: t('Colocar senha'), icone: 'pdfCadeado', Componente: Proteger },
+        { valor: 'desbloquear', rotulo: t('Remover senha'), icone: 'desbloquear', Componente: Desbloquear },
       ]}
     />
   )

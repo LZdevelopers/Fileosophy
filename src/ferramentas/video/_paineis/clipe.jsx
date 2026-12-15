@@ -10,12 +10,13 @@ import { PADRAO_CHAVE } from '../_motor/compor'
 import { TIPO_MIDIA } from '../_linha'
 import { CURVAS, PADRAO_ENQUADRO, PROPORCOES, VELOCIDADES, VEL_MAX, VEL_MIN, duracaoClipe, enquadroDoClipe, geoDoClipe, razao, temEnquadro, velocidadeNaCurva } from '../_projeto'
 import { AlvoVideo, AplicarTodos, Lista, Numero, Vazio, pct, segundos, sinal } from './comum'
+import { m, t, tagIdioma } from '../../../i18n/index.js'
 
 /* ─── Mídia: a biblioteca do projeto ───────────────────────────────────── */
 
 const TOPICOS_MIDIA = [
-  { id: 'biblioteca', rotulo: 'Arquivos', icone: 'galeria', titulo: 'Os arquivos do projeto' },
-  { id: 'projeto', rotulo: 'Projeto', icone: 'monitor', titulo: 'Formato de tela, fundo e fades do vídeo' },
+  { id: 'biblioteca', rotulo: m('Arquivos'), icone: 'galeria', titulo: m('Os arquivos do projeto') },
+  { id: 'projeto', rotulo: m('Projeto'), icone: 'monitor', titulo: m('Formato de tela, fundo e fades do vídeo') },
 ]
 
 function MiniaturaFonte({ f }) {
@@ -36,11 +37,11 @@ export function PainelMidia({ cab, ed }) {
   return (
     <Painel
       {...cab}
-      topicos={{ chave: 'midia', itens: TOPICOS_MIDIA, valor: topico, aoMudar: setTopico, rotulo: 'Mídia' }}
+      topicos={{ chave: 'midia', itens: TOPICOS_MIDIA.map((x) => ({ ...x, rotulo: t(x.rotulo), titulo: t(x.titulo) })), valor: topico, aoMudar: setTopico, rotulo: t('Mídia') }}
       rodape={
         topico === 'biblioteca' ? (
           <Botao icone="arquivoMais" tamanho="p" className="self-start" onClick={() => ed.importar('biblioteca')} data-importar="">
-            Importar arquivos
+            {t('Importar arquivos')}
           </Botao>
         ) : null
       }
@@ -63,7 +64,7 @@ export function PainelMidia({ cab, ed }) {
                     }}
                     className="flex flex-col gap-2 rounded-lg border border-borda p-2"
                     data-fonte={id}
-                    title="Arraste para uma trilha da linha do tempo"
+                    title={t('Arraste para uma trilha da linha do tempo')}
                   >
                     <div className="flex items-center gap-2.5">
                       <span className="block h-10 w-16 shrink-0 overflow-hidden rounded-md bg-superficie-2">
@@ -72,28 +73,28 @@ export function PainelMidia({ cab, ed }) {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-semibold text-tinta">{f.arquivo.name}</span>
                         <span className="block text-[0.6875rem] text-fraca tabular-nums">
-                          {f.tipo === 'imagem' ? `Imagem · ${f.largura} × ${f.altura}` : f.tipo === 'audio' ? `Áudio · ${tempo(f.duracao)}` : `Vídeo · ${tempo(f.duracao)}${f.temAudio ? '' : ' · sem som'}`}
-                          {n ? ` · em uso (${n})` : ''}
+                          {f.tipo === 'imagem' ? t('Imagem · {largura} × {altura}', { largura: f.largura, altura: f.altura }) : f.tipo === 'audio' ? t('Áudio · {duracao}', { duracao: tempo(f.duracao) }) : f.temAudio ? t('Vídeo · {duracao}', { duracao: tempo(f.duracao) }) : t('Vídeo · {duracao} · sem som', { duracao: tempo(f.duracao) })}
+                          {n ? ` · ${t('em uso ({n})', { n })}` : ''}
                         </span>
                       </span>
-                      <button type="button" onClick={() => ed.removerFonte(id)} disabled={n > 0} title={n ? 'Está em uso no projeto' : 'Tirar da lista'} aria-label={`Tirar ${f.arquivo.name}`} className="grid size-7 shrink-0 place-items-center rounded-md text-fraca hover:bg-superficie-2 hover:text-tinta disabled:opacity-30">
+                      <button type="button" onClick={() => ed.removerFonte(id)} disabled={n > 0} title={n ? t('Está em uso no projeto') : t('Tirar da lista')} aria-label={t('Tirar {nome}', { nome: f.arquivo.name })} className="grid size-7 shrink-0 place-items-center rounded-md text-fraca hover:bg-superficie-2 hover:text-tinta disabled:opacity-30">
                         <Icone nome="fechar" tamanho={14} />
                       </button>
                     </div>
                     <div className="flex flex-wrap gap-1">
                       {visual ? (
                         <button type="button" className="rounded-md border border-borda px-2 py-1 text-[0.6875rem] font-semibold text-suave hover:border-borda-forte hover:text-tinta" onClick={() => ed.usarFonte(id, 'clipe')} data-usar="clipe">
-                          + Na sequência
+                          {t('+ Na sequência')}
                         </button>
                       ) : null}
                       {visual ? (
                         <button type="button" className="rounded-md border border-borda px-2 py-1 text-[0.6875rem] font-semibold text-suave hover:border-borda-forte hover:text-tinta" onClick={() => ed.usarFonte(id, 'sobreposicao')} data-usar="sobreposicao" disabled={!ed.total}>
-                          + Por cima
+                          {t('+ Por cima')}
                         </button>
                       ) : null}
                       {som ? (
                         <button type="button" className="rounded-md border border-borda px-2 py-1 text-[0.6875rem] font-semibold text-suave hover:border-borda-forte hover:text-tinta" onClick={() => ed.usarFonte(id, 'musica')} data-usar="musica">
-                          + Como áudio
+                          {t('+ Como áudio')}
                         </button>
                       ) : null}
                     </div>
@@ -102,9 +103,9 @@ export function PainelMidia({ cab, ed }) {
               })}
             </ul>
           ) : (
-            <Vazio>Nenhum arquivo ainda. Importe vídeos, imagens, GIFs ou áudios: eles ficam aqui para usar quantas vezes quiser.</Vazio>
+            <Vazio>{t('Nenhum arquivo ainda. Importe vídeos, imagens, GIFs ou áudios: eles ficam aqui para usar quantas vezes quiser.')}</Vazio>
           )}
-          <p className="text-xs text-fraca">Arraste um arquivo para a trilha que quiser na linha do tempo, ou use os botões. Tudo fica no seu aparelho: nada é enviado.</p>
+          <p className="text-xs text-fraca">{t('Arraste um arquivo para a trilha que quiser na linha do tempo, ou use os botões. Tudo fica no seu aparelho: nada é enviado.')}</p>
         </>
       ) : (
         <PainelProjeto ed={ed} />
@@ -116,7 +117,7 @@ export function PainelMidia({ cab, ed }) {
 function FormatoTela({ ed }) {
   const original = ed.original
   return (
-    <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Formato de tela">
+    <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={t('Formato de tela')}>
       {PROPORCOES.map((o) => {
         const ativo = (ed.p.proporcao ?? null) === o.id
         const k = o.id ? razao(o.id) : original.w / original.h
@@ -126,7 +127,7 @@ function FormatoTela({ ed }) {
             type="button"
             role="radio"
             aria-checked={ativo}
-            title={o.dica}
+            title={t(o.dica)}
             onClick={() => ed.mudar({ proporcao: o.id })}
             data-proporcao={o.id ?? 'original'}
             className={`flex min-w-0 flex-col items-center gap-1 rounded-lg border px-1 py-1.5 text-[0.6875rem] font-semibold transition-colors ${ativo ? 'border-acento bg-acento-suave text-acento' : 'border-borda text-suave hover:border-borda-forte hover:text-tinta'}`}
@@ -134,8 +135,8 @@ function FormatoTela({ ed }) {
             <span className="grid h-7 place-items-center">
               <span className="block rounded-[3px] border-2 border-current" style={{ width: k >= 1 ? 26 : 26 * k, height: k >= 1 ? 26 / k : 26 }} />
             </span>
-            {o.rotulo}
-            <span className="w-full truncate text-center text-[0.625rem] font-normal text-fraca">{o.dica}</span>
+            {o.id ? o.rotulo : t(o.rotulo)}
+            <span className="w-full truncate text-center text-[0.625rem] font-normal text-fraca">{t(o.dica)}</span>
           </button>
         )
       })}
@@ -148,16 +149,16 @@ function PainelProjeto({ ed }) {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h3 className="text-xs font-semibold tracking-wide text-fraca uppercase">Formato de tela</h3>
+        <h3 className="text-xs font-semibold tracking-wide text-fraca uppercase">{t('Formato de tela')}</h3>
         <FormatoTela ed={ed} />
         <p className="text-xs text-fraca tabular-nums">
-          Vídeo final: {ed.final.w} × {ed.final.h} px · {tempo(ed.total)}
+          {t('Vídeo final: {largura} × {altura} px · {duracao}', { largura: ed.final.w, altura: ed.final.h, duracao: tempo(ed.total) })}
         </p>
       </div>
-      <SeletorCor valor={p.corFundo || '#000000'} aoMudar={(v) => mudar({ corFundo: v })} rotulo="Cor de fundo do vídeo" dica="Aparece onde nada cobre a tela." />
-      <Deslizante rotulo="Fade in do vídeo (preto)" valor={p.fadeIn} aoMudar={(v) => mudar({ fadeIn: v })} min={0} max={5} passo={0.25} formatar={segundos} padrao={0} />
-      <Deslizante rotulo="Fade out do vídeo (preto)" valor={p.fadeOut} aoMudar={(v) => mudar({ fadeOut: v })} min={0} max={5} passo={0.25} formatar={segundos} padrao={0} />
-      <p className="text-xs text-fraca">Os fades do vídeo valem para a imagem e o som. Cada clipe também tem os seus, em Cortar.</p>
+      <SeletorCor valor={p.corFundo || '#000000'} aoMudar={(v) => mudar({ corFundo: v })} rotulo={t('Cor de fundo do vídeo')} dica={t('Aparece onde nada cobre a tela.')} />
+      <Deslizante rotulo={t('Fade in do vídeo (preto)')} valor={p.fadeIn} aoMudar={(v) => mudar({ fadeIn: v })} min={0} max={5} passo={0.25} formatar={segundos} padrao={0} />
+      <Deslizante rotulo={t('Fade out do vídeo (preto)')} valor={p.fadeOut} aoMudar={(v) => mudar({ fadeOut: v })} min={0} max={5} passo={0.25} formatar={segundos} padrao={0} />
+      <p className="text-xs text-fraca">{t('Os fades do vídeo valem para a imagem e o som. Cada clipe também tem os seus, em Cortar.')}</p>
     </>
   )
 }
@@ -178,47 +179,47 @@ export function PainelCortar({ cab, ed }) {
         rodape={
           <div className="grid grid-cols-2 gap-2">
             <Botao variante="secundario" tamanho="p" icone="copiar" onClick={() => acoes.duplicar({ tipo: 'camada', id: c.id })}>
-              Duplicar
+              {t('Duplicar')}
             </Botao>
             <Botao variante="perigo" tamanho="p" icone="apagar" onClick={() => acoes.remover({ tipo: 'camada', id: c.id })}>
-              Excluir
+              {t('Excluir')}
             </Botao>
           </div>
         }
       >
         <AlvoVideo ed={ed} tipo="camada" />
         <div className="flex gap-2">
-          <CampoTempo rotulo="Aparece em" valor={c.inicio} aoMudar={(v) => m({ inicio: Math.min(Math.max(0, v), c.fim - 0.1) })} />
-          <CampoTempo rotulo="Some em" valor={c.fim} aoMudar={(v) => m({ fim: Math.max(v, c.inicio + 0.1) })} />
+          <CampoTempo rotulo={t('Aparece em')} valor={c.inicio} aoMudar={(v) => m({ inicio: Math.min(Math.max(0, v), c.fim - 0.1) })} />
+          <CampoTempo rotulo={t('Some em')} valor={c.fim} aoMudar={(v) => m({ fim: Math.max(v, c.inicio + 0.1) })} />
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Botao variante="secundario" tamanho="p" onClick={() => m({ inicio: Math.min(cursor, c.fim - 0.1) })} disabled={cursor >= c.fim - 0.1}>
-            Começar no cursor
+            {t('Começar no cursor')}
           </Botao>
           <Botao variante="secundario" tamanho="p" onClick={() => m({ fim: Math.max(cursor, c.inicio + 0.1) })} disabled={cursor <= c.inicio + 0.1}>
-            Terminar no cursor
+            {t('Terminar no cursor')}
           </Botao>
           <Botao variante="secundario" tamanho="p" icone="cortar" onClick={() => acoes.dividirCamada(c.id)} disabled={cursor <= c.inicio + 0.05 || cursor >= c.fim - 0.05}>
-            Dividir aqui
+            {t('Dividir aqui')}
           </Botao>
           <Botao variante="secundario" tamanho="p" onClick={() => m({ inicio: 0, fim: Math.max(ed.total, 0.5) })}>
-            O vídeo todo
+            {t('O vídeo todo')}
           </Botao>
         </div>
         {temCorte ? (
-          <CampoTempo rotulo="Do arquivo, a partir de" valor={c.corte ?? 0} aoMudar={(v) => m({ corte: Math.min(Math.max(0, v), Math.max(0, (fonte?.duracao ?? v + 1) - 0.2)) })} />
+          <CampoTempo rotulo={t('Do arquivo, a partir de')} valor={c.corte ?? 0} aoMudar={(v) => m({ corte: Math.min(Math.max(0, v), Math.max(0, (fonte?.duracao ?? v + 1) - 0.2)) })} />
         ) : null}
         {c.tipo !== 'ajuste' && c.tipo !== 'audio' ? (
           <>
-            <Deslizante rotulo="Fade in" valor={c.fadeIn ?? 0} aoMudar={(v) => m({ fadeIn: v })} min={0} max={3} passo={0.1} formatar={segundos} padrao={0} />
-            <Deslizante rotulo="Fade out" valor={c.fadeOut ?? 0} aoMudar={(v) => m({ fadeOut: v })} min={0} max={3} passo={0.1} formatar={segundos} padrao={0} />
+            <Deslizante rotulo={t('Fade in')} valor={c.fadeIn ?? 0} aoMudar={(v) => m({ fadeIn: v })} min={0} max={3} passo={0.1} formatar={segundos} padrao={0} />
+            <Deslizante rotulo={t('Fade out')} valor={c.fadeOut ?? 0} aoMudar={(v) => m({ fadeOut: v })} min={0} max={3} passo={0.1} formatar={segundos} padrao={0} />
           </>
         ) : null}
-        <p className="text-xs text-fraca">Na linha do tempo: arraste o item para mudar de lugar (ou de trilha) e as pontas para encurtar ou alongar.</p>
+        <p className="text-xs text-fraca">{t('Na linha do tempo: arraste o item para mudar de lugar (ou de trilha) e as pontas para encurtar ou alongar.')}</p>
       </Painel>
     )
   }
-  if (!clipe) return <Painel {...cab}><Vazio>Adicione um vídeo ou imagem para cortar.</Vazio></Painel>
+  if (!clipe) return <Painel {...cab}><Vazio>{t('Adicione um vídeo ou imagem para cortar.')}</Vazio></Painel>
   const fonte = fontes[clipe.fonte]
   const imagem = fonte?.tipo === 'imagem'
   const i = ed.iClipe
@@ -229,49 +230,49 @@ export function PainelCortar({ cab, ed }) {
       rodape={
         <div className="grid grid-cols-2 gap-2">
           <Botao variante="secundario" tamanho="p" icone="copiar" onClick={() => acoes.duplicar({ tipo: 'clipe', id: clipe.id })}>
-            Duplicar
+            {t('Duplicar')}
           </Botao>
           <Botao variante="perigo" tamanho="p" icone="apagar" onClick={() => acoes.remover({ tipo: 'clipe', id: clipe.id })}>
-            Excluir clipe
+            {t('Excluir clipe')}
           </Botao>
         </div>
       }
     >
       <AlvoVideo ed={ed} />
       {imagem ? (
-        <CampoTempo rotulo="Duração da imagem" valor={clipe.fim} aoMudar={(v) => m({ inicio: 0, fim: Math.min(600, Math.max(0.2, v)) })} />
+        <CampoTempo rotulo={t('Duração da imagem')} valor={clipe.fim} aoMudar={(v) => m({ inicio: 0, fim: Math.min(600, Math.max(0.2, v)) })} />
       ) : (
         <div className="flex gap-2">
-          <CampoTempo rotulo="Do arquivo, de" valor={clipe.inicio} aoMudar={(v) => m({ inicio: Math.min(Math.max(0, v), clipe.fim - 0.1) })} />
-          <CampoTempo rotulo="Até" valor={clipe.fim} aoMudar={(v) => m({ fim: Math.max(Math.min(fonte?.duracao ?? v, v), clipe.inicio + 0.1) })} />
+          <CampoTempo rotulo={t('Do arquivo, de')} valor={clipe.inicio} aoMudar={(v) => m({ inicio: Math.min(Math.max(0, v), clipe.fim - 0.1) })} />
+          <CampoTempo rotulo={t('Até')} valor={clipe.fim} aoMudar={(v) => m({ fim: Math.max(Math.min(fonte?.duracao ?? v, v), clipe.inicio + 0.1) })} />
         </div>
       )}
-      <p className="-mt-3 text-xs text-fraca tabular-nums">Na linha do tempo: {tempo(duracaoClipe(clipe))}</p>
+      <p className="-mt-3 text-xs text-fraca tabular-nums">{t('Na linha do tempo: {duracao}', { duracao: tempo(duracaoClipe(clipe)) })}</p>
       <div className="grid grid-cols-2 gap-2">
-        <Botao variante="secundario" tamanho="p" icone="cortar" onClick={acoes.dividir} title="Divide o clipe no cursor (S)" data-dividir="">
-          Dividir (S)
+        <Botao variante="secundario" tamanho="p" icone="cortar" onClick={acoes.dividir} title={t('Divide o clipe no cursor (S)')} data-dividir="">
+          {t('Dividir (S)')}
         </Botao>
-        <Botao variante="secundario" tamanho="p" icone="congelar" onClick={acoes.congelar} title="O quadro do cursor vira uma imagem de 2 s">
-          Congelar
+        <Botao variante="secundario" tamanho="p" icone="congelar" onClick={acoes.congelar} title={t('O quadro do cursor vira uma imagem de 2 s')}>
+          {t('Congelar')}
         </Botao>
-        <Botao variante="secundario" tamanho="p" onClick={() => acoes.aparar('antes')} title="Corta do começo do clipe até o cursor (Q)">
-          Cortar antes (Q)
+        <Botao variante="secundario" tamanho="p" onClick={() => acoes.aparar('antes')} title={t('Corta do começo do clipe até o cursor (Q)')}>
+          {t('Cortar antes (Q)')}
         </Botao>
-        <Botao variante="secundario" tamanho="p" onClick={() => acoes.aparar('depois')} title="Corta do cursor até o fim do clipe (W)">
-          Cortar depois (W)
+        <Botao variante="secundario" tamanho="p" onClick={() => acoes.aparar('depois')} title={t('Corta do cursor até o fim do clipe (W)')}>
+          {t('Cortar depois (W)')}
         </Botao>
         <Botao variante="secundario" tamanho="p" onClick={() => acoes.mover(clipe.id, -1)} disabled={i <= 0} icone="setaEsquerda">
-          Para antes
+          {t('Para antes')}
         </Botao>
         <Botao variante="secundario" tamanho="p" onClick={() => acoes.mover(clipe.id, 1)} disabled={i >= p.clipes.length - 1} iconeDireita="setaDireita">
-          Para depois
+          {t('Para depois')}
         </Botao>
       </div>
-      <Botao variante="secundario" tamanho="p" icone="camera" className="self-start" onClick={acoes.salvarQuadro} title="Salva o quadro do cursor como imagem PNG, com tudo por cima">
-        Salvar o quadro (PNG)
+      <Botao variante="secundario" tamanho="p" icone="camera" className="self-start" onClick={acoes.salvarQuadro} title={t('Salva o quadro do cursor como imagem PNG, com tudo por cima')}>
+        {t('Salvar o quadro (PNG)')}
       </Botao>
-      <Deslizante rotulo="Fade in do clipe (preto)" valor={clipe.fadeIn ?? 0} aoMudar={(v) => m({ fadeIn: v })} min={0} max={3} passo={0.1} formatar={segundos} padrao={0} />
-      <Deslizante rotulo="Fade out do clipe (preto)" valor={clipe.fadeOut ?? 0} aoMudar={(v) => m({ fadeOut: v })} min={0} max={3} passo={0.1} formatar={segundos} padrao={0} />
+      <Deslizante rotulo={t('Fade in do clipe (preto)')} valor={clipe.fadeIn ?? 0} aoMudar={(v) => m({ fadeIn: v })} min={0} max={3} passo={0.1} formatar={segundos} padrao={0} />
+      <Deslizante rotulo={t('Fade out do clipe (preto)')} valor={clipe.fadeOut ?? 0} aoMudar={(v) => m({ fadeOut: v })} min={0} max={3} passo={0.1} formatar={segundos} padrao={0} />
     </Painel>
   )
 }
@@ -279,13 +280,13 @@ export function PainelCortar({ cab, ed }) {
 /* ─── Transformar: posição, girar, recortar, aparência ─────────────────── */
 
 const TOPICOS_TRANSFORMAR = [
-  { id: 'posicao', rotulo: 'Posição', icone: 'posicao', titulo: 'Encaixar, preencher, zoom e posição' },
-  { id: 'girar', rotulo: 'Girar', icone: 'girar', titulo: 'Girar e espelhar' },
-  { id: 'recortar', rotulo: 'Recortar', icone: 'recortar', titulo: 'Recortar a imagem' },
-  { id: 'aparencia', rotulo: 'Aparência', icone: 'aparencia', titulo: 'Opacidade, cantos, borda e sombra' },
+  { id: 'posicao', rotulo: m('Posição'), icone: 'posicao', titulo: m('Encaixar, preencher, zoom e posição') },
+  { id: 'girar', rotulo: m('Girar'), icone: 'girar', titulo: m('Girar e espelhar') },
+  { id: 'recortar', rotulo: m('Recortar'), icone: 'recortar', titulo: m('Recortar a imagem') },
+  { id: 'aparencia', rotulo: m('Aparência'), icone: 'aparencia', titulo: m('Opacidade, cantos, borda e sombra') },
 ]
 const RAZOES_RECORTE = [
-  [null, 'Livre'],
+  [null, m('Livre')],
   ['16:9', '16:9'],
   ['9:16', '9:16'],
   ['1:1', '1:1'],
@@ -297,11 +298,11 @@ function Moldura({ v, mudar, comSombra = true, sombraCampo = 'sombra' }) {
   const borda = v.borda ?? null
   return (
     <>
-      <Deslizante rotulo="Cantos arredondados" valor={Math.round((v.raio ?? 0) * 100)} aoMudar={(x) => mudar({ raio: x / 100 })} min={0} max={100} formatar={pct} padrao={0} />
-      <Caixa rotulo="Borda" marcado={Boolean(borda?.espessura)} aoMudar={(on) => mudar({ borda: on ? { espessura: 0.006, cor: '#ffffff' } : null })} />
+      <Deslizante rotulo={t('Cantos arredondados')} valor={Math.round((v.raio ?? 0) * 100)} aoMudar={(x) => mudar({ raio: x / 100 })} min={0} max={100} formatar={pct} padrao={0} />
+      <Caixa rotulo={t('Borda')} marcado={Boolean(borda?.espessura)} aoMudar={(on) => mudar({ borda: on ? { espessura: 0.006, cor: '#ffffff' } : null })} />
       <Bloqueavel ativo={Boolean(borda?.espessura)}>
-        <Deslizante rotulo="Espessura da borda" valor={Math.round((borda?.espessura ?? 0.006) * 1000) / 10} aoMudar={(x) => mudar({ borda: { ...(borda ?? { cor: '#ffffff' }), espessura: x / 100 } })} min={0.1} max={5} passo={0.1} formatar={pct} />
-        <SeletorCor valor={borda?.cor ?? '#ffffff'} aoMudar={(cor) => mudar({ borda: { ...(borda ?? { espessura: 0.006 }), cor } })} rotulo="Cor da borda" />
+        <Deslizante rotulo={t('Espessura da borda')} valor={Math.round((borda?.espessura ?? 0.006) * 1000) / 10} aoMudar={(x) => mudar({ borda: { ...(borda ?? { cor: '#ffffff' }), espessura: x / 100 } })} min={0.1} max={5} passo={0.1} formatar={pct} />
+        <SeletorCor valor={borda?.cor ?? '#ffffff'} aoMudar={(cor) => mudar({ borda: { ...(borda ?? { espessura: 0.006 }), cor } })} rotulo={t('Cor da borda')} />
       </Bloqueavel>
       {comSombra ? <ControlesSombra s={v[sombraCampo] ?? null} mudar={(s) => mudar({ [sombraCampo]: s })} /> : null}
     </>
@@ -311,10 +312,10 @@ function Moldura({ v, mudar, comSombra = true, sombraCampo = 'sombra' }) {
 export function PainelTransformar({ cab, ed }) {
   const [topico, setTopico] = useTopico('transformar', TOPICOS_TRANSFORMAR)
   const { clipe, camada } = ed
-  const topicos = { chave: 'transformar', itens: TOPICOS_TRANSFORMAR, valor: topico, aoMudar: setTopico, rotulo: 'Transformar' }
+  const topicos = { chave: 'transformar', itens: TOPICOS_TRANSFORMAR.map((x) => ({ ...x, rotulo: t(x.rotulo), titulo: t(x.titulo) })), valor: topico, aoMudar: setTopico, rotulo: t('Transformar') }
   if (camada && camada.tipo !== 'audio' && camada.tipo !== 'ajuste') return <TransformarCamada cab={cab} ed={ed} topico={topico} topicos={topicos} />
-  if (camada) return <Painel {...cab}><AlvoVideo ed={ed} tipo="camada" /><Vazio>Esta camada não tem imagem para transformar.</Vazio></Painel>
-  if (!clipe) return <Painel {...cab}><Vazio>Adicione um vídeo ou imagem para transformar.</Vazio></Painel>
+  if (camada) return <Painel {...cab}><AlvoVideo ed={ed} tipo="camada" /><Vazio>{t('Esta camada não tem imagem para transformar.')}</Vazio></Painel>
+  if (!clipe) return <Painel {...cab}><Vazio>{t('Adicione um vídeo ou imagem para transformar.')}</Vazio></Painel>
   return <TransformarClipe cab={cab} ed={ed} topico={topico} topicos={topicos} />
 }
 
@@ -340,17 +341,17 @@ function TransformarClipe({ cab, ed, topico, topicos }) {
     rodape = (
       <div className="flex gap-2">
         <Botao tamanho="p" icone="check" className="flex-1" onClick={recorte.aplicar} disabled={!r} data-aplicar-recorte="">
-          Aplicar
+          {t('Aplicar')}
         </Botao>
         <Botao variante="secundario" tamanho="p" onClick={recorte.redefinir} disabled={!r}>
-          Redefinir
+          {t('Redefinir')}
         </Botao>
       </div>
     )
   } else if (topico === 'posicao' && temEnquadro(clipe)) {
     rodape = (
       <Botao variante="secundario" tamanho="p" icone="redefinir" className="self-start" onClick={() => ed.mudarClipe(clipe.id, { enquadro: { ...PADRAO_ENQUADRO } })}>
-        Redefinir posição
+        {t('Redefinir posição')}
       </Botao>
     )
   }
@@ -360,71 +361,71 @@ function TransformarClipe({ cab, ed, topico, topicos }) {
       {topico === 'posicao' ? (
         <>
           <Escolhas
-            rotulo="Como o clipe ocupa a tela"
+            rotulo={t('Como o clipe ocupa a tela')}
             atributo="data-modo-enquadro"
             valor={e.modo}
             aoMudar={(v) => me({ modo: v, zoom: 1, x: 0, y: 0 })}
             colunas={3}
             opcoes={[
-              ['encaixar', 'Encaixar', 'encaixar'],
-              ['preencher', 'Preencher', 'ampliar'],
-              ['esticar', 'Esticar', 'arrastar'],
+              ['encaixar', t('Encaixar'), 'encaixar'],
+              ['preencher', t('Preencher'), 'ampliar'],
+              ['esticar', t('Esticar'), 'arrastar'],
             ]}
           />
-          <p className="-mt-3 text-xs text-fraca">{e.modo === 'encaixar' ? 'Aparece inteiro; sobra borda se a proporção for outra.' : e.modo === 'preencher' ? 'Cobre a tela toda e corta o que sobrar.' : 'Deforma para ocupar a tela exata.'}</p>
-          <Deslizante rotulo="Zoom" valor={Math.round(e.zoom * 100)} aoMudar={(v) => me({ zoom: v / 100 })} min={10} max={500} formatar={pct} padrao={100} />
-          <Deslizante rotulo="Posição horizontal" valor={Math.round(e.x * 100)} aoMudar={(v) => me({ x: v / 100 })} min={-100} max={100} formatar={(v) => `${sinal(v)}%`} padrao={0} />
-          <Deslizante rotulo="Posição vertical" valor={Math.round(e.y * 100)} aoMudar={(v) => me({ y: v / 100 })} min={-100} max={100} formatar={(v) => `${sinal(v)}%`} padrao={0} />
+          <p className="-mt-3 text-xs text-fraca">{e.modo === 'encaixar' ? t('Aparece inteiro; sobra borda se a proporção for outra.') : e.modo === 'preencher' ? t('Cobre a tela toda e corta o que sobrar.') : t('Deforma para ocupar a tela exata.')}</p>
+          <Deslizante rotulo={t('Zoom')} valor={Math.round(e.zoom * 100)} aoMudar={(v) => me({ zoom: v / 100 })} min={10} max={500} formatar={pct} padrao={100} />
+          <Deslizante rotulo={t('Posição horizontal')} valor={Math.round(e.x * 100)} aoMudar={(v) => me({ x: v / 100 })} min={-100} max={100} formatar={(v) => `${sinal(v)}%`} padrao={0} />
+          <Deslizante rotulo={t('Posição vertical')} valor={Math.round(e.y * 100)} aoMudar={(v) => me({ y: v / 100 })} min={-100} max={100} formatar={(v) => `${sinal(v)}%`} padrao={0} />
           <Escolhas
-            rotulo="Fundo das bordas"
+            rotulo={t('Fundo das bordas')}
             atributo="data-fundo-enquadro"
             valor={e.fundo}
             aoMudar={(v) => me({ fundo: v })}
             colunas={3}
             opcoes={[
-              ['preto', 'Cor do vídeo'],
-              ['cor', 'Outra cor'],
-              ['desfocado', 'Desfocado'],
+              ['preto', t('Cor do vídeo')],
+              ['cor', t('Outra cor')],
+              ['desfocado', t('Desfocado')],
             ]}
           />
           <Bloqueavel ativo={e.fundo === 'cor'}>
-            <SeletorCor valor={e.cor} aoMudar={(v) => me({ cor: v })} rotulo="Cor das bordas" />
+            <SeletorCor valor={e.cor} aoMudar={(v) => me({ cor: v })} rotulo={t('Cor das bordas')} />
           </Bloqueavel>
-          <p className="text-xs text-fraca">Ou direto no vídeo: arraste para mover, puxe os cantos para dar zoom e a alça de cima para girar.</p>
+          <p className="text-xs text-fraca">{t('Ou direto no vídeo: arraste para mover, puxe os cantos para dar zoom e a alça de cima para girar.')}</p>
           <AplicarTodos ed={ed} campos={['enquadro']} />
         </>
       ) : null}
       {topico === 'girar' ? (
         <>
-          <Deslizante rotulo="Ângulo" valor={g.angulo} aoMudar={(v) => mg({ angulo: v })} min={-180} max={180} formatar={(v) => `${v}°`} padrao={0} />
+          <Deslizante rotulo={t('Ângulo')} valor={g.angulo} aoMudar={(v) => mg({ angulo: v })} min={-180} max={180} formatar={(v) => `${v}°`} padrao={0} />
           <div className="grid grid-cols-2 gap-2">
-            <Botao variante="secundario" tamanho="p" icone="girarAnti" onClick={() => mg({ girar: (g.girar + 270) % 360, recorte: null })} title="Gira a imagem 90° para a esquerda (tira o recorte)">
-              90° esquerda
+            <Botao variante="secundario" tamanho="p" icone="girarAnti" onClick={() => mg({ girar: (g.girar + 270) % 360, recorte: null })} title={t('Gira a imagem 90° para a esquerda (tira o recorte)')}>
+              {t('90° esquerda')}
             </Botao>
-            <Botao variante="secundario" tamanho="p" icone="girar" onClick={() => mg({ girar: (g.girar + 90) % 360, recorte: null })} title="Gira a imagem 90° para a direita (tira o recorte)">
-              90° direita
+            <Botao variante="secundario" tamanho="p" icone="girar" onClick={() => mg({ girar: (g.girar + 90) % 360, recorte: null })} title={t('Gira a imagem 90° para a direita (tira o recorte)')}>
+              {t('90° direita')}
             </Botao>
             <Botao variante={g.espelharH ? 'primario' : 'secundario'} tamanho="p" icone="espelhar" aria-pressed={g.espelharH} onClick={() => mg({ espelharH: !g.espelharH })}>
-              Espelhar ↔
+              {t('Espelhar ↔')}
             </Botao>
             <Botao variante={g.espelharV ? 'primario' : 'secundario'} tamanho="p" icone="espelharV" aria-pressed={g.espelharV} onClick={() => mg({ espelharV: !g.espelharV })}>
-              Espelhar ↕
+              {t('Espelhar ↕')}
             </Botao>
           </div>
-          <p className="text-xs text-fraca">O giro de 90° muda o formato da imagem (vídeo deitado vira em pé). O ângulo livre gira dentro da tela.</p>
+          <p className="text-xs text-fraca">{t('O giro de 90° muda o formato da imagem (vídeo deitado vira em pé). O ângulo livre gira dentro da tela.')}</p>
           <AplicarTodos ed={ed} campos={['geo']} />
         </>
       ) : null}
       {topico === 'recortar' ? (
         r ? (
           <>
-            <Escolhas rotulo="Proporção do recorte" atributo="data-razao-recorte" valor={recorte.proporcao} aoMudar={recorte.setProporcao} colunas={3} opcoes={RAZOES_RECORTE} />
+            <Escolhas rotulo={t('Proporção do recorte')} atributo="data-razao-recorte" valor={recorte.proporcao} aoMudar={recorte.setProporcao} colunas={3} opcoes={RAZOES_RECORTE.map(([v, rot]) => [v, v ? rot : t(rot)])} />
             <div className="grid grid-cols-2 gap-2">
               {[
-                ['x', 'Esquerda'],
-                ['y', 'Topo'],
-                ['w', 'Largura'],
-                ['h', 'Altura'],
+                ['x', t('Esquerda')],
+                ['y', t('Topo')],
+                ['w', t('Largura')],
+                ['h', t('Altura')],
               ].map(([k, rot]) => (
                 <Numero
                   key={k}
@@ -442,17 +443,17 @@ function TransformarClipe({ cab, ed, topico, topicos }) {
                 />
               ))}
             </div>
-            <p className="text-xs text-fraca">Arraste o retângulo e as alças no vídeo. O recorte só vale ao clicar em Aplicar.</p>
+            <p className="text-xs text-fraca">{t('Arraste o retângulo e as alças no vídeo. O recorte só vale ao clicar em Aplicar.')}</p>
           </>
         ) : (
-          <Vazio>Leve o cursor para dentro deste clipe para recortar.</Vazio>
+          <Vazio>{t('Leve o cursor para dentro deste clipe para recortar.')}</Vazio>
         )
       ) : null}
       {topico === 'aparencia' ? (
         <>
-          <Deslizante rotulo="Opacidade" valor={Math.round((clipe.opacidade ?? 1) * 100)} aoMudar={(v) => ed.mudarClipe(clipe.id, { opacidade: v / 100 })} min={0} max={100} formatar={pct} padrao={100} />
+          <Deslizante rotulo={t('Opacidade')} valor={Math.round((clipe.opacidade ?? 1) * 100)} aoMudar={(v) => ed.mudarClipe(clipe.id, { opacidade: v / 100 })} min={0} max={100} formatar={pct} padrao={100} />
           <Moldura v={clipe} mudar={(d) => ed.mudarClipe(clipe.id, d)} />
-          <p className="text-xs text-fraca">Cantos, borda e sombra aparecem quando o clipe não cobre a tela inteira (diminua o zoom em Posição).</p>
+          <p className="text-xs text-fraca">{t('Cantos, borda e sombra aparecem quando o clipe não cobre a tela inteira (diminua o zoom em Posição).')}</p>
           <AplicarTodos ed={ed} campos={['opacidade', 'raio', 'borda', 'sombra']} />
         </>
       ) : null}
@@ -473,43 +474,43 @@ function TransformarCamada({ cab, ed, topico, topicos }) {
       {topico === 'posicao' ? (
         <>
           <div className="grid grid-cols-2 gap-2">
-            <Numero rotulo="Esquerda" valor={Math.round(c.x * 1000) / 10} aoMudar={(v) => m({ x: v / 100 })} passo={0.5} />
-            <Numero rotulo="Topo" valor={Math.round(c.y * 1000) / 10} aoMudar={(v) => m({ y: v / 100 })} passo={0.5} />
-            <Numero rotulo="Largura" valor={Math.round(c.w * 1000) / 10} aoMudar={(v) => m(texto || c.tipo === 'desfoque' || c.tipo === 'forma' ? { w: Math.max(0.01, v / 100) } : { w: Math.max(0.01, v / 100), h: (c.h * Math.max(0.01, v / 100)) / c.w })} min={1} passo={0.5} />
-            {texto ? null : <Numero rotulo="Altura" valor={Math.round(c.h * 1000) / 10} aoMudar={(v) => m({ h: Math.max(0.01, v / 100) })} min={1} passo={0.5} />}
+            <Numero rotulo={t('Esquerda')} valor={Math.round(c.x * 1000) / 10} aoMudar={(v) => m({ x: v / 100 })} passo={0.5} />
+            <Numero rotulo={t('Topo')} valor={Math.round(c.y * 1000) / 10} aoMudar={(v) => m({ y: v / 100 })} passo={0.5} />
+            <Numero rotulo={t('Largura')} valor={Math.round(c.w * 1000) / 10} aoMudar={(v) => m(texto || c.tipo === 'desfoque' || c.tipo === 'forma' ? { w: Math.max(0.01, v / 100) } : { w: Math.max(0.01, v / 100), h: (c.h * Math.max(0.01, v / 100)) / c.w })} min={1} passo={0.5} />
+            {texto ? null : <Numero rotulo={t('Altura')} valor={Math.round(c.h * 1000) / 10} aoMudar={(v) => m({ h: Math.max(0.01, v / 100) })} min={1} passo={0.5} />}
           </div>
           <div className="grid grid-cols-2 gap-2">
             <Botao variante="secundario" tamanho="p" icone="centroH" onClick={() => m({ x: 0.5 - c.w / 2 })}>
-              Centro ↔
+              {t('Centro ↔')}
             </Botao>
             <Botao variante="secundario" tamanho="p" icone="centroV" onClick={() => m({ y: 0.5 - (texto ? 0.05 : c.h / 2) })}>
-              Centro ↕
+              {t('Centro ↕')}
             </Botao>
             <Botao variante="secundario" tamanho="p" icone="ampliar" onClick={() => m({ x: 0, y: 0, w: 1, ...(texto ? {} : { h: 1 }) })} disabled={texto}>
-              Tela inteira
+              {t('Tela inteira')}
             </Botao>
           </div>
-          <p className="text-xs text-fraca">Ou arraste no vídeo: a caixa move, as alças mudam o tamanho e a bolinha gira.</p>
+          <p className="text-xs text-fraca">{t('Ou arraste no vídeo: a caixa move, as alças mudam o tamanho e a bolinha gira.')}</p>
         </>
       ) : null}
       {topico === 'girar' ? (
         c.tipo === 'desfoque' ? (
-          <Vazio>A censura não gira.</Vazio>
+          <Vazio>{t('A censura não gira.')}</Vazio>
         ) : (
           <>
-            <Deslizante rotulo="Ângulo" valor={giro} aoMudar={(v) => m({ girar: v })} min={-180} max={180} formatar={(v) => `${v}°`} padrao={0} />
+            <Deslizante rotulo={t('Ângulo')} valor={giro} aoMudar={(v) => m({ girar: v })} min={-180} max={180} formatar={(v) => `${v}°`} padrao={0} />
             <div className="grid grid-cols-2 gap-2">
               <Botao variante="secundario" tamanho="p" icone="girarAnti" onClick={() => m({ girar: ((giro - 90 + 540) % 360) - 180 })}>
-                90° esquerda
+                {t('90° esquerda')}
               </Botao>
               <Botao variante="secundario" tamanho="p" icone="girar" onClick={() => m({ girar: ((giro + 90 + 540) % 360) - 180 })}>
-                90° direita
+                {t('90° direita')}
               </Botao>
               <Botao variante={c.espelharH ? 'primario' : 'secundario'} tamanho="p" icone="espelhar" aria-pressed={Boolean(c.espelharH)} onClick={() => m({ espelharH: !c.espelharH })}>
-                Espelhar ↔
+                {t('Espelhar ↔')}
               </Botao>
               <Botao variante={c.espelharV ? 'primario' : 'secundario'} tamanho="p" icone="espelharV" aria-pressed={Boolean(c.espelharV)} onClick={() => m({ espelharV: !c.espelharV })}>
-                Espelhar ↕
+                {t('Espelhar ↕')}
               </Botao>
             </div>
           </>
@@ -520,10 +521,10 @@ function TransformarCamada({ cab, ed, topico, topicos }) {
           <>
             <div className="grid grid-cols-2 gap-2">
               {[
-                ['x', 'Esquerda'],
-                ['y', 'Topo'],
-                ['w', 'Largura'],
-                ['h', 'Altura'],
+                ['x', t('Esquerda')],
+                ['y', t('Topo')],
+                ['w', t('Largura')],
+                ['h', t('Altura')],
               ].map(([k, rot]) => (
                 <Numero
                   key={k}
@@ -542,17 +543,17 @@ function TransformarCamada({ cab, ed, topico, topicos }) {
               ))}
             </div>
             <Botao variante="secundario" tamanho="p" className="self-start" onClick={() => m({ recorte: null, h: (c.h * r.w) / r.h })} disabled={!c.recorte}>
-              Tirar o recorte
+              {t('Tirar o recorte')}
             </Botao>
           </>
         ) : (
-          <Vazio>Só imagens e vídeos por cima são recortados.</Vazio>
+          <Vazio>{t('Só imagens e vídeos por cima são recortados.')}</Vazio>
         )
       ) : null}
       {topico === 'aparencia' ? (
         <>
-          <Deslizante rotulo="Opacidade" valor={Math.round((c.opacidade ?? 1) * 100)} aoMudar={(v) => m({ opacidade: v / 100 })} min={0} max={100} formatar={pct} padrao={100} />
-          {c.tipo !== 'desfoque' ? <Lista rotulo="Mesclagem" valor={c.mistura ?? 'normal'} aoMudar={(v) => m({ mistura: v })} opcoes={MISTURAS} /> : null}
+          <Deslizante rotulo={t('Opacidade')} valor={Math.round((c.opacidade ?? 1) * 100)} aoMudar={(v) => m({ opacidade: v / 100 })} min={0} max={100} formatar={pct} padrao={100} />
+          {c.tipo !== 'desfoque' ? <Lista rotulo={t('Mesclagem')} valor={c.mistura ?? 'normal'} aoMudar={(v) => m({ mistura: v })} opcoes={MISTURAS.map((x) => ({ ...x, rotulo: t(x.rotulo) }))} /> : null}
           {midia ? <Moldura v={c} mudar={m} sombraCampo="sombraCamada" /> : null}
           {c.tipo === 'texto' || c.tipo === 'forma' ? <ControlesSombra s={c.sombraCamada ?? null} mudar={(s) => m({ sombraCamada: s ? { ...PADRAO_SOMBRA, ...s } : null })} /> : null}
         </>
@@ -564,8 +565,8 @@ function TransformarCamada({ cab, ed, topico, topicos }) {
 /* ─── Velocidade: constante, curva e reverso ────────────────────────────── */
 
 const TOPICOS_VELOCIDADE = [
-  { id: 'constante', rotulo: 'Constante', icone: 'velocidade', titulo: 'A mesma velocidade no trecho todo' },
-  { id: 'curva', rotulo: 'Curva', icone: 'onda', titulo: 'Rampa: acelera e desacelera no trecho' },
+  { id: 'constante', rotulo: m('Constante'), icone: 'velocidade', titulo: m('A mesma velocidade no trecho todo') },
+  { id: 'curva', rotulo: m('Curva'), icone: 'onda', titulo: m('Rampa: acelera e desacelera no trecho') },
 ]
 const ymax = Math.log(VEL_MAX)
 const ymin = Math.log(VEL_MIN)
@@ -603,12 +604,12 @@ function EditorCurva({ curva, aoMudar }) {
   }
   return (
     <div className="flex flex-col gap-1.5">
-      <svg ref={svg} viewBox={`-8 -8 ${L + 16} ${A + 16}`} className="w-full touch-none rounded-lg bg-superficie-2" data-editor-curva="" role="group" aria-label="Curva de velocidade">
+      <svg ref={svg} viewBox={`-8 -8 ${L + 16} ${A + 16}`} className="w-full touch-none rounded-lg bg-superficie-2" data-editor-curva="" role="group" aria-label={t('Curva de velocidade')}>
         {[0.25, 1, 4].map((v) => (
           <g key={v}>
             <line x1={0} x2={L} y1={paraY(v, A)} y2={paraY(v, A)} stroke="currentColor" className={v === 1 ? 'text-borda-forte' : 'text-borda'} strokeDasharray={v === 1 ? '' : '3 3'} />
             <text x={2} y={paraY(v, A) - 3} className="fill-fraca text-[9px]">
-              {v.toLocaleString('pt-BR')}×
+              {v.toLocaleString(tagIdioma())}×
             </text>
           </g>
         ))}
@@ -622,7 +623,7 @@ function EditorCurva({ curva, aoMudar }) {
       </svg>
       <div className="flex justify-between text-[0.6875rem] text-fraca tabular-nums">
         {curva.map((v, i) => (
-          <span key={i}>{v.toLocaleString('pt-BR')}×</span>
+          <span key={i}>{v.toLocaleString(tagIdioma())}×</span>
         ))}
       </div>
     </div>
@@ -632,7 +633,7 @@ function EditorCurva({ curva, aoMudar }) {
 export function PainelVelocidade({ cab, ed }) {
   const [topico, setTopico] = useTopico('velocidade', TOPICOS_VELOCIDADE)
   const { clipe, camada } = ed
-  if (camada && camada.tipo !== 'video' && camada.tipo !== 'audio') return <Painel {...cab}><AlvoVideo ed={ed} tipo="camada" /><Vazio>Só vídeos e áudios mudam de velocidade.</Vazio></Painel>
+  if (camada && camada.tipo !== 'video' && camada.tipo !== 'audio') return <Painel {...cab}><AlvoVideo ed={ed} tipo="camada" /><Vazio>{t('Só vídeos e áudios mudam de velocidade.')}</Vazio></Painel>
   if (camada) {
     const c = camada
     const m = (d) => ed.mudarCamada(c.id, d)
@@ -643,27 +644,27 @@ export function PainelVelocidade({ cab, ed }) {
       <Painel {...cab}>
         <AlvoVideo ed={ed} tipo="camada" />
         <Velocidade valor={vel} aoMudar={mudarVel} />
-        <Escolhas rotulo="Velocidades prontas" valor={vel} aoMudar={mudarVel} colunas={4} opcoes={VELOCIDADES.map((v) => [v, `${v.toLocaleString('pt-BR')}×`])} />
-        <Caixa rotulo="Ao contrário (reverso)" marcado={Boolean(c.reverso)} aoMudar={(v) => m({ reverso: v })} />
-        <Caixa rotulo="Manter o tom da voz" dica="Desligado, o som fica mais grave ou mais agudo, como fita." marcado={c.manterTom !== false} aoMudar={(v) => m({ manterTom: v })} />
-        <p className="text-xs text-fraca">Curvas de velocidade valem para os clipes da trilha principal.</p>
+        <Escolhas rotulo={t('Velocidades prontas')} valor={vel} aoMudar={mudarVel} colunas={4} opcoes={VELOCIDADES.map((v) => [v, `${v.toLocaleString(tagIdioma())}×`])} />
+        <Caixa rotulo={t('Ao contrário (reverso)')} marcado={Boolean(c.reverso)} aoMudar={(v) => m({ reverso: v })} />
+        <Caixa rotulo={t('Manter o tom da voz')} dica={t('Desligado, o som fica mais grave ou mais agudo, como fita.')} marcado={c.manterTom !== false} aoMudar={(v) => m({ manterTom: v })} />
+        <p className="text-xs text-fraca">{t('Curvas de velocidade valem para os clipes da trilha principal.')}</p>
       </Painel>
     )
   }
-  if (!clipe) return <Painel {...cab}><Vazio>Adicione um vídeo para mudar a velocidade.</Vazio></Painel>
+  if (!clipe) return <Painel {...cab}><Vazio>{t('Adicione um vídeo para mudar a velocidade.')}</Vazio></Painel>
   const fonte = ed.fontes[clipe.fonte]
-  if (fonte?.tipo === 'imagem') return <Painel {...cab}><AlvoVideo ed={ed} /><Vazio>Imagem não tem velocidade: mude a duração em Cortar.</Vazio></Painel>
+  if (fonte?.tipo === 'imagem') return <Painel {...cab}><AlvoVideo ed={ed} /><Vazio>{t('Imagem não tem velocidade: mude a duração em Cortar.')}</Vazio></Painel>
   const m = (d) => ed.mudarClipe(clipe.id, d)
   const curva = Array.isArray(clipe.curva) ? clipe.curva : null
   const vel = clipe.velocidade || 1
   return (
     <Painel
       {...cab}
-      topicos={{ chave: 'velocidade', itens: TOPICOS_VELOCIDADE, valor: topico, aoMudar: setTopico, rotulo: 'Velocidade' }}
+      topicos={{ chave: 'velocidade', itens: TOPICOS_VELOCIDADE.map((x) => ({ ...x, rotulo: t(x.rotulo), titulo: t(x.titulo) })), valor: topico, aoMudar: setTopico, rotulo: t('Velocidade') }}
       rodape={
         topico === 'curva' && curva ? (
           <Botao variante="secundario" tamanho="p" icone="fechar" className="self-start" onClick={() => m({ curva: null })}>
-            Tirar a curva
+            {t('Tirar a curva')}
           </Botao>
         ) : null
       }
@@ -673,13 +674,13 @@ export function PainelVelocidade({ cab, ed }) {
         <>
           <Bloqueavel ativo={!curva}>
             <Velocidade valor={vel} aoMudar={(v) => m({ velocidade: v, curva: null })} />
-            <Escolhas rotulo="Velocidades prontas" valor={curva ? null : vel} aoMudar={(v) => m({ velocidade: v, curva: null })} colunas={4} opcoes={VELOCIDADES.map((v) => [v, `${v.toLocaleString('pt-BR')}×`])} />
+            <Escolhas rotulo={t('Velocidades prontas')} valor={curva ? null : vel} aoMudar={(v) => m({ velocidade: v, curva: null })} colunas={4} opcoes={VELOCIDADES.map((v) => [v, `${v.toLocaleString(tagIdioma())}×`])} />
           </Bloqueavel>
           {curva ? (
             <p className="text-xs text-fraca">
-              Este clipe usa uma curva.{' '}
+              {t('Este clipe usa uma curva.')}{' '}
               <button type="button" className="font-semibold text-acento hover:underline" onClick={() => m({ curva: null })}>
-                Voltar para constante
+                {t('Voltar para constante')}
               </button>
             </p>
           ) : null}
@@ -690,21 +691,21 @@ export function PainelVelocidade({ cab, ed }) {
             {CURVAS.map((x) => {
               const sel = curva && x.curva.every((v, i) => Math.abs(v - curva[i]) < 1e-6)
               return (
-                <button key={x.id} type="button" aria-pressed={Boolean(sel)} title={x.dica} onClick={() => m({ curva: [...x.curva] })} className={`flex min-w-0 flex-col gap-1 rounded-lg border p-1.5 text-left text-xs font-semibold transition-colors ${sel ? 'border-acento bg-acento/10 text-tinta' : 'border-borda text-suave hover:border-borda-forte hover:text-tinta'}`} data-curva={x.id}>
+                <button key={x.id} type="button" aria-pressed={Boolean(sel)} title={t(x.dica)} onClick={() => m({ curva: [...x.curva] })} className={`flex min-w-0 flex-col gap-1 rounded-lg border p-1.5 text-left text-xs font-semibold transition-colors ${sel ? 'border-acento bg-acento/10 text-tinta' : 'border-borda text-suave hover:border-borda-forte hover:text-tinta'}`} data-curva={x.id}>
                   <svg viewBox="0 0 60 22" className="h-6 w-full text-acento" aria-hidden="true">
                     <path d={Array.from({ length: 25 }, (_, k) => `${k ? 'L' : 'M'}${(k / 24) * 60} ${(22 - ((Math.log(velocidadeNaCurva(x.curva, k / 24)) - ymin) / (ymax - ymin)) * 22).toFixed(1)}`).join('')} fill="none" stroke="currentColor" strokeWidth="2" />
                   </svg>
-                  <span className="truncate">{x.rotulo}</span>
+                  <span className="truncate">{t(x.rotulo)}</span>
                 </button>
               )
             })}
           </div>
           <EditorCurva curva={curva ?? [vel, vel, vel, vel, vel]} aoMudar={(c) => m({ curva: c })} />
-          <p className="text-xs text-fraca">Arraste os 5 pontos (começo, ¼, meio, ¾ e fim do trecho). A duração na linha do tempo se ajusta sozinha: {tempo(duracaoClipe(clipe))}.</p>
+          <p className="text-xs text-fraca">{t('Arraste os 5 pontos (começo, ¼, meio, ¾ e fim do trecho). A duração na linha do tempo se ajusta sozinha: {duracao}.', { duracao: tempo(duracaoClipe(clipe)) })}</p>
         </>
       )}
-      <Caixa rotulo="Ao contrário (reverso)" marcado={Boolean(clipe.reverso)} aoMudar={(v) => m({ reverso: v })} />
-      <Caixa rotulo="Manter o tom da voz" dica="Desligado, o som fica mais grave ou mais agudo, como fita." marcado={clipe.manterTom !== false} aoMudar={(v) => m({ manterTom: v })} />
+      <Caixa rotulo={t('Ao contrário (reverso)')} marcado={Boolean(clipe.reverso)} aoMudar={(v) => m({ reverso: v })} />
+      <Caixa rotulo={t('Manter o tom da voz')} dica={t('Desligado, o som fica mais grave ou mais agudo, como fita.')} marcado={clipe.manterTom !== false} aoMudar={(v) => m({ manterTom: v })} />
     </Painel>
   )
 }
@@ -712,22 +713,22 @@ export function PainelVelocidade({ cab, ed }) {
 /* ─── Fundo: chroma key ─────────────────────────────────────────────────── */
 
 const TOPICOS_FUNDO = [
-  { id: 'chave', rotulo: 'Tirar a cor', icone: 'contaGotas', titulo: 'Chroma key: a cor que some' },
-  { id: 'novo', rotulo: 'Fundo novo', icone: 'imagem', titulo: 'O que aparece no lugar' },
+  { id: 'chave', rotulo: m('Tirar a cor'), icone: 'contaGotas', titulo: m('Chroma key: a cor que some') },
+  { id: 'novo', rotulo: m('Fundo novo'), icone: 'imagem', titulo: m('O que aparece no lugar') },
 ]
 const CORES_CHAVE = [
-  ['#00ff00', 'Verde'],
-  ['#0047ff', 'Azul'],
-  ['#ffffff', 'Branco'],
-  ['#000000', 'Preto'],
+  ['#00ff00', m('Verde')],
+  ['#0047ff', m('Azul')],
+  ['#ffffff', m('Branco')],
+  ['#000000', m('Preto')],
 ]
 
 export function PainelFundo({ cab, ed }) {
   const [topico, setTopico] = useTopico('fundo', TOPICOS_FUNDO)
   const { clipe, camada } = ed
   const alvoCamada = camada && (camada.tipo === 'video' || camada.tipo === 'imagem') ? camada : null
-  if (camada && !alvoCamada) return <Painel {...cab}><AlvoVideo ed={ed} tipo="camada" /><Vazio>O fundo só sai de vídeos e imagens.</Vazio></Painel>
-  if (!alvoCamada && !clipe) return <Painel {...cab}><Vazio>Adicione um vídeo ou imagem.</Vazio></Painel>
+  if (camada && !alvoCamada) return <Painel {...cab}><AlvoVideo ed={ed} tipo="camada" /><Vazio>{t('O fundo só sai de vídeos e imagens.')}</Vazio></Painel>
+  if (!alvoCamada && !clipe) return <Painel {...cab}><Vazio>{t('Adicione um vídeo ou imagem.')}</Vazio></Painel>
   const item = alvoCamada ?? clipe
   const ch = { ...PADRAO_CHAVE, ...item.chave }
   const m = (d) => (alvoCamada ? ed.mudarCamada(item.id, { chave: { ...ch, ...d } }) : ed.mudarClipe(item.id, { chave: { ...ch, ...d } }))
@@ -744,71 +745,71 @@ export function PainelFundo({ cab, ed }) {
     }
   }
   const fundos = alvoCamada
-    ? [['transparente', 'Transparente']]
+    ? [['transparente', t('Transparente')]]
     : [
-        ['transparente', 'Cor do vídeo'],
-        ['cor', 'Cor'],
-        ['imagem', 'Imagem'],
-        ['video', 'Vídeo'],
-        ['desfoque', 'Desfocado'],
+        ['transparente', t('Cor do vídeo')],
+        ['cor', t('Cor')],
+        ['imagem', t('Imagem')],
+        ['video', t('Vídeo')],
+        ['desfoque', t('Desfocado')],
       ]
   const fonteFundo = ch.fonteFundo ? ed.fontes[ch.fonteFundo] : null
   return (
     <Painel
       {...cab}
-      topicos={alvoCamada ? null : { chave: 'fundo', itens: TOPICOS_FUNDO, valor: topico, aoMudar: setTopico, rotulo: 'Fundo' }}
+      topicos={alvoCamada ? null : { chave: 'fundo', itens: TOPICOS_FUNDO.map((x) => ({ ...x, rotulo: t(x.rotulo), titulo: t(x.titulo) })), valor: topico, aoMudar: setTopico, rotulo: t('Fundo') }}
       rodape={
         <Botao variante={ch.ativa ? 'secundario' : 'primario'} tamanho="p" icone={ch.ativa ? 'fechar' : 'magica'} className="self-start" onClick={() => m({ ativa: !ch.ativa })} data-chave-ativa={ch.ativa ? 'sim' : 'nao'}>
-          {ch.ativa ? 'Desligar o chroma key' : 'Ligar o chroma key'}
+          {ch.ativa ? t('Desligar o chroma key') : t('Ligar o chroma key')}
         </Botao>
       }
     >
       <AlvoVideo ed={ed} tipo={alvoCamada ? 'camada' : 'clipe'} />
       {topico === 'chave' || alvoCamada ? (
         <>
-          <p className="text-xs text-fraca">Some a cor escolhida (fundo verde ou azul, parede lisa). É feito no seu aparelho, quadro a quadro, igual na prévia e no arquivo.</p>
+          <p className="text-xs text-fraca">{t('Some a cor escolhida (fundo verde ou azul, parede lisa). É feito no seu aparelho, quadro a quadro, igual na prévia e no arquivo.')}</p>
           <div className="flex flex-wrap items-end gap-2">
             {CORES_CHAVE.map(([cor, rot]) => (
               <button key={cor} type="button" onClick={() => m({ cor, ativa: true })} aria-pressed={ch.cor === cor} className={`flex h-9 items-center gap-1.5 rounded-lg border px-2 text-xs font-semibold ${ch.cor === cor ? 'border-acento text-tinta' : 'border-borda text-suave hover:text-tinta'}`} data-cor-chave={rot}>
                 <span className="size-4 rounded-full ring-1 ring-black/20" style={{ background: cor }} />
-                {rot}
+                {t(rot)}
               </button>
             ))}
           </div>
           <div className="flex items-end gap-2">
             <div className="min-w-0 flex-1">
-              <SeletorCor valor={ch.cor} aoMudar={(v) => m({ cor: v })} rotulo="Cor que some" />
+              <SeletorCor valor={ch.cor} aoMudar={(v) => m({ cor: v })} rotulo={t('Cor que some')} />
             </div>
             {contaGotas ? (
-              <Botao variante="secundario" tamanho="p" icone="contaGotas" onClick={pegarCor} title="Clique e depois clique na cor do fundo, no vídeo">
-                Pegar
+              <Botao variante="secundario" tamanho="p" icone="contaGotas" onClick={pegarCor} title={t('Clique e depois clique na cor do fundo, no vídeo')}>
+                {t('Pegar')}
               </Botao>
             ) : null}
           </div>
           <Bloqueavel ativo={ch.ativa}>
-            <Deslizante rotulo="Tolerância" valor={Math.round(ch.tolerancia * 100)} aoMudar={(v) => m({ tolerancia: v / 100 })} min={1} max={80} formatar={pct} padrao={30} dica="Aumente se sobrar fundo; diminua se sumir parte da pessoa." />
-            <Deslizante rotulo="Suavidade da borda" valor={Math.round(ch.suavidade * 100)} aoMudar={(v) => m({ suavidade: v / 100 })} min={0} max={50} formatar={pct} padrao={10} />
-            <Deslizante rotulo="Tirar o reflexo da cor" valor={Math.round(ch.derramamento * 100)} aoMudar={(v) => m({ derramamento: v / 100 })} min={0} max={100} formatar={pct} padrao={50} dica="Tira o verde (ou azul) que vaza no cabelo e nas bordas." />
+            <Deslizante rotulo={t('Tolerância')} valor={Math.round(ch.tolerancia * 100)} aoMudar={(v) => m({ tolerancia: v / 100 })} min={1} max={80} formatar={pct} padrao={30} dica={t('Aumente se sobrar fundo; diminua se sumir parte da pessoa.')} />
+            <Deslizante rotulo={t('Suavidade da borda')} valor={Math.round(ch.suavidade * 100)} aoMudar={(v) => m({ suavidade: v / 100 })} min={0} max={50} formatar={pct} padrao={10} />
+            <Deslizante rotulo={t('Tirar o reflexo da cor')} valor={Math.round(ch.derramamento * 100)} aoMudar={(v) => m({ derramamento: v / 100 })} min={0} max={100} formatar={pct} padrao={50} dica={t('Tira o verde (ou azul) que vaza no cabelo e nas bordas.')} />
           </Bloqueavel>
         </>
       ) : (
         <>
-          <Escolhas rotulo="No lugar do fundo" atributo="data-fundo-novo" valor={ch.fundo} aoMudar={(v) => m({ fundo: v, ativa: true })} colunas={3} opcoes={fundos} />
+          <Escolhas rotulo={t('No lugar do fundo')} atributo="data-fundo-novo" valor={ch.fundo} aoMudar={(v) => m({ fundo: v, ativa: true })} colunas={3} opcoes={fundos} />
           <Bloqueavel ativo={ch.fundo === 'cor'}>
-            <SeletorCor valor={ch.corFundo} aoMudar={(v) => m({ corFundo: v })} rotulo="Cor do fundo novo" />
+            <SeletorCor valor={ch.corFundo} aoMudar={(v) => m({ corFundo: v })} rotulo={t('Cor do fundo novo')} />
           </Bloqueavel>
           <Bloqueavel ativo={ch.fundo === 'imagem' || ch.fundo === 'video'}>
             <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-xs text-suave">{fonteFundo && (fonteFundo.tipo === (ch.fundo === 'video' ? 'video' : 'imagem')) ? fonteFundo.arquivo.name : 'Nenhum arquivo escolhido'}</span>
+              <span className="min-w-0 flex-1 truncate text-xs text-suave">{fonteFundo && (fonteFundo.tipo === (ch.fundo === 'video' ? 'video' : 'imagem')) ? fonteFundo.arquivo.name : t('Nenhum arquivo escolhido')}</span>
               <Botao variante="secundario" tamanho="p" icone="arquivoMais" onClick={() => ed.importar(`fundo:${ch.fundo}:${clipe.id}`)}>
-                Escolher
+                {t('Escolher')}
               </Botao>
             </div>
           </Bloqueavel>
           <Bloqueavel ativo={ch.fundo === 'desfoque'}>
-            <Deslizante rotulo="Desfoque do fundo" valor={Math.round(ch.desfoque * 100)} aoMudar={(v) => m({ desfoque: v / 100 })} min={5} max={100} formatar={pct} padrao={50} />
+            <Deslizante rotulo={t('Desfoque do fundo')} valor={Math.round(ch.desfoque * 100)} aoMudar={(v) => m({ desfoque: v / 100 })} min={5} max={100} formatar={pct} padrao={50} />
           </Bloqueavel>
-          <p className="text-xs text-fraca">“Desfocado” usa o próprio vídeo borrado atrás de quem ficou (efeito de câmera com fundo desfocado). Um vídeo de fundo toca em loop.</p>
+          <p className="text-xs text-fraca">{t('“Desfocado” usa o próprio vídeo borrado atrás de quem ficou (efeito de câmera com fundo desfocado). Um vídeo de fundo toca em loop.')}</p>
         </>
       )}
     </Painel>

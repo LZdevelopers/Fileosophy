@@ -3,6 +3,7 @@ import { Entrada, Seletor } from '../../componentes/ui'
 import { formatarBytes } from '../../nucleo/arquivos'
 import { UNIDADES, converter } from './unidades'
 import { useSalvo } from '../../nucleo/salvo'
+import { t, tagIdioma } from '../../i18n/index.js'
 
 const VELOCIDADES = [
   { id: 'kbps', rotulo: 'kbit/s', bits: 1e3 },
@@ -13,12 +14,12 @@ const VELOCIDADES = [
 
 function duracao(segundos) {
   if (!Number.isFinite(segundos) || segundos < 0) return '—'
-  if (segundos < 1) return 'menos de 1 segundo'
+  if (segundos < 1) return t('menos de 1 segundo')
   const d = Math.floor(segundos / 86400)
   const h = Math.floor((segundos % 86400) / 3600)
-  const m = Math.floor((segundos % 3600) / 60)
+  const min = Math.floor((segundos % 3600) / 60)
   const s = Math.round(segundos % 60)
-  return [d && `${d} d`, h && `${h} h`, m && `${m} min`, !d && s && `${s} s`].filter(Boolean).join(' ')
+  return [d && `${d} d`, h && `${h} h`, min && `${min} min`, !d && s && `${s} s`].filter(Boolean).join(' ')
 }
 
 const num = (v) => Number(String(v).replace(',', '.'))
@@ -41,45 +42,45 @@ export default function Calculadora() {
     <div className="grid gap-5 lg:grid-cols-2">
       <section className="cartao flex flex-col gap-4 p-4 sm:p-5" aria-labelledby="t-transferencia">
         <h2 id="t-transferencia" className="text-base">
-          Tempo de download ou upload
+          {t('Tempo de download ou upload')}
         </h2>
         <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
-          <Entrada rotulo="Tamanho do arquivo" valor={tam.valor} aoMudar={(v) => setTam((t) => ({ ...t, valor: v }))} inputMode="decimal" />
-          <Seletor rotulo="Unidade" valor={tam.unidade} aoMudar={(v) => setTam((t) => ({ ...t, unidade: v }))} opcoes={opcoesUnidade} />
+          <Entrada rotulo={t('Tamanho do arquivo')} valor={tam.valor} aoMudar={(v) => setTam((x) => ({ ...x, valor: v }))} inputMode="decimal" />
+          <Seletor rotulo={t('Unidade')} valor={tam.unidade} aoMudar={(v) => setTam((x) => ({ ...x, unidade: v }))} opcoes={opcoesUnidade} />
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)_9rem] gap-3">
-          <Entrada rotulo="Velocidade da internet" valor={vel.valor} aoMudar={(v) => setVel((t) => ({ ...t, valor: v }))} inputMode="decimal" />
-          <Seletor rotulo="Unidade" valor={vel.unidade} aoMudar={(v) => setVel((t) => ({ ...t, unidade: v }))} opcoes={VELOCIDADES.map((v) => ({ valor: v.id, rotulo: v.rotulo }))} />
+          <Entrada rotulo={t('Velocidade da internet')} valor={vel.valor} aoMudar={(v) => setVel((x) => ({ ...x, valor: v }))} inputMode="decimal" />
+          <Seletor rotulo={t('Unidade')} valor={vel.unidade} aoMudar={(v) => setVel((x) => ({ ...x, unidade: v }))} opcoes={VELOCIDADES.map((v) => ({ valor: v.id, rotulo: v.rotulo }))} />
         </div>
         <div className="rounded-xl bg-fundo-suave p-4">
-          <p className="text-xs text-fraca">Tempo estimado</p>
+          <p className="text-xs text-fraca">{t('Tempo estimado')}</p>
           <p className="mt-1 font-display text-2xl font-bold text-tinta" aria-live="polite">
             {duracao(segundos)}
           </p>
-          <p className="mt-1 text-xs text-fraca">Na prática, conte de 10% a 30% a mais: protocolos e oscilações da rede “comem” parte da velocidade.</p>
+          <p className="mt-1 text-xs text-fraca">{t('Na prática, conte de 10% a 30% a mais: protocolos e oscilações da rede “comem” parte da velocidade.')}</p>
         </div>
       </section>
 
       <section className="cartao flex flex-col gap-4 p-4 sm:p-5" aria-labelledby="t-compressao">
         <h2 id="t-compressao" className="text-base">
-          Taxa de compressão
+          {t('Taxa de compressão')}
         </h2>
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem] gap-3">
-          <Entrada rotulo="Antes" valor={comp.antes} aoMudar={(v) => setComp((c) => ({ ...c, antes: v }))} inputMode="decimal" />
-          <Entrada rotulo="Depois" valor={comp.depois} aoMudar={(v) => setComp((c) => ({ ...c, depois: v }))} inputMode="decimal" />
-          <Seletor rotulo="Unidade" valor={comp.unidade} aoMudar={(v) => setComp((c) => ({ ...c, unidade: v }))} opcoes={opcoesUnidade} />
+          <Entrada rotulo={t('Antes')} valor={comp.antes} aoMudar={(v) => setComp((c) => ({ ...c, antes: v }))} inputMode="decimal" />
+          <Entrada rotulo={t('Depois')} valor={comp.depois} aoMudar={(v) => setComp((c) => ({ ...c, depois: v }))} inputMode="decimal" />
+          <Seletor rotulo={t('Unidade')} valor={comp.unidade} aoMudar={(v) => setComp((c) => ({ ...c, unidade: v }))} opcoes={opcoesUnidade} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-fundo-suave p-4">
-            <p className="text-xs text-fraca">Redução</p>
-            <p className="mt-1 font-display text-2xl font-bold text-tinta">{Number.isFinite(reducao) ? `${reducao.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '—'}</p>
+            <p className="text-xs text-fraca">{t('Redução')}</p>
+            <p className="mt-1 font-display text-2xl font-bold text-tinta">{Number.isFinite(reducao) ? `${reducao.toLocaleString(tagIdioma(), { maximumFractionDigits: 1 })}%` : '—'}</p>
           </div>
           <div className="rounded-xl bg-fundo-suave p-4">
-            <p className="text-xs text-fraca">Proporção</p>
-            <p className="mt-1 font-display text-2xl font-bold text-tinta">{depois > 0 && antes > 0 ? `${(antes / depois).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} : 1` : '—'}</p>
+            <p className="text-xs text-fraca">{t('Proporção')}</p>
+            <p className="mt-1 font-display text-2xl font-bold text-tinta">{depois > 0 && antes > 0 ? `${(antes / depois).toLocaleString(tagIdioma(), { maximumFractionDigits: 2 })} : 1` : '—'}</p>
           </div>
         </div>
-        <p className="text-xs text-fraca">Economia: {Number.isFinite(antes - depois) ? formatarBytes(converter(Math.max(0, antes - depois), comp.unidade, 'B')) : '—'}</p>
+        <p className="text-xs text-fraca">{t('Economia: {valor}', { valor: Number.isFinite(antes - depois) ? formatarBytes(converter(Math.max(0, antes - depois), comp.unidade, 'B')) : '—' })}</p>
       </section>
     </div>
   )

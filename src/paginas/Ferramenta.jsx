@@ -10,13 +10,14 @@ import { SobreFerramenta } from '../componentes/ferramenta/SobreFerramenta'
 import { EspacoAnuncio } from '../anuncios/EspacoAnuncio'
 import { ContextoEdicao, ContextoEmEdicao } from '../nucleo/edicao'
 import { temEntrega } from '../nucleo/entrega'
-import { ContextoProjeto, NOME_PADRAO, atualizarProjeto, criarProjeto, descartarSeVazio, listarProjetos, ouvirProjetos, prefixoDoProjeto, renomearProjeto } from '../nucleo/projetos'
+import { ContextoProjeto, atualizarProjeto, criarProjeto, descartarSeVazio, listarProjetos, ouvirProjetos, nomeVisivel, prefixoDoProjeto, renomearProjeto } from '../nucleo/projetos'
 import { apagarTudo, esperarGravacoes } from '../nucleo/rascunho'
 import { limparArquivosSoltos } from '../nucleo/arquivosSalvos'
 import { ContextoSalvo } from '../nucleo/salvo'
 import { registrarUso } from '../nucleo/preferencias'
 import { Link } from '../nucleo/roteador'
 import { textos } from '../textos'
+import { t } from '../i18n/index.js'
 import { ancoraDaFerramenta } from './Documentacao'
 
 /** Erro inesperado dentro de uma ferramenta: não derruba a página inteira. */
@@ -34,16 +35,16 @@ class LimiteErro extends Component {
     return (
       <Aviso
         tom="erro"
-        titulo={falhaDeRede ? 'Não foi possível carregar a ferramenta' : 'A ferramenta encontrou um erro'}
+        titulo={falhaDeRede ? t('Não foi possível carregar a ferramenta') : t('A ferramenta encontrou um erro')}
         acao={
           <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={() => location.reload()}>
-            Recarregar a página
+            {t('Recarregar a página')}
           </Botao>
         }
       >
         {falhaDeRede
-          ? 'Confira sua conexão. Se o site acabou de ser atualizado, recarregar resolve.'
-          : 'Recarregue a página e tente de novo. Se continuar, tente com outro arquivo.'}
+          ? t('Confira sua conexão. Se o site acabou de ser atualizado, recarregar resolve.')
+          : t('Recarregue a página e tente de novo. Se continuar, tente com outro arquivo.')}
       </Aviso>
     )
   }
@@ -55,7 +56,7 @@ function NomeDoProjeto({ slug, id }) {
   const [editando, setEditando] = useState(false)
   useEffect(() => {
     let vivo = true
-    const ler = () => listarProjetos(slug).then((l) => vivo && setNome(l.find((x) => x.id === id)?.nome ?? NOME_PADRAO))
+    const ler = () => listarProjetos(slug).then((l) => vivo && setNome(nomeVisivel(l.find((x) => x.id === id)?.nome)))
     ler()
     const parar = ouvirProjetos((s) => s === slug && ler())
     return () => {
@@ -70,7 +71,7 @@ function NomeDoProjeto({ slug, id }) {
   return editando ? (
     <input
       defaultValue={nome}
-      aria-label="Nome do projeto"
+      aria-label={t('Nome do projeto')}
       maxLength={80}
       autoFocus
       onFocus={(e) => e.target.select()}
@@ -82,7 +83,7 @@ function NomeDoProjeto({ slug, id }) {
       className="h-7 w-56 max-w-full rounded-md border border-acento bg-superficie px-2 text-sm font-semibold text-tinta outline-none"
     />
   ) : (
-    <button type="button" onClick={() => setEditando(true)} title="Renomear o projeto" className="inline-flex max-w-[16rem] items-center gap-1.5 truncate rounded-md px-1.5 py-0.5 text-sm text-suave hover:bg-superficie-2 hover:text-tinta" data-nome-projeto-aberto="">
+    <button type="button" onClick={() => setEditando(true)} title={t('Renomear o projeto')} className="inline-flex max-w-[16rem] items-center gap-1.5 truncate rounded-md px-1.5 py-0.5 text-sm text-suave hover:bg-superficie-2 hover:text-tinta" data-nome-projeto-aberto="">
       <span className="text-fraca">/</span>
       <span className="truncate">{nome}</span>
       <Icone nome="lapis" tamanho={12} className="shrink-0 text-fraca" />
@@ -161,7 +162,7 @@ export function Ferramenta({ ferramenta, novoProjeto = false }) {
   }, [slug, aberto])
   const fecharRef = useRef(fecharProjeto)
   fecharRef.current = fecharProjeto
-  const projeto = useMemo(() => (aberto ? { slug, id: aberto, atualizar: (m) => atualizarProjeto(slug, aberto, m), sair: () => fecharRef.current() } : null), [slug, aberto])
+  const projeto = useMemo(() => (aberto ? { slug, id: aberto, atualizar: (mudanca) => atualizarProjeto(slug, aberto, mudanca), sair: () => fecharRef.current() } : null), [slug, aberto])
 
   // O que a pessoa estava fazendo nesta ferramenta fica salvo (nucleo/salvo.js).
   // Ao voltar, avisa e oferece começar do zero.
@@ -219,7 +220,7 @@ export function Ferramenta({ ferramenta, novoProjeto = false }) {
       {/* Editores de tela cheia: só o título compacto acima (um <h1> por página). */}
       {cheia ? null : (
       <>
-      <nav aria-label="Você está em" className="pt-6 text-[0.8125rem] text-fraca">
+      <nav aria-label={t('Você está em')} className="pt-6 text-[0.8125rem] text-fraca">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>
             <Link para="/" className="hover:text-tinta">
@@ -264,8 +265,8 @@ export function Ferramenta({ ferramenta, novoProjeto = false }) {
       )}
 
       {semEspaco ? (
-        <Aviso tom="erro" className="mb-3" aoFechar={() => setSemEspaco(false)} titulo="O navegador ficou sem espaço para salvar">
-          As últimas alterações podem não ter sido salvas. Exclua projetos que não usa mais (em Meus projetos) ou libere espaço no aparelho.
+        <Aviso tom="erro" className="mb-3" aoFechar={() => setSemEspaco(false)} titulo={t('O navegador ficou sem espaço para salvar')}>
+          {t('As últimas alterações podem não ter sido salvas. Exclua projetos que não usa mais (em Meus projetos) ou libere espaço no aparelho.')}
         </Aviso>
       ) : null}
       {recuperadoEm && !comProjetos ? <AvisoRecuperado quando={recuperadoEm} aoFechar={() => setRecuperadoEm(null)} aoRecomecar={comecarDoZero} /> : null}
@@ -302,7 +303,7 @@ export function Ferramenta({ ferramenta, novoProjeto = false }) {
             <Icone nome="ajuda" tamanho={16} className="text-fraca" />
             {textos.duvidas}
             <Link para={`${PAGINAS.documentacao}#${ancoraDaFerramenta(ferramenta)}`} className="inline-flex items-center gap-1 font-semibold text-tinta underline decoration-borda-forte underline-offset-4 hover:decoration-tinta">
-              Veja na documentação
+              {t('Veja na documentação')}
               <Icone nome="seta" tamanho={14} />
             </Link>
           </p>

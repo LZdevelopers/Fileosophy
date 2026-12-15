@@ -1,11 +1,18 @@
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { caminhoDa, ferramentas } from '../ferramentas/catalogo'
+import { naLingua } from '../i18n/index.js'
+import { caminhoSemIdioma, idiomaDoCaminho } from '../i18n/idiomas.js'
 
 /**
  * Roteador mínimo. As rotas do site são estáticas (catálogo de ferramentas),
  * então não precisamos de um framework: cada endereço é pré-renderizado no
  * build (dev/prerenderizar.mjs) e, no navegador, a navegação interna troca só
  * o conteúdo via History API — sem recarregar a página.
+ *
+ * Línguas: o endereço completo tem o prefixo (/en/pdf/merge), mas o roteador
+ * entrega aos componentes o caminho SEM ele (/pdf/merge), igual nas três
+ * línguas. Links e navegar() recebem o caminho sem prefixo e acrescentam o da
+ * página (naLingua). Ir para outra língua recarrega a página.
  *
  * A troca é feita em `startTransition`: enquanto o código da próxima
  * ferramenta carrega, a página atual continua na tela (sem "piscar" vazio).
@@ -29,29 +36,32 @@ export function normalizarCaminho(caminho) {
 }
 
 export function Roteador({ caminhoInicial, children }) {
-  const [caminho, setCaminho] = useState(() => normalizarCaminho(caminhoInicial))
+  // Caminho sem o prefixo da língua (a língua não muda sem recarregar).
+  const [caminho, setCaminho] = useState(() => caminhoSemIdioma(normalizarCaminho(caminhoInicial)))
 
   useEffect(() => {
-    const aoVoltar = () => startTransition(() => setCaminho(normalizarCaminho(location.pathname)))
+    const aoVoltar = () => startTransition(() => setCaminho(caminhoSemIdioma(normalizarCaminho(location.pathname))))
     addEventListener('popstate', aoVoltar)
     return () => removeEventListener('popstate', aoVoltar)
   }, [])
 
   const navegar = useCallback((destino, { substituir = false } = {}) => {
-    const url = new URL(destino, location.href)
+    const url = new URL(naLingua(destino), location.href)
     if (url.origin !== location.origin) {
       location.href = url.href
       return
     }
     const novo = normalizarCaminho(url.pathname)
     const atual = normalizarCaminho(location.pathname)
-    if (novo !== atual && (ISOLADAS.has(novo) || ISOLADAS.has(atual))) {
-      // Entra/sai de uma página isolada: precisa carregar o documento de novo.
+    const semLingua = caminhoSemIdioma(novo)
+    const trocaLingua = idiomaDoCaminho(novo) !== idiomaDoCaminho(atual)
+    if (trocaLingua || (novo !== atual && (ISOLADAS.has(semLingua) || ISOLADAS.has(caminhoSemIdioma(atual))))) {
+      // Outra língua, ou entra/sai de uma página isolada: carrega o documento de novo.
       location.href = novo + url.search + url.hash
       return
     }
     history[substituir ? 'replaceState' : 'pushState'](null, '', novo + url.search + url.hash)
-    startTransition(() => setCaminho(novo))
+    startTransition(() => setCaminho(semLingua))
     if (url.hash) {
       // A página nova renderiza numa transição: espera a âncora aparecer (até ~0,5 s).
       const id = decodeURIComponent(url.hash.slice(1))
@@ -83,7 +93,7 @@ export function Link({ para, onClick, children, ...props }) {
   const { navegar } = useRota()
   return (
     <a
-      href={para}
+      href={naLingua(para)}
       onClick={(evento) => {
         onClick?.(evento)
         if (

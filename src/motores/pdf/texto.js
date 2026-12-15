@@ -6,6 +6,7 @@ import { produto } from '../../textos'
 import { cancelado } from '../../nucleo/tarefa'
 import { carregarVariante, diagramar, embutir } from './fontes'
 import { obterPdfLib, salvarPdf } from './index'
+import { t } from '../../i18n/index.js'
 
 const PAPEIS = { a4: [595.28, 841.89], carta: [612, 792], a5: [419.53, 595.28] }
 const MARGEM = 56.69 // 2 cm
@@ -20,7 +21,7 @@ export async function textoParaPdf(texto, { papel = 'a4', fonte = 'arimo', taman
     .replace(/[\u0000-\u0008\u000b\u000e-\u001f]/g, '')
   const tam = Number(tamanho) || 11
   const [pw, ph] = PAPEIS[papel] ?? PAPEIS.a4
-  progresso?.(null, 'Preparando a fonte')
+  progresso?.(null, t('Preparando a fonte'))
   const v = await carregarVariante(fonte, false, false, limpo)
   cancelado(sinal)
 
@@ -49,7 +50,7 @@ export async function textoParaPdf(texto, { papel = 'a4', fonte = 'arimo', taman
           pagina.drawText(p.texto, { x: MARGEM + p.x, y: ph - MARGEM - base, size: tam, font: f, color: rgb(0.08, 0.08, 0.1) })
         }
       }
-      progresso?.(Math.min(0.95, (i + porPagina) / Math.max(1, linhas.length)), `Criando a página ${total}`)
+      progresso?.(Math.min(0.95, (i + porPagina) / Math.max(1, linhas.length)), t('Criando a página {n}', { n: total }))
     }
   }
   if (!total) doc.addPage([pw, ph])

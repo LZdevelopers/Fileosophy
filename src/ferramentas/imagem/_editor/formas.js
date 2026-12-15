@@ -9,20 +9,21 @@
  * frações da caixa — esticar a caixa estica a linha junto.
  */
 import { novaId } from './documento'
+import { m, t } from '../../../i18n/index.js'
 
 export const FORMAS = [
-  { id: 'retangulo', rotulo: 'Retângulo', icone: 'retangulo' },
-  { id: 'arredondado', rotulo: 'Arredondado', icone: 'retanguloArredondado' },
-  { id: 'elipse', rotulo: 'Elipse', icone: 'circulo' },
-  { id: 'triangulo', rotulo: 'Triângulo', icone: 'triangulo' },
-  { id: 'losango', rotulo: 'Losango', icone: 'losango' },
-  { id: 'poligono', rotulo: 'Polígono', icone: 'hexagono' },
-  { id: 'estrela', rotulo: 'Estrela', icone: 'estrela' },
-  { id: 'coracao', rotulo: 'Coração', icone: 'coracao' },
-  { id: 'balao', rotulo: 'Balão', icone: 'balao' },
-  { id: 'linha', rotulo: 'Linha', icone: 'linha' },
-  { id: 'seta', rotulo: 'Seta', icone: 'setaReta' },
-  { id: 'setaDupla', rotulo: 'Seta dupla', icone: 'setaDupla' },
+  { id: 'retangulo', rotulo: m('Retângulo'), icone: 'retangulo' },
+  { id: 'arredondado', rotulo: m('Arredondado'), icone: 'retanguloArredondado' },
+  { id: 'elipse', rotulo: m('Elipse'), icone: 'circulo' },
+  { id: 'triangulo', rotulo: m('Triângulo'), icone: 'triangulo' },
+  { id: 'losango', rotulo: m('Losango'), icone: 'losango' },
+  { id: 'poligono', rotulo: m('Polígono'), icone: 'hexagono' },
+  { id: 'estrela', rotulo: m('Estrela'), icone: 'estrela' },
+  { id: 'coracao', rotulo: m('Coração'), icone: 'coracao' },
+  { id: 'balao', rotulo: m('Balão'), icone: 'balao' },
+  { id: 'linha', rotulo: m('Linha'), icone: 'linha' },
+  { id: 'seta', rotulo: m('Seta'), icone: 'setaReta' },
+  { id: 'setaDupla', rotulo: m('Seta dupla'), icone: 'setaDupla' },
 ]
 export const LINHAS = ['linha', 'seta', 'setaDupla']
 export const ehLinha = (forma) => LINHAS.includes(forma)
@@ -64,7 +65,7 @@ const pontaDe = (esp, comp) => {
  */
 export function formaDoArraste(estilo, a, b0, W, H, shift = false) {
   const e = { ...PADRAO_FORMA, ...estilo }
-  const base = { id: novaId(), tipo: 'forma', nome: FORMAS.find((f) => f.id === e.forma)?.rotulo ?? 'Forma', ...e, girar: 0, opacidade: 1, mistura: 'normal', visivel: true }
+  const base = { id: novaId(), tipo: 'forma', nome: t(FORMAS.find((f) => f.id === e.forma)?.rotulo ?? m('Forma')), ...e, girar: 0, opacidade: 1, mistura: 'normal', visivel: true }
   if (ehLinha(e.forma)) {
     const b = shift ? travar45(a, b0) : b0
     const comp = Math.hypot(b[0] - a[0], b[1] - a[1])

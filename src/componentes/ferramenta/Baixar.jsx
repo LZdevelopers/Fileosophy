@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { baixarBlob, extensaoDe, semExtensao } from '../../nucleo/arquivos'
 import { Icone } from '../Icone'
 import { Botao } from '../ui'
+import { t } from '../../i18n/index.js'
 
 /*
  * Peças do "baixar" usadas em toda a plataforma:
@@ -28,7 +29,7 @@ export const partesDoNome = (nome) => {
  * Nome editável no lugar: mostra "nome.ext" com um lápis; ao clicar vira um
  * campo só para o nome (a extensão fica fixa). Enter confirma, Esc cancela.
  */
-export function NomeEditavel({ nome, extensao, aoMudar, desativado = false, rotulo = 'Renomear o arquivo', className = '' }) {
+export function NomeEditavel({ nome, extensao, aoMudar, desativado = false, rotulo = t('Renomear o arquivo'), className = '' }) {
   const [editando, setEditando] = useState(false)
   const [texto, setTexto] = useState(nome)
   const cancelado = useRef(false)
@@ -57,7 +58,7 @@ export function NomeEditavel({ nome, extensao, aoMudar, desativado = false, rotu
             cancelado.current = false
             setEditando(false)
           }}
-          aria-label="Nome do arquivo"
+          aria-label={t('Nome do arquivo')}
           spellCheck={false}
           className="h-7 min-w-0 flex-1 bg-transparent px-2 text-sm font-semibold text-tinta focus:outline-none"
         />
@@ -73,7 +74,7 @@ export function NomeEditavel({ nome, extensao, aoMudar, desativado = false, rotu
         setTexto(nome)
         setEditando(true)
       }}
-      title={`${rotulo} (clique para trocar o nome)`}
+      title={t('{rotulo} (clique para trocar o nome)', { rotulo })}
       aria-label={`${rotulo}: ${nome}${sufixo}`}
       data-renomear=""
       className={`group -mx-1.5 flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 text-left text-sm font-semibold text-tinta transition-colors hover:bg-superficie-2 disabled:pointer-events-none ${className}`}
@@ -122,7 +123,7 @@ export function useBaixarComNome() {
     <DialogoBaixar
       aberto={Boolean(pedido)}
       aoFechar={() => setPedido(null)}
-      titulo={pedido?.titulo ?? 'Baixar'}
+      titulo={pedido?.titulo ?? t('Baixar')}
       nome={pedido?.base ?? ''}
       extensao={pedido?.ext}
       aoConfirmar={async (n) => {
@@ -144,7 +145,7 @@ export function useBaixarComNome() {
  * por quem abre). `aoConfirmar(nome)` recebe o nome já limpo.
  * Sem `nome` (ex.: vários arquivos), o campo de nome não aparece.
  */
-export function DialogoBaixar({ aberto, aoFechar, titulo = 'Baixar', nome, extensao, aoConfirmar, rotuloConfirmar, resumo, children }) {
+export function DialogoBaixar({ aberto, aoFechar, titulo = t('Baixar'), nome, extensao, aoConfirmar, rotuloConfirmar, resumo, children }) {
   const dialogo = useRef(null)
   const [texto, setTexto] = useState(nome ?? '')
 
@@ -176,7 +177,7 @@ export function DialogoBaixar({ aberto, aoFechar, titulo = 'Baixar', nome, exten
             <h2 id="titulo-baixar" className="flex-1 text-lg">
               {titulo}
             </h2>
-            <button type="button" onClick={aoFechar} aria-label="Fechar" className="grid size-9 place-items-center rounded-full text-suave hover:bg-superficie-2 hover:text-tinta">
+            <button type="button" onClick={aoFechar} aria-label={t('Fechar')} className="grid size-9 place-items-center rounded-full text-suave hover:bg-superficie-2 hover:text-tinta">
               <Icone nome="fechar" tamanho={18} />
             </button>
           </div>
@@ -184,9 +185,9 @@ export function DialogoBaixar({ aberto, aoFechar, titulo = 'Baixar', nome, exten
           <div className="rolagem-fina flex flex-1 flex-col gap-6 overflow-y-auto px-5 py-5">
             {nome != null ? (
               <label className="flex flex-col gap-1.5 text-[0.8125rem] font-semibold text-tinta">
-                Nome do arquivo
+                {t('Nome do arquivo')}
                 <span className="flex items-center rounded-lg border border-borda-forte bg-superficie focus-within:border-acento">
-                  <input value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Nome do arquivo" spellCheck={false} className="h-10 min-w-0 flex-1 bg-transparent px-3 text-sm font-medium text-tinta focus:outline-none" />
+                  <input value={texto} onChange={(e) => setTexto(e.target.value)} aria-label={t('Nome do arquivo')} spellCheck={false} className="h-10 min-w-0 flex-1 bg-transparent px-3 text-sm font-medium text-tinta focus:outline-none" />
                   {extensao ? <span className="pr-3 text-sm text-fraca">.{extensao}</span> : null}
                 </span>
               </label>
@@ -197,10 +198,10 @@ export function DialogoBaixar({ aberto, aoFechar, titulo = 'Baixar', nome, exten
           <div className="flex flex-wrap items-center gap-3 border-t border-borda bg-fundo-suave px-5 py-4">
             <p className="min-w-0 flex-1 text-xs text-fraca">{resumo}</p>
             <Botao variante="secundario" onClick={aoFechar}>
-              Cancelar
+              {t('Cancelar')}
             </Botao>
             <Botao type="submit" icone="baixar" data-confirmar-baixar="">
-              {rotuloConfirmar ?? (extensao ? `Baixar ${extensao.toUpperCase()}` : 'Baixar')}
+              {rotuloConfirmar ?? (extensao ? t('Baixar {formato}', { formato: extensao.toUpperCase() }) : t('Baixar'))}
             </Botao>
           </div>
         </form>

@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import { Icone } from '../../../componentes/Icone'
+import { t } from '../../../i18n/index.js'
 
 /*
  * O modelo de painel de todas as ferramentas do editor de imagem:
@@ -19,31 +20,34 @@ export const ContextoTopicos = createContext(null)
 export function useTopico(chave, itens) {
   const ctx = useContext(ContextoTopicos)
   const salvo = ctx?.ler(chave)
-  const ids = itens.map((t) => t.id)
+  const ids = itens.map((item) => item.id)
   const valor = ids.includes(salvo) ? salvo : ids[0]
   return [valor, (v) => ctx?.definir(chave, v)]
 }
 
-/** Botões de tópico. Com um tópico só, nem aparece. */
-export function Topicos({ itens, valor, aoMudar, rotulo = 'Tópicos', chave }) {
+/** Tópicos de uma lista do escopo do módulo (rotulo/titulo marcados com m()), traduzidos para mostrar. */
+export const traduzirItens = (itens) => itens.map((item) => ({ ...item, rotulo: t(item.rotulo), titulo: item.titulo ? t(item.titulo) : item.titulo }))
+
+/** Botões de tópico (rótulos já traduzidos). Com um tópico só, nem aparece. */
+export function Topicos({ itens, valor, aoMudar, rotulo = t('Tópicos'), chave }) {
   if (itens.length < 2) return null
   return (
     <div role="tablist" aria-label={rotulo} className="grid gap-1 rounded-xl bg-superficie-2 p-1" style={{ gridTemplateColumns: `repeat(${itens.length}, minmax(0, 1fr))` }} data-topicos={chave}>
-      {itens.map((t) => {
-        const ativo = valor === t.id
+      {itens.map((item) => {
+        const ativo = valor === item.id
         return (
           <button
-            key={t.id}
+            key={item.id}
             type="button"
             role="tab"
             aria-selected={ativo}
-            title={t.titulo ?? t.rotulo}
-            onClick={() => aoMudar(t.id)}
+            title={item.titulo ?? item.rotulo}
+            onClick={() => aoMudar(item.id)}
             className={`flex min-w-0 flex-col items-center gap-1 rounded-lg px-0.5 py-1.5 text-[0.6875rem] leading-tight font-semibold transition-colors ${ativo ? 'bg-superficie text-tinta shadow-[var(--shadow-cartao)]' : 'text-suave hover:text-tinta'}`}
-            data-topico={t.id}
+            data-topico={item.id}
           >
-            <Icone nome={t.icone} tamanho={16} className={ativo ? 'text-acento' : ''} />
-            <span className="line-clamp-2 w-full text-center break-words">{t.rotulo}</span>
+            <Icone nome={item.icone} tamanho={16} className={ativo ? 'text-acento' : ''} />
+            <span className="line-clamp-2 w-full text-center break-words">{item.rotulo}</span>
           </button>
         )
       })}

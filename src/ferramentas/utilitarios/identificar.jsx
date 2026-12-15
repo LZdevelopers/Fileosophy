@@ -4,6 +4,8 @@ import { Icone } from '../../componentes/Icone'
 import { Etiqueta } from '../../componentes/ui'
 import { detectarTipo, extensaoDe, formatarBytes, formatarDuracao } from '../../nucleo/arquivos'
 import { useSalvo } from '../../nucleo/salvo'
+import { m, t, tagIdioma } from '../../i18n/index.js'
+import { Trad } from '../../i18n/Trad.jsx'
 
 /** Propriedades extras conforme o tipo: dimensões, duração, páginas. */
 async function propriedades(arquivo, real) {
@@ -11,16 +13,16 @@ async function propriedades(arquivo, real) {
     if (/^(jpg|png|gif|webp|avif|bmp|svg|ico)$/.test(real)) {
       const { dimensoes } = await import('../../motores/imagem')
       const d = await dimensoes(arquivo)
-      return [['Dimensões', `${Math.round(d.largura)} × ${Math.round(d.altura)} px`]]
+      return [[t('Dimensões'), `${Math.round(d.largura)} × ${Math.round(d.altura)} px`]]
     }
     if (/^(mp4|mov|webm|mkv|avi|mp3|m4a|wav|ogg|flac|opus|aac)$/.test(real)) {
       const { infoMidia } = await import('../../motores/midia')
       const i = await infoMidia(arquivo)
       return [
-        i.duracao ? ['Duração', formatarDuracao(i.duracao)] : null,
-        i.largura ? ['Dimensões', `${i.largura} × ${i.altura} px`] : null,
-        i.codecVideo ? ['Codec de vídeo', i.codecVideo] : null,
-        i.codecAudio ? ['Codec de áudio', i.codecAudio] : null,
+        i.duracao ? [t('Duração'), formatarDuracao(i.duracao)] : null,
+        i.largura ? [t('Dimensões'), `${i.largura} × ${i.altura} px`] : null,
+        i.codecVideo ? [t('Codec de vídeo'), i.codecVideo] : null,
+        i.codecAudio ? [t('Codec de áudio'), i.codecAudio] : null,
       ].filter(Boolean)
     }
     if (real === 'pdf') {
@@ -28,7 +30,7 @@ async function propriedades(arquivo, real) {
       const doc = await abrirLeitura(arquivo)
       const n = doc.numPages
       doc.destroy()
-      return [['Páginas', String(n)]]
+      return [[t('Páginas'), String(n)]]
     }
   } catch {
     /* sem propriedades extras */
@@ -36,43 +38,44 @@ async function propriedades(arquivo, real) {
   return []
 }
 
+// Marcadas com m(): a tela traduz com t().
 const DESCRICOES = {
-  jpg: 'Imagem JPEG',
-  png: 'Imagem PNG',
-  gif: 'Imagem GIF',
-  webp: 'Imagem WebP',
-  avif: 'Imagem AVIF',
-  heic: 'Imagem HEIC (iPhone)',
-  svg: 'Imagem vetorial SVG',
-  bmp: 'Imagem BMP',
-  ico: 'Ícone ICO',
-  pdf: 'Documento PDF',
-  zip: 'Arquivo ZIP',
-  rar: 'Arquivo RAR',
-  '7z': 'Arquivo 7-Zip',
-  gz: 'Arquivo GZIP',
-  tar: 'Arquivo TAR',
-  docx: 'Documento do Word (DOCX)',
-  xlsx: 'Planilha do Excel (XLSX)',
-  pptx: 'Apresentação do PowerPoint (PPTX)',
-  odt: 'Documento ODT (LibreOffice)',
-  cfb: 'Documento antigo do Office (DOC/XLS/PPT)',
-  mp4: 'Vídeo MP4',
-  mov: 'Vídeo QuickTime (MOV)',
-  webm: 'Vídeo WebM',
-  mkv: 'Vídeo Matroska (MKV)',
-  avi: 'Vídeo AVI',
-  mp3: 'Áudio MP3',
-  m4a: 'Áudio M4A (AAC)',
-  wav: 'Áudio WAV',
-  ogg: 'Áudio OGG',
-  flac: 'Áudio FLAC',
-  exe: 'Programa do Windows (EXE)',
-  elf: 'Programa do Linux (ELF)',
-  html: 'Página HTML',
-  txt: 'Texto',
-  rtf: 'Documento RTF',
-  epub: 'Livro digital EPUB',
+  jpg: m('Imagem JPEG'),
+  png: m('Imagem PNG'),
+  gif: m('Imagem GIF'),
+  webp: m('Imagem WebP'),
+  avif: m('Imagem AVIF'),
+  heic: m('Imagem HEIC (iPhone)'),
+  svg: m('Imagem vetorial SVG'),
+  bmp: m('Imagem BMP'),
+  ico: m('Ícone ICO'),
+  pdf: m('Documento PDF'),
+  zip: m('Arquivo ZIP'),
+  rar: m('Arquivo RAR'),
+  '7z': m('Arquivo 7-Zip'),
+  gz: m('Arquivo GZIP'),
+  tar: m('Arquivo TAR'),
+  docx: m('Documento do Word (DOCX)'),
+  xlsx: m('Planilha do Excel (XLSX)'),
+  pptx: m('Apresentação do PowerPoint (PPTX)'),
+  odt: m('Documento ODT (LibreOffice)'),
+  cfb: m('Documento antigo do Office (DOC/XLS/PPT)'),
+  mp4: m('Vídeo MP4'),
+  mov: m('Vídeo QuickTime (MOV)'),
+  webm: m('Vídeo WebM'),
+  mkv: m('Vídeo Matroska (MKV)'),
+  avi: m('Vídeo AVI'),
+  mp3: m('Áudio MP3'),
+  m4a: m('Áudio M4A (AAC)'),
+  wav: m('Áudio WAV'),
+  ogg: m('Áudio OGG'),
+  flac: m('Áudio FLAC'),
+  exe: m('Programa do Windows (EXE)'),
+  elf: m('Programa do Linux (ELF)'),
+  html: m('Página HTML'),
+  txt: m('Texto'),
+  rtf: m('Documento RTF'),
+  epub: m('Livro digital EPUB'),
 }
 const EXE = new Set(['exe', 'elf', 'msi', 'dll', 'mach', 'apk', 'deb', 'rpm', 'dmg'])
 
@@ -84,7 +87,7 @@ async function analisar(arquivo) {
   const ext = extensaoDe(arquivo.name)
   const real = tipo?.ext ?? null
   const extras = [
-    ['Modificado em', new Date(arquivo.lastModified).toLocaleString('pt-BR')],
+    [t('Modificado em'), new Date(arquivo.lastModified).toLocaleString(tagIdioma())],
     ...(await propriedades(arquivo, real)),
   ]
   // .docx/.xlsx são ZIP por dentro, .m4a é MP4 de áudio etc.: não acusar diferença à toa.
@@ -95,7 +98,7 @@ async function analisar(arquivo) {
     real,
     extras,
     mime: tipo?.mime ?? arquivo.type ?? '',
-    descricao: real ? DESCRICOES[real] ?? real.toUpperCase() : 'Formato não reconhecido',
+    descricao: real ? (DESCRICOES[real] ? t(DESCRICOES[real]) : real.toUpperCase()) : t('Formato não reconhecido'),
     compativel,
     executavel: real && EXE.has(real) && !EXE.has(ext),
     hex: [...new Uint8Array(inicio)].map((b) => b.toString(16).padStart(2, '0')).join(' '),
@@ -118,9 +121,9 @@ export default function Identificar() {
 
   return (
     <div className="flex flex-col gap-5">
-      <SeletorArquivos arquivos={arquivos} aoMudar={setArquivos} descricaoFormatos="Qualquer arquivo" compacto={Boolean(arquivos.length)} />
+      <SeletorArquivos arquivos={arquivos} aoMudar={setArquivos} descricaoFormatos={t('Qualquer arquivo')} compacto={Boolean(arquivos.length)} />
       {analises.map((a) => (
-        <section key={a.arquivo.name + a.arquivo.size} className={`cartao p-4 ${a.executavel ? 'border-perigo/50' : !a.compativel ? 'border-alerta/50' : ''}`} aria-label={`Análise de ${a.arquivo.name}`}>
+        <section key={a.arquivo.name + a.arquivo.size} className={`cartao p-4 ${a.executavel ? 'border-perigo/50' : !a.compativel ? 'border-alerta/50' : ''}`} aria-label={t('Análise de {nome}', { nome: a.arquivo.name })}>
           <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-tinta">{a.arquivo.name}</p>
@@ -136,19 +139,20 @@ export default function Identificar() {
             <p className="mt-3 flex items-start gap-2 text-sm text-perigo">
               <Icone nome="alerta" tamanho={16} className="mt-0.5" />
               <span>
-                <strong>Cuidado:</strong> este arquivo se diz <strong>.{a.ext || 'sem extensão'}</strong>, mas é um <strong>programa executável</strong>. Não abra se não souber a origem.
+                <Trad texto="{cuidado} este arquivo se diz {ext}, mas é um {programa}. Não abra se não souber a origem." cuidado={<strong>{t('Cuidado:')}</strong>} ext={<strong>.{a.ext || t('sem extensão')}</strong>} programa={<strong>{t('programa executável')}</strong>} />
               </span>
             </p>
           ) : !a.compativel ? (
             <p className="mt-3 flex items-start gap-2 text-sm text-alerta">
               <Icone nome="alerta" tamanho={16} className="mt-0.5" />
               <span>
-                A extensão diz <strong>.{a.ext}</strong>, mas o conteúdo é <strong>{a.real.toUpperCase()}</strong>. Renomeie para .{a.real} para abrir no programa certo.
+                <Trad texto="A extensão diz {ext}, mas o conteúdo é {formato}. Renomeie para .{real} para abrir no programa certo." vars={{ real: a.real }} ext={<strong>.{a.ext}</strong>} formato={<strong>{a.real.toUpperCase()}</strong>} />
               </span>
             </p>
           ) : a.real ? (
             <p className="mt-3 flex items-center gap-2 text-sm text-sucesso">
-              <Icone nome="check" tamanho={16} />A extensão corresponde ao conteúdo.
+              <Icone nome="check" tamanho={16} />
+              {t('A extensão corresponde ao conteúdo.')}
             </p>
           ) : null}
           <dl className="mt-3 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
@@ -160,7 +164,7 @@ export default function Identificar() {
             ))}
           </dl>
           <details className="mt-3">
-            <summary className="cursor-pointer text-xs font-semibold text-suave">Primeiros bytes (assinatura)</summary>
+            <summary className="cursor-pointer text-xs font-semibold text-suave">{t('Primeiros bytes (assinatura)')}</summary>
             <pre className="mt-2 overflow-x-auto rounded-md bg-fundo-suave p-3 font-mono text-[0.6875rem] leading-relaxed text-texto">
               {a.hex}
               {'\n'}

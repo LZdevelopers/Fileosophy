@@ -30,6 +30,7 @@ import {
   refazerCortes,
   tirarCliques,
 } from './dsp.js'
+import { m, mc, t, tagIdioma } from '../../../i18n/index.js'
 
 const DOIS_PI = Math.PI * 2
 const st = (s) => 2 ** (s / 12)
@@ -601,12 +602,12 @@ class Filtro {
 
 export const FREQS_GRAFICO = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
 export const TIPOS_BANDA = [
-  { valor: 'graves', rotulo: 'Graves (prateleira)' },
-  { valor: 'pico', rotulo: 'Pico' },
-  { valor: 'agudos', rotulo: 'Agudos (prateleira)' },
-  { valor: 'passaAlta', rotulo: 'Corta graves' },
-  { valor: 'passaBaixa', rotulo: 'Corta agudos' },
-  { valor: 'notch', rotulo: 'Corte estreito' },
+  { valor: 'graves', rotulo: m('Graves (prateleira)') },
+  { valor: 'pico', rotulo: m('Pico') },
+  { valor: 'agudos', rotulo: m('Agudos (prateleira)') },
+  { valor: 'passaAlta', rotulo: m('Corta graves') },
+  { valor: 'passaBaixa', rotulo: m('Corta agudos') },
+  { valor: 'notch', rotulo: m('Corte estreito') },
 ]
 export const bandasPadrao = () => [
   { tipo: 'graves', f: 90, g: 0, q: 0.8, ativo: true },
@@ -635,14 +636,14 @@ export function respostaEq(p, freqs, taxa = TAXA) {
 }
 
 const PRESETS_EQ_BANDAS = {
-  plano: { rotulo: 'Plano', g: [0, 0, 0, 0, 0] },
-  graves: { rotulo: 'Graves fortes', g: [7, 2, 0, 0, 0] },
-  clareza: { rotulo: 'Voz clara', g: [-3, -2, 1, 4, 2], f: [100, 300, 1200, 3500, 11000] },
-  podcast: { rotulo: 'Podcast', g: [-2, -3, 1, 3, 1.5], f: [80, 350, 1500, 4000, 12000] },
-  estudio: { rotulo: 'Estúdio', g: [2, -2, 0, 2, 3], f: [80, 400, 1000, 5000, 12000] },
-  agudos: { rotulo: 'Agudos fortes', g: [0, 0, 0, 3, 7] },
-  quente: { rotulo: 'Quente', g: [3, 2, 0, -2, -3] },
-  brilhante: { rotulo: 'Brilhante', g: [-1, 0, 1, 3, 5] },
+  plano: { rotulo: m('Plano'), g: [0, 0, 0, 0, 0] },
+  graves: { rotulo: m('Graves fortes'), g: [7, 2, 0, 0, 0] },
+  clareza: { rotulo: m('Voz clara'), g: [-3, -2, 1, 4, 2], f: [100, 300, 1200, 3500, 11000] },
+  podcast: { rotulo: m('Podcast'), g: [-2, -3, 1, 3, 1.5], f: [80, 350, 1500, 4000, 12000] },
+  estudio: { rotulo: m('Estúdio'), g: [2, -2, 0, 2, 3], f: [80, 400, 1000, 5000, 12000] },
+  agudos: { rotulo: m('Agudos fortes'), g: [0, 0, 0, 3, 7] },
+  quente: { rotulo: m('Quente'), g: [3, 2, 0, -2, -3] },
+  brilhante: { rotulo: m('Brilhante'), g: [-1, 0, 1, 3, 5] },
 }
 export const PRESETS_EQ = Object.entries(PRESETS_EQ_BANDAS).map(([id, x]) => ({
   id,
@@ -659,10 +660,10 @@ export const PRESETS_EQ = Object.entries(PRESETS_EQ_BANDAS).map(([id, x]) => ({
 /* ─── O catálogo ──────────────────────────────────────────────────────────── */
 
 export const CATEGORIAS = [
-  { id: 'voz', rotulo: 'Voz', icone: 'microfoneVoz' },
-  { id: 'audio', rotulo: 'Efeitos', icone: 'efeitos' },
-  { id: 'eq', rotulo: 'EQ e dinâmica', icone: 'compressor' },
-  { id: 'limpeza', rotulo: 'Limpeza', icone: 'vassoura' },
+  { id: 'voz', rotulo: m('Voz'), icone: 'microfoneVoz' },
+  { id: 'audio', rotulo: m('Efeitos'), icone: 'efeitos' },
+  { id: 'eq', rotulo: m('EQ e dinâmica'), icone: 'compressor' },
+  { id: 'limpeza', rotulo: m('Limpeza'), icone: 'vassoura' },
 ]
 
 const pct = { unidade: '%', escala: 100 } // guardado 0–1, mostrado 0–100 %
@@ -729,10 +730,10 @@ const EFEITOS_LISTA = [
   {
     id: 'tom',
     categoria: 'voz',
-    nome: 'Mudar tom',
+    nome: m('Mudar tom'),
     icone: 'musica',
-    descricao: 'Sobe ou desce a voz em semitons e cents, sem mudar a duração.',
-    params: [num('semitons', 'Semitons', -24, 24, 0, { passo: 1, unidade: 'st', sinal: true }), num('cents', 'Cents', -100, 100, 0, { passo: 1, unidade: 'ct', sinal: true }), caixa('manterFormantes', 'Voz natural (mantém os formantes)', true), porc('mistura', 'Mistura', 1)],
+    descricao: m('Sobe ou desce a voz em semitons e cents, sem mudar a duração.'),
+    params: [num('semitons', m('Semitons'), -24, 24, 0, { passo: 1, unidade: 'st', sinal: true }), num('cents', m('Cents'), -100, 100, 0, { passo: 1, unidade: 'ct', sinal: true }), caixa('manterFormantes', m('Voz natural (mantém os formantes)'), true), porc('mistura', m('Mistura'), 1)],
     criar: composto((taxa) => {
       const t = tomComFormantes(taxa)
       return { pecas: t.pecas, configurar: (p) => t.definir(p.semitons + p.cents / 100, 0, p.manterFormantes) }
@@ -741,10 +742,10 @@ const EFEITOS_LISTA = [
   {
     id: 'formante',
     categoria: 'voz',
-    nome: 'Formantes',
+    nome: m('Formantes'),
     icone: 'onda',
-    descricao: 'Muda o timbre (o "tamanho" da voz) sem mexer no tom.',
-    params: [num('deslocamento', 'Deslocamento', -12, 12, 3, { passo: 0.5, unidade: 'st', sinal: true }), porc('mistura', 'Mistura', 1)],
+    descricao: m('Muda o timbre (o "tamanho" da voz) sem mexer no tom.'),
+    params: [num('deslocamento', m('Deslocamento'), -12, 12, 3, { passo: 0.5, unidade: 'st', sinal: true }), porc('mistura', m('Mistura'), 1)],
     criar: composto((taxa) => {
       const f = new Formantes(taxa)
       return { pecas: [f], configurar: (p) => f.configurar(st(p.deslocamento)) }
@@ -753,10 +754,10 @@ const EFEITOS_LISTA = [
   {
     id: 'vozGrave',
     categoria: 'voz',
-    nome: 'Voz grave',
+    nome: m('Voz grave'),
     icone: 'volume',
-    descricao: 'Mais grossa e encorpada.',
-    params: [num('grave', 'Quanto mais grave', 0, 12, 5, { passo: 0.5, unidade: 'st' }), num('corpo', 'Corpo (formantes)', -6, 6, -2, { passo: 0.5, unidade: 'st', sinal: true }), porc('mistura', 'Intensidade', 1)],
+    descricao: m('Mais grossa e encorpada.'),
+    params: [num('grave', m('Quanto mais grave'), 0, 12, 5, { passo: 0.5, unidade: 'st' }), num('corpo', m('Corpo (formantes)'), -6, 6, -2, { passo: 0.5, unidade: 'st', sinal: true }), porc('mistura', m('Intensidade'), 1)],
     criar: composto((taxa) => {
       const t = tomComFormantes(taxa)
       return { pecas: t.pecas, configurar: (p) => t.definir(-p.grave, p.corpo) }
@@ -765,10 +766,10 @@ const EFEITOS_LISTA = [
   {
     id: 'vozAguda',
     categoria: 'voz',
-    nome: 'Voz aguda',
+    nome: m('Voz aguda'),
     icone: 'volume',
-    descricao: 'Mais fina e leve.',
-    params: [num('agudo', 'Quanto mais aguda', 0, 12, 5, { passo: 0.5, unidade: 'st' }), num('corpo', 'Corpo (formantes)', -6, 6, 1, { passo: 0.5, unidade: 'st', sinal: true }), porc('mistura', 'Intensidade', 1)],
+    descricao: m('Mais fina e leve.'),
+    params: [num('agudo', m('Quanto mais aguda'), 0, 12, 5, { passo: 0.5, unidade: 'st' }), num('corpo', m('Corpo (formantes)'), -6, 6, 1, { passo: 0.5, unidade: 'st', sinal: true }), porc('mistura', m('Intensidade'), 1)],
     criar: composto((taxa) => {
       const t = tomComFormantes(taxa)
       return { pecas: t.pecas, configurar: (p) => t.definir(p.agudo, p.corpo) }
@@ -777,10 +778,10 @@ const EFEITOS_LISTA = [
   {
     id: 'vozRobo',
     categoria: 'voz',
-    nome: 'Robótica',
+    nome: m('Robótica'),
     icone: 'robo',
-    descricao: 'Voz de máquina, num tom só.',
-    params: [num('tom', 'Tom do robô', 50, 300, 110, { unidade: 'Hz' }), num('metal', 'Zumbido metálico', 0, 200, 0, { unidade: 'Hz' }), porc('mistura', 'Intensidade', 1)],
+    descricao: m('Voz de máquina, num tom só.'),
+    params: [num('tom', m('Tom do robô'), 50, 300, 110, { unidade: 'Hz' }), num('metal', m('Zumbido metálico'), 0, 200, 0, { unidade: 'Hz' }), porc('mistura', m('Intensidade'), 1)],
     criar: composto((taxa) => {
       const r = new Robo(taxa)
       const a = new Anel(taxa)
@@ -796,10 +797,10 @@ const EFEITOS_LISTA = [
   {
     id: 'vozRadio',
     categoria: 'voz',
-    nome: 'Rádio',
+    nome: m('Rádio'),
     icone: 'radio',
-    descricao: 'Banda estreita e saturada, como num rádio AM.',
-    params: [num('graves', 'Corte dos graves', 100, 900, 350, { unidade: 'Hz' }), num('agudos', 'Corte dos agudos', 2000, 8000, 4000, { unidade: 'Hz', passo: 50 }), porc('saturacao', 'Saturação', 0.35), porc('chiado', 'Chiado', 0.1), porc('mistura', 'Intensidade', 1)],
+    descricao: m('Banda estreita e saturada, como num rádio AM.'),
+    params: [num('graves', m('Corte dos graves'), 100, 900, 350, { unidade: 'Hz' }), num('agudos', m('Corte dos agudos'), 2000, 8000, 4000, { unidade: 'Hz', passo: 50 }), porc('saturacao', m('Saturação'), 0.35), porc('chiado', m('Chiado'), 0.1), porc('mistura', m('Intensidade'), 1)],
     criar: composto((taxa) => {
       const f = new Biquads()
       const d = new Distorcao(taxa)
@@ -819,10 +820,10 @@ const EFEITOS_LISTA = [
   {
     id: 'vozTelefone',
     categoria: 'voz',
-    nome: 'Telefone',
+    nome: m('Telefone'),
     icone: 'telefone',
-    descricao: 'Banda de linha telefônica com compressão digital.',
-    params: [num('graves', 'Corte dos graves', 200, 600, 300, { unidade: 'Hz' }), num('agudos', 'Corte dos agudos', 2500, 4500, 3400, { unidade: 'Hz', passo: 50 }), num('bits', 'Qualidade', 4, 12, 8, { passo: 1, unidade: 'bits' }), porc('distorcao', 'Distorção', 0.2), porc('mistura', 'Intensidade', 1)],
+    descricao: m('Banda de linha telefônica com compressão digital.'),
+    params: [num('graves', m('Corte dos graves'), 200, 600, 300, { unidade: 'Hz' }), num('agudos', m('Corte dos agudos'), 2500, 4500, 3400, { unidade: 'Hz', passo: 50 }), num('bits', m('Qualidade'), 4, 12, 8, { passo: 1, unidade: 'bits' }), porc('distorcao', m('Distorção'), 0.2), porc('mistura', m('Intensidade'), 1)],
     criar: composto((taxa) => {
       const f = new Biquads()
       const b = new Bitcrusher(taxa)
@@ -840,10 +841,10 @@ const EFEITOS_LISTA = [
   {
     id: 'vozDistorcida',
     categoria: 'voz',
-    nome: 'Distorcida',
+    nome: m('Distorcida'),
     icone: 'raio',
-    descricao: 'Saturada e agressiva.',
-    params: [num('drive', 'Distorção', 0, 40, 24, { unidade: 'dB' }), num('tom', 'Tom', 1000, 10000, 4000, { unidade: 'Hz', passo: 50 }), porc('mistura', 'Intensidade', 1)],
+    descricao: m('Saturada e agressiva.'),
+    params: [num('drive', m('Distorção'), 0, 40, 24, { unidade: 'dB' }), num('tom', m('Tom'), 1000, 10000, 4000, { unidade: 'Hz', passo: 50 }), porc('mistura', m('Intensidade'), 1)],
     criar: composto((taxa) => {
       const d = new Distorcao(taxa)
       return { pecas: [d], configurar: (p) => d.configurar({ drive: p.drive, tipo: 'dura', tom: p.tom, saida: -4 - p.drive * 0.25 }) }
@@ -852,10 +853,10 @@ const EFEITOS_LISTA = [
   {
     id: 'vozMegafone',
     categoria: 'voz',
-    nome: 'Megafone',
+    nome: m('Megafone'),
     icone: 'megafone',
-    descricao: 'Corneta metálica e estourada, com eco curto.',
-    params: [num('drive', 'Distorção', 0, 40, 20, { unidade: 'dB' }), num('presenca', 'Presença', 0, 15, 8, { unidade: 'dB' }), porc('eco', 'Eco da rua', 0.2), porc('mistura', 'Intensidade', 1)],
+    descricao: m('Corneta metálica e estourada, com eco curto.'),
+    params: [num('drive', m('Distorção'), 0, 40, 20, { unidade: 'dB' }), num('presenca', m('Presença'), 0, 15, 8, { unidade: 'dB' }), porc('eco', m('Eco da rua'), 0.2), porc('mistura', m('Intensidade'), 1)],
     criar: composto((taxa) => {
       const f = new Biquads()
       const d = new Distorcao(taxa)
@@ -873,10 +874,10 @@ const EFEITOS_LISTA = [
   {
     id: 'vozEspacial',
     categoria: 'voz',
-    nome: 'Espacial',
+    nome: m('Espacial'),
     icone: 'foguete',
-    descricao: 'Ambiente enorme, eco e modulação.',
-    params: [porc('espaco', 'Espaço', 0.85), porc('eco', 'Eco', 0.4), porc('modulacao', 'Modulação', 0.5), porc('mistura', 'Intensidade', 1)],
+    descricao: m('Ambiente enorme, eco e modulação.'),
+    params: [porc('espaco', m('Espaço'), 0.85), porc('eco', m('Eco'), 0.4), porc('modulacao', m('Modulação'), 0.5), porc('mistura', m('Intensidade'), 1)],
     criar: composto((taxa) => {
       const c = new Modulado(taxa, 'chorus')
       const e = new Eco(taxa)
@@ -894,10 +895,10 @@ const EFEITOS_LISTA = [
   {
     id: 'vozMetalica',
     categoria: 'voz',
-    nome: 'Metálica',
+    nome: m('Metálica'),
     icone: 'cpu',
-    descricao: 'Ressonância de tubo e metal.',
-    params: [num('tom', 'Tom do metal', 80, 1000, 220, { unidade: 'Hz' }), porc('ressonancia', 'Ressonância', 0.8), porc('anel', 'Brilho metálico', 0.3), porc('mistura', 'Intensidade', 1)],
+    descricao: m('Ressonância de tubo e metal.'),
+    params: [num('tom', m('Tom do metal'), 80, 1000, 220, { unidade: 'Hz' }), porc('ressonancia', m('Ressonância'), 0.8), porc('anel', m('Brilho metálico'), 0.3), porc('mistura', m('Intensidade'), 1)],
     criar: composto((taxa) => {
       const pe = new Pente(taxa)
       const a = new Anel(taxa)
@@ -913,10 +914,10 @@ const EFEITOS_LISTA = [
   {
     id: 'vozMonstro',
     categoria: 'voz',
-    nome: 'Monstro',
+    nome: m('Monstro'),
     icone: 'fantasma',
-    descricao: 'Bem grave, enorme e rosnando.',
-    params: [num('grave', 'Quanto mais grave', 3, 15, 8, { passo: 0.5, unidade: 'st' }), num('tamanho', 'Tamanho', -12, 0, -4, { passo: 0.5, unidade: 'st', sinal: true }), porc('rosnado', 'Rosnado', 0.3), porc('mistura', 'Intensidade', 1)],
+    descricao: m('Bem grave, enorme e rosnando.'),
+    params: [num('grave', m('Quanto mais grave'), 3, 15, 8, { passo: 0.5, unidade: 'st' }), num('tamanho', m('Tamanho'), -12, 0, -4, { passo: 0.5, unidade: 'st', sinal: true }), porc('rosnado', m('Rosnado'), 0.3), porc('mistura', m('Intensidade'), 1)],
     criar: composto((taxa) => {
       const t = tomComFormantes(taxa)
       const d = new Distorcao(taxa)
@@ -934,10 +935,10 @@ const EFEITOS_LISTA = [
   {
     id: 'vozInfantil',
     categoria: 'voz',
-    nome: 'Infantil',
+    nome: m('Infantil'),
     icone: 'bebe',
-    descricao: 'Voz de desenho animado, aguda e pequena.',
-    params: [num('agudo', 'Quanto mais aguda', 2, 10, 5, { passo: 0.5, unidade: 'st' }), num('tamanho', 'Tamanho', 0, 8, 4, { passo: 0.5, unidade: 'st' }), porc('mistura', 'Intensidade', 1)],
+    descricao: m('Voz de desenho animado, aguda e pequena.'),
+    params: [num('agudo', m('Quanto mais aguda'), 2, 10, 5, { passo: 0.5, unidade: 'st' }), num('tamanho', m('Tamanho'), 0, 8, 4, { passo: 0.5, unidade: 'st' }), porc('mistura', m('Intensidade'), 1)],
     criar: composto((taxa) => {
       const t = tomComFormantes(taxa)
       return { pecas: t.pecas, configurar: (p) => t.definir(p.agudo, p.tamanho) }
@@ -946,10 +947,10 @@ const EFEITOS_LISTA = [
   {
     id: 'vozLocutor',
     categoria: 'voz',
-    nome: 'Locutor',
+    nome: m('Locutor'),
     icone: 'microfoneVoz',
-    descricao: 'Grave cheio, presença e compressão de rádio FM.',
-    params: [num('corpo', 'Corpo', 0, 12, 5, { unidade: 'dB' }), num('presenca', 'Presença', 0, 10, 3, { unidade: 'dB' }), porc('compressao', 'Compressão', 0.6), num('ar', 'Ar', 0, 8, 2, { unidade: 'dB' }), porc('mistura', 'Intensidade', 1)],
+    descricao: m('Grave cheio, presença e compressão de rádio FM.'),
+    params: [num('corpo', m('Corpo'), 0, 12, 5, { unidade: 'dB' }), num('presenca', m('Presença'), 0, 10, 3, { unidade: 'dB' }), porc('compressao', m('Compressão'), 0.6), num('ar', m('Ar'), 0, 8, 2, { unidade: 'dB' }), porc('mistura', m('Intensidade'), 1)],
     criar: composto((taxa) => {
       const eq = new Biquads()
       const c = new Compressor(taxa)
@@ -968,10 +969,10 @@ const EFEITOS_LISTA = [
     id: 'reverb',
     categoria: 'audio',
     voz: true,
-    nome: 'Reverberação',
+    nome: m('Reverberação'),
     icone: 'reverb',
-    descricao: 'Ambiente: de sala pequena a catedral.',
-    params: [porc('tamanho', 'Tamanho da sala', 0.6), porc('amortecimento', 'Abafamento', 0.5), num('preAtraso', 'Pré-atraso', 0, 200, 20, { unidade: 'ms' }), porc('largura', 'Largura', 1), porc('mistura', 'Mistura', 0.3)],
+    descricao: m('Ambiente: de sala pequena a catedral.'),
+    params: [porc('tamanho', m('Tamanho da sala'), 0.6), porc('amortecimento', m('Abafamento'), 0.5), num('preAtraso', m('Pré-atraso'), 0, 200, 20, { unidade: 'ms' }), porc('largura', m('Largura'), 1), porc('mistura', m('Mistura'), 0.3)],
     criar: (taxa) => {
       const r = new Reverb(taxa)
       return {
@@ -985,10 +986,10 @@ const EFEITOS_LISTA = [
     id: 'eco',
     categoria: 'audio',
     voz: true,
-    nome: 'Eco',
+    nome: m('Eco'),
     icone: 'eco',
-    descricao: 'Repetições que vão sumindo.',
-    params: [num('tempo', 'Tempo', 50, 1500, 350, { unidade: 'ms' }), porc('retorno', 'Repetições', 0.4), num('abafar', 'Brilho das repetições', 1000, 16000, 6000, { unidade: 'Hz', passo: 100 }), porc('mistura', 'Mistura', 0.35)],
+    descricao: m('Repetições que vão sumindo.'),
+    params: [num('tempo', m('Tempo'), 50, 1500, 350, { unidade: 'ms' }), porc('retorno', m('Repetições'), 0.4), num('abafar', m('Brilho das repetições'), 1000, 16000, 6000, { unidade: 'Hz', passo: 100 }), porc('mistura', m('Mistura'), 0.35)],
     criar: (taxa) => {
       const e = new Eco(taxa)
       return { configurar: (p) => e.configurar(p), reiniciar: () => e.reiniciar(), processar: (L, R, n) => e.processar(L, R, n) }
@@ -998,10 +999,10 @@ const EFEITOS_LISTA = [
     id: 'delay',
     categoria: 'audio',
     voz: true,
-    nome: 'Delay',
+    nome: m('Delay'),
     icone: 'delay',
-    descricao: 'Atraso com retorno, também em pingue-pongue.',
-    params: [num('tempo', 'Tempo', 1, 2000, 250, { unidade: 'ms' }), porc('retorno', 'Retorno', 0.3), caixa('pingPong', 'Pingue-pongue (esquerda e direita)', false), num('abafar', 'Filtro', 1000, 20000, 12000, { unidade: 'Hz', passo: 100 }), porc('mistura', 'Mistura', 0.3)],
+    descricao: m('Atraso com retorno, também em pingue-pongue.'),
+    params: [num('tempo', m('Tempo'), 1, 2000, 250, { unidade: 'ms' }), porc('retorno', m('Retorno'), 0.3), caixa('pingPong', m('Pingue-pongue (esquerda e direita)'), false), num('abafar', m('Filtro'), 1000, 20000, 12000, { unidade: 'Hz', passo: 100 }), porc('mistura', m('Mistura'), 0.3)],
     criar: (taxa) => {
       const e = new Eco(taxa)
       return { configurar: (p) => e.configurar(p), reiniciar: () => e.reiniciar(), processar: (L, R, n) => e.processar(L, R, n) }
@@ -1011,10 +1012,10 @@ const EFEITOS_LISTA = [
     id: 'chorus',
     categoria: 'audio',
     voz: true,
-    nome: 'Chorus',
+    nome: m('Chorus'),
     icone: 'coro',
-    descricao: 'Várias cópias levemente desafinadas: som mais cheio.',
-    params: [num('taxa', 'Velocidade', 0.1, 5, 0.8, { unidade: 'Hz', passo: 0.05 }), porc('profundidade', 'Profundidade', 0.4), num('atraso', 'Atraso', 5, 40, 20, { unidade: 'ms' }), porc('mistura', 'Mistura', 0.5)],
+    descricao: m('Várias cópias levemente desafinadas: som mais cheio.'),
+    params: [num('taxa', m('Velocidade'), 0.1, 5, 0.8, { unidade: 'Hz', passo: 0.05 }), porc('profundidade', m('Profundidade'), 0.4), num('atraso', m('Atraso'), 5, 40, 20, { unidade: 'ms' }), porc('mistura', m('Mistura'), 0.5)],
     criar: (taxa) => {
       const m = new Modulado(taxa, 'chorus')
       return { configurar: (p) => m.configurar(p), reiniciar: () => m.reiniciar(), processar: (L, R, n) => m.processar(L, R, n) }
@@ -1024,10 +1025,10 @@ const EFEITOS_LISTA = [
     id: 'flanger',
     categoria: 'audio',
     voz: true,
-    nome: 'Flanger',
+    nome: m('Flanger'),
     icone: 'flanger',
-    descricao: 'Varredura de "avião a jato".',
-    params: [num('taxa', 'Velocidade', 0.05, 5, 0.25, { unidade: 'Hz', passo: 0.05 }), porc('profundidade', 'Profundidade', 0.7), num('atraso', 'Atraso', 0.5, 10, 2, { unidade: 'ms', passo: 0.1 }), num('retorno', 'Retorno', -0.95, 0.95, 0.5, { passo: 0.01, unidade: '%', escala: 100, sinal: true }), porc('mistura', 'Mistura', 0.5)],
+    descricao: m('Varredura de "avião a jato".'),
+    params: [num('taxa', m('Velocidade'), 0.05, 5, 0.25, { unidade: 'Hz', passo: 0.05 }), porc('profundidade', m('Profundidade'), 0.7), num('atraso', m('Atraso'), 0.5, 10, 2, { unidade: 'ms', passo: 0.1 }), num('retorno', m('Retorno'), -0.95, 0.95, 0.5, { passo: 0.01, unidade: '%', escala: 100, sinal: true }), porc('mistura', m('Mistura'), 0.5)],
     criar: (taxa) => {
       const m = new Modulado(taxa, 'flanger')
       return { configurar: (p) => m.configurar(p), reiniciar: () => m.reiniciar(), processar: (L, R, n) => m.processar(L, R, n) }
@@ -1037,10 +1038,10 @@ const EFEITOS_LISTA = [
     id: 'phaser',
     categoria: 'audio',
     voz: true,
-    nome: 'Phaser',
+    nome: m('Phaser'),
     icone: 'phaser',
-    descricao: 'Ondulação de fase psicodélica.',
-    params: [num('taxa', 'Velocidade', 0.05, 5, 0.5, { unidade: 'Hz', passo: 0.05 }), porc('profundidade', 'Profundidade', 0.8), opcao('estagios', 'Estágios', 6, [2, 4, 6, 8, 12].map((v) => ({ valor: v, rotulo: String(v) }))), porc('retorno', 'Retorno', 0.4), porc('mistura', 'Mistura', 0.5)],
+    descricao: m('Ondulação de fase psicodélica.'),
+    params: [num('taxa', m('Velocidade'), 0.05, 5, 0.5, { unidade: 'Hz', passo: 0.05 }), porc('profundidade', m('Profundidade'), 0.8), opcao('estagios', m('Estágios'), 6, [2, 4, 6, 8, 12].map((v) => ({ valor: v, rotulo: String(v), fixo: true }))), porc('retorno', m('Retorno'), 0.4), porc('mistura', m('Mistura'), 0.5)],
     criar: (taxa) => {
       const ph = new Phaser(taxa)
       return { configurar: (p) => ph.configurar(p), reiniciar: () => ph.reiniciar(), processar: (L, R, n) => ph.processar(L, R, n) }
@@ -1049,19 +1050,19 @@ const EFEITOS_LISTA = [
   {
     id: 'distorcao',
     categoria: 'audio',
-    nome: 'Distorção',
+    nome: m('Distorção'),
     icone: 'raio',
-    descricao: 'Do calor da válvula ao fuzz.',
-    params: [num('drive', 'Distorção', 0, 40, 18, { unidade: 'dB' }), opcao('tipo', 'Tipo', 'suave', [{ valor: 'suave', rotulo: 'Suave' }, { valor: 'dura', rotulo: 'Dura' }, { valor: 'dobra', rotulo: 'Dobra' }]), num('tom', 'Tom', 1000, 16000, 6000, { unidade: 'Hz', passo: 100 }), num('saida', 'Volume de saída', -24, 6, -6, { unidade: 'dB', sinal: true }), porc('mistura', 'Mistura', 1)],
+    descricao: m('Do calor da válvula ao fuzz.'),
+    params: [num('drive', m('Distorção'), 0, 40, 18, { unidade: 'dB' }), opcao('tipo', m('Tipo'), 'suave', [{ valor: 'suave', rotulo: m('Suave') }, { valor: 'dura', rotulo: m('Dura') }, { valor: 'dobra', rotulo: m('Dobra') }]), num('tom', m('Tom'), 1000, 16000, 6000, { unidade: 'Hz', passo: 100 }), num('saida', m('Volume de saída'), -24, 6, -6, { unidade: 'dB', sinal: true }), porc('mistura', m('Mistura'), 1)],
     criar: misturado((taxa) => new Distorcao(taxa)),
   },
   {
     id: 'overdrive',
     categoria: 'audio',
-    nome: 'Overdrive',
+    nome: m('Overdrive'),
     icone: 'chama',
-    descricao: 'Saturação assimétrica de amplificador.',
-    params: [num('drive', 'Drive', 0, 30, 12, { unidade: 'dB' }), num('tom', 'Tom', 1500, 12000, 4500, { unidade: 'Hz', passo: 100 }), num('saida', 'Volume de saída', -24, 6, -6, { unidade: 'dB', sinal: true }), porc('mistura', 'Mistura', 1)],
+    descricao: m('Saturação assimétrica de amplificador.'),
+    params: [num('drive', m('Drive'), 0, 30, 12, { unidade: 'dB' }), num('tom', m('Tom'), 1500, 12000, 4500, { unidade: 'Hz', passo: 100 }), num('saida', m('Volume de saída'), -24, 6, -6, { unidade: 'dB', sinal: true }), porc('mistura', m('Mistura'), 1)],
     criar: misturado((taxa) => {
       const d = new Distorcao(taxa)
       return { configurar: (p) => d.configurar({ ...p, tipo: 'suave', vies: 0.25 }), reiniciar: () => d.reiniciar(), processar: (L, R, n) => d.processar(L, R, n) }
@@ -1070,19 +1071,19 @@ const EFEITOS_LISTA = [
   {
     id: 'bitcrusher',
     categoria: 'audio',
-    nome: 'Bitcrusher',
+    nome: m('Bitcrusher'),
     icone: 'pixel',
-    descricao: 'Som de videogame antigo: menos bits e menos amostras.',
-    params: [num('bits', 'Bits', 1, 16, 8, { passo: 1, unidade: 'bits' }), num('taxa', 'Taxa', 500, 44100, 11025, { unidade: 'Hz', passo: 25 }), porc('mistura', 'Mistura', 1)],
+    descricao: m('Som de videogame antigo: menos bits e menos amostras.'),
+    params: [num('bits', m('Bits'), 1, 16, 8, { passo: 1, unidade: 'bits' }), num('taxa', m('Taxa'), 500, 44100, 11025, { unidade: 'Hz', passo: 25 }), porc('mistura', m('Mistura'), 1)],
     criar: misturado((taxa) => new Bitcrusher(taxa)),
   },
   {
     id: 'tremolo',
     categoria: 'audio',
-    nome: 'Tremolo',
+    nome: m('Tremolo'),
     icone: 'vibrar',
-    descricao: 'Volume pulsando.',
-    params: [num('taxa', 'Velocidade', 0.5, 20, 5, { unidade: 'Hz', passo: 0.1 }), porc('profundidade', 'Profundidade', 0.6), opcao('forma', 'Forma', 'seno', [{ valor: 'seno', rotulo: 'Suave' }, { valor: 'triangulo', rotulo: 'Triângulo' }, { valor: 'quadrada', rotulo: 'Liga/desliga' }]), caixa('estereo', 'Alternar entre os lados', false)],
+    descricao: m('Volume pulsando.'),
+    params: [num('taxa', m('Velocidade'), 0.5, 20, 5, { unidade: 'Hz', passo: 0.1 }), porc('profundidade', m('Profundidade'), 0.6), opcao('forma', m('Forma'), 'seno', [{ valor: 'seno', rotulo: m('Suave') }, { valor: 'triangulo', rotulo: m('Triângulo') }, { valor: 'quadrada', rotulo: m('Liga/desliga') }]), caixa('estereo', m('Alternar entre os lados'), false)],
     criar: (taxa) => {
       const t = new Tremolo(taxa)
       return { configurar: (p) => t.configurar(p), reiniciar: () => t.reiniciar(), processar: (L, R, n) => t.processar(L, R, n) }
@@ -1092,10 +1093,10 @@ const EFEITOS_LISTA = [
     id: 'vibrato',
     categoria: 'audio',
     voz: true,
-    nome: 'Vibrato',
+    nome: m('Vibrato'),
     icone: 'onda',
-    descricao: 'O tom oscilando levemente.',
-    params: [num('taxa', 'Velocidade', 0.5, 12, 5, { unidade: 'Hz', passo: 0.1 }), porc('profundidade', 'Profundidade', 0.4)],
+    descricao: m('O tom oscilando levemente.'),
+    params: [num('taxa', m('Velocidade'), 0.5, 12, 5, { unidade: 'Hz', passo: 0.1 }), porc('profundidade', m('Profundidade'), 0.4)],
     criar: (taxa) => {
       const m = new Modulado(taxa, 'vibrato')
       return { configurar: (p) => m.configurar({ ...p, atraso: 1 }), reiniciar: () => m.reiniciar(), processar: (L, R, n) => m.processar(L, R, n) }
@@ -1104,10 +1105,10 @@ const EFEITOS_LISTA = [
   {
     id: 'estereo',
     categoria: 'audio',
-    nome: 'Estéreo largo',
+    nome: m('Estéreo largo'),
     icone: 'largura',
-    descricao: 'Abre (ou fecha) a imagem estéreo.',
-    params: [num('largura', 'Largura', 0, 3, 1.6, { passo: 0.01, unidade: '%', escala: 100 }), num('haas', 'Abrir som mono (Haas)', 0, 30, 0, { unidade: 'ms', passo: 0.5 })],
+    descricao: m('Abre (ou fecha) a imagem estéreo.'),
+    params: [num('largura', m('Largura'), 0, 3, 1.6, { passo: 0.01, unidade: '%', escala: 100 }), num('haas', m('Abrir som mono (Haas)'), 0, 30, 0, { unidade: 'ms', passo: 0.5 })],
     criar: (taxa) => {
       const e = new Estereo(taxa)
       return { configurar: (p) => e.configurar(p), reiniciar: () => e.reiniciar(), processar: (L, R, n) => e.processar(L, R, n) }
@@ -1116,19 +1117,19 @@ const EFEITOS_LISTA = [
   {
     id: 'lofi',
     categoria: 'audio',
-    nome: 'Lo-fi',
+    nome: m('Lo-fi'),
     icone: 'vinil',
-    descricao: 'Fita gasta e disco de vinil.',
-    params: [num('banda', 'Banda', 1500, 12000, 4000, { unidade: 'Hz', passo: 100 }), num('bits', 'Bits', 4, 16, 10, { passo: 1, unidade: 'bits' }), porc('ruido', 'Chiado', 0.2), porc('oscilacao', 'Oscilação da fita', 0.3), porc('estalos', 'Estalos', 0.15), porc('mistura', 'Mistura', 1)],
+    descricao: m('Fita gasta e disco de vinil.'),
+    params: [num('banda', m('Banda'), 1500, 12000, 4000, { unidade: 'Hz', passo: 100 }), num('bits', m('Bits'), 4, 16, 10, { passo: 1, unidade: 'bits' }), porc('ruido', m('Chiado'), 0.2), porc('oscilacao', m('Oscilação da fita'), 0.3), porc('estalos', m('Estalos'), 0.15), porc('mistura', m('Mistura'), 1)],
     criar: misturado((taxa) => new LoFi(taxa)),
   },
   {
     id: 'anel',
     categoria: 'audio',
-    nome: 'Modulação em anel',
+    nome: m('Modulação em anel'),
     icone: 'circulo',
-    descricao: 'Sons metálicos e de sino.',
-    params: [num('frequencia', 'Frequência', 1, 2000, 30, { unidade: 'Hz' }), porc('mistura', 'Mistura', 1)],
+    descricao: m('Sons metálicos e de sino.'),
+    params: [num('frequencia', m('Frequência'), 1, 2000, 30, { unidade: 'Hz' }), porc('mistura', m('Mistura'), 1)],
     criar: (taxa) => {
       const a = new Anel(taxa)
       return { configurar: (p) => a.configurar(p), reiniciar: () => a.reiniciar(), processar: (L, R, n) => a.processar(L, R, n) }
@@ -1139,10 +1140,10 @@ const EFEITOS_LISTA = [
   {
     id: 'eq',
     categoria: 'eq',
-    nome: 'Equalizador',
+    nome: m('Equalizador'),
     icone: 'equalizador',
-    descricao: 'Paramétrico (5 bandas) ou gráfico (10 faixas), com a curva ao vivo.',
-    params: [opcao('modo', 'Modo', 'parametrico', [{ valor: 'parametrico', rotulo: 'Paramétrico' }, { valor: 'grafico', rotulo: 'Gráfico' }]), num('ganho', 'Ganho geral', -12, 12, 0, { unidade: 'dB', passo: 0.5, sinal: true })],
+    descricao: m('Paramétrico (5 bandas) ou gráfico (10 faixas), com a curva ao vivo.'),
+    params: [opcao('modo', m('Modo'), 'parametrico', [{ valor: 'parametrico', rotulo: m('Paramétrico') }, { valor: 'grafico', rotulo: m('Gráfico') }]), num('ganho', m('Ganho geral'), -12, 12, 0, { unidade: 'dB', passo: 0.5, sinal: true })],
     extra: () => ({ bandas: bandasPadrao(), grafico: FREQS_GRAFICO.map(() => 0) }),
     criar: (taxa) => {
       const b = new Biquads()
@@ -1163,46 +1164,46 @@ const EFEITOS_LISTA = [
   {
     id: 'graves',
     categoria: 'eq',
-    nome: 'Reforço de graves',
+    nome: m('Reforço de graves'),
     icone: 'graves',
-    descricao: 'Mais peso no grave.',
-    params: [num('ganho', 'Reforço', 0, 18, 6, { unidade: 'dB', passo: 0.5 }), num('frequencia', 'Até', 40, 250, 100, { unidade: 'Hz' })],
+    descricao: m('Mais peso no grave.'),
+    params: [num('ganho', m('Reforço'), 0, 18, 6, { unidade: 'dB', passo: 0.5 }), num('frequencia', mc('frequência', 'Até'), 40, 250, 100, { unidade: 'Hz' })],
     criar: (taxa) => new Filtro(taxa, (p, t) => [coefBiquad('graves', p.frequencia, 0.9, p.ganho, t)]),
   },
   {
     id: 'agudos',
     categoria: 'eq',
-    nome: 'Reforço de agudos',
+    nome: m('Reforço de agudos'),
     icone: 'brilho',
-    descricao: 'Mais brilho e clareza.',
-    params: [num('ganho', 'Reforço', 0, 18, 5, { unidade: 'dB', passo: 0.5 }), num('frequencia', 'A partir de', 2000, 12000, 6000, { unidade: 'Hz', passo: 100 })],
+    descricao: m('Mais brilho e clareza.'),
+    params: [num('ganho', m('Reforço'), 0, 18, 5, { unidade: 'dB', passo: 0.5 }), num('frequencia', m('A partir de'), 2000, 12000, 6000, { unidade: 'Hz', passo: 100 })],
     criar: (taxa) => new Filtro(taxa, (p, t) => [coefBiquad('agudos', p.frequencia, 0.9, p.ganho, t)]),
   },
   {
     id: 'passaAlta',
     categoria: 'eq',
-    nome: 'Passa-altas',
+    nome: m('Passa-altas'),
     icone: 'passaAlta',
-    descricao: 'Corta os graves abaixo da frequência (ronco, vento, pancadas).',
-    params: [num('frequencia', 'Frequência', 20, 2000, 100, { unidade: 'Hz' }), opcao('inclinacao', 'Inclinação', 24, [12, 24, 48].map((v) => ({ valor: v, rotulo: `${v} dB/oit.` })))],
+    descricao: m('Corta os graves abaixo da frequência (ronco, vento, pancadas).'),
+    params: [num('frequencia', m('Frequência'), 20, 2000, 100, { unidade: 'Hz' }), opcao('inclinacao', mc('eq', 'Inclinação'), 24, [12, 24, 48].map((v) => ({ valor: v, rotulo: m('{n} dB/oit.'), vars: { n: v } })))],
     criar: (taxa) => new Filtro(taxa, (p, t) => coefsInclinacao('passaAlta', p.frequencia, p.inclinacao, t)),
   },
   {
     id: 'passaBaixa',
     categoria: 'eq',
-    nome: 'Passa-baixas',
+    nome: m('Passa-baixas'),
     icone: 'passaBaixa',
-    descricao: 'Corta os agudos acima da frequência (chiado, som abafado).',
-    params: [num('frequencia', 'Frequência', 300, 20000, 8000, { unidade: 'Hz', passo: 50 }), opcao('inclinacao', 'Inclinação', 24, [12, 24, 48].map((v) => ({ valor: v, rotulo: `${v} dB/oit.` })))],
+    descricao: m('Corta os agudos acima da frequência (chiado, som abafado).'),
+    params: [num('frequencia', m('Frequência'), 300, 20000, 8000, { unidade: 'Hz', passo: 50 }), opcao('inclinacao', mc('eq', 'Inclinação'), 24, [12, 24, 48].map((v) => ({ valor: v, rotulo: m('{n} dB/oit.'), vars: { n: v } })))],
     criar: (taxa) => new Filtro(taxa, (p, t) => coefsInclinacao('passaBaixa', p.frequencia, p.inclinacao, t)),
   },
   {
     id: 'passaBanda',
     categoria: 'eq',
-    nome: 'Passa-banda',
+    nome: m('Passa-banda'),
     icone: 'passaBanda',
-    descricao: 'Deixa passar só uma faixa de frequências.',
-    params: [num('frequencia', 'Centro', 100, 8000, 1000, { unidade: 'Hz', passo: 10 }), num('largura', 'Largura', 0.3, 4, 2, { unidade: 'oit.', passo: 0.1 })],
+    descricao: m('Deixa passar só uma faixa de frequências.'),
+    params: [num('frequencia', m('Centro'), 100, 8000, 1000, { unidade: 'Hz', passo: 10 }), num('largura', m('Largura'), 0.3, 4, 2, { unidade: 'oit.', passo: 0.1 })],
     criar: (taxa) =>
       new Filtro(taxa, (p, t) => {
         const lo = p.frequencia / 2 ** (p.largura / 2)
@@ -1213,10 +1214,10 @@ const EFEITOS_LISTA = [
   {
     id: 'compressor',
     categoria: 'eq',
-    nome: 'Compressor',
+    nome: m('Compressor'),
     icone: 'compressor',
-    descricao: 'Iguala o volume: abaixa o que passa do limiar.',
-    params: [num('limiar', 'Limiar', -60, 0, -18, { unidade: 'dB' }), num('razao', 'Razão', 1, 20, 4, { unidade: ':1', passo: 0.5 }), num('ataque', 'Ataque', 0.1, 100, 10, { unidade: 'ms', passo: 0.1 }), num('liberacao', 'Liberação', 10, 1000, 120, { unidade: 'ms' }), num('joelho', 'Joelho', 0, 12, 6, { unidade: 'dB', passo: 0.5 }), num('ganho', 'Ganho de saída', 0, 24, 4, { unidade: 'dB', passo: 0.5 })],
+    descricao: m('Iguala o volume: abaixa o que passa do limiar.'),
+    params: [num('limiar', m('Limiar'), -60, 0, -18, { unidade: 'dB' }), num('razao', m('Razão'), 1, 20, 4, { unidade: ':1', passo: 0.5 }), num('ataque', m('Ataque'), 0.1, 100, 10, { unidade: 'ms', passo: 0.1 }), num('liberacao', m('Liberação'), 10, 1000, 120, { unidade: 'ms' }), num('joelho', m('Joelho'), 0, 12, 6, { unidade: 'dB', passo: 0.5 }), num('ganho', m('Ganho de saída'), 0, 24, 4, { unidade: 'dB', passo: 0.5 })],
     criar: (taxa) => {
       const c = new Compressor(taxa)
       return { configurar: (p) => c.configurar(p), reiniciar: () => c.reiniciar(), processar: (L, R, n) => c.processar(L, R, n) }
@@ -1225,10 +1226,10 @@ const EFEITOS_LISTA = [
   {
     id: 'limitador',
     categoria: 'eq',
-    nome: 'Limitador',
+    nome: m('Limitador'),
     icone: 'teto',
-    descricao: 'Nenhum pico passa do teto.',
-    params: [num('teto', 'Teto', -12, 0, -1, { unidade: 'dB', passo: 0.1 }), num('ganho', 'Ganho de entrada', 0, 24, 0, { unidade: 'dB', passo: 0.5 }), num('liberacao', 'Liberação', 10, 500, 80, { unidade: 'ms' })],
+    descricao: m('Nenhum pico passa do teto.'),
+    params: [num('teto', m('Teto'), -12, 0, -1, { unidade: 'dB', passo: 0.1 }), num('ganho', m('Ganho de entrada'), 0, 24, 0, { unidade: 'dB', passo: 0.5 }), num('liberacao', m('Liberação'), 10, 500, 80, { unidade: 'ms' })],
     criar: (taxa) => {
       const l = new Limitador(taxa)
       return {
@@ -1244,10 +1245,10 @@ const EFEITOS_LISTA = [
   {
     id: 'portao',
     categoria: 'eq',
-    nome: 'Noise gate',
+    nome: m('Noise gate'),
     icone: 'portao',
-    descricao: 'Silencia os intervalos entre as falas.',
-    params: [num('limiar', 'Limiar', -80, -10, -45, { unidade: 'dB' }), num('alcance', 'Quanto abaixa', -80, 0, -60, { unidade: 'dB' }), num('ataque', 'Ataque', 0.1, 50, 2, { unidade: 'ms', passo: 0.1 }), num('segurar', 'Segurar', 0, 500, 60, { unidade: 'ms' }), num('liberacao', 'Liberação', 10, 1000, 120, { unidade: 'ms' })],
+    descricao: m('Silencia os intervalos entre as falas.'),
+    params: [num('limiar', m('Limiar'), -80, -10, -45, { unidade: 'dB' }), num('alcance', m('Quanto abaixa'), -80, 0, -60, { unidade: 'dB' }), num('ataque', m('Ataque'), 0.1, 50, 2, { unidade: 'ms', passo: 0.1 }), num('segurar', m('Segurar'), 0, 500, 60, { unidade: 'ms' }), num('liberacao', m('Liberação'), 10, 1000, 120, { unidade: 'ms' })],
     criar: (taxa) => {
       const g = new Portao(taxa)
       return { configurar: (p) => g.configurar(p), reiniciar: () => g.reiniciar(), processar: (L, R, n) => g.processar(L, R, n) }
@@ -1256,10 +1257,10 @@ const EFEITOS_LISTA = [
   {
     id: 'deesser',
     categoria: 'eq',
-    nome: 'De-esser',
+    nome: m('De-esser'),
     icone: 'sibilancia',
-    descricao: 'Suaviza o "s" chiado.',
-    params: [num('frequencia', 'A partir de', 3000, 10000, 6000, { unidade: 'Hz', passo: 100 }), num('limiar', 'Limiar', -50, 0, -28, { unidade: 'dB' }), num('reducao', 'Redução máxima', 0, 24, 12, { unidade: 'dB' })],
+    descricao: m('Suaviza o "s" chiado.'),
+    params: [num('frequencia', m('A partir de'), 3000, 10000, 6000, { unidade: 'Hz', passo: 100 }), num('limiar', m('Limiar'), -50, 0, -28, { unidade: 'dB' }), num('reducao', m('Redução máxima'), 0, 24, 12, { unidade: 'dB' })],
     criar: (taxa) => {
       const d = new DeEsser(taxa)
       return { configurar: (p) => d.configurar(p), reiniciar: () => d.reiniciar(), processar: (L, R, n) => d.processar(L, R, n) }
@@ -1268,10 +1269,10 @@ const EFEITOS_LISTA = [
   {
     id: 'expansor',
     categoria: 'eq',
-    nome: 'Expansor',
+    nome: m('Expansor'),
     icone: 'expansor',
-    descricao: 'Abaixa ainda mais o que já está baixo (ruído entre frases).',
-    params: [num('limiar', 'Limiar', -70, -10, -40, { unidade: 'dB' }), num('razao', 'Razão', 1, 8, 2, { unidade: ':1', passo: 0.1 }), num('ataque', 'Ataque', 0.1, 50, 5, { unidade: 'ms', passo: 0.1 }), num('liberacao', 'Liberação', 10, 1000, 150, { unidade: 'ms' })],
+    descricao: m('Abaixa ainda mais o que já está baixo (ruído entre frases).'),
+    params: [num('limiar', m('Limiar'), -70, -10, -40, { unidade: 'dB' }), num('razao', m('Razão'), 1, 8, 2, { unidade: ':1', passo: 0.1 }), num('ataque', m('Ataque'), 0.1, 50, 5, { unidade: 'ms', passo: 0.1 }), num('liberacao', m('Liberação'), 10, 1000, 150, { unidade: 'ms' })],
     criar: (taxa) => {
       const e = new Expansor(taxa)
       return { configurar: (p) => e.configurar(p), reiniciar: () => e.reiniciar(), processar: (L, R, n) => e.processar(L, R, n) }
@@ -1282,10 +1283,10 @@ const EFEITOS_LISTA = [
   {
     id: 'ruido',
     categoria: 'limpeza',
-    nome: 'Redução de ruído',
+    nome: m('Redução de ruído'),
     icone: 'magica',
-    descricao: 'Tira chiado e ruído constante. Melhor ainda capturando um trecho só de ruído.',
-    params: [num('reducao', 'Redução', 6, 40, 18, { unidade: 'dB' }), num('sensibilidade', 'Sensibilidade', 0.5, 4, 2, { passo: 0.1 }), porc('suavizar', 'Suavidade', 0.6)],
+    descricao: m('Tira chiado e ruído constante. Melhor ainda capturando um trecho só de ruído.'),
+    params: [num('reducao', m('Redução'), 6, 40, 18, { unidade: 'dB' }), num('sensibilidade', m('Sensibilidade'), 0.5, 4, 2, { passo: 0.1 }), porc('suavizar', m('Suavidade'), 0.6)],
     extra: () => ({ perfil: null }),
     criar: (taxa) => {
       const r = new ReducaoRuido(taxa)
@@ -1302,10 +1303,10 @@ const EFEITOS_LISTA = [
   {
     id: 'ruidoFundo',
     categoria: 'limpeza',
-    nome: 'Remover ruído de fundo',
+    nome: m('Remover ruído de fundo'),
     icone: 'vassoura',
-    descricao: 'Num clique: ruído constante, ronco grave e o que sobra entre as falas.',
-    params: [porc('forca', 'Força', 0.6)],
+    descricao: m('Num clique: ruído constante, ronco grave e o que sobra entre as falas.'),
+    params: [porc('forca', m('Força'), 0.6)],
     criar: (taxa) => {
       const f = new Biquads()
       const r = new ReducaoRuido(taxa)
@@ -1328,19 +1329,19 @@ const EFEITOS_LISTA = [
   {
     id: 'zumbido',
     categoria: 'limpeza',
-    nome: 'Remover zumbido',
+    nome: m('Remover zumbido'),
     icone: 'tomada',
-    descricao: 'Tira o zumbido da rede elétrica (60 Hz no Brasil) e os harmônicos.',
-    params: [opcao('frequencia', 'Rede elétrica', 60, [{ valor: 60, rotulo: '60 Hz (Brasil, Américas)' }, { valor: 50, rotulo: '50 Hz (Europa, Ásia)' }]), num('harmonicos', 'Harmônicos', 1, 10, 6, { passo: 1 }), opcao('largura', 'Precisão', 30, [{ valor: 60, rotulo: 'Estreita' }, { valor: 30, rotulo: 'Média' }, { valor: 10, rotulo: 'Larga' }])],
+    descricao: m('Tira o zumbido da rede elétrica (60 Hz no Brasil) e os harmônicos.'),
+    params: [opcao('frequencia', m('Rede elétrica'), 60, [{ valor: 60, rotulo: m('60 Hz (Brasil, Américas)') }, { valor: 50, rotulo: m('50 Hz (Europa, Ásia)') }]), num('harmonicos', m('Harmônicos'), 1, 10, 6, { passo: 1 }), opcao('largura', m('Precisão'), 30, [{ valor: 60, rotulo: m('Estreita') }, { valor: 30, rotulo: m('Média') }, { valor: 10, rotulo: m('Larga') }])],
     criar: (taxa) => new Filtro(taxa, (p, t) => Array.from({ length: p.harmonicos }, (_, k) => coefBiquad('notch', p.frequencia * (k + 1), p.largura, 0, t)).filter((_, k) => p.frequencia * (k + 1) < t / 2)),
   },
   {
     id: 'cliques',
     categoria: 'limpeza',
-    nome: 'Remover cliques',
+    nome: m('Remover cliques'),
     icone: 'clique',
-    descricao: 'Estalos de vinil, cliques digitais e da boca.',
-    params: [num('sensibilidade', 'Sensibilidade', 1, 10, 5, { passo: 0.5 }), num('maximo', 'Tamanho máximo', 0.5, 5, 2, { unidade: 'ms', passo: 0.1 })],
+    descricao: m('Estalos de vinil, cliques digitais e da boca.'),
+    params: [num('sensibilidade', m('Sensibilidade'), 1, 10, 5, { passo: 0.5 }), num('maximo', mc('duração', 'Tamanho máximo'), 0.5, 5, 2, { unidade: 'ms', passo: 0.1 })],
     criar: (taxa) => {
       let opcoes = {}
       const c = new ComContexto(1024, 192, (b, C, B) => tirarCliques(b, C, B, opcoes))
@@ -1359,10 +1360,10 @@ const EFEITOS_LISTA = [
   {
     id: 'cortes',
     categoria: 'limpeza',
-    nome: 'Refazer picos cortados',
+    nome: m('Refazer picos cortados'),
     icone: 'declip',
-    descricao: 'Recupera a forma de onda onde o volume estourou (clipping).',
-    params: [num('tolerancia', 'Tolerância', 0.05, 2, 0.2, { unidade: '%', passo: 0.05 }), num('ganho', 'Abaixar depois', -12, 0, -3, { unidade: 'dB', passo: 0.5 })],
+    descricao: m('Recupera a forma de onda onde o volume estourou (clipping).'),
+    params: [num('tolerancia', m('Tolerância'), 0.05, 2, 0.2, { unidade: '%', passo: 0.05 }), num('ganho', m('Abaixar depois'), -12, 0, -3, { unidade: 'dB', passo: 0.5 })],
     criar: (taxa) => {
       let tol = 0.002
       const c = new ComContexto(2048, 256, (b, C, B) => refazerCortes(b, C, B, { tolerancia: tol }))
@@ -1414,18 +1415,28 @@ export function criarProcessador(ef, taxa = TAXA) {
   return proc
 }
 
+/** Texto de uma opção de parâmetro na língua da página (números ficam como estão). */
+export const textoOpcao = (o) => (o.fixo ? o.rotulo : t(o.rotulo, o.vars))
+
+/** Opções de um parâmetro prontas para Seletor/Segmentado (valor fixo, rótulo traduzido). */
+export const opcoesTraduzidas = (opcoes) => opcoes.map((o) => ({ ...o, rotulo: textoOpcao(o) }))
+
 /** Valor de um parâmetro como texto ("−6 dB", "350 ms", "40%"). */
 export function formatarParam(def, v) {
-  if (def.tipo === 'caixa') return v ? 'Sim' : 'Não'
-  if (def.tipo === 'opcao') return def.opcoes.find((o) => o.valor === v)?.rotulo ?? String(v)
+  if (def.tipo === 'caixa') return v ? t('Sim') : t('Não')
+  if (def.tipo === 'opcao') {
+    const o = def.opcoes.find((x) => x.valor === v)
+    return o ? textoOpcao(o) : String(v)
+  }
   const x = def.escala ? v * def.escala : v
   const casas = def.escala ? 0 : def.passo >= 1 ? 0 : def.passo >= 0.1 ? 1 : 2
-  let un = def.unidade ?? ''
+  // "oit." (oitava) é abreviação em português; as outras unidades valem em qualquer língua.
+  let un = def.unidade === 'oit.' ? t('oit.') : (def.unidade ?? '')
   let txt
   if (un === 'Hz' && Math.abs(x) >= 1000) {
-    txt = (x / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+    txt = (x / 1000).toLocaleString(tagIdioma(), { maximumFractionDigits: 2 })
     un = 'kHz'
-  } else txt = x.toLocaleString('pt-BR', { maximumFractionDigits: casas })
+  } else txt = x.toLocaleString(tagIdioma(), { maximumFractionDigits: casas })
   const sep = !un || un === '%' || un === ':1' ? '' : ' '
   return `${def.sinal && x > 0 ? '+' : ''}${txt}${sep}${un}`
 }
@@ -1434,15 +1445,15 @@ export function formatarParam(def, v) {
 
 const e = (tipo, p) => ({ tipo, p })
 export const PRESETS_VOZ = [
-  { id: 'robo', rotulo: 'Robô', icone: 'robo', cadeia: [e('vozRobo', { tom: 100, metal: 40 })] },
-  { id: 'grave', rotulo: 'Grave', icone: 'volume', cadeia: [e('vozGrave', { grave: 6, corpo: -2 }), e('compressor', { limiar: -20, razao: 3, ganho: 3 })] },
-  { id: 'aguda', rotulo: 'Aguda', icone: 'volume', cadeia: [e('vozAguda', { agudo: 6, corpo: 2 })] },
-  { id: 'radio', rotulo: 'Rádio', icone: 'radio', cadeia: [e('vozRadio', {}), e('limitador', { teto: -1 })] },
-  { id: 'telefone', rotulo: 'Telefone', icone: 'telefone', cadeia: [e('vozTelefone', {})] },
-  { id: 'monstro', rotulo: 'Monstro', icone: 'fantasma', cadeia: [e('vozMonstro', {}), e('reverb', { tamanho: 0.5, mistura: 0.2 })] },
+  { id: 'robo', rotulo: m('Robô'), icone: 'robo', cadeia: [e('vozRobo', { tom: 100, metal: 40 })] },
+  { id: 'grave', rotulo: m('Grave'), icone: 'volume', cadeia: [e('vozGrave', { grave: 6, corpo: -2 }), e('compressor', { limiar: -20, razao: 3, ganho: 3 })] },
+  { id: 'aguda', rotulo: m('Aguda'), icone: 'volume', cadeia: [e('vozAguda', { agudo: 6, corpo: 2 })] },
+  { id: 'radio', rotulo: m('Rádio'), icone: 'radio', cadeia: [e('vozRadio', {}), e('limitador', { teto: -1 })] },
+  { id: 'telefone', rotulo: m('Telefone'), icone: 'telefone', cadeia: [e('vozTelefone', {})] },
+  { id: 'monstro', rotulo: m('Monstro'), icone: 'fantasma', cadeia: [e('vozMonstro', {}), e('reverb', { tamanho: 0.5, mistura: 0.2 })] },
   {
     id: 'estudio',
-    rotulo: 'Estúdio',
+    rotulo: m('Estúdio'),
     icone: 'microfoneVoz',
     cadeia: [
       e('portao', { limiar: -50, alcance: -25 }),
@@ -1456,7 +1467,7 @@ export const PRESETS_VOZ = [
   },
   {
     id: 'podcast',
-    rotulo: 'Podcast',
+    rotulo: m('Podcast'),
     icone: 'fones',
     cadeia: [
       e('ruidoFundo', { forca: 0.5 }),
@@ -1469,17 +1480,17 @@ export const PRESETS_VOZ = [
   },
   {
     id: 'vintage',
-    rotulo: 'Vintage',
+    rotulo: m('Vintage'),
     icone: 'vinil',
     cadeia: [e('passaBanda', { frequencia: 1400, largura: 2.6 }), e('lofi', { banda: 5000, bits: 12, ruido: 0.15, oscilacao: 0.25, estalos: 0.2 }), e('reverb', { tamanho: 0.35, mistura: 0.15 })],
   },
-  { id: 'espacial', rotulo: 'Espacial', icone: 'foguete', cadeia: [e('vozEspacial', {})] },
+  { id: 'espacial', rotulo: m('Espacial'), icone: 'foguete', cadeia: [e('vozEspacial', {})] },
 ]
 
 /** Presets de limpeza (combinações das peças acima). */
 export const PRESETS_LIMPEZA = [
-  { id: 'reparo', rotulo: 'Reparo rápido', icone: 'magica', descricao: 'Picos cortados, cliques e ruído de fundo, nessa ordem.', cadeia: [e('cortes', {}), e('cliques', {}), e('ruidoFundo', { forca: 0.4 })] },
-  { id: 'voz', rotulo: 'Voz limpa', icone: 'microfoneVoz', descricao: 'Ronco, zumbido, ruído e chiado do "s".', cadeia: [e('passaAlta', { frequencia: 80 }), e('zumbido', {}), e('ruido', {}), e('deesser', {})] },
+  { id: 'reparo', rotulo: m('Reparo rápido'), icone: 'magica', descricao: m('Picos cortados, cliques e ruído de fundo, nessa ordem.'), cadeia: [e('cortes', {}), e('cliques', {}), e('ruidoFundo', { forca: 0.4 })] },
+  { id: 'voz', rotulo: m('Voz limpa'), icone: 'microfoneVoz', descricao: m('Ronco, zumbido, ruído e chiado do "s".'), cadeia: [e('passaAlta', { frequencia: 80 }), e('zumbido', {}), e('ruido', {}), e('deesser', {})] },
 ]
 
 /** Cadeia de um preset, com ids novos. */

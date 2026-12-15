@@ -11,6 +11,7 @@
  */
 
 import { ErroAmigavel } from '../nucleo/tarefa'
+import { t } from '../i18n/index.js'
 
 const CORE = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm'
 
@@ -19,7 +20,7 @@ let fila = Promise.resolve()
 
 export function obterFfmpeg(aoProgredir) {
   carregando ??= (async () => {
-    aoProgredir?.(null, 'Carregando o motor de vídeo (só na primeira vez)')
+    aoProgredir?.(null, t('Carregando o motor de vídeo (só na primeira vez)'))
     const [{ FFmpeg }, { toBlobURL }] = await Promise.all([import('@ffmpeg/ffmpeg'), import('@ffmpeg/util')])
     const ffmpeg = new FFmpeg()
     // Blob URLs: o worker do ffmpeg só importa scripts da própria origem.
@@ -91,7 +92,7 @@ async function prepararEntradas(ff, entradas) {
  * Devolve Uint8Array (ou lista, se `saida` for lista).
  * Progresso: lido do log ("time=…") contra a duração.
  */
-export async function executarFfmpeg({ entradas, args, saida, duracao, aoProgredir, aoLog: ouvinte, sinal, rotulo = 'Convertendo' }) {
+export async function executarFfmpeg({ entradas, args, saida, duracao, aoProgredir, aoLog: ouvinte, sinal, rotulo = t('Convertendo') }) {
   const anterior = fila
   let liberar
   fila = new Promise((r) => (liberar = r))
@@ -100,7 +101,7 @@ export async function executarFfmpeg({ entradas, args, saida, duracao, aoProgred
     const ff = await obterFfmpeg(aoProgredir)
     if (sinal?.aborted) throw new DOMException('Cancelado', 'AbortError')
 
-    aoProgredir?.(null, 'Preparando os arquivos')
+    aoProgredir?.(null, t('Preparando os arquivos'))
     const preparadas = await prepararEntradas(ff, entradas)
     const argsFinais = args.map((a) => preparadas.caminhos.get(a) ?? a)
 
@@ -116,8 +117,8 @@ export async function executarFfmpeg({ entradas, args, saida, duracao, aoProgred
         const d = /Duration: (\d+):(\d+):([\d.]+)/.exec(message)
         if (d) total = segundos(d[1], d[2], d[3])
       }
-      const t = /time=\s*(\d+):(\d+):([\d.]+)/.exec(message)
-      if (t && total) aoProgredir?.(Math.min(segundos(t[1], t[2], t[3]) / total, 0.99), rotulo)
+      const tempo = /time=\s*(\d+):(\d+):([\d.]+)/.exec(message)
+      if (tempo && total) aoProgredir?.(Math.min(segundos(tempo[1], tempo[2], tempo[3]) / total, 0.99), rotulo)
     }
     ff.on('log', aoLog)
     aoProgredir?.(total ? 0 : null, rotulo)
@@ -144,7 +145,7 @@ export async function executarFfmpeg({ entradas, args, saida, duracao, aoProgred
       for (const nome of saidas) lidos.push(await ff.readFile(nome))
       return Array.isArray(saida) ? lidos : lidos[0]
     } catch (erro) {
-      if (travou) throw new ErroAmigavel('O processamento parou de responder — o navegador provavelmente ficou sem memória. Tente um trecho menor, uma resolução menor ou feche outras abas.')
+      if (travou) throw new ErroAmigavel(t('O processamento parou de responder — o navegador provavelmente ficou sem memória. Tente um trecho menor, uma resolução menor ou feche outras abas.'))
       throw erro
     } finally {
       clearInterval(vigia)
@@ -177,8 +178,8 @@ export async function executarComVariasSaidas({ entradas, args, prefixo, aoProgr
     const ff = await obterFfmpeg(aoProgredir)
     const preparadas = await prepararEntradas(ff, entradas)
     const aoLog = ({ message }) => {
-      const t = /time=\s*(\d+):(\d+):([\d.]+)/.exec(message)
-      if (t && duracao) aoProgredir?.(Math.min(segundos(t[1], t[2], t[3]) / duracao, 0.99), rotulo)
+      const tempo = /time=\s*(\d+):(\d+):([\d.]+)/.exec(message)
+      if (tempo && duracao) aoProgredir?.(Math.min(segundos(tempo[1], tempo[2], tempo[3]) / duracao, 0.99), rotulo)
     }
     ff.on('log', aoLog)
     try {

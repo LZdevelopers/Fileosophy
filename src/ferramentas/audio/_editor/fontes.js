@@ -8,6 +8,7 @@ import { processarAudio } from '../../../motores/midia'
 import { ErroAmigavel, cancelado } from '../../../nucleo/tarefa'
 import { TAXA } from './dsp.js'
 import { lerWav } from './medidas.js'
+import { t } from '../../../i18n/index.js'
 
 export const JANELA = 0.02 // s por janela de energia
 export const NIVEIS = [64, 1024, 16384] // amostras por coluna de pico em cada nível
@@ -31,7 +32,7 @@ async function decodificarNavegador(arquivo) {
 
 /** Formatos que o navegador não lê (WMA, AMR, AIFF…) ou arquivos enormes: o ffmpeg converte para WAV. */
 async function decodificarFfmpeg(arquivo, ctx) {
-  const wav = await processarAudio(arquivo, { formato: 'wav', canais: 2, taxa: TAXA }, { sinal: ctx?.sinal, progresso: (v) => ctx?.progresso?.(v * 0.9, 'Convertendo o áudio') })
+  const wav = await processarAudio(arquivo, { formato: 'wav', canais: 2, taxa: TAXA }, { sinal: ctx?.sinal, progresso: (v) => ctx?.progresso?.(v * 0.9, t('Convertendo o áudio')) })
   const { canais } = await lerWav(wav)
   return canais
 }
@@ -52,7 +53,7 @@ export async function decodificar(arquivo, { sinal, progresso, usado = 0 } = {})
   let canais = null
   if (arquivo.size <= MAX_DECODIFICAR) {
     try {
-      progresso?.(null, 'Lendo o áudio')
+      progresso?.(null, t('Lendo o áudio'))
       canais = await decodificarNavegador(arquivo)
     } catch {
       canais = null
@@ -63,10 +64,10 @@ export async function decodificar(arquivo, { sinal, progresso, usado = 0 } = {})
   cancelado(sinal)
   canais = monoSeIgual(canais)
   const frames = canais[0]?.length ?? 0
-  if (!frames) throw new ErroAmigavel('Este arquivo não tem áudio.')
+  if (!frames) throw new ErroAmigavel(t('Este arquivo não tem áudio.'))
   const bytes = frames * canais.length * 4
   if (usado + bytes > MAX_BYTES) {
-    throw new ErroAmigavel(`Com este arquivo, o projeto passaria de ${Math.round(MAX_BYTES / (TAXA * 2 * 4 * 60))} minutos de áudio em estéreo — mais do que o navegador consegue editar de uma vez. Corte o arquivo em partes antes (Juntar e dividir áudios) ou use menos arquivos.`)
+    throw new ErroAmigavel(t('Com este arquivo, o projeto passaria de {n} minutos de áudio em estéreo — mais do que o navegador consegue editar de uma vez. Corte o arquivo em partes antes (Juntar e dividir áudios) ou use menos arquivos.', { n: Math.round(MAX_BYTES / (TAXA * 2 * 4 * 60)) }))
   }
   return { canais, frames, duracao: frames / TAXA }
 }

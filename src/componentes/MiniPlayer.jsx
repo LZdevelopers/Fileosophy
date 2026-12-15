@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icone } from './Icone'
+import { t } from '../i18n/index.js'
 
 const tempo = (s) => {
   const v = Math.max(0, Math.round(s || 0))
@@ -11,7 +12,7 @@ const tempo = (s) => {
  * barra clicável e tempo. Trocar a `url` mantém a posição e o estado de
  * reprodução — é o que permite comparar "antes" e "depois" no mesmo ponto.
  */
-export function MiniPlayer({ url, rotulo = 'Áudio', duracao: conhecida = 0, className = '' }) {
+export function MiniPlayer({ url, rotulo = t('Áudio'), duracao: conhecida = 0, className = '' }) {
   const audio = useRef(null)
   const barra = useRef(null)
   const preenchido = useRef(null)
@@ -67,7 +68,7 @@ export function MiniPlayer({ url, rotulo = 'Áudio', duracao: conhecida = 0, cla
       <button
         type="button"
         onClick={alternar}
-        aria-label={tocando ? `Pausar ${rotulo}` : `Tocar ${rotulo}`}
+        aria-label={tocando ? t('Pausar {nome}', { nome: rotulo }) : t('Tocar {nome}', { nome: rotulo })}
         className="grid size-9 shrink-0 place-items-center rounded-full bg-marca text-sobre-marca transition-colors hover:bg-marca-hover"
       >
         <Icone nome={tocando ? 'pausa' : 'play'} tamanho={15} className={tocando ? '' : 'translate-x-px'} fill="currentColor" />
@@ -76,7 +77,7 @@ export function MiniPlayer({ url, rotulo = 'Áudio', duracao: conhecida = 0, cla
         ref={barra}
         role="slider"
         tabIndex={0}
-        aria-label={`Posição em ${rotulo}`}
+        aria-label={t('Posição em {nome}', { nome: rotulo })}
         aria-valuemin={0}
         aria-valuemax={Math.round(conhecida || duracao)}
         onPointerDown={buscar}

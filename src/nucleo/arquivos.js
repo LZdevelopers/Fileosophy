@@ -3,6 +3,8 @@
  * Nada aqui depende do DOM no carregamento do módulo (é seguro no build/SSR).
  */
 
+import { t, tagIdioma } from '../i18n/index.js'
+
 const UNIDADES = ['B', 'KB', 'MB', 'GB', 'TB']
 
 /** 1536 → "1,5 KB"; 596399542 → "569 MB". */
@@ -11,17 +13,17 @@ export function formatarBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), UNIDADES.length - 1)
   const v = bytes / 1024 ** i
-  return `${v.toLocaleString('pt-BR', { maximumFractionDigits: v < 10 ? 1 : 0 })} ${UNIDADES[i]}`
+  return `${v.toLocaleString(tagIdioma(), { maximumFractionDigits: v < 10 ? 1 : 0 })} ${UNIDADES[i]}`
 }
 
 /** 213 → "3:33"; 5717 → "1:35:17". */
 export function formatarDuracao(segundos) {
   if (!Number.isFinite(segundos) || segundos < 0) return '—'
-  const t = Math.round(segundos)
-  const h = Math.floor(t / 3600)
-  const m = Math.floor((t % 3600) / 60)
-  const s = String(t % 60).padStart(2, '0')
-  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+  const total = Math.round(segundos)
+  const h = Math.floor(total / 3600)
+  const min = Math.floor((total % 3600) / 60)
+  const s = String(total % 60).padStart(2, '0')
+  return h ? `${h}:${String(min).padStart(2, '0')}:${s}` : `${min}:${s}`
 }
 
 /** Diferença percentual de tamanho: (antes, depois) → "−42%" / "+8%". */
@@ -35,7 +37,7 @@ export function variacao(antes, depois) {
  * Nome de arquivo seguro: sem caminhos, sem caracteres proibidos no
  * Windows/macOS/Linux, sem nomes reservados (CON, NUL…), até 150 caracteres.
  */
-export function nomeSeguro(nome, padrao = 'arquivo') {
+export function nomeSeguro(nome, padrao = t('arquivo')) {
   let limpo = String(nome ?? '')
     .split(/[\\/]/)
     .pop()
@@ -52,8 +54,8 @@ export function nomeSeguro(nome, padrao = 'arquivo') {
 
 /** "Foto.Final.JPG" → "jpg"; "LEIAME" → "". */
 export function extensaoDe(nome) {
-  const m = /\.([a-z0-9]{1,8})$/i.exec(String(nome ?? ''))
-  return m ? m[1].toLowerCase() : ''
+  const achado = /\.([a-z0-9]{1,8})$/i.exec(String(nome ?? ''))
+  return achado ? achado[1].toLowerCase() : ''
 }
 
 /** "foto.png" → "foto". */

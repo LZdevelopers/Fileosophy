@@ -4,6 +4,7 @@ import { Aviso, Botao } from '../../componentes/ui'
 import { extrairTextoDocumento } from '../../motores/documentos'
 import { detectarTipo, extensaoDe, formatarBytes } from '../../nucleo/arquivos'
 import { useSalvo } from '../../nucleo/salvo'
+import { t } from '../../i18n/index.js'
 
 /**
  * Visualizar documentos sem instalar nada: DOCX com o layout (docx-preview),
@@ -34,7 +35,7 @@ function Painel({ arquivo, aoTrocar }) {
         const { texto } = await extrairTextoDocumento(arquivo)
         if (vivo) setEstado({ fase: 'texto', texto })
       }
-    })().catch((e) => vivo && setEstado({ fase: 'erro', mensagem: e?.mensagem ?? 'Não foi possível abrir este documento.' }))
+    })().catch((e) => vivo && setEstado({ fase: 'erro', mensagem: e?.mensagem ?? t('Não foi possível abrir este documento.') }))
     return () => {
       vivo = false
     }
@@ -47,13 +48,13 @@ function Painel({ arquivo, aoTrocar }) {
           {arquivo.name} <span className="font-normal text-fraca">· {formatarBytes(arquivo.size)}</span>
         </p>
         <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={aoTrocar}>
-          Outro documento
+          {t('Outro documento')}
         </Botao>
       </div>
       {estado.fase === 'erro' ? <Aviso tom="erro">{estado.mensagem}</Aviso> : null}
       {estado.fase === 'carregando' ? <div className="esqueleto h-96 rounded-[var(--radius-cartao)]" /> : null}
       {estado.fase === 'texto' ? (
-        <article className="cartao mx-auto w-full max-w-3xl p-6 text-[0.9375rem] leading-relaxed whitespace-pre-wrap text-texto sm:p-10">{estado.texto || 'Documento sem texto.'}</article>
+        <article className="cartao mx-auto w-full max-w-3xl p-6 text-[0.9375rem] leading-relaxed whitespace-pre-wrap text-texto sm:p-10">{estado.texto || t('Documento sem texto.')}</article>
       ) : null}
       <div ref={estilos} hidden />
       {/* O docx-preview desenha as páginas aqui (fundo cinza, folhas brancas). */}

@@ -9,6 +9,7 @@ import { detectarTipo, formatarBytes } from '../../nucleo/arquivos'
 import { ErroAmigavel, cancelado } from '../../nucleo/tarefa'
 import { useUrlObjeto } from '../../nucleo/url'
 import { useSalvo, useTarefaSalva } from '../../nucleo/salvo'
+import { t, tagIdioma, tn } from '../../i18n/index.js'
 
 const mdc = (a, b) => (b ? mdc(b, a % b) : a)
 
@@ -44,7 +45,7 @@ function Informacoes({ arquivo }) {
     }
   }, [arquivo])
 
-  if (erro) return <Aviso tom="erro">Não foi possível ler esta imagem.</Aviso>
+  if (erro) return <Aviso tom="erro">{t('Não foi possível ler esta imagem.')}</Aviso>
   if (!info) return <div className="esqueleto h-72 rounded-[var(--radius-cartao)]" />
 
   const w = Math.round(info.dim.largura)
@@ -57,26 +58,26 @@ function Informacoes({ arquivo }) {
       </div>
       <div className="flex flex-col gap-4">
         <Tabela
-          titulo="Arquivo"
+          titulo={t('Arquivo')}
           itens={[
-            ['Arquivo', arquivo.name],
-            ['Formato', `${info.tipo?.ext?.toUpperCase() ?? '—'} (${info.tipo?.mime ?? 'desconhecido'})`],
-            ['Tamanho', formatarBytes(arquivo.size)],
-            ['Dimensões', `${w} × ${h} px · ${((w * h) / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MP`],
-            ['Proporção', w / d <= 50 ? `${w / d}:${h / d}` : (w / h).toLocaleString('pt-BR', { maximumFractionDigits: 3 })],
+            [t('Arquivo'), arquivo.name],
+            [t('Formato'), `${info.tipo?.ext?.toUpperCase() ?? '—'} (${info.tipo?.mime ?? t('desconhecido')})`],
+            [t('Tamanho'), formatarBytes(arquivo.size)],
+            [t('Dimensões'), `${w} × ${h} px · ${((w * h) / 1e6).toLocaleString(tagIdioma(), { maximumFractionDigits: 1 })} MP`],
+            [t('Proporção'), w / d <= 50 ? `${w / d}:${h / d}` : (w / h).toLocaleString(tagIdioma(), { maximumFractionDigits: 3 })],
           ]}
         />
         {info.meta.gps ? (
           <Aviso
             tom="alerta"
-            titulo="Esta foto revela onde foi tirada"
+            titulo={t('Esta foto revela onde foi tirada')}
             acao={
               <BotaoLink href={`https://www.openstreetmap.org/?mlat=${info.meta.gps.lat}&mlon=${info.meta.gps.lon}#map=16/${info.meta.gps.lat}/${info.meta.gps.lon}`} target="_blank" rel="noopener noreferrer" variante="secundario" tamanho="p" icone="externo">
-                Ver no mapa
+                {t('Ver no mapa')}
               </BotaoLink>
             }
           >
-            Quem receber o arquivo original pode ver as coordenadas GPS. Remova os metadados antes de compartilhar.
+            {t('Quem receber o arquivo original pode ver as coordenadas GPS. Remova os metadados antes de compartilhar.')}
           </Aviso>
         ) : null}
         {info.meta.grupos.map((g) => (
@@ -85,7 +86,7 @@ function Informacoes({ arquivo }) {
         {!info.meta.total ? (
           <p className="flex items-center gap-2 text-sm text-suave">
             <Icone nome="info" tamanho={16} />
-            Nenhum metadado EXIF, XMP ou IPTC encontrado.
+            {t('Nenhum metadado EXIF, XMP ou IPTC encontrado.')}
           </p>
         ) : null}
       </div>
@@ -107,7 +108,7 @@ export default function MetadadosImagem() {
       <Resultados
         itens={tarefa.resultado}
         duracao={tarefa.duracao}
-        nomeZip="imagens-sem-metadados.zip"
+        nomeZip={`${t('imagens-sem-metadados')}.zip`}
         aoReiniciar={() => {
           setArquivos([])
           tarefa.reiniciar()
@@ -125,22 +126,22 @@ export default function MetadadosImagem() {
         cancelado(sinal)
         const { arquivo } = arquivos[i]
         const tipo = (await detectarTipo(arquivo))?.ext
-        if (!['jpg', 'jpeg', 'png', 'webp'].includes(tipo)) throw new ErroAmigavel(`“${arquivo.name}” é ${tipo?.toUpperCase() ?? 'de outro formato'}: a remoção sem perdas funciona em JPG, PNG e WebP. Para os outros, use o editor de imagem (salvar já tira os metadados).`)
+        if (!['jpg', 'jpeg', 'png', 'webp'].includes(tipo)) throw new ErroAmigavel(tipo ? t('“{nome}” é {formato}: a remoção sem perdas funciona em JPG, PNG e WebP. Para os outros, use o editor de imagem (salvar já tira os metadados).', { nome: arquivo.name, formato: tipo.toUpperCase() }) : t('“{nome}” é de outro formato: a remoção sem perdas funciona em JPG, PNG e WebP. Para os outros, use o editor de imagem (salvar já tira os metadados).', { nome: arquivo.name }))
         const r = await removerMetadados(arquivo, tipo === 'jpeg' ? 'jpg' : tipo).catch(() => {
-          throw new ErroAmigavel(`Não foi possível ler “${arquivo.name}”: o arquivo parece corrompido.`)
+          throw new ErroAmigavel(t('Não foi possível ler “{nome}”: o arquivo parece corrompido.', { nome: arquivo.name }))
         })
-        saida.push({ nome: arquivo.name, blob: new Blob([r.dados], { type: r.mime }), original: arquivo.size, detalhe: r.removidos ? `${r.removidos} ${r.removidos === 1 ? 'bloco removido' : 'blocos removidos'}` : 'não tinha metadados' })
-        progresso((i + 1) / arquivos.length, `Limpando (${i + 1} de ${arquivos.length})`)
+        saida.push({ nome: arquivo.name, blob: new Blob([r.dados], { type: r.mime }), original: arquivo.size, detalhe: r.removidos ? tn(r.removidos, '1 bloco removido', '{n} blocos removidos') : t('não tinha metadados') })
+        progresso((i + 1) / arquivos.length, t('Limpando ({n} de {total})', { n: i + 1, total: arquivos.length }))
       }
       return saida
-    }, 'Limpando')
+    }, t('Limpando'))
 
   return (
     <div className="flex flex-col gap-5">
       <div className="cartao flex flex-wrap items-center gap-3 p-3">
         {arquivos.length > 1 ? (
           <label className="flex min-w-0 flex-1 items-center gap-2 text-sm text-suave">
-            Ver:
+            {t('Ver:')}
             <select value={selecionado} onChange={(e) => setSelecionado(Number(e.target.value))} className="h-9 min-w-0 flex-1 rounded-lg border border-borda-forte bg-superficie px-2 text-sm text-tinta">
               {arquivos.map((a, i) => (
                 <option key={a.id} value={i}>
@@ -159,10 +160,10 @@ export default function MetadadosImagem() {
         ) : (
           <>
             <Botao variante="secundario" tamanho="p" onClick={() => setArquivos([])}>
-              Trocar
+              {t('Trocar')}
             </Botao>
             <Botao tamanho="p" icone="borracha" onClick={remover}>
-              Remover metadados{arquivos.length > 1 ? ` de ${arquivos.length}` : ''}
+              {arquivos.length > 1 ? t('Remover metadados de {n}', { n: arquivos.length }) : t('Remover metadados')}
             </Botao>
           </>
         )}

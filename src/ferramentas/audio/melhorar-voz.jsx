@@ -9,6 +9,7 @@ import { extensaoDe, formatarDuracao, trocarExtensao } from '../../nucleo/arquiv
 import { ErroAmigavel } from '../../nucleo/tarefa'
 import { useUrlObjeto } from '../../nucleo/url'
 import { useSalvo, useTarefaSalva } from '../../nucleo/salvo'
+import { t, tc } from '../../i18n/index.js'
 
 const REDUCAO = { leve: 10, medio: 18, forte: 28 }
 const SEGUNDOS_PREVIA = 20
@@ -46,8 +47,8 @@ function Previa({ arquivo, o }) {
       const entrada = `previa.${extensaoDe(arquivo.name) || 'bin'}`
       const base = ['-t', String(SEGUNDOS_PREVIA), '-i', entrada, '-vn', '-map', '0:a:0', '-ac', '2', '-ar', '44100']
       const [a, d] = await Promise.all([
-        executarFfmpeg({ entradas: [{ nome: entrada, dados: arquivo }], args: [...base, '-c:a', 'pcm_s16le'], saida: 'antes.wav', rotulo: 'Preparando a prévia' }),
-        executarFfmpeg({ entradas: [{ nome: entrada, dados: arquivo }], args: [...base, ...(filtros ? ['-af', filtros] : []), '-c:a', 'pcm_s16le'], saida: 'depois.wav', rotulo: 'Preparando a prévia' }),
+        executarFfmpeg({ entradas: [{ nome: entrada, dados: arquivo }], args: [...base, '-c:a', 'pcm_s16le'], saida: 'antes.wav', rotulo: t('Preparando a prévia') }),
+        executarFfmpeg({ entradas: [{ nome: entrada, dados: arquivo }], args: [...base, ...(filtros ? ['-af', filtros] : []), '-c:a', 'pcm_s16le'], saida: 'depois.wav', rotulo: t('Preparando a prévia') }),
       ])
       setEstado({ fase: 'pronta', antes: new Blob([a], { type: 'audio/wav' }), depois: new Blob([d], { type: 'audio/wav' }) })
       setChave(filtros)
@@ -60,35 +61,35 @@ function Previa({ arquivo, o }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold tracking-wide text-fraca uppercase">Ouvir antes e depois</h3>
+        <h3 className="text-xs font-semibold tracking-wide text-fraca uppercase">{t('Ouvir antes e depois')}</h3>
         {estado.fase === 'pronta' ? (
           <Segmentado
             valor={lado}
             aoMudar={setLado}
             opcoes={[
-              { valor: 'antes', rotulo: 'Antes' },
-              { valor: 'depois', rotulo: 'Depois' },
+              { valor: 'antes', rotulo: t('Antes') },
+              { valor: 'depois', rotulo: t('Depois') },
             ]}
           />
         ) : null}
       </div>
       {estado.fase === 'pronta' ? (
         <>
-          <MiniPlayer url={lado === 'antes' ? antes : depois} rotulo={lado === 'antes' ? 'original' : 'melhorado'} />
-          <p className="text-xs text-fraca">Troque entre Antes e Depois tocando: continua do mesmo ponto. Prévia dos primeiros {SEGUNDOS_PREVIA} s.</p>
+          <MiniPlayer url={lado === 'antes' ? antes : depois} rotulo={lado === 'antes' ? t('original') : t('melhorado')} />
+          <p className="text-xs text-fraca">{t('Troque entre Antes e Depois tocando: continua do mesmo ponto. Prévia dos primeiros {n} s.', { n: SEGUNDOS_PREVIA })}</p>
           {desatualizada ? (
             <Botao variante="secundario" tamanho="p" icone="recomecar" onClick={gerar} className="self-start">
-              Atualizar a prévia com os ajustes novos
+              {t('Atualizar a prévia com os ajustes novos')}
             </Botao>
           ) : null}
         </>
       ) : estado.fase === 'gerando' ? (
-        <Progresso valor={null} rotulo="Preparando a prévia" />
+        <Progresso valor={null} rotulo={t('Preparando a prévia')} />
       ) : (
         <>
-          {estado.fase === 'erro' ? <Aviso tom="erro">Não foi possível gerar a prévia deste arquivo.</Aviso> : null}
+          {estado.fase === 'erro' ? <Aviso tom="erro">{t('Não foi possível gerar a prévia deste arquivo.')}</Aviso> : null}
           <Botao variante="secundario" icone="play" onClick={gerar} className="self-start">
-            Gerar prévia de {SEGUNDOS_PREVIA} s
+            {t('Gerar prévia de {n} s', { n: SEGUNDOS_PREVIA })}
           </Botao>
         </>
       )}
@@ -121,7 +122,7 @@ function Ajustador({ arquivo, aoTrocar }) {
   const aplicar = () =>
     tarefa.executar(async (ctx) => {
       const filtros = filtrosVoz(o)
-      if (!filtros) throw new ErroAmigavel('Ligue pelo menos um ajuste.')
+      if (!filtros) throw new ErroAmigavel(t('Ligue pelo menos um ajuste.'))
       if (video) {
         // Vídeo: a imagem é copiada como está; só o som é processado.
         const ext = ['mp4', 'mov', 'mkv', 'webm'].includes(extensaoDe(arquivo.name)) ? extensaoDe(arquivo.name) : 'mp4'
@@ -134,68 +135,68 @@ function Ajustador({ arquivo, aoTrocar }) {
           duracao: duracao > 0 ? duracao : undefined,
           aoProgredir: ctx.progresso,
           sinal: ctx.sinal,
-          rotulo: 'Limpando o áudio',
+          rotulo: t('Limpando o áudio'),
         })
-        return [{ nome: trocarExtensao(arquivo.name, ext, '-voz-limpa'), blob: new Blob([dados], { type: ext === 'webm' ? 'video/webm' : ext === 'mov' ? 'video/quicktime' : ext === 'mkv' ? 'video/x-matroska' : 'video/mp4' }), original: arquivo.size }]
+        return [{ nome: trocarExtensao(arquivo.name, ext, `-${t('voz-limpa')}`), blob: new Blob([dados], { type: ext === 'webm' ? 'video/webm' : ext === 'mov' ? 'video/quicktime' : ext === 'mkv' ? 'video/x-matroska' : 'video/mp4' }), original: arquivo.size }]
       }
-      const blob = await processarAudio(arquivo, { formato: o.formato, bitrate: 192, filtros }, { progresso: (v, r) => ctx.progresso(v, r === 'Processando o áudio' ? 'Limpando o áudio' : r), sinal: ctx.sinal }, duracao > 0 ? duracao : undefined)
-      return [{ nome: trocarExtensao(arquivo.name, o.formato, '-voz-limpa'), blob, detalhe: duracao > 0 ? formatarDuracao(duracao) : undefined }]
-    }, 'Limpando o áudio')
+      const blob = await processarAudio(arquivo, { formato: o.formato, bitrate: 192, filtros }, { progresso: (v, r) => ctx.progresso(v, r === t('Processando o áudio') ? t('Limpando o áudio') : r), sinal: ctx.sinal }, duracao > 0 ? duracao : undefined)
+      return [{ nome: trocarExtensao(arquivo.name, o.formato, `-${t('voz-limpa')}`), blob, detalhe: duracao > 0 ? formatarDuracao(duracao) : undefined }]
+    }, t('Limpando o áudio'))
 
-  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} aoAjustar={tarefa.reiniciar} aoReiniciar={aoTrocar} rotuloNovo="Outro arquivo" />
+  if (tarefa.fase === 'pronto') return <Resultados itens={tarefa.resultado} duracao={tarefa.duracao} aoAjustar={tarefa.reiniciar} aoReiniciar={aoTrocar} rotuloNovo={t('Outro arquivo')} />
   if (duracao === -1) {
     return (
-      <Aviso tom="erro" titulo="Este arquivo não tem som" acao={<Botao variante="secundario" tamanho="p" onClick={aoTrocar}>Escolher outro</Botao>}>
-        Não há trilha de áudio para limpar.
+      <Aviso tom="erro" titulo={t('Este arquivo não tem som')} acao={<Botao variante="secundario" tamanho="p" onClick={aoTrocar}>{t('Escolher outro')}</Botao>}>
+        {t('Não há trilha de áudio para limpar.')}
       </Aviso>
     )
   }
 
   const processando = tarefa.fase === 'processando'
   return (
-    <section aria-label="Melhorar voz" className="cartao">
+    <section aria-label={t('Melhorar voz')} className="cartao">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-borda px-4 py-3 sm:px-5">
         <SeloCategoria categoria="audio" icone={video ? 'arquivoVideo' : 'arquivoAudio'} tamanho="p" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-tinta" title={arquivo.name}>
             {arquivo.name}
           </p>
-          <p className="text-xs text-fraca tabular-nums">{duracao > 0 ? formatarDuracao(duracao) : '…'}{video ? ' · vídeo: a imagem fica igual, só o som muda' : ''}</p>
+          <p className="text-xs text-fraca tabular-nums">{duracao > 0 ? formatarDuracao(duracao) : '…'}{video ? ` · ${t('vídeo: a imagem fica igual, só o som muda')}` : ''}</p>
         </div>
         <Botao variante="fantasma" tamanho="p" icone="recomecar" onClick={aoTrocar} disabled={processando}>
-          Trocar arquivo
+          {t('Trocar arquivo')}
         </Botao>
       </div>
 
       <div className={`grid gap-6 p-4 sm:p-5 lg:grid-cols-2 ${processando ? 'pointer-events-none opacity-60' : ''}`} inert={processando ? true : undefined}>
         <div className="flex flex-col gap-5">
           <Segmentado
-            rotulo="Ruído de fundo"
+            rotulo={t('Ruído de fundo')}
             valor={o.ruido}
             aoMudar={(v) => mudar({ ruido: v })}
             opcoes={[
-              { valor: 'nao', rotulo: 'Manter' },
-              { valor: 'leve', rotulo: 'Leve' },
-              { valor: 'medio', rotulo: 'Médio' },
-              { valor: 'forte', rotulo: 'Forte' },
+              { valor: 'nao', rotulo: t('Manter') },
+              { valor: 'leve', rotulo: tc('intensidade', 'Leve') },
+              { valor: 'medio', rotulo: t('Médio') },
+              { valor: 'forte', rotulo: t('Forte') },
             ]}
-            dica={{ nao: 'Não mexe no chiado.', leve: 'Tira chiado suave sem mudar a voz.', medio: 'Bom para ventilador, ar-condicionado e chiado de microfone.', forte: 'Ruído alto; pode deixar a voz um pouco “metálica”.' }[o.ruido]}
+            dica={{ nao: t('Não mexe no chiado.'), leve: t('Tira chiado suave sem mudar a voz.'), medio: t('Bom para ventilador, ar-condicionado e chiado de microfone.'), forte: t('Ruído alto; pode deixar a voz um pouco “metálica”.') }[o.ruido]}
           />
           <div className="flex flex-col gap-3">
-            <Caixa rotulo="Cortar zumbido grave" dica="Tira vento, batidas na mesa e o zumbido de aparelhos." marcado={o.graves} aoMudar={(v) => mudar({ graves: v })} />
-            <Caixa rotulo="Voz mais clara" dica="Menos som abafado, mais presença na fala." marcado={o.clareza} aoMudar={(v) => mudar({ clareza: v })} />
-            <Caixa rotulo="Nivelar o volume" dica="Aproxima partes baixas e altas da fala." marcado={o.nivelar} aoMudar={(v) => mudar({ nivelar: v })} />
+            <Caixa rotulo={t('Cortar zumbido grave')} dica={t('Tira vento, batidas na mesa e o zumbido de aparelhos.')} marcado={o.graves} aoMudar={(v) => mudar({ graves: v })} />
+            <Caixa rotulo={t('Voz mais clara')} dica={t('Menos som abafado, mais presença na fala.')} marcado={o.clareza} aoMudar={(v) => mudar({ clareza: v })} />
+            <Caixa rotulo={t('Nivelar o volume')} dica={t('Aproxima partes baixas e altas da fala.')} marcado={o.nivelar} aoMudar={(v) => mudar({ nivelar: v })} />
           </div>
           <Segmentado
-            rotulo="Volume final"
+            rotulo={t('Volume final')}
             valor={o.volume}
             aoMudar={(v) => mudar({ volume: v })}
             opcoes={[
-              { valor: 'podcast', rotulo: 'Voz / podcast' },
-              { valor: 'musica', rotulo: 'Música' },
-              { valor: 'manter', rotulo: 'Manter' },
+              { valor: 'podcast', rotulo: t('Voz / podcast') },
+              { valor: 'musica', rotulo: t('Música') },
+              { valor: 'manter', rotulo: t('Manter') },
             ]}
-            dica={{ podcast: 'Padrão de podcasts (−16 LUFS): volume igual ao das plataformas.', musica: 'Padrão de streaming de música (−14 LUFS).', manter: 'Não mexe no volume geral.' }[o.volume]}
+            dica={{ podcast: t('Padrão de podcasts (−16 LUFS): volume igual ao das plataformas.'), musica: t('Padrão de streaming de música (−14 LUFS).'), manter: t('Não mexe no volume geral.') }[o.volume]}
           />
         </div>
 
@@ -204,7 +205,7 @@ function Ajustador({ arquivo, aoTrocar }) {
           <div className="mt-auto flex flex-wrap items-end gap-3 border-t border-borda pt-4">
             {video ? null : (
               <label className="flex flex-col gap-1.5 text-[0.8125rem] font-semibold text-tinta">
-                Salvar como
+                {t('Salvar como')}
                 <select
                   value={o.formato}
                   onChange={(e) => mudar({ formato: e.target.value })}
@@ -225,7 +226,7 @@ function Ajustador({ arquivo, aoTrocar }) {
                 </div>
               ) : (
                 <Botao tamanho="g" icone="magica" className="w-full" onClick={aplicar}>
-                  Limpar e baixar
+                  {t('Limpar e baixar')}
                 </Botao>
               )}
             </div>
@@ -247,7 +248,7 @@ export default function MelhorarVoz() {
         aoMudar={setArquivos}
         multiplos={false}
         extensoes={[...EXTENSOES_AUDIO, ...EXTENSOES_VIDEO]}
-        descricaoFormatos={`${DESCRICAO_AUDIO} ou vídeo (gravações, aulas, podcasts, áudios de WhatsApp)`}
+        descricaoFormatos={t('{formatos} ou vídeo (gravações, aulas, podcasts, áudios de WhatsApp)', { formatos: DESCRICAO_AUDIO })}
         limiteBytes={LIMITE_VIDEO}
       />
     )

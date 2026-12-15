@@ -10,6 +10,9 @@ import App from './App'
 import { precarregar } from './ferramentas/carregador'
 import { precarregarConteudo } from './ferramentas/conteudo'
 import { precarregarGuia } from './guias'
+import { precarregarDocumentacao } from './paginas/documentacao/index.js'
+import { tagIdioma } from './i18n/index.js'
+import { carregarTraducoes } from './i18n/carregar.js'
 import { normalizarCaminho } from './nucleo/roteador'
 import { resolverRota } from './nucleo/rotas'
 
@@ -19,8 +22,13 @@ async function iniciar() {
   // A página veio pré-renderizada COM a ferramenta: o código dela precisa
   // estar pronto antes de hidratar, senão o React descartaria o HTML.
   // O texto da página (conteudo/) também veio no HTML: mesmo cuidado.
-  if (rota.tipo === 'ferramenta') await Promise.all([precarregar(rota.ferramenta), precarregarConteudo(rota.ferramenta)]).catch(() => {})
-  if (rota.tipo === 'guia') await precarregarGuia(rota.guia.slug).catch(() => {})
+  // Os textos da interface na língua da página (português não baixa nada).
+  await Promise.all([
+    carregarTraducoes(['base']),
+    rota.tipo === 'ferramenta' ? Promise.all([precarregar(rota.ferramenta), precarregarConteudo(rota.ferramenta)]) : null,
+    rota.tipo === 'guia' ? precarregarGuia(rota.guia.slug) : null,
+    rota.tipo === 'documentacao' ? precarregarDocumentacao() : null,
+  ]).catch(() => {})
 
   const raiz = document.getElementById('raiz')
   const app = (
@@ -28,8 +36,14 @@ async function iniciar() {
       <App caminho={caminho} />
     </StrictMode>
   )
-  if (raiz.firstElementChild) hydrateRoot(raiz, app)
-  else createRoot(raiz).render(app)
+  // A 404 é uma só (em português) para as três línguas: em /en/… ou /es/…,
+  // desenha de novo em vez de aproveitar o HTML.
+  const mesmaLingua = document.documentElement.lang === tagIdioma()
+  if (raiz.firstElementChild && mesmaLingua) hydrateRoot(raiz, app)
+  else {
+    document.documentElement.lang = tagIdioma()
+    createRoot(raiz).render(app)
+  }
 }
 
 iniciar()

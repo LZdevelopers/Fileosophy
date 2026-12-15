@@ -9,40 +9,41 @@
  * Tudo que tem tamanho é proporcional ao lado maior: a prévia reduzida e o
  * arquivo em tamanho cheio ficam iguais.
  */
+import { m } from '../../../i18n/index.js'
 import { EFEITOS as EFEITOS_IMAGEM, INTENSIDADE_PADRAO, aplicarEfeito } from '../../../motores/imagem/efeitos'
 
 export const GRUPOS_EFEITO = [
-  { id: 'retro', rotulo: 'Retrô', icone: 'filme', titulo: 'Grão, ruído, VHS, glitch, aberração cromática, separação RGB' },
-  { id: 'movimento', rotulo: 'Movimento', icone: 'arrastar', titulo: 'Tremor de câmera, desfoque de movimento, rastro, zoom pulsante' },
-  { id: 'lente', rotulo: 'Lente', icone: 'abertura', titulo: 'Desfoque, distorção, onda, pixelização, miniatura' },
-  { id: 'luz', rotulo: 'Luz', icone: 'brilho', titulo: 'Brilho, bloom, vinheta, vazamento de luz, flash, neon' },
-  { id: 'artistico', rotulo: 'Artísticos', icone: 'pincel', titulo: 'Pôster, lápis, meio-tom, relevo, óleo, duotone' },
+  { id: 'retro', rotulo: m('Retrô'), icone: 'filme', titulo: m('Grão, ruído, VHS, glitch, aberração cromática, separação RGB') },
+  { id: 'movimento', rotulo: m('Movimento'), icone: 'arrastar', titulo: m('Tremor de câmera, desfoque de movimento, rastro, zoom pulsante') },
+  { id: 'lente', rotulo: m('Lente'), icone: 'abertura', titulo: m('Desfoque, distorção, onda, pixelização, miniatura') },
+  { id: 'luz', rotulo: m('Luz'), icone: 'brilho', titulo: m('Brilho, bloom, vinheta, vazamento de luz, flash, neon') },
+  { id: 'artistico', rotulo: m('Artísticos'), icone: 'pincel', titulo: m('Pôster, lápis, meio-tom, relevo, óleo, duotone') },
 ]
 
 const daImagem = (id) => EFEITOS_IMAGEM.find((e) => e.id === id)?.nome ?? id
 /** anima: muda a cada quadro; pesado: demora mais para exportar. */
 export const EFEITOS_VIDEO = [
   { id: 'grao', nome: daImagem('grao'), grupo: 'retro', anima: true },
-  { id: 'ruido', nome: 'Ruído colorido', grupo: 'retro', anima: true },
+  { id: 'ruido', nome: m('Ruído colorido'), grupo: 'retro', anima: true },
   { id: 'vhs', nome: daImagem('vhs'), grupo: 'retro', anima: true },
   { id: 'glitch', nome: daImagem('glitch'), grupo: 'retro', anima: true },
   { id: 'cromatica', nome: daImagem('cromatica'), grupo: 'retro' },
-  { id: 'rgb', nome: 'Separação RGB', grupo: 'retro', anima: true },
-  { id: 'tremor', nome: 'Tremor de câmera', grupo: 'movimento', anima: true },
+  { id: 'rgb', nome: m('Separação RGB'), grupo: 'retro', anima: true },
+  { id: 'tremor', nome: m('Tremor de câmera'), grupo: 'movimento', anima: true },
   { id: 'movimento', nome: daImagem('movimento'), grupo: 'movimento' },
-  { id: 'rastro', nome: 'Obturador lento (rastro)', grupo: 'movimento', anima: true },
-  { id: 'pulso', nome: 'Zoom pulsante', grupo: 'movimento', anima: true },
-  { id: 'desfoque', nome: 'Desfoque', grupo: 'lente' },
-  { id: 'lente', nome: 'Distorção de lente', grupo: 'lente' },
-  { id: 'onda', nome: 'Distorção em onda', grupo: 'lente', anima: true },
-  { id: 'pixel', nome: 'Pixelização', grupo: 'lente' },
+  { id: 'rastro', nome: m('Obturador lento (rastro)'), grupo: 'movimento', anima: true },
+  { id: 'pulso', nome: m('Zoom pulsante'), grupo: 'movimento', anima: true },
+  { id: 'desfoque', nome: m('Desfoque'), grupo: 'lente' },
+  { id: 'lente', nome: m('Distorção de lente'), grupo: 'lente' },
+  { id: 'onda', nome: m('Distorção em onda'), grupo: 'lente', anima: true },
+  { id: 'pixel', nome: m('Pixelização'), grupo: 'lente' },
   { id: 'miniatura', nome: daImagem('miniatura'), grupo: 'lente' },
-  { id: 'brilho', nome: 'Brilho (glow)', grupo: 'luz' },
-  { id: 'bloom', nome: 'Bloom', grupo: 'luz' },
-  { id: 'vinheta', nome: 'Vinheta', grupo: 'luz' },
+  { id: 'brilho', nome: m('Brilho (glow)'), grupo: 'luz' },
+  { id: 'bloom', nome: m('Bloom'), grupo: 'luz' },
+  { id: 'vinheta', nome: m('Vinheta'), grupo: 'luz' },
   { id: 'vazamento', nome: daImagem('vazamento'), grupo: 'luz' },
-  { id: 'luz', nome: 'Luz em movimento', grupo: 'luz', anima: true },
-  { id: 'piscar', nome: 'Flash (pisca)', grupo: 'luz', anima: true },
+  { id: 'luz', nome: m('Luz em movimento'), grupo: 'luz', anima: true },
+  { id: 'piscar', nome: m('Flash (pisca)'), grupo: 'luz', anima: true },
   { id: 'neon', nome: daImagem('neon'), grupo: 'luz' },
   { id: 'posterizar', nome: daImagem('posterizar'), grupo: 'artistico' },
   { id: 'duotone', nome: daImagem('duotone'), grupo: 'artistico' },

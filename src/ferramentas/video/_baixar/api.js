@@ -2,18 +2,19 @@
  * Cliente de /api/midia e textos de erro/indisponibilidade do downloader.
  */
 import { baixarUrl, executarFfmpeg } from '../../../motores/ffmpeg'
+import { m, t } from '../../../i18n/index.js'
 
 export const PLATAFORMAS = [
   {
     id: 'youtube',
     nome: 'YouTube',
-    placeholder: 'Cole o link do YouTube (vídeo ou Shorts)',
+    placeholder: m('Cole o link do YouTube (vídeo ou Shorts)'),
     hosts: ['youtube.com', 'youtu.be', 'music.youtube.com', 'youtube-nocookie.com'],
   },
   {
     id: 'tiktok',
     nome: 'TikTok',
-    placeholder: 'Cole o link do TikTok',
+    placeholder: m('Cole o link do TikTok'),
     hosts: ['tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com'],
   },
 ]
@@ -29,17 +30,17 @@ export function detectarPlataforma(texto) {
 }
 
 const ERROS = {
-  'url-ausente': 'Cole um link para começar.',
-  'url-invalida': 'Esse texto não parece um link válido. Confira se copiou o endereço inteiro.',
-  'url-interna': 'Links de rede local ou de endereços internos não são aceitos.',
-  'fonte-nao-suportada': 'Esse link não é do YouTube nem do TikTok, as plataformas suportadas por enquanto.',
-  'fonte-planejada': 'Essa plataforma ainda não é suportada.',
-  'link-sem-video': 'Reconhecemos a plataforma, mas o link não aponta para um vídeo. Copie o link do vídeo (Compartilhar → Copiar link).',
-  'nao-encontrado': 'Não encontramos esse conteúdo. Ele pode ter sido removido ou o link está incompleto.',
-  privado: 'Esse conteúdo é privado ou o autor não permite exibição fora da plataforma.',
-  indisponivel: 'A plataforma não respondeu agora. Tente de novo em alguns segundos.',
-  rede: 'Sem conexão com o servidor. Confira sua internet e tente de novo.',
-  interno: 'Algo deu errado do nosso lado. Tente de novo em instantes.',
+  'url-ausente': m('Cole um link para começar.'),
+  'url-invalida': m('Esse texto não parece um link válido. Confira se copiou o endereço inteiro.'),
+  'url-interna': m('Links de rede local ou de endereços internos não são aceitos.'),
+  'fonte-nao-suportada': m('Esse link não é do YouTube nem do TikTok, as plataformas suportadas por enquanto.'),
+  'fonte-planejada': m('Essa plataforma ainda não é suportada.'),
+  'link-sem-video': m('Reconhecemos a plataforma, mas o link não aponta para um vídeo. Copie o link do vídeo (Compartilhar → Copiar link).'),
+  'nao-encontrado': m('Não encontramos esse conteúdo. Ele pode ter sido removido ou o link está incompleto.'),
+  privado: m('Esse conteúdo é privado ou o autor não permite exibição fora da plataforma.'),
+  indisponivel: m('A plataforma não respondeu agora. Tente de novo em alguns segundos.'),
+  rede: m('Sem conexão com o servidor. Confira sua internet e tente de novo.'),
+  interno: m('Algo deu errado do nosso lado. Tente de novo em instantes.'),
 }
 
 export class ErroConsulta extends Error {}
@@ -58,31 +59,59 @@ export async function consultarMidia(url, sinal) {
   return corpo.midia
 }
 
+/*
+ * Textos que a /api/midia manda prontos, em português (api/_lib/fontes/*.js,
+ * youtube-cliente.js, youtube-externo.js): o servidor não sabe a língua da
+ * página. A interface reconhece cada um pelo texto exato e mostra a tradução;
+ * um texto que não está aqui (título de verdade, "MP4 · H.264") sai como veio.
+ * Mudou um desses textos na API? Mude aqui também.
+ */
+const TEXTOS_DA_API = new Set([
+  m('Vídeo do YouTube'),
+  m('Vídeo do TikTok'),
+  m("Sem marca d'água · abre em qualquer aparelho"),
+  m("Sem marca d'água · convertido no navegador (demora)"),
+  m('Toca em qualquer aparelho'),
+  m('MP4 com áudio · preparado por um serviço parceiro'),
+  m('Preparado por um serviço parceiro'),
+])
+
+/** Texto da API na língua da página (título padrão, rótulo e detalhe de um formato). */
+export function textoDaApi(texto) {
+  if (typeof texto !== 'string') return texto
+  if (TEXTOS_DA_API.has(texto)) return t(texto)
+  const ate = /^Até (\d+p)$/.exec(texto)
+  if (ate) return t('Até {qualidade}', { qualidade: ate[1] })
+  const usuario = /^Vídeo de (@\S+)$/.exec(texto)
+  if (usuario) return t('Vídeo de {usuario}', { usuario: usuario[1] })
+  return texto
+}
+
 /** Por que o download não está disponível, em linguagem de gente. */
 export const INDISPONIVEL = {
   'tiktok-bloqueado': {
-    titulo: 'O TikTok não liberou este vídeo',
-    texto: 'O TikTok bloqueou temporariamente nosso servidor ou não entregou os arquivos deste vídeo. Tente de novo em alguns minutos.',
+    titulo: m('O TikTok não liberou este vídeo'),
+    texto: m('O TikTok bloqueou temporariamente nosso servidor ou não entregou os arquivos deste vídeo. Tente de novo em alguns minutos.'),
   },
   'foto-tiktok': {
-    titulo: 'Post de fotos',
-    texto: 'Esse post do TikTok é um carrossel de fotos, não um vídeo. Por enquanto só baixamos vídeos.',
+    titulo: m('Post de fotos'),
+    texto: m('Esse post do TikTok é um carrossel de fotos, não um vídeo. Por enquanto só baixamos vídeos.'),
   },
   'youtube-bloqueado': {
-    titulo: 'O YouTube não liberou este vídeo',
-    texto: 'O vídeo pede login (restrição de idade ou privado) ou o YouTube bloqueou temporariamente nosso servidor. Tente de novo mais tarde.',
+    titulo: m('O YouTube não liberou este vídeo'),
+    texto: m('O vídeo pede login (restrição de idade ou privado) ou o YouTube bloqueou temporariamente nosso servidor. Tente de novo mais tarde.'),
   },
   'ao-vivo': {
-    titulo: 'Transmissão ao vivo',
-    texto: 'Lives não podem ser baixadas enquanto estão no ar. Depois que a gravação for publicada, tente de novo.',
+    titulo: m('Transmissão ao vivo'),
+    texto: m('Lives não podem ser baixadas enquanto estão no ar. Depois que a gravação for publicada, tente de novo.'),
   },
   'muito-longo': {
-    titulo: 'Vídeo longo demais',
-    texto: 'Para manter o serviço gratuito, baixamos vídeos de até 2 horas.',
+    titulo: m('Vídeo longo demais'),
+    texto: m('Para manter o serviço gratuito, baixamos vídeos de até 2 horas.'),
   },
   'indisponivel-youtube': {
-    titulo: 'Vídeo sem formatos disponíveis',
-    texto: 'O YouTube não ofereceu nenhum formato baixável para este vídeo (estreia, gravação de live em processamento ou conteúdo restrito).',
+    titulo: m('Vídeo sem formatos disponíveis'),
+    texto: m('O YouTube não ofereceu nenhum formato baixável para este vídeo (estreia, gravação de live em processamento ou conteúdo restrito).'),
   },
 }
 
@@ -96,9 +125,9 @@ export class ErroExterno extends Error {
 
 const espera = (ms, sinal) =>
   new Promise((ok, falha) => {
-    const t = setTimeout(ok, ms)
+    const relogio = setTimeout(ok, ms)
     sinal?.addEventListener('abort', () => {
-      clearTimeout(t)
+      clearTimeout(relogio)
       falha(new DOMException('cancelado', 'AbortError'))
     })
   })
@@ -125,7 +154,7 @@ const LIMITE_EXTERNO_MS = 10 * 60 * 1000
  * navegador salva direto. Devolve a URL do arquivo.
  */
 export async function prepararExterno(processo, aoProgredir, sinal) {
-  aoProgredir(null, 'Preparando')
+  aoProgredir(null, m('Preparando'))
   const { tarefa } = await pedirExterno(`v=${encodeURIComponent(processo.v)}&formato=${encodeURIComponent(processo.formato)}`, sinal)
   const inicio = Date.now()
   let falhasSeguidas = 0
@@ -135,7 +164,7 @@ export async function prepararExterno(processo, aoProgredir, sinal) {
       const { progresso, url } = await pedirExterno(`tarefa=${encodeURIComponent(tarefa)}`, sinal)
       falhasSeguidas = 0
       if (url) return url
-      aoProgredir(progresso || null, 'Preparando')
+      aoProgredir(progresso || null, m('Preparando'))
     } catch (erro) {
       // Um tropeço de rede no meio da espera não derruba o preparo.
       if (erro.name === 'AbortError' || erro.codigo === 'falhou' || ++falhasSeguidas > 3) throw erro
@@ -162,7 +191,7 @@ export async function prepararFormato(processo, { extensao, titulo }, aoProgredi
         url,
         (v) => {
           parciais[i] = v
-          aoProgredir(parciais.reduce((a, b) => a + b, 0) / parciais.length, 'Baixando')
+          aoProgredir(parciais.reduce((a, b) => a + b, 0) / parciais.length, m('Baixando'))
         },
         sinal,
       ),
@@ -186,6 +215,6 @@ export async function prepararFormato(processo, { extensao, titulo }, aoProgredi
     entradas = [{ nome: 'audio.in', dados: dados[0] }]
     args = ['-i', 'audio.in', '-vn', '-c:a', 'libmp3lame', '-b:a', '192k', '-id3v2_version', '3', '-metadata', `title=${titulo}`]
   }
-  const saida = await executarFfmpeg({ entradas, args, saida: `saida.${extensao}`, aoProgredir, sinal, rotulo: 'Convertendo' })
+  const saida = await executarFfmpeg({ entradas, args, saida: `saida.${extensao}`, aoProgredir, sinal, rotulo: m('Convertendo') })
   return new Blob([saida], { type: MIME[extensao] })
 }

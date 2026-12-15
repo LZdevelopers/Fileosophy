@@ -6,14 +6,15 @@ import { formatarDuracao, semExtensao } from '../../nucleo/arquivos'
 import { CorDeFundo, EscolhaFormato, Qualidade } from './_comum'
 import { useUrlObjeto } from '../../nucleo/url'
 import { useSalvo } from '../../nucleo/salvo'
+import { m, t } from '../../i18n/index.js'
 
 const TAMANHOS = [
-  { valor: '1280x720', rotulo: 'YouTube · 1280×720' },
-  { valor: '1920x1080', rotulo: 'Full HD · 1920×1080' },
-  { valor: '1080x1080', rotulo: 'Quadrada · 1080×1080' },
-  { valor: '1080x1920', rotulo: 'Vertical · 1080×1920' },
-  { valor: '1200x630', rotulo: 'Prévia de link · 1200×630' },
-  { valor: '640x360', rotulo: 'Pequena · 640×360' },
+  { valor: '1280x720', rotulo: m('YouTube · 1280×720') },
+  { valor: '1920x1080', rotulo: m('Full HD · 1920×1080') },
+  { valor: '1080x1080', rotulo: m('Quadrada · 1080×1080') },
+  { valor: '1080x1920', rotulo: m('Vertical · 1080×1920') },
+  { valor: '1200x630', rotulo: m('Prévia de link · 1200×630') },
+  { valor: '640x360', rotulo: m('Pequena · 640×360') },
 ]
 
 /** Desenha a miniatura: quadro (cobrindo) + texto opcional com faixa escura. */
@@ -90,9 +91,9 @@ function Editor({ arquivo, aoTrocar }) {
     document.fonts?.ready.then(() => desenhar(canvas.current, fonte.current, o))
   }, [pronto, o, tempo])
 
-  const buscarQuadro = (t) => {
-    setTempo(t)
-    if (fonte.current) fonte.current.currentTime = t
+  const buscarQuadro = (seg) => {
+    setTempo(seg)
+    if (fonte.current) fonte.current.currentTime = seg
   }
 
   const gerar = async () => {
@@ -100,11 +101,11 @@ function Editor({ arquivo, aoTrocar }) {
     desenhar(final, fonte.current, o)
     const formato = o.formato === 'avif' ? 'webp' : o.formato
     const blob = await new Promise((ok) => final.toBlob(ok, MIME[formato], o.qualidade / 100))
-    setResultado([{ nome: `${semExtensao(arquivo.name)}-miniatura.${formato}`, blob, detalhe: `${final.width} × ${final.height} px` }])
+    setResultado([{ nome: `${t('{nome}-miniatura', { nome: semExtensao(arquivo.name) })}.${formato}`, blob, detalhe: `${final.width} × ${final.height} px` }])
   }
 
-  if (resultado) return <Resultados itens={resultado} aoAjustar={() => setResultado(null)} aoReiniciar={aoTrocar} rotuloNovo="Outro arquivo" />
-  if (erro) return <Aviso tom="erro" titulo="Não foi possível abrir este arquivo" acao={<Botao variante="secundario" tamanho="p" onClick={aoTrocar}>Escolher outro</Botao>}>Se for um vídeo, o navegador pode não ter o codec dele (ex.: H.265 em alguns navegadores).</Aviso>
+  if (resultado) return <Resultados itens={resultado} aoAjustar={() => setResultado(null)} aoReiniciar={aoTrocar} rotuloNovo={t('Outro arquivo')} />
+  if (erro) return <Aviso tom="erro" titulo={t('Não foi possível abrir este arquivo')} acao={<Botao variante="secundario" tamanho="p" onClick={aoTrocar}>{t('Escolher outro')}</Botao>}>{t('Se for um vídeo, o navegador pode não ter o codec dele (ex.: H.265 em alguns navegadores).')}</Aviso>
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
@@ -119,9 +120,9 @@ function Editor({ arquivo, aoTrocar }) {
             className="hidden"
             onLoadedMetadata={(e) => {
               setDuracao(e.currentTarget.duration)
-              const t = Math.min(1, e.currentTarget.duration / 3)
-              e.currentTarget.currentTime = t
-              setTempo(t)
+              const inicio = Math.min(1, e.currentTarget.duration / 3)
+              e.currentTarget.currentTime = inicio
+              setTempo(inicio)
             }}
             onSeeked={() => {
               setPronto(true)
@@ -133,46 +134,46 @@ function Editor({ arquivo, aoTrocar }) {
           <img ref={fonte} src={url} alt="" className="hidden" onLoad={() => setPronto(true)} onError={() => setErro(true)} />
         )}
         <div className="grid place-items-center overflow-hidden rounded-[var(--radius-cartao)] border border-borda bg-fundo-suave p-3">
-          <canvas ref={canvas} className={`max-h-[60vh] max-w-full rounded-md shadow-[var(--shadow-cartao)] ${pronto ? '' : 'esqueleto aspect-video w-full'}`} aria-label="Prévia da miniatura" />
+          <canvas ref={canvas} className={`max-h-[60vh] max-w-full rounded-md shadow-[var(--shadow-cartao)] ${pronto ? '' : 'esqueleto aspect-video w-full'}`} aria-label={t('Prévia da miniatura')} />
         </div>
         {ehVideo && duracao ? (
-          <Deslizante rotulo="Quadro do vídeo" valor={tempo} aoMudar={buscarQuadro} min={0} max={Math.max(0, duracao - 0.05)} passo={0.04} formatar={(v) => formatarDuracao(v)} dica="Arraste para escolher o momento do vídeo." />
+          <Deslizante rotulo={t('Quadro do vídeo')} valor={tempo} aoMudar={buscarQuadro} min={0} max={Math.max(0, duracao - 0.05)} passo={0.04} formatar={(v) => formatarDuracao(v)} dica={t('Arraste para escolher o momento do vídeo.')} />
         ) : null}
       </div>
       <aside className="cartao flex flex-col gap-5 p-4 sm:p-5 lg:sticky lg:top-20">
-        <Seletor rotulo="Tamanho" valor={o.tamanho} aoMudar={mudar('tamanho')} opcoes={TAMANHOS} />
-        <Grupo titulo="Texto (opcional)">
+        <Seletor rotulo={t('Tamanho')} valor={o.tamanho} aoMudar={mudar('tamanho')} opcoes={TAMANHOS.map((x) => ({ ...x, rotulo: t(x.rotulo) }))} />
+        <Grupo titulo={t('Texto (opcional)')}>
           <div className="flex flex-col gap-4">
-            <Entrada rotulo="Título" valor={o.texto} aoMudar={mudar('texto')} placeholder="Ex.: Como fazer pão em casa" maxLength={90} />
+            <Entrada rotulo={t('Título')} valor={o.texto} aoMudar={mudar('texto')} placeholder={t('Ex.: Como fazer pão em casa')} maxLength={90} />
             {o.texto.trim() ? (
               <>
-                <Deslizante rotulo="Tamanho do texto" valor={o.tamanhoTexto} aoMudar={mudar('tamanhoTexto')} min={4} max={25} formatar={(v) => `${v}%`} />
+                <Deslizante rotulo={t('Tamanho do texto')} valor={o.tamanhoTexto} aoMudar={mudar('tamanhoTexto')} min={4} max={25} formatar={(v) => `${v}%`} />
                 <Segmentado
-                  rotulo="Posição"
+                  rotulo={t('Posição')}
                   valor={o.posicao}
                   aoMudar={mudar('posicao')}
                   opcoes={[
-                    { valor: 'topo', rotulo: 'Topo' },
-                    { valor: 'centro', rotulo: 'Centro' },
-                    { valor: 'base', rotulo: 'Base' },
+                    { valor: 'topo', rotulo: t('Topo') },
+                    { valor: 'centro', rotulo: t('Centro') },
+                    { valor: 'base', rotulo: t('Base') },
                   ]}
                 />
-                <CorDeFundo valor={o.cor} aoMudar={mudar('cor')} rotulo="Cor do texto" />
-                <Caixa rotulo="Faixa escura atrás do texto" marcado={o.faixa} aoMudar={mudar('faixa')} />
-                <Caixa rotulo="Contorno nas letras" marcado={o.contorno} aoMudar={mudar('contorno')} />
+                <CorDeFundo valor={o.cor} aoMudar={mudar('cor')} rotulo={t('Cor do texto')} />
+                <Caixa rotulo={t('Faixa escura atrás do texto')} marcado={o.faixa} aoMudar={mudar('faixa')} />
+                <Caixa rotulo={t('Contorno nas letras')} marcado={o.contorno} aoMudar={mudar('contorno')} />
               </>
             ) : null}
           </div>
         </Grupo>
         <EscolhaFormato valor={o.formato} aoMudar={mudar('formato')} />
-        {o.formato === 'avif' ? <p className="-mt-3 text-xs text-fraca">AVIF não está disponível aqui: será gerado WebP.</p> : null}
+        {o.formato === 'avif' ? <p className="-mt-3 text-xs text-fraca">{t('AVIF não está disponível aqui: será gerado WebP.')}</p> : null}
         <Qualidade valor={o.qualidade} aoMudar={mudar('qualidade')} formato={o.formato} />
         <div className="flex gap-2">
           <Botao variante="secundario" tamanho="g" onClick={aoTrocar}>
-            Trocar
+            {t('Trocar')}
           </Botao>
           <Botao tamanho="g" className="flex-1" icone="imagemBaixar" onClick={gerar} disabled={!pronto}>
-            Gerar miniatura
+            {t('Gerar miniatura')}
           </Botao>
         </div>
       </aside>
@@ -189,7 +190,7 @@ export default function Miniatura() {
         aoMudar={setArquivos}
         multiplos={false}
         extensoes={['png', 'jpg', 'jpeg', 'webp', 'avif', 'mp4', 'webm', 'mov', 'm4v']}
-        descricaoFormatos="Imagem (PNG, JPG, WebP) ou vídeo (MP4, WebM, MOV)"
+        descricaoFormatos={t('Imagem (PNG, JPG, WebP) ou vídeo (MP4, WebM, MOV)')}
         limiteBytes={2 * 1024 * 1024 * 1024}
         aceitarColar
       />

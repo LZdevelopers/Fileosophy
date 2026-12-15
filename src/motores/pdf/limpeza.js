@@ -6,16 +6,17 @@
  *     miniaturas embutidas e dados privados de programas.
  */
 import { IDENTIDADE, Nome, lerOperacoes, multiplicar } from './conteudo.js'
+import { m, tn } from '../../i18n/index.js'
 
 const obterPdfLib = () => import('pdf-lib')
 
 /** O que dá para remover, com o texto da interface. */
 export const ITENS_LIMPEZA = [
-  { id: 'privados', rotulo: 'Dados privados de programas', dica: 'Cópias de edição que Illustrator, Photoshop e outros guardam no PDF. Não aparecem na página.' },
-  { id: 'miniaturas', rotulo: 'Miniaturas embutidas', dica: 'Os leitores de PDF geram as próprias miniaturas.' },
-  { id: 'metadados', rotulo: 'Metadados', dica: 'Título, autor, programa, datas e XMP.' },
-  { id: 'scripts', rotulo: 'JavaScript e ações automáticas', dica: 'Formulários perdem cálculos e validações automáticas.' },
-  { id: 'anexos', rotulo: 'Anexos', dica: 'Arquivos guardados dentro do PDF (aparecem no clipe de papel do leitor).' },
+  { id: 'privados', rotulo: m('Dados privados de programas'), dica: m('Cópias de edição que Illustrator, Photoshop e outros guardam no PDF. Não aparecem na página.') },
+  { id: 'miniaturas', rotulo: m('Miniaturas embutidas'), dica: m('Os leitores de PDF geram as próprias miniaturas.') },
+  { id: 'metadados', rotulo: m('Metadados'), dica: m('Título, autor, programa, datas e XMP.') },
+  { id: 'scripts', rotulo: m('JavaScript e ações automáticas'), dica: m('Formulários perdem cálculos e validações automáticas.') },
+  { id: 'anexos', rotulo: m('Anexos'), dica: m('Arquivos guardados dentro do PDF (aparecem no clipe de papel do leitor).') },
 ]
 
 /**
@@ -186,13 +187,13 @@ export async function limparPdf(doc, remover = {}) {
 /** "2 anexos · 3 scripts" — o resumo do que a limpeza tirou. */
 export function resumoLimpeza(n) {
   const nomes = {
-    privados: ['bloco de dados privados', 'blocos de dados privados'],
-    miniaturas: ['miniatura', 'miniaturas'],
-    metadados: ['bloco de metadados', 'blocos de metadados'],
-    scripts: ['script ou ação automática', 'scripts ou ações automáticas'],
-    anexos: ['anexo', 'anexos'],
+    privados: (v) => tn(v, '1 bloco de dados privados', '{n} blocos de dados privados'),
+    miniaturas: (v) => tn(v, '1 miniatura', '{n} miniaturas'),
+    metadados: (v) => tn(v, '1 bloco de metadados', '{n} blocos de metadados'),
+    scripts: (v) => tn(v, '1 script ou ação automática', '{n} scripts ou ações automáticas'),
+    anexos: (v) => tn(v, '1 anexo', '{n} anexos'),
   }
   return Object.entries(n ?? {})
     .filter(([, v]) => v > 0)
-    .map(([k, v]) => `${v} ${nomes[k][v === 1 ? 0 : 1]}`)
+    .map(([k, v]) => nomes[k](v))
 }

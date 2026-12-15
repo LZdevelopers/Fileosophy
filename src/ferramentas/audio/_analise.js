@@ -9,6 +9,7 @@
  * leve (prévia) — e, se precisar, também a versão para tocar.
  */
 import { processarAudio } from '../../motores/midia'
+import { t } from '../../i18n/index.js'
 
 export const JANELA = 0.02 // segundos por janela de energia
 const COLUNAS = 4000 // resolução da forma de onda guardada
@@ -79,7 +80,7 @@ export async function analisar(arquivo, ctx) {
     }
   }
   // 2. Grande demais para decodificar inteiro: análise numa cópia leve (mono, 8 kHz).
-  const leve = await processarAudio(arquivo, { formato: 'wav', canais: 1, taxa: 8000 }, { ...ctx, progresso: (v) => ctx?.progresso?.(v, 'Lendo o áudio') })
+  const leve = await processarAudio(arquivo, { formato: 'wav', canais: 1, taxa: 8000 }, { ...ctx, progresso: (v) => ctx?.progresso?.(v, t('Lendo o áudio')) })
   const buf = await decodificar(leve, 8000)
   const medidas = medir(buf.getChannelData(0), buf.sampleRate)
   // Se o navegador não toca o original, toca uma versão MP3.
@@ -94,7 +95,7 @@ export async function analisar(arquivo, ctx) {
     a.onerror = () => fim(false)
     a.src = url
   })
-  const tocar = toca ? arquivo : await processarAudio(arquivo, { formato: 'mp3', bitrate: 160 }, { ...ctx, progresso: (v) => ctx?.progresso?.(v, 'Preparando a prévia') })
+  const tocar = toca ? arquivo : await processarAudio(arquivo, { formato: 'mp3', bitrate: 160 }, { ...ctx, progresso: (v) => ctx?.progresso?.(v, t('Preparando a prévia')) })
   return { tocar, ...medidas }
 }
 
@@ -196,7 +197,7 @@ export async function analisarVarios(arquivos, ctx) {
   const TAXA = 44100
   const buffers = []
   for (let i = 0; i < arquivos.length; i += 1) {
-    ctx?.progresso?.(i / arquivos.length, `Juntando os arquivos (${i + 1} de ${arquivos.length})`)
+    ctx?.progresso?.(i / arquivos.length, t('Juntando os arquivos ({n} de {total})', { n: i + 1, total: arquivos.length }))
     let buf
     try {
       buf = await decodificar(arquivos[i], TAXA)
@@ -210,7 +211,7 @@ export async function analisarVarios(arquivos, ctx) {
   const total = buffers.reduce((s, b) => s + b.length, 0)
   if (total / TAXA > MAX_JUNTOS) {
     const { ErroAmigavel } = await import('../../nucleo/tarefa')
-    throw new ErroAmigavel('Juntos, os arquivos passam de 40 minutos — é mais do que o navegador consegue editar de uma vez. Use menos arquivos.')
+    throw new ErroAmigavel(t('Juntos, os arquivos passam de 40 minutos — é mais do que o navegador consegue editar de uma vez. Use menos arquivos.'))
   }
   const esquerdo = new Float32Array(total)
   const direito = new Float32Array(total)

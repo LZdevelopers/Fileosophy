@@ -12,6 +12,7 @@
  */
 import { executarFfmpeg } from '../../../motores/ffmpeg'
 import { ErroAmigavel } from '../../../nucleo/tarefa'
+import { t } from '../../../i18n/index.js'
 import { FONTES, MAX_SEGUNDOS_GIF, bitrateVideo, duracaoTotal, quadroGif, tamanhoFinal } from '../_projeto'
 import { CODECS_AUDIO, gerarSom } from './audio'
 import { desenharQuadro, esquecerGuardados, usosNoTempo } from './compor'
@@ -180,7 +181,7 @@ async function prepararLeitores(mb, p, fontes, fps, N, lado) {
     if (!entrada) {
       const input = new mb.Input({ source: new mb.BlobSource(f.arquivoVideo ?? f.arquivo), formats: mb.ALL_FORMATS })
       const track = await input.getPrimaryVideoTrack().catch(() => null)
-      if (!track || !(await track.canDecode().catch(() => false))) throw new ErroAmigavel(`O navegador não conseguiu decodificar o vídeo “${f.arquivo.name}”. Tente convertê-lo para MP4 (H.264) antes.`)
+      if (!track || !(await track.canDecode().catch(() => false))) throw new ErroAmigavel(t('O navegador não conseguiu decodificar o vídeo “{nome}”. Tente convertê-lo para MP4 (H.264) antes.', { nome: f.arquivo.name }))
       entrada = { input, track }
       entradas.set(x.fonte, entrada)
     }
@@ -258,7 +259,7 @@ async function codificar({ p, fontes, W, H, fps, T, formato, codec, bitrate, som
       som = { it: sink.packets()[Symbol.asyncIterator](), pendente: null, meta: { decoderConfig: config }, input }
     })
     .catch((e) => (erroSom = e))
-  const somAte = async (t) => {
+  const somAte = async (ate) => {
     if (!som) return
     for (;;) {
       if (!som.pendente) {
@@ -271,7 +272,7 @@ async function codificar({ p, fontes, W, H, fps, T, formato, codec, bitrate, som
         }
         som.pendente = value
       }
-      if (som.pendente.timestamp > t) return
+      if (som.pendente.timestamp > ate) return
       await fonteSom.add(som.pendente, som.meta)
       som.meta = undefined
       som.pendente = null
@@ -289,7 +290,7 @@ async function codificar({ p, fontes, W, H, fps, T, formato, codec, bitrate, som
     for (let n = 0; n < N; n += 1) {
       if (sinal?.aborted) throw new DOMException('Cancelado', 'AbortError')
       if (erroSom) throw erroSom
-      const t = n / fps
+      const instante = n / fps
       quadrosAgora.clear()
       for (const [chave, l] of leitores) {
         // Cada leitor anda só nos quadros em que a chave aparece.
@@ -299,14 +300,14 @@ async function codificar({ p, fontes, W, H, fps, T, formato, codec, bitrate, som
           if (l.pos >= l.quadros.length) await l.leitor.fechar()
         }
       }
-      desenharQuadro(ctx, p, fontes, t, W, H, obter, { fps, estado, duracao: T })
-      await fonteVideo.add(t, 1 / fps)
-      if (som) await somAte(t + 0.5)
+      desenharQuadro(ctx, p, fontes, instante, W, H, obter, { fps, estado, duracao: T })
+      await fonteVideo.add(instante, 1 / fps)
+      if (som) await somAte(instante + 0.5)
       if (performance.now() - ultimaVez > 40) {
         const feito = (n + 1) / N
         const passou = (performance.now() - inicio) / 1000
         const resta = feito > 0.02 ? (passou / feito) * (1 - feito) : null
-        progresso?.(feito * 0.95, resta ? `${rotulo} · falta ${resta < 60 ? `${Math.ceil(resta)} s` : `${Math.ceil(resta / 60)} min`}` : rotulo)
+        progresso?.(feito * 0.95, resta ? t('{etapa} · falta {tempo}', { etapa: rotulo, tempo: resta < 60 ? `${Math.ceil(resta)} s` : `${Math.ceil(resta / 60)} min` }) : rotulo)
         await darVez()
         ultimaVez = performance.now()
       }
@@ -314,13 +315,13 @@ async function codificar({ p, fontes, W, H, fps, T, formato, codec, bitrate, som
     fonteVideo.close()
     // O resto do som (se ainda estiver sendo montado, espera).
     if (fonteSom) {
-      progresso?.(0.96, 'Terminando o áudio')
+      progresso?.(0.96, t('Terminando o áudio'))
       while (!somAcabou && !som && !erroSom) await new Promise((ok) => setTimeout(ok, 100))
       if (erroSom) throw erroSom
       await somAte(Infinity)
       fonteSom.close()
     }
-    progresso?.(0.98, 'Finalizando o arquivo')
+    progresso?.(0.98, t('Finalizando o arquivo'))
     await output.finalize()
   } catch (erro) {
     if (output.state !== 'canceled' && output.state !== 'finalized') await output.cancel().catch(() => {})
@@ -341,43 +342,43 @@ async function codificar({ p, fontes, W, H, fps, T, formato, codec, bitrate, som
  * qualidade, codecs). Devolve { blob, detalhe, w, h }.
  */
 export async function exportarVideo(p, fontes, { progresso, sinal }) {
-  if (!p.clipes.length && !p.camadas.length) throw new ErroAmigavel('Adicione pelo menos um vídeo ou imagem.')
+  if (!p.clipes.length && !p.camadas.length) throw new ErroAmigavel(t('Adicione pelo menos um vídeo ou imagem.'))
   const T = duracaoTotal(p)
-  if (!(T > 0.05)) throw new ErroAmigavel('O vídeo está vazio.')
+  if (!(T > 0.05)) throw new ErroAmigavel(t('O vídeo está vazio.'))
   await garantirBitmaps(fontes)
   const kbps = p.kbpsAudio || (p.formato === 'webm' ? 128 : p.formato === 'mp3' ? 192 : 160)
 
   if (p.formato === 'mp3') {
-    const r = await gerarSom(p, fontes, { codec: 'mp3', kbps, progresso, sinal, rotulo: 'Exportando o áudio' })
-    if (!r) throw new ErroAmigavel('Este projeto não tem som para exportar.')
+    const r = await gerarSom(p, fontes, { codec: 'mp3', kbps, progresso, sinal, rotulo: t('Exportando o áudio') })
+    if (!r) throw new ErroAmigavel(t('Este projeto não tem som para exportar.'))
     return { blob: new Blob([r.dados], { type: 'audio/mpeg' }), detalhe: `MP3 · ${kbps} kbps` }
   }
 
-  if (!temWebCodecs()) throw new ErroAmigavel('Este navegador não codifica vídeo (WebCodecs). Use o Chrome, o Edge ou outro navegador atualizado.')
+  if (!temWebCodecs()) throw new ErroAmigavel(t('Este navegador não codifica vídeo (WebCodecs). Use o Chrome, o Edge ou outro navegador atualizado.'))
   await carregarFontes(p)
   const final = tamanhoFinal(p, fontes)
 
   if (p.formato === 'gif') {
-    if (T > MAX_SEGUNDOS_GIF + 0.05) throw new ErroAmigavel(`GIF só para vídeos de até ${MAX_SEGUNDOS_GIF} segundos.`)
+    if (T > MAX_SEGUNDOS_GIF + 0.05) throw new ErroAmigavel(t('GIF só para vídeos de até {max} segundos.', { max: MAX_SEGUNDOS_GIF }))
     const g = quadroGif(p, final)
     const mb = await mediabunny()
     const codec = await mb.getFirstEncodableVideoCodec(['avc', 'vp9', 'vp8'], { width: g.w, height: g.h })
-    if (!codec) throw new ErroAmigavel('Este navegador não conseguiu codificar o vídeo intermediário do GIF.')
+    if (!codec) throw new ErroAmigavel(t('Este navegador não conseguiu codificar o vídeo intermediário do GIF.'))
     const formato = codec === 'avc' ? 'mp4' : 'webm'
-    const meio = await codificar({ p, fontes, W: g.w, H: g.h, fps: g.fps, T, formato, codec, bitrate: Math.max(2_000_000, g.w * g.h * g.fps * 0.3), somPromessa: null, progresso: (x, r) => progresso?.(x * 0.8, r), sinal, rotulo: 'Desenhando os quadros do GIF' })
+    const meio = await codificar({ p, fontes, W: g.w, H: g.h, fps: g.fps, T, formato, codec, bitrate: Math.max(2_000_000, g.w * g.h * g.fps * 0.3), somPromessa: null, progresso: (x, r) => progresso?.(x * 0.8, r), sinal, rotulo: t('Desenhando os quadros do GIF') })
     const nome = `gif-meio.${formato}`
     const dados = await executarFfmpeg({
       entradas: [{ nome, dados: meio }],
       args: ['-i', nome, '-vf', 'split[ga][gb];[ga]palettegen=stats_mode=diff[gp];[gb][gp]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle', '-loop', g.loop ? '0' : '-1'],
       saida: 'saida.gif',
       duracao: T,
-      aoProgredir: (x) => progresso?.(0.8 + (x ?? 0) * 0.2, 'Otimizando as cores do GIF'),
+      aoProgredir: (x) => progresso?.(0.8 + (x ?? 0) * 0.2, t('Otimizando as cores do GIF')),
       sinal,
-      rotulo: 'Otimizando as cores do GIF',
+      rotulo: t('Otimizando as cores do GIF'),
     }).catch((erro) => {
       if (erro?.name === 'AbortError') throw erro
       console.error(erro?.log)
-      throw new ErroAmigavel('Não foi possível criar o GIF.')
+      throw new ErroAmigavel(t('Não foi possível criar o GIF.'))
     })
     return { blob: new Blob([dados], { type: 'image/gif' }), detalhe: `GIF · ${g.w} × ${g.h} px · ${g.fps} fps`, w: g.w, h: g.h }
   }
@@ -387,7 +388,7 @@ export async function exportarVideo(p, fontes, { progresso, sinal }) {
   const fps = p.fps || 30
   const bitrate = bitrateVideo(p, final, T)
   const disponiveis = await codecsDisponiveis(formato, final.w, final.h, bitrate, fps)
-  if (!disponiveis.length) throw new ErroAmigavel(`Este navegador não codifica ${formato.toUpperCase()} em ${final.w} × ${final.h}. Escolha outro formato ou uma resolução menor.`)
+  if (!disponiveis.length) throw new ErroAmigavel(t('Este navegador não codifica {formato} em {largura} × {altura}. Escolha outro formato ou uma resolução menor.', { formato: formato.toUpperCase(), largura: final.w, altura: final.h }))
   const codec = p.codecVideo && p.codecVideo !== 'auto' && disponiveis.includes(p.codecVideo) ? p.codecVideo : disponiveis[0]
   const codecSom = p.codecAudio && p.codecAudio !== 'auto' && ct.audio.includes(p.codecAudio) ? p.codecAudio : ct.audio[0]
 
@@ -422,10 +423,10 @@ export async function exportarVideo(p, fontes, { progresso, sinal }) {
       juntar(r)
     },
     sinal,
-    rotulo: 'Desenhando e codificando os quadros',
+    rotulo: t('Desenhando e codificando os quadros'),
   })
   const temSom = Boolean(await somPromessa.catch(() => null))
-  return { blob, detalhe: `${final.w} × ${final.h} px · ${fps} fps · ${NOMES_CODEC[codec]}${temSom ? ` + ${CODECS_AUDIO[codecSom].rotulo}` : ' · sem som'}`, w: final.w, h: final.h }
+  return { blob, detalhe: `${final.w} × ${final.h} px · ${fps} fps · ${NOMES_CODEC[codec]}${temSom ? ` + ${CODECS_AUDIO[codecSom].rotulo}` : ` · ${t('sem som')}`}`, w: final.w, h: final.h }
 }
 
 /** O navegador codifica Opus (WebCodecs) neste formato? */

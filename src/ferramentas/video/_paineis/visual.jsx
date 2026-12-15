@@ -9,6 +9,7 @@ import { EFEITOS_VIDEO, GRUPOS_EFEITO, INTENSIDADE_PADRAO, MAX_EFEITOS_VIDEO, ap
 import { DIRECOES, GRUPOS_TRANSICAO, PADRAO_TRANSICAO, TRANSICOES, desenharTransicao, quadrosDeExemplo, transicaoInfo } from '../_motor/transicoes'
 import { duracaoClipe, duracaoTransicao } from '../_projeto'
 import { AlvoVideo, Vazio, nomeDoItem, pct } from './comum'
+import { t, tagIdioma } from '../../../i18n/index.js'
 
 /** Em quem os filtros/efeitos valem: a camada selecionada (imagem, vídeo ou de ajuste) ou o clipe. */
 function alvoVisual(ed) {
@@ -23,7 +24,7 @@ function alvoVisual(ed) {
 
 export function PainelFiltrosVideo({ cab, ed, verAjustes, aoVerAjustes }) {
   const a = alvoVisual(ed)
-  if (!a.item) return <Painel {...cab}>{a.camada ? <AlvoVideo ed={ed} tipo="camada" /> : null}<Vazio>{a.camada ? 'Filtros valem em vídeos, imagens e camadas de ajuste.' : 'Adicione um vídeo ou imagem.'}</Vazio></Painel>
+  if (!a.item) return <Painel {...cab}>{a.camada ? <AlvoVideo ed={ed} tipo="camada" /> : null}<Vazio>{a.camada ? t('Filtros valem em vídeos, imagens e camadas de ajuste.') : t('Adicione um vídeo ou imagem.')}</Vazio></Painel>
   const fa = a.item
   const mudarAlvo = a.mudar
   const personalizadoSalvo = fa.personalizado ?? (!fa.filtro && fa.ajustes && !ehNeutro(fa.ajustes) ? fa.ajustes : null)
@@ -76,7 +77,7 @@ export function PainelEfeitosVideo({ cab, ed }) {
   }, [ed.mini?.versao, fa?.ajustes])
   const doTopico = EFEITOS_VIDEO.filter((e) => e.grupo === topico)
   const miniaturas = useMemo(() => (mini ? Object.fromEntries(doTopico.map((e) => [e.id, aplicarEfeitoVideo(mini, { id: e.id, k: INTENSIDADE_PADRAO }, { t: 0.4, quadro: 12, estado: new Map(), chave: 'mini' })])) : {}), [mini, topico]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!fa) return <Painel {...cab}>{a.camada ? <AlvoVideo ed={ed} tipo="camada" /> : null}<Vazio>{a.camada ? 'Efeitos valem em vídeos, imagens e camadas de ajuste.' : 'Adicione um vídeo ou imagem.'}</Vazio></Painel>
+  if (!fa) return <Painel {...cab}>{a.camada ? <AlvoVideo ed={ed} tipo="camada" /> : null}<Vazio>{a.camada ? t('Efeitos valem em vídeos, imagens e camadas de ajuste.') : t('Adicione um vídeo ou imagem.')}</Vazio></Painel>
   const lista = efeitosDe(fa)
   const cheio = lista.length >= MAX_EFEITOS_VIDEO
   const mudar = (efeitos) => a.mudar({ efeitos, efeito: null })
@@ -84,10 +85,10 @@ export function PainelEfeitosVideo({ cab, ed }) {
   return (
     <Painel
       {...cab}
-      topicos={{ chave: 'efeitos-video', itens: TOPICOS_EFEITOS, valor: topico, aoMudar: setTopico, rotulo: 'Efeitos' }}
+      topicos={{ chave: 'efeitos-video', itens: TOPICOS_EFEITOS.map((x) => ({ ...x, rotulo: t(x.rotulo), titulo: x.titulo ? t(x.titulo) : undefined })), valor: topico, aoMudar: setTopico, rotulo: t('Efeitos') }}
       rodape={
         <Botao variante="secundario" tamanho="p" icone="fechar" className="self-start" onClick={() => mudar([])} disabled={!lista.length} data-sem-efeito="">
-          {lista.length > 1 ? 'Tirar todos os efeitos' : 'Tirar o efeito'}
+          {lista.length > 1 ? t('Tirar todos os efeitos') : t('Tirar o efeito')}
         </Botao>
       }
     >
@@ -95,14 +96,14 @@ export function PainelEfeitosVideo({ cab, ed }) {
       {lista.length ? (
         <div className="flex shrink-0 flex-col gap-2 rounded-lg border border-borda bg-superficie-2 p-2.5" data-efeitos-ligados={lista.length}>
           <span className="text-xs font-semibold tracking-wide text-fraca uppercase">
-            Ligados ({lista.length}/{MAX_EFEITOS_VIDEO})
+            {t('Ligados ({n}/{max})', { n: lista.length, max: MAX_EFEITOS_VIDEO })}
           </span>
           {lista.map((e, i) => {
             const info = EFEITOS_VIDEO.find((x) => x.id === e.id)
             return (
               <div key={e.id} className="flex items-end gap-1.5" data-efeito-ligado={e.id}>
-                <Deslizante className="min-w-0 flex-1" rotulo={info?.nome ?? e.id} valor={Math.round((e.k ?? INTENSIDADE_PADRAO) * 100)} aoMudar={(v) => mudar(lista.map((x, j) => (j === i ? { ...x, k: v / 100 } : x)))} min={5} max={100} padrao={Math.round(INTENSIDADE_PADRAO * 100)} formatar={pct} />
-                <button type="button" onClick={() => mudar(lista.filter((_, j) => j !== i))} className="mb-0.5 grid size-7 shrink-0 place-items-center rounded-md text-suave hover:bg-superficie-3 hover:text-tinta" aria-label={`Tirar ${info?.nome ?? ''}`} title="Tirar este efeito">
+                <Deslizante className="min-w-0 flex-1" rotulo={info ? t(info.nome) : e.id} valor={Math.round((e.k ?? INTENSIDADE_PADRAO) * 100)} aoMudar={(v) => mudar(lista.map((x, j) => (j === i ? { ...x, k: v / 100 } : x)))} min={5} max={100} padrao={Math.round(INTENSIDADE_PADRAO * 100)} formatar={pct} />
+                <button type="button" onClick={() => mudar(lista.filter((_, j) => j !== i))} className="mb-0.5 grid size-7 shrink-0 place-items-center rounded-md text-suave hover:bg-superficie-3 hover:text-tinta" aria-label={t('Tirar {nome}', { nome: info ? t(info.nome) : '' })} title={t('Tirar este efeito')}>
                   <Icone nome="fechar" tamanho={14} />
                 </button>
               </div>
@@ -122,7 +123,7 @@ export function PainelEfeitosVideo({ cab, ed }) {
               disabled={travado}
               data-efeito={e.id}
               onClick={() => alternar(e.id)}
-              title={sel ? 'Clique de novo para tirar' : travado ? `No máximo ${MAX_EFEITOS_VIDEO} efeitos juntos` : e.nome}
+              title={sel ? t('Clique de novo para tirar') : travado ? t('No máximo {max} efeitos juntos', { max: MAX_EFEITOS_VIDEO }) : t(e.nome)}
               className={`group flex flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-colors disabled:opacity-40 ${sel ? 'border-acento bg-acento/10' : 'border-borda hover:border-borda-forte'}`}
             >
               <span className="xadrez relative block aspect-[4/3] w-full overflow-hidden rounded-md bg-superficie-2">
@@ -132,14 +133,14 @@ export function PainelEfeitosVideo({ cab, ed }) {
                     <Icone nome="check" tamanho={12} />
                   </span>
                 ) : null}
-                {e.anima ? <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-[0.5625rem] font-bold text-white">MOVE</span> : null}
+                {e.anima ? <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-[0.5625rem] font-bold text-white">{t('MOVE')}</span> : null}
               </span>
-              <span className={`px-0.5 text-xs font-semibold ${sel ? 'text-tinta' : 'text-suave group-hover:text-tinta'}`}>{e.nome}</span>
+              <span className={`px-0.5 text-xs font-semibold ${sel ? 'text-tinta' : 'text-suave group-hover:text-tinta'}`}>{t(e.nome)}</span>
             </button>
           )
         })}
       </div>
-      <p className="text-xs text-fraca">Combine até {MAX_EFEITOS_VIDEO} efeitos (valem na ordem em que foram ligados). “Move” muda a cada quadro: aperte play para ver. Para só um trecho do vídeo, use uma camada de ajuste (Elementos).</p>
+      <p className="text-xs text-fraca">{t('Combine até {max} efeitos (valem na ordem em que foram ligados). “Move” muda a cada quadro: aperte play para ver. Para só um trecho do vídeo, use uma camada de ajuste (Elementos).', { max: MAX_EFEITOS_VIDEO })}</p>
     </Painel>
   )
 }
@@ -185,10 +186,10 @@ export function PainelTransicoes({ cab, ed }) {
   const { p, juncao } = ed
   const atual = juncao >= 0 ? p.clipes[juncao]?.transicao ?? null : null
   const [topico, setTopico] = useTopico('transicoes', TOPICOS_TRANSICAO)
-  const doGrupo = TRANSICOES.filter((t) => t.grupo === topico)
+  const doGrupo = TRANSICOES.filter((x) => x.grupo === topico)
   const telas = useRef(new Map())
   useAnimacaoTransicoes(
-    doGrupo.map((t) => t.id),
+    doGrupo.map((x) => x.id),
     telas,
     atual?.intensidade ?? 1,
     atual?.direcao ?? 'esquerda',
@@ -196,8 +197,8 @@ export function PainelTransicoes({ cab, ed }) {
   if (p.clipes.length < 2 || juncao < 0) {
     return (
       <Painel {...cab}>
-        <Vazio>Transições ficam entre dois clipes da trilha principal. Adicione outro vídeo ou imagem e clique no losango entre eles na linha do tempo.</Vazio>
-        <p className="text-xs text-fraca">Para o vídeo aparecer ou sumir no preto, use o fade do clipe em Cortar.</p>
+        <Vazio>{t('Transições ficam entre dois clipes da trilha principal. Adicione outro vídeo ou imagem e clique no losango entre eles na linha do tempo.')}</Vazio>
+        <p className="text-xs text-fraca">{t('Para o vídeo aparecer ou sumir no preto, use o fade do clipe em Cortar.')}</p>
       </Painel>
     )
   }
@@ -210,49 +211,49 @@ export function PainelTransicoes({ cab, ed }) {
   return (
     <Painel
       {...cab}
-      titulo={`Transição: clipe ${juncao + 1} → ${juncao + 2}`}
-      topicos={{ chave: 'transicoes', itens: TOPICOS_TRANSICAO, valor: topico, aoMudar: setTopico, rotulo: 'Transições' }}
+      titulo={t('Transição: clipe {a} → {b}', { a: juncao + 1, b: juncao + 2 })}
+      topicos={{ chave: 'transicoes', itens: TOPICOS_TRANSICAO.map((x) => ({ ...x, rotulo: t(x.rotulo) })), valor: topico, aoMudar: setTopico, rotulo: t('Transições') }}
       rodape={
         <div className="flex flex-wrap gap-2">
           <Botao variante="secundario" tamanho="p" icone="transicao" disabled={!atual} onClick={() => ed.mudar((x) => ({ clipes: x.clipes.map((y, j) => (j < x.clipes.length - 1 ? { ...y, transicao: { ...atual } } : y)) }))} data-transicao-todas="">
-            Em todas as junções
+            {t('Em todas as junções')}
           </Botao>
           <Botao variante="secundario" tamanho="p" icone="fechar" disabled={!atual} onClick={() => m(null)} data-sem-transicao="">
-            Tirar (corte seco)
+            {t('Tirar (corte seco)')}
           </Botao>
         </div>
       }
     >
       <div className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie-2 p-2.5">
-        <p className="text-xs font-semibold text-tinta">{info ? `${info.rotulo} · ${tempo(d)}` : 'Corte seco (sem transição)'}</p>
+        <p className="text-xs font-semibold text-tinta">{info ? `${t(info.rotulo)} · ${tempo(d)}` : t('Corte seco (sem transição)')}</p>
         <Bloqueavel ativo={Boolean(atual)}>
-          <Deslizante rotulo="Duração" valor={Math.min(atual?.dur ?? PADRAO_TRANSICAO.dur, max)} aoMudar={(v) => m({ dur: v })} min={0.1} max={max} passo={0.1} formatar={(v) => `${v.toLocaleString('pt-BR')} s`} padrao={Math.min(0.8, max)} dica={atual && d < (atual.dur ?? 0) - 0.01 ? `No máximo ${max.toLocaleString('pt-BR')} s (metade do clipe mais curto).` : undefined} />
-          <Deslizante rotulo="Intensidade" valor={Math.round((atual?.intensidade ?? 1) * 100)} aoMudar={(v) => m({ intensidade: v / 100 })} min={20} max={150} formatar={pct} padrao={100} />
+          <Deslizante rotulo={t('Duração')} valor={Math.min(atual?.dur ?? PADRAO_TRANSICAO.dur, max)} aoMudar={(v) => m({ dur: v })} min={0.1} max={max} passo={0.1} formatar={(v) => `${v.toLocaleString(tagIdioma())} s`} padrao={Math.min(0.8, max)} dica={atual && d < (atual.dur ?? 0) - 0.01 ? t('No máximo {max} s (metade do clipe mais curto).', { max: max.toLocaleString(tagIdioma()) }) : undefined} />
+          <Deslizante rotulo={t('Intensidade')} valor={Math.round((atual?.intensidade ?? 1) * 100)} aoMudar={(v) => m({ intensidade: v / 100 })} min={20} max={150} formatar={pct} padrao={100} />
         </Bloqueavel>
         <Bloqueavel ativo={Boolean(info?.direcional)}>
-          <Escolhas rotulo="Direção" atributo="data-direcao" valor={atual?.direcao ?? 'esquerda'} aoMudar={(v) => m({ direcao: v })} colunas={2} opcoes={DIRECOES} />
+          <Escolhas rotulo={t('Direção')} atributo="data-direcao" valor={atual?.direcao ?? 'esquerda'} aoMudar={(v) => m({ direcao: v })} colunas={2} opcoes={DIRECOES.map(([v, rot, ...resto]) => [v, t(rot), ...resto])} />
         </Bloqueavel>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        {doGrupo.map((t) => {
-          const sel = atual?.tipo === t.id
+        {doGrupo.map((tr) => {
+          const sel = atual?.tipo === tr.id
           return (
-            <button key={t.id} type="button" aria-pressed={sel} title={t.dica} onClick={() => m({ tipo: t.id })} data-tipo-transicao={t.id} className={`group flex flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-colors ${sel ? 'border-acento bg-acento/10' : 'border-borda hover:border-borda-forte'}`}>
+            <button key={tr.id} type="button" aria-pressed={sel} title={tr.dica ? t(tr.dica) : undefined} onClick={() => m({ tipo: tr.id })} data-tipo-transicao={tr.id} className={`group flex flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-colors ${sel ? 'border-acento bg-acento/10' : 'border-borda hover:border-borda-forte'}`}>
               <canvas
                 width={MW * 2}
                 height={MH * 2}
                 ref={(el) => {
-                  if (el) telas.current.set(t.id, el)
-                  else telas.current.delete(t.id)
+                  if (el) telas.current.set(tr.id, el)
+                  else telas.current.delete(tr.id)
                 }}
                 className="aspect-video w-full rounded-md bg-black"
               />
-              <span className={`truncate px-0.5 text-xs font-semibold ${sel ? 'text-tinta' : 'text-suave group-hover:text-tinta'}`}>{t.rotulo}</span>
+              <span className={`truncate px-0.5 text-xs font-semibold ${sel ? 'text-tinta' : 'text-suave group-hover:text-tinta'}`}>{t(tr.rotulo)}</span>
             </button>
           )
         })}
       </div>
-      <p className="text-xs text-fraca">Durante a transição os dois clipes se sobrepõem, então o vídeo fica um pouco mais curto. Para aparecer ou sumir no preto, use os fades do clipe em Cortar.</p>
+      <p className="text-xs text-fraca">{t('Durante a transição os dois clipes se sobrepõem, então o vídeo fica um pouco mais curto. Para aparecer ou sumir no preto, use os fades do clipe em Cortar.')}</p>
     </Painel>
   )
 }
