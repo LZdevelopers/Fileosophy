@@ -3,6 +3,7 @@ import { Pilulas } from '../componentes/ListaFerramentas'
 import { Anel, Bloco3D, Faisca, useInclinacao } from '../componentes/inicio/Objetos3D'
 import { CenariosCosmos } from '../componentes/inicio/Cosmos'
 import { PalcoCriacao } from '../componentes/inicio/Criacao'
+import { Planetario, usePreviaPlanetario } from '../componentes/inicio/Planetario'
 import { CORES_3D } from '../componentes/inicio/Glifo'
 import { CenaPrometeu } from '../componentes/inicio/Prometeu'
 import { PAGINAS, caminhoDa, caminhoDaCategoria, categoriasComFerramentas, ferramentaPorSlug, ferramentas, ferramentasDaCategoria } from '../ferramentas/catalogo'
@@ -159,36 +160,41 @@ function Categorias() {
   const ref = useInclinacao()
   const lista = categoriasComFerramentas()
   const meio = (lista.length - 1) / 2
+  // Prévia do planetário (?cosmos na URL): no computador ele substitui esta seção.
+  const planetario = usePreviaPlanetario()
   return (
-    <section aria-labelledby="titulo-categorias" className="relative isolate">
-      <div ref={ref} className={`${LARGURA} flex min-h-[88svh] flex-col items-center justify-center py-28 text-center sm:py-36`}>
-        <h2 id="titulo-categorias" className={`max-w-3xl ${TITULO_SECAO}`}>
-          {inicio.categorias.titulo}
-        </h2>
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-suave sm:text-lg">{inicio.categorias.texto}</p>
+    <>
+      {planetario ? <Planetario /> : null}
+      <section aria-labelledby="titulo-categorias" className={`relative isolate ${planetario ? 'lg:hidden' : ''}`}>
+        <div ref={ref} className={`${LARGURA} flex min-h-[88svh] flex-col items-center justify-center py-28 text-center sm:py-36`}>
+          <h2 id="titulo-categorias" className={`max-w-3xl ${TITULO_SECAO}`}>
+            {inicio.categorias.titulo}
+          </h2>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-suave sm:text-lg">{inicio.categorias.texto}</p>
 
-        {/* As esferas celestes (componentes/inicio/Cosmos.jsx, estilos/cosmos.css): no computador os cards
-            fazem um arco sobre a órbita principal (pontas mais altas); em telas menores, linhas centradas. */}
-        <div className="cosmos relative isolate mt-20 w-full lg:mt-28" style={{ '--cartao': CARTAO_CATEGORIA }}>
-          <CenariosCosmos />
-          <ul className="relative mx-auto flex max-w-[38rem] flex-wrap justify-center gap-x-5 gap-y-12 sm:gap-x-8 lg:max-w-none lg:flex-nowrap">
-            {lista.map((c, i) => {
-              const quantas = inicio.categorias.quantas(ferramentasDaCategoria(c.id).length)
-              const d = meio ? (i - meio) / meio : 0
-              return (
-                <li key={c.id} className="lg:translate-y-(--arco)" style={{ '--arco': `${Math.round(24 * (1 - d * d))}px` }}>
-                  <Link para={caminhoDaCategoria(c)} aria-label={`${c.nome}: ${quantas}`} className="bloco3d-link cosmos-card group relative flex flex-col items-center gap-7 rounded-3xl">
-                    <span aria-hidden="true" className="cosmos-luz" style={{ '--cor': (CORES_3D[c.id] ?? CORES_3D.documentos)[1] }} />
-                    <Bloco3D cor={c.id} rotulo={c.nome} tamanho={CARTAO_CATEGORIA} rot={[12, (meio - i) * 7, 0]} atraso={i * 0.8} />
-                    <span className="cosmos-conta text-sm font-medium text-suave transition-colors group-hover:text-tinta">{quantas}</span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+          {/* As esferas celestes (componentes/inicio/Cosmos.jsx, estilos/cosmos.css): no computador os cards
+              fazem um arco sobre a órbita principal (pontas mais altas); em telas menores, linhas centradas. */}
+          <div className="cosmos relative isolate mt-20 w-full lg:mt-28" style={{ '--cartao': CARTAO_CATEGORIA }}>
+            <CenariosCosmos />
+            <ul className="relative mx-auto flex max-w-[38rem] flex-wrap justify-center gap-x-5 gap-y-12 sm:gap-x-8 lg:max-w-none lg:flex-nowrap">
+              {lista.map((c, i) => {
+                const quantas = inicio.categorias.quantas(ferramentasDaCategoria(c.id).length)
+                const d = meio ? (i - meio) / meio : 0
+                return (
+                  <li key={c.id} className="lg:translate-y-(--arco)" style={{ '--arco': `${Math.round(24 * (1 - d * d))}px` }}>
+                    <Link para={caminhoDaCategoria(c)} aria-label={`${c.nome}: ${quantas}`} className="bloco3d-link cosmos-card group relative flex flex-col items-center gap-7 rounded-3xl">
+                      <span aria-hidden="true" className="cosmos-luz" style={{ '--cor': (CORES_3D[c.id] ?? CORES_3D.documentos)[1] }} />
+                      <Bloco3D cor={c.id} rotulo={c.nome} tamanho={CARTAO_CATEGORIA} rot={[12, (meio - i) * 7, 0]} atraso={i * 0.8} />
+                      <span className="cosmos-conta text-sm font-medium text-suave transition-colors group-hover:text-tinta">{quantas}</span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   )
 }
 

@@ -7,6 +7,7 @@ import '@fontsource-variable/inter'
 import './estilos/app.css'
 import './estilos/criacao.css'
 import './estilos/cosmos.css'
+import './estilos/planetario.css'
 
 import App from './App'
 import { precarregar } from './ferramentas/carregador'
