@@ -5,6 +5,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource-variable/inter'
 import './estilos/app.css'
+import './estilos/criacao.css'
 
 import App from './App'
 import { precarregar } from './ferramentas/carregador'

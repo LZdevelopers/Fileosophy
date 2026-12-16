@@ -1,0 +1,298 @@
+/* ─── A criação do arquivo (componentes/inicio/Criacao.jsx) ──────────────────
+   Palco da abertura: só preto, branco e prata. É uma obra, não a página: no
+   tema claro ganha um quadro escuro próprio (como o de Prometeu); no escuro o
+   palco é a própria página e só a luz aparece. Medidas em % do palco e em cqw
+   (1cqw = 1% da largura dele): no celular a cena inteira só encolhe. */
+
+.palco-criacao {
+  --cor-palco: #08090c;
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  aspect-ratio: 1.45;
+  /* no celular: de borda a borda */
+  width: calc(100% + 2rem);
+  margin-inline: -1rem;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(70% 80% at 50% 50%, #15171c, var(--cor-palco) 72%);
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .palco-criacao {
+    width: 100%;
+    max-width: 46rem;
+    margin-inline: auto;
+    border-radius: 2rem;
+  }
+}
+@media (min-width: 1024px) {
+  .palco-criacao {
+    max-width: none;
+    margin-right: 0;
+    margin-left: -1.5rem;
+    /* no claro o quadro termina na borda da coluna */
+    width: calc(100% + 1.5rem);
+  }
+  /* no escuro as mãos vão até a borda direita da tela, com destaque */
+  :root[data-theme='dark'] .palco-criacao {
+    width: calc(100% + 3.5rem + max(0px, (100vw - 84rem) / 2));
+  }
+}
+:root[data-theme='dark'] .palco-criacao {
+  background: none;
+  border-radius: 0;
+  overflow: visible;
+}
+
+/* luz radial atrás do arquivo, que respira devagar */
+.criacao-luz {
+  position: absolute;
+  width: 78cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.16), rgb(220 226 236 / 0.06) 45%, transparent);
+  animation: criacao-respirar-luz 6s ease-in-out infinite;
+}
+
+/* a cena: inclina seguindo o mouse (--mx/--my de useInclinacao) */
+.criacao-cena {
+  position: absolute;
+  inset: 0;
+  transform: perspective(140cqw) rotateY(calc(var(--mx, 0) * 5deg)) rotateX(calc(var(--my, 0) * -3.5deg));
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+}
+.criacao-camada {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.criacao-aneis {
+  transform-box: view-box;
+}
+
+/* as mãos: chegam de fora (entrada) e respiram, sempre se AFASTANDO do arquivo */
+.criacao-mao,
+.criacao-respira {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.criacao-mao-esq {
+  animation: criacao-chegar-esq 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.criacao-mao-dir {
+  animation: criacao-chegar-dir 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+.criacao-mao-esq .criacao-respira {
+  animation: criacao-respirar-esq 7s ease-in-out 1.6s infinite;
+}
+.criacao-mao-dir .criacao-respira {
+  animation: criacao-respirar-dir 8.5s ease-in-out 1.6s infinite;
+}
+.criacao-mao,
+.criacao-respira {
+  will-change: transform;
+}
+
+.criacao-pisca {
+  animation: criacao-piscar var(--d, 3s) ease-in-out var(--atraso, 0s) infinite;
+}
+.criacao-onda {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: criacao-onda 6s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+}
+
+/* a centelha: núcleo que pulsa e filamentos que tremulam */
+.criacao-centelha {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: criacao-pulsar 2.4s ease-in-out infinite;
+}
+.criacao-raios {
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.9));
+}
+.criacao-raio {
+  animation: criacao-tremular var(--d, 1.5s) steps(1, end) var(--atraso, 0s) infinite;
+}
+/* as pontes de energia (dedo → arquivo) nunca apagam: só tremulam */
+.criacao-ponte {
+  animation: criacao-tremular-ponte var(--d, 1.5s) steps(1, end) var(--atraso, 0s) infinite;
+}
+
+/* o arquivo de vidro */
+.criacao-arquivo {
+  position: absolute;
+  width: var(--w);
+  aspect-ratio: 124 / 146;
+  translate: -50% -50%;
+  /* um pouco mais para cima do que a malha, quando a cena inclina */
+  transform: translate3d(0, calc(var(--my, 0) * 0.9cqw), 30px);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: criacao-aparecer 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both;
+}
+.criacao-arquivo-flutua {
+  position: absolute;
+  inset: 0;
+  animation: criacao-flutuar 5.5s ease-in-out infinite;
+}
+.criacao-arquivo-corpo {
+  position: absolute;
+  inset: 0;
+  transform: perspective(40cqw) rotateY(-14deg) rotateX(6deg);
+  filter: drop-shadow(0 0 0.35cqw rgb(255 255 255 / 0.75)) drop-shadow(0 0 1.8cqw rgb(255 255 255 / 0.4));
+}
+.criacao-girar {
+  animation: criacao-girar 0.85s cubic-bezier(0.45, 0, 0.2, 1);
+}
+.criacao-arquivo-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.criacao-arquivo-glifo {
+  position: absolute;
+  left: 22%;
+  top: 38%;
+  width: 52%;
+  color: rgb(255 255 255 / 0.92);
+}
+.criacao-sobre .criacao-arquivo-corpo {
+  filter: drop-shadow(0 0 2.4cqw rgb(255 255 255 / 0.8));
+}
+
+@keyframes criacao-respirar-luz {
+  50% {
+    opacity: 0.72;
+    scale: 0.94;
+  }
+}
+@keyframes criacao-chegar-esq {
+  from {
+    opacity: 0;
+    translate: -5cqw 1cqw;
+  }
+}
+@keyframes criacao-chegar-dir {
+  from {
+    opacity: 0;
+    translate: 5cqw -1cqw;
+  }
+}
+@keyframes criacao-respirar-esq {
+  50% {
+    translate: -0.7cqw 0.15cqw;
+    rotate: -0.6deg;
+  }
+}
+@keyframes criacao-respirar-dir {
+  50% {
+    translate: 0.7cqw -0.15cqw;
+    rotate: 0.5deg;
+  }
+}
+@keyframes criacao-piscar {
+  50% {
+    opacity: 0.15;
+  }
+}
+@keyframes criacao-onda {
+  0% {
+    opacity: 0;
+    scale: 0.9;
+  }
+  12% {
+    opacity: 0.28;
+  }
+  100% {
+    opacity: 0;
+    scale: 2.7;
+  }
+}
+@keyframes criacao-pulsar {
+  50% {
+    scale: 1.22;
+    opacity: 0.82;
+  }
+}
+@keyframes criacao-tremular {
+  0% {
+    opacity: 0.9;
+  }
+  18% {
+    opacity: 0.25;
+  }
+  31% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.08;
+  }
+  72% {
+    opacity: 0.7;
+  }
+}
+@keyframes criacao-tremular-ponte {
+  0% {
+    opacity: 0.95;
+  }
+  30% {
+    opacity: 0.55;
+  }
+  52% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 0.7;
+  }
+}
+@keyframes criacao-aparecer {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@keyframes criacao-flutuar {
+  50% {
+    translate: 0 -1.1cqw;
+    rotate: 1.5deg;
+  }
+}
+@keyframes criacao-girar {
+  from {
+    rotate: y 0deg;
+  }
+  to {
+    rotate: y 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .palco-criacao *,
+  .criacao-luz {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* "num só lugar.": prata metálica no escuro, grafite no claro */
+.texto-prata {
+  background: linear-gradient(100deg, #3f434b 0%, #8a9099 38%, #2a2d33 62%, #6b717b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:root[data-theme='dark'] .texto-prata {
+  background-image: linear-gradient(100deg, #8d939d 0%, #f4f6f9 42%, #cfd4db 58%, #8a9099 100%);
+}

@@ -1,7 +1,7 @@
 import { Icone } from '../componentes/Icone'
 import { Pilulas } from '../componentes/ListaFerramentas'
 import { Anel, Bloco3D, Faisca, useInclinacao } from '../componentes/inicio/Objetos3D'
-import { PalcoConstelacao } from '../componentes/inicio/Constelacao'
+import { PalcoCriacao } from '../componentes/inicio/Criacao'
 import { CenaPrometeu } from '../componentes/inicio/Prometeu'
 import { PAGINAS, caminhoDa, caminhoDaCategoria, categoriasComFerramentas, ferramentaPorSlug, ferramentas, ferramentasDaCategoria } from '../ferramentas/catalogo'
 import { useRecentes } from '../nucleo/preferencias'
@@ -12,7 +12,8 @@ import { inicio, textos } from '../textos'
  * Página inicial: apresenta o site. Identidade LZdev: preto e branco; cor viva
  * só nos ícones (blocos 3D em CSS puro, componentes/inicio/Objetos3D.jsx) e no
  * fogo de Prometeu (seção das ferramentas). Cada seção conta um mito:
- *   - abertura → "A criação de Adão": o toque que dá vida aos arquivos;
+ *   - abertura → "A criação de Adão": o toque que dá vida aos arquivos, só em
+ *     preto, branco e prata (componentes/inicio/Criacao.jsx);
  *   - ferramentas → Prometeu: o poder antes só dos profissionais, nas suas mãos.
  * Cada ação aparece uma vez só:
  *   - converter  → a janela do conversor no palco da abertura;
@@ -34,22 +35,18 @@ function Halo({ className = '' }) {
 
 // ─── 1. Abertura ──────────────────────────────────────────────────────────────
 
-/** Formatos que o conversor abre (os mesmos exemplos da página do conversor). */
-const FORMATOS = ['MP4', 'MOV', 'MP3', 'WAV', 'JPG', 'PNG', 'WEBP', 'GIF', 'PDF', 'DOCX', 'ZIP', 'RAR']
+/** Formatos de exemplo, em pílulas abaixo do botão. */
+const FORMATOS = ['jpg', 'png', 'webp', 'gif', 'pdf', 'docx', 'mp4', 'mp3']
 
-/** Faixa discreta com os formatos, passando devagar. */
-function FaixaFormatos() {
+function PilulasFormatos() {
   return (
-    <div aria-hidden="true" className="mt-12 max-w-xl overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
-      <div className="flex w-max animate-[rolar_38s_linear_infinite] font-mono text-xs tracking-[0.12em] text-fraca">
-        {[...FORMATOS, ...FORMATOS].map((f, i) => (
-          <span key={i} className="flex items-center gap-7 pr-7">
-            .{f.toLowerCase()}
-            <span className="size-1 rounded-full bg-borda-forte" />
-          </span>
-        ))}
-      </div>
-    </div>
+    <ul aria-hidden="true" className="mt-8 flex max-w-xl flex-wrap gap-2">
+      {FORMATOS.map((f) => (
+        <li key={f} className="rounded-full border border-borda-forte bg-superficie px-3 py-1 font-mono text-xs text-suave">
+          .{f}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -61,20 +58,26 @@ function Abertura() {
         <div className="grid items-center gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="min-w-0 animate-surgir">
           <h1 className="text-[clamp(2.4rem,5.4vw,4.3rem)] leading-[1.02] font-extrabold tracking-[-0.04em]">
-            {inicio.titulo[0]} <span className="text-fraca">{inicio.titulo[1]}</span>
+            {inicio.titulo[0]} <span className="texto-prata">{inicio.titulo[1]}</span>
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-suave sm:text-lg">{inicio.subtitulo}</p>
-          <Link
-            para={PAGINAS.ferramentas}
-            className="group mt-9 inline-flex h-12 items-center gap-2.5 rounded-[var(--radius-controle)] bg-marca px-5 text-[0.9375rem] font-semibold text-sobre-marca transition-colors hover:bg-marca-hover"
-          >
-            {inicio.explorar(ferramentas.length)}
-            <Icone nome="seta" tamanho={17} className="transition-transform group-hover:translate-x-0.5" />
-          </Link>
-          <FaixaFormatos />
+          <div className="mt-9 flex flex-wrap items-center gap-3">
+            <Link
+              para={PAGINAS.ferramentas}
+              className="group inline-flex h-12 items-center gap-2.5 rounded-[var(--radius-controle)] bg-marca px-5 text-[0.9375rem] font-semibold text-sobre-marca transition-colors hover:bg-marca-hover"
+            >
+              {inicio.explorar(ferramentas.length)}
+              <Icone nome="seta" tamanho={17} className="transition-transform group-hover:translate-x-0.5" />
+            </Link>
+            <span className="inline-flex h-9 items-center gap-2 rounded-full border border-borda bg-superficie px-3.5 text-xs font-medium text-suave">
+              <Icone nome="bloquear" tamanho={14} className="shrink-0" />
+              {inicio.seloPrivacidade}
+            </span>
+          </div>
+          <PilulasFormatos />
         </div>
-        {/* As mãos em constelação: no celular, de borda a borda; no computador, até a borda direita da tela. */}
-        <PalcoConstelacao className="-mx-4 aspect-[1.45] w-[calc(100%_+_2rem)] sm:mx-auto sm:w-full sm:max-w-[46rem] lg:mr-0 lg:-ml-6 lg:w-[calc(100%_+_3.5rem_+_max(0px,(100vw_-_84rem)/2))] lg:max-w-none" />
+        {/* A criação do arquivo: no celular, de borda a borda; no computador, no escuro até a borda direita da tela e no claro num quadro na coluna (tamanhos em criacao.css). */}
+        <PalcoCriacao />
         </div>
         {/* O que a pessoa usou por último: embaixo, ainda na abertura, centralizado. */}
         <Recentes />

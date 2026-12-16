@@ -46,6 +46,7 @@ export const inicio = {
   subtitulo:
     'Convert, compress, trim, merge and organize videos, audio, images, PDFs and documents. Almost everything runs in your browser: fast, free and without sending your files to anyone.',
   explorar: (n) => `Explore all ${n} tools`,
+  seloPrivacidade: '100% in your browser • No uploads',
   soltar: {
     janela: 'Converter',
     titulo: 'Drop a file here or',
