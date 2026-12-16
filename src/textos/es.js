@@ -57,7 +57,7 @@ export const inicio = {
   },
   tudo: {
     titulo: (n) => `${n} herramientas para todo lo que necesitas`,
-    texto: 'Edita videos, comprime imágenes, une PDF, descarga videos de YouTube y de TikTok sin marca de agua y mucho más. Sin instalar nada.',
+    texto: 'El poder que antes era solo de los programas profesionales, ahora en tus manos: edita videos, comprime imágenes, une PDF, descarga de YouTube y de TikTok sin marca de agua y mucho más. Gratis y sin instalar nada.',
     destaques: [
       { slug: 'video/editor', cor: 'video', glifo: 'video', titulo: 'Editor de video completo', texto: 'Clips, texto, música, transiciones y filtros, como en una aplicación.' },
       { slug: 'video/baixar', cor: 'video', glifo: 'baixar', titulo: 'Descarga de YouTube y TikTok', texto: 'En MP4 o MP3, y TikTok sin marca de agua.' },

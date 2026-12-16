@@ -564,6 +564,228 @@
     animation: cintilar 3.2s ease-in-out var(--atraso, 0s) infinite;
     pointer-events: none;
   }
+
+  /* ─── Prometeu (componentes/inicio/Prometeu.jsx) ──────────────────────────
+     Um palco escuro próprio (também no tema claro: é uma obra, não a página).
+     Medidas em % do palco quadrado e em cqw (1cqw = 1% da largura dele). */
+  .palco-prometeu {
+    container-type: inline-size;
+    isolation: isolate;
+    border-radius: 2rem;
+    background: radial-gradient(75% 75% at 50% 42%, #10121a, #0a0b0f 78%);
+  }
+  /* no tema escuro o palco é a própria página: só a luz aparece, sem quadro */
+  :root[data-theme='dark'] .palco-prometeu {
+    background: none;
+  }
+  .prometeu-luz {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(34% 60% at 50% 6%, rgb(150 170 230 / 0.13), transparent 74%),
+      radial-gradient(46% 11% at 50% 86%, rgb(130 150 210 / 0.2), transparent 75%),
+      radial-gradient(26% 26% at 63% 36%, rgb(255 170 80 / 0.14), transparent 72%);
+    /* o feixe de cima nasce apagado: sem isso a borda de cima do palco vira uma linha */
+    mask-image: linear-gradient(to bottom, transparent, #000 30%);
+  }
+  .prometeu-trilhas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    filter: drop-shadow(0 0 0.35cqw rgb(110 160 255 / 0.6));
+  }
+  .trilha {
+    fill: none;
+    stroke-linecap: round;
+    opacity: 0.6;
+  }
+  .trilha-fina {
+    opacity: 0.4;
+  }
+  .trilha-pontos {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 0.45;
+    stroke-linecap: round;
+    stroke-dasharray: 0 5;
+    opacity: 0.8;
+    animation: trilha-correr 7s linear infinite;
+  }
+  /* pedestal: cada andar é um cilindro (o lado) com a face de cima em elipse */
+  .prometeu-pedestal {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .cilindro {
+    position: absolute;
+    left: var(--x);
+    width: var(--w);
+    top: calc(var(--y) - var(--h) / 2);
+    height: calc(var(--h) + var(--lado));
+    border-radius: 50% / calc(var(--h) / 2);
+    background: linear-gradient(90deg, #07080b, #24262d 38%, #30323a 52%, #16171c 74%, #07080b);
+    box-shadow: 0 2.5cqw 4cqw -1cqw rgb(0 0 0 / 0.7);
+  }
+  .cilindro::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--h);
+    border-radius: 50%;
+    background: radial-gradient(70% 90% at 50% 30%, #2a2c34, #16171d 62%, #0f1014);
+    box-shadow:
+      inset 0 0.25cqw 0 rgb(255 255 255 / 0.1),
+      inset 0 -0.2cqw 0.3cqw rgb(150 170 255 / 0.12);
+  }
+  .prometeu-pedestal-anel {
+    position: absolute;
+    left: 29%;
+    width: 42%;
+    top: calc(80.8% - 3cqw);
+    height: 6cqw;
+    border-radius: 50%;
+    border: 1px solid rgb(230 235 255 / 0.4);
+    box-shadow:
+      0 0 1.2cqw rgb(160 180 255 / 0.25),
+      inset 0 0 1.2cqw rgb(160 180 255 / 0.18);
+  }
+  .prometeu-estatua {
+    position: absolute;
+    left: 34.2%;
+    top: 39.6%;
+    width: 32.4%;
+    height: auto;
+    user-select: none;
+    pointer-events: none;
+  }
+  /* o fogo: halo que pulsa e chamas que tremulam (azul por fora, dourado dentro) */
+  .prometeu-fogo {
+    position: absolute;
+    width: 13cqw;
+    height: 18.2cqw;
+    translate: -50% -58%;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+  .prometeu-fogo-halo {
+    position: absolute;
+    inset: -45% -80%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 214 150 / 0.75), rgb(255 160 70 / 0.3) 38%, rgb(90 150 255 / 0.22) 60%, transparent 80%);
+    filter: blur(1.5cqw);
+    animation: fogo-pulsar 2.6s ease-in-out infinite;
+  }
+  .prometeu-fogo-chamas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 0 1cqw rgb(255 190 110 / 0.85)) drop-shadow(0 0 1.6cqw rgb(110 160 255 / 0.6));
+  }
+  .chama {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: tremular 1.5s ease-in-out infinite alternate;
+  }
+  .chama-azul {
+    opacity: 0.75;
+  }
+  .chama-ouro {
+    animation-duration: 1.05s;
+    animation-delay: -0.4s;
+  }
+  .chama-nucleo {
+    filter: blur(2px);
+    animation-duration: 0.8s;
+  }
+  /* lascas de vidro (pedaços de arquivo) soltas no ar */
+  .prometeu-lasca {
+    position: absolute;
+    width: var(--t);
+    height: calc(var(--t) * 1.25);
+    margin: calc(var(--t) * -0.62) 0 0 calc(var(--t) * -0.5);
+    rotate: var(--r);
+    border-radius: 24%;
+    border: 1px solid rgb(255 255 255 / 0.35);
+    background: linear-gradient(155deg, color-mix(in oklab, var(--c, #b4c3ff) 70%, transparent), color-mix(in oklab, var(--c, #b4c3ff) 22%, transparent));
+    box-shadow:
+      0 0 1.2cqw color-mix(in oklab, var(--c, #b4c3ff) 45%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.35);
+    opacity: 0.8;
+    --amp: 1.2cqw;
+    animation: flutuar 6s ease-in-out var(--atraso, 0s) infinite;
+    pointer-events: none;
+  }
+  /* os ícones: saem do fogo num arco quando a cena aparece, depois flutuam */
+  .prometeu-sai {
+    position: absolute;
+    display: block;
+    transform: translate(-50%, -50%);
+  }
+  .palco-prometeu:not([data-aceso]) .prometeu-sai {
+    opacity: 0;
+  }
+  .palco-prometeu[data-aceso] .prometeu-sai {
+    animation: sair-do-fogo 1.3s cubic-bezier(0.22, 0.9, 0.25, 1) var(--atraso-sai, 0s) both;
+  }
+}
+
+@keyframes sair-do-fogo {
+  0% {
+    translate: var(--dx) var(--dy);
+    scale: 0.12;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    translate: calc(var(--dx) * 0.35) calc(var(--dy) * 0.35 - 5cqw);
+    scale: 0.85;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes tremular {
+  0% {
+    transform: scale(1, 1) skewX(0deg);
+  }
+  35% {
+    transform: scale(0.95, 1.07) skewX(-3deg);
+  }
+  70% {
+    transform: scale(1.04, 0.95) skewX(2deg);
+  }
+  100% {
+    transform: scale(0.98, 1.04) skewX(-1deg);
+  }
+}
+@keyframes fogo-pulsar {
+  0%,
+  100% {
+    opacity: 0.85;
+    scale: 1;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.08;
+  }
+}
+@keyframes trilha-correr {
+  to {
+    stroke-dashoffset: -50;
+  }
 }
 
 /* Onde ajuda ver que rola (painéis longos, linha do tempo): barra fina e discreta. */

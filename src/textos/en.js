@@ -57,7 +57,7 @@ export const inicio = {
   },
   tudo: {
     titulo: (n) => `${n} tools for everything you need`,
-    texto: 'Edit videos, compress images, merge PDFs, download YouTube videos and TikToks without watermark, and much more. Nothing to install.',
+    texto: 'The power that used to belong to professional software, now in your hands: edit videos, compress images, merge PDFs, download from YouTube and TikTok without watermark, and much more. Free, with nothing to install.',
     destaques: [
       { slug: 'video/editor', cor: 'video', glifo: 'video', titulo: 'Full video editor', texto: 'Clips, text, music, transitions and filters, like in an app.' },
       { slug: 'video/baixar', cor: 'video', glifo: 'baixar', titulo: 'Download from YouTube and TikTok', texto: 'As MP4 or MP3, and TikTok without watermark.' },

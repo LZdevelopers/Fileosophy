@@ -2,6 +2,7 @@ import { Icone } from '../componentes/Icone'
 import { Pilulas } from '../componentes/ListaFerramentas'
 import { Anel, Bloco3D, Faisca, useInclinacao } from '../componentes/inicio/Objetos3D'
 import { PalcoConstelacao } from '../componentes/inicio/Constelacao'
+import { CenaPrometeu } from '../componentes/inicio/Prometeu'
 import { PAGINAS, caminhoDa, caminhoDaCategoria, categoriasComFerramentas, ferramentaPorSlug, ferramentas, ferramentasDaCategoria } from '../ferramentas/catalogo'
 import { useRecentes } from '../nucleo/preferencias'
 import { Link } from '../nucleo/roteador'
@@ -9,7 +10,10 @@ import { inicio, textos } from '../textos'
 
 /*
  * Página inicial: apresenta o site. Identidade LZdev: preto e branco; cor viva
- * só nos ícones (blocos 3D em CSS puro, componentes/inicio/Objetos3D.jsx).
+ * só nos ícones (blocos 3D em CSS puro, componentes/inicio/Objetos3D.jsx) e no
+ * fogo de Prometeu (seção das ferramentas). Cada seção conta um mito:
+ *   - abertura → "A criação de Adão": o toque que dá vida aos arquivos;
+ *   - ferramentas → Prometeu: o poder antes só dos profissionais, nas suas mãos.
  * Cada ação aparece uma vez só:
  *   - converter  → a janela do conversor no palco da abertura;
  *   - ver tudo   → o botão da abertura (as categorias levam a cada aba).
@@ -81,31 +85,11 @@ function Abertura() {
 
 // ─── 2. Tudo em um só lugar ───────────────────────────────────────────────────
 
-function CenaPasta() {
-  const ref = useInclinacao()
-  return (
-    <div ref={ref} className="relative mx-auto aspect-[1.08] w-full max-w-[36rem]">
-      <Halo className="inset-x-[6%] bottom-[4%] h-[30%]" />
-      <Anel className="inset-x-[4%] bottom-[8%] h-[24%]" />
-      <Anel className="inset-x-[16%] bottom-[13%] h-[14%] opacity-60" />
-      <Faisca className="top-[6%] left-[12%]" atraso={1} />
-      <Faisca className="top-[30%] right-[4%]" atraso={2.4} tamanho={11} />
-      <Faisca className="bottom-[34%] left-[2%]" atraso={0.3} tamanho={12} />
-      <Bloco3D cor="video" tamanho="clamp(5rem, 13vw, 8rem)" rot={[6, 20, -12]} atraso={1.4} amp={8} sombra={false} className="!absolute top-[12%] left-[16%]" />
-      <Bloco3D cor="documentos" tamanho="clamp(5.25rem, 13.5vw, 8.5rem)" rot={[6, 0, 5]} atraso={2.8} amp={8} sombra={false} className="!absolute top-[4%] left-[38%]" />
-      <Bloco3D cor="pasta" glifo="pasta" tamanho="clamp(8rem, 21vw, 13rem)" rot={[14, -16, 0]} atraso={0} amp={12} duracao={7} className="!absolute top-[28%] left-[26%]" />
-      <Bloco3D cor="pdf" tamanho="clamp(3rem, 7vw, 4.5rem)" rot={[10, -26, 10]} atraso={3.6} className="!absolute top-[12%] right-[8%]" />
-      <Bloco3D cor="imagem" tamanho="clamp(3rem, 7vw, 4.5rem)" rot={[10, -24, -8]} atraso={0.8} className="!absolute top-[44%] right-[2%]" />
-      <Bloco3D cor="audio" tamanho="clamp(2.75rem, 6vw, 4rem)" rot={[12, 24, 8]} atraso={2} className="!absolute top-[56%] left-[4%]" />
-    </div>
-  )
-}
-
 function TudoNumLugar() {
   return (
     <section aria-labelledby="titulo-tudo" className="relative isolate">
       <div className={`${LARGURA} grid min-h-[88svh] items-center gap-x-14 gap-y-16 py-28 sm:py-36 lg:grid-cols-[1fr_1.1fr]`}>
-        <CenaPasta />
+        <CenaPrometeu />
         <div>
           <h2 id="titulo-tudo" className={TITULO_SECAO}>
             {inicio.tudo.titulo(ferramentas.length)}
