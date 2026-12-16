@@ -21,7 +21,7 @@ function BotaoTema() {
       onClick={() => definirTema(escuro ? 'light' : 'dark')}
       aria-label={escuro ? textos.temaClaro : textos.temaEscuro}
       title={escuro ? textos.temaClaro : textos.temaEscuro}
-      className="grid size-9 place-items-center rounded-lg text-suave transition-colors hover:bg-superficie-2 hover:text-tinta"
+      className="grid size-9 shrink-0 place-items-center rounded-lg text-suave transition-colors hover:bg-superficie-2 hover:text-tinta"
     >
       <Icone nome={escuro ? 'claro' : 'escuro'} tamanho={18} />
     </button>
@@ -252,7 +252,7 @@ export function Cabecalho() {
     <header className="sticky top-0 z-40 border-b border-borda bg-fundo/85 backdrop-blur-md supports-[not(backdrop-filter:blur(0))]:bg-fundo">
       {/* Logo à esquerda, categorias no centro, busca, língua e tema à direita, numa
           coluna central (como no LZdev e no GlobalTime). */}
-      <div className="mx-auto flex h-15 w-full max-w-[88rem] items-center gap-4 px-4 sm:px-6 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:gap-6">
+      <div className="mx-auto flex h-15 w-full max-w-[88rem] items-center 2xl:max-w-[96rem] gap-4 px-4 sm:px-6 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:gap-6">
         <Marca className="shrink-0 xl:justify-self-start" />
 
         <nav aria-label={t('Categorias')} className="hidden items-center gap-0.5 xl:flex">
@@ -261,16 +261,24 @@ export function Cabecalho() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center justify-end gap-1.5 xl:ml-0 xl:justify-self-end">
+        {/* No desktop a coluna da direita tem a largura que sobra das categorias (que
+            muda com a língua): a busca encolhe até caber, solta primeiro o atalho,
+            depois encurta o texto, e no aperto vira só a lupa. Nunca passa por cima do menu. */}
+        <div className="ml-auto flex items-center justify-end gap-1.5 xl:ml-0 xl:w-full xl:min-w-0">
           <button
             type="button"
             onClick={abrirBusca}
             aria-label={textos.buscarFerramenta}
-            className="hidden h-9 w-[15rem] items-center gap-2 rounded-[var(--radius-controle)] border border-borda bg-superficie pr-1.5 pl-3 text-sm text-fraca transition-colors hover:border-borda-forte hover:text-suave sm:flex xl:w-[11.75rem] min-[1360px]:w-[15rem]"
+            title={textos.buscarFerramenta}
+            className="@container hidden h-9 w-[15rem] min-w-9 shrink items-center rounded-[var(--radius-controle)] border border-borda bg-superficie text-sm text-fraca transition-colors hover:border-borda-forte hover:text-suave sm:flex"
           >
-            <Icone nome="buscar" tamanho={16} className="shrink-0" />
-            <span className="flex-1 text-left whitespace-nowrap">{textos.buscarFerramenta}</span>
-            <kbd className="rounded-md border border-borda bg-fundo-suave px-1.5 py-px font-sans text-[0.6875rem] text-fraca xl:hidden min-[1360px]:inline">{mac ? '⌘K' : 'Ctrl K'}</kbd>
+            <span className="flex w-full min-w-0 items-center justify-center gap-2 @min-[6rem]:justify-start @min-[6rem]:pr-1.5 @min-[6rem]:pl-2.5">
+              <Icone nome="buscar" tamanho={16} className="shrink-0" />
+              {/* Texto nunca cortado: inteiro se couber, senão só "Buscar". */}
+              <span className="hidden min-w-0 flex-1 truncate text-left @min-[11.5rem]:block">{textos.buscarFerramenta}</span>
+              <span className="hidden min-w-0 flex-1 truncate text-left @min-[6rem]:block @min-[11.5rem]:hidden">{t('Buscar')}</span>
+              <kbd className="hidden shrink-0 rounded-md border border-borda bg-fundo-suave px-1.5 py-px font-sans text-[0.6875rem] text-fraca @min-[14.5rem]:inline">{mac ? '⌘K' : 'Ctrl K'}</kbd>
+            </span>
           </button>
           <button
             type="button"
@@ -280,7 +288,7 @@ export function Cabecalho() {
           >
             <Icone nome="buscar" tamanho={18} />
           </button>
-          <SeletorIdioma />
+          <SeletorIdioma className="shrink-0" />
           <BotaoTema />
           <button
             type="button"

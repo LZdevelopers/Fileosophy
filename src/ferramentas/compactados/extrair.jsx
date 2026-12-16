@@ -192,6 +192,7 @@ export default function Extrair({ formato }) {
         extensoes={formato ? [formato] : EXTENSOES_COMPACTADOS}
         descricaoFormatos={formato ? formato.toUpperCase() : t(DESCRICAO_COMPACTADOS)}
         limiteBytes={LIMITE_COMPACTADO}
+        aceitarColar
       />
     )
   }

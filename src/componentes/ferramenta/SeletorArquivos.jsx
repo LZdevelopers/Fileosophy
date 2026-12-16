@@ -90,6 +90,7 @@ export function SeletorArquivos({
   aceitarColar = false,
   compacto = false,
   pastas = false,
+  renomeavel = false,
 }) {
   const id = useId()
   const entrada = useRef(null)
@@ -97,6 +98,8 @@ export function SeletorArquivos({
   const [arrastando, setArrastando] = useState(false)
   const [validando, setValidando] = useState(false)
   const [rejeitados, setRejeitados] = useState([])
+  const [renomeando, setRenomeando] = useState(null)
+  const [avisoColar, setAvisoColar] = useState(null)
 
   const adicionar = async (lista) => {
     const novos = [...lista]
@@ -140,6 +143,46 @@ export function SeletorArquivos({
     addEventListener('paste', aoColar)
     return () => removeEventListener('paste', aoColar)
   }, [aceitarColar])
+
+  // Botão "Colar": lê imagens da área de transferência (quem não conhece o
+  // Ctrl+V, ou no celular). Arquivos copiados no Explorer só chegam pelo Ctrl+V.
+  // Decidido depois de montar: a página pré-renderizada não sabe o navegador.
+  const [podeLerAreaTransferencia, setPodeLer] = useState(false)
+  // O botão só lê imagens: em ferramenta que não aceita imagem fica só o Ctrl+V.
+  const aceitaImagem = !extensoes || extensoes.some((e) => /^(png|jpe?g|webp|gif|avif|bmp|svg)$/.test(e))
+  useEffect(() => setPodeLer(aceitarColar && aceitaImagem && Boolean(navigator.clipboard?.read)), [aceitarColar, aceitaImagem])
+  const colarDoBotao = async () => {
+    setAvisoColar(null)
+    try {
+      const itens = await navigator.clipboard.read()
+      const lista = []
+      for (const item of itens) {
+        const tipo = item.types.find((x) => x === 'image/png') ?? item.types.find((x) => x.startsWith('image/'))
+        if (!tipo) continue
+        const blob = await item.getType(tipo)
+        const ext = tipo === 'image/svg+xml' ? 'svg' : tipo.split('/')[1].replace('jpeg', 'jpg')
+        lista.push(new File([blob], `${t('imagem-colada')}.${ext}`, { type: tipo }))
+      }
+      if (lista.length) adicionar(lista)
+      else setAvisoColar(t('Não há imagem copiada. Para arquivos do computador, copie e use Ctrl+V aqui na página.'))
+    } catch {
+      setAvisoColar(t('O navegador não deixou ler a área de transferência. Use Ctrl+V aqui na página.'))
+    }
+  }
+
+  const renomear = (alvo, nome) => {
+    setRenomeando(null)
+    const limpo = nome.trim().replace(/[\\/:*?"<>|]+/g, '-')
+    if (!limpo) return
+    aoMudar(
+      arquivos.map((a) => {
+        if (a.id !== alvo) return a
+        const atual = a.caminho ?? a.arquivo.name
+        const pasta = atual.includes('/') ? atual.slice(0, atual.lastIndexOf('/') + 1) : ''
+        return { ...a, caminho: pasta + limpo }
+      }),
+    )
+  }
 
   const remover = (alvo) => aoMudar(arquivos.filter((a) => a.id !== alvo))
   const mover = (indice, delta) => {
@@ -225,6 +268,11 @@ export function SeletorArquivos({
                   {t('Escolher pasta')}
                 </Botao>
               ) : null}
+              {podeLerAreaTransferencia ? (
+                <Botao variante="secundario" icone="colar" onClick={colarDoBotao} disabled={validando}>
+                  {t('Colar')}
+                </Botao>
+              ) : null}
             </div>
             <p className="mt-4 text-xs text-fraca">
               {t(descricaoFormatos)}
@@ -242,10 +290,23 @@ export function SeletorArquivos({
                 {t('Adicionar pasta')}
               </Botao>
             ) : null}
-            <span className="text-xs text-fraca">{arrastando ? t('Solte para adicionar') : `${t('ou arraste para cá')} · ${t(descricaoFormatos)}`}</span>
+            {podeLerAreaTransferencia ? (
+              <Botao variante="secundario" tamanho="p" icone="colar" onClick={colarDoBotao} disabled={validando}>
+                {t('Colar')}
+              </Botao>
+            ) : null}
+            <span className="text-xs text-fraca">
+              {arrastando ? t('Solte para adicionar') : `${t('ou arraste para cá')}${aceitarColar ? ` · ${t('ou cole com Ctrl+V')}` : ''} · ${t(descricaoFormatos)}`}
+            </span>
           </div>
         )}
       </div>
+
+      {avisoColar ? (
+        <Aviso tom="alerta" aoFechar={() => setAvisoColar(null)}>
+          {avisoColar}
+        </Aviso>
+      ) : null}
 
       {rejeitados.length ? (
         <Aviso tom="alerta" titulo={tn(rejeitados.length, 'Um arquivo não foi aceito', '{n} arquivos não foram aceitos')} aoFechar={() => setRejeitados([])}>
@@ -277,11 +338,18 @@ export function SeletorArquivos({
                 {ordenavel ? <span className="w-5 shrink-0 text-center text-xs font-semibold text-fraca tabular-nums">{i + 1}</span> : null}
                 <Icone nome={iconeDoArquivo(item.arquivo.name)} tamanho={18} className="text-fraca" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-tinta" title={item.caminho ?? item.arquivo.name}>
-                    {item.caminho ?? item.arquivo.name}
-                  </p>
+                  {renomeando === item.id ? (
+                    <CampoNome item={item} aoSalvar={(nome) => renomear(item.id, nome)} aoCancelar={() => setRenomeando(null)} />
+                  ) : (
+                    <p className="truncate text-sm font-medium text-tinta" title={item.caminho ?? item.arquivo.name}>
+                      {item.caminho ?? item.arquivo.name}
+                    </p>
+                  )}
                   <p className="text-xs text-fraca tabular-nums">{formatarBytes(item.arquivo.size)}</p>
                 </div>
+                {renomeavel && renomeando !== item.id ? (
+                  <BotaoIcone rotulo={t('Renomear {nome}', { nome: item.caminho ?? item.arquivo.name })} icone="lapis" onClick={() => setRenomeando(item.id)} />
+                ) : null}
                 {ordenavel && arquivos.length > 1 ? (
                   <div className="flex shrink-0">
                     <BotaoIcone rotulo={t('Mover para cima')} icone="setaBaixo" girar disabled={i === 0} onClick={() => mover(i, -1)} />
@@ -295,6 +363,48 @@ export function SeletorArquivos({
         </div>
       ) : null}
     </div>
+  )
+}
+
+/** Edita o nome (sem a pasta). Enter ou sair do campo salva; Esc desiste. */
+function CampoNome({ item, aoSalvar, aoCancelar }) {
+  const atual = item.caminho ?? item.arquivo.name
+  const nome = atual.slice(atual.lastIndexOf('/') + 1)
+  const campo = useRef(null)
+  const terminado = useRef(false)
+  const salvar = (valor) => {
+    if (terminado.current) return
+    terminado.current = true
+    aoSalvar(valor)
+  }
+  useEffect(() => {
+    const c = campo.current
+    if (!c) return
+    c.focus()
+    // Seleciona só o nome, sem a extensão, como no Explorer.
+    const ponto = nome.lastIndexOf('.')
+    c.setSelectionRange(0, ponto > 0 ? ponto : nome.length)
+  }, [nome])
+  return (
+    <input
+      ref={campo}
+      defaultValue={nome}
+      aria-label={t('Novo nome')}
+      spellCheck={false}
+      className="h-7 w-full rounded-md border border-borda-forte bg-superficie px-2 text-sm font-medium text-tinta focus:border-acento focus:outline-none"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          salvar(e.currentTarget.value)
+        } else if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          terminado.current = true
+          aoCancelar()
+        }
+      }}
+      onBlur={(e) => salvar(e.currentTarget.value)}
+    />
   )
 }
 

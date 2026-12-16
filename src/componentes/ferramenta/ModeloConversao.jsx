@@ -26,6 +26,7 @@ export function ModeloConversao({
   ordenavel,
   aceitarColar,
   pastas,
+  renomeavel,
   minimoArquivos = 1,
   opcoesIniciais = {},
   Configuracoes,
@@ -79,6 +80,7 @@ export function ModeloConversao({
           ordenavel={ordenavel}
           aceitarColar={aceitarColar}
           pastas={pastas}
+          renomeavel={renomeavel}
         />
       </div>
 
