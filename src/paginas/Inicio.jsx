@@ -1,7 +1,7 @@
 import { Icone } from '../componentes/Icone'
 import { Pilulas } from '../componentes/ListaFerramentas'
 import { Anel, Bloco3D, Faisca, useInclinacao } from '../componentes/inicio/Objetos3D'
-import { PalcoAbertura } from '../componentes/inicio/Palco'
+import { PalcoConstelacao } from '../componentes/inicio/Constelacao'
 import { PAGINAS, caminhoDa, caminhoDaCategoria, categoriasComFerramentas, ferramentaPorSlug, ferramentas, ferramentasDaCategoria } from '../ferramentas/catalogo'
 import { useRecentes } from '../nucleo/preferencias'
 import { Link } from '../nucleo/roteador'
@@ -52,9 +52,9 @@ function FaixaFormatos() {
 /** Abertura: título, texto e o único botão à esquerda; o palco 3D à direita. */
 function Abertura() {
   return (
-    <section className="relative isolate">
+    <section className="relative isolate overflow-x-clip">
       <div className={`${LARGURA} flex min-h-[calc(100svh-3.75rem)] flex-col justify-center gap-8 py-10 lg:py-12`}>
-        <div className="grid items-center gap-x-10 gap-y-14 lg:grid-cols-[1fr_1.05fr]">
+        <div className="grid items-center gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="min-w-0 animate-surgir">
           <h1 className="text-[clamp(2.4rem,5.4vw,4.3rem)] leading-[1.02] font-extrabold tracking-[-0.04em]">
             {inicio.titulo[0]} <span className="text-fraca">{inicio.titulo[1]}</span>
@@ -69,7 +69,8 @@ function Abertura() {
           </Link>
           <FaixaFormatos />
         </div>
-        <PalcoAbertura className="mx-auto max-w-[36rem]" />
+        {/* As mãos em constelação: no celular, de borda a borda; no computador, até a borda direita da tela. */}
+        <PalcoConstelacao className="-mx-4 aspect-[1.45] w-[calc(100%_+_2rem)] sm:mx-auto sm:w-full sm:max-w-[46rem] lg:mr-0 lg:-ml-6 lg:w-[calc(100%_+_3.5rem_+_max(0px,(100vw_-_84rem)/2))] lg:max-w-none" />
         </div>
         {/* O que a pessoa usou por último: embaixo, ainda na abertura, centralizado. */}
         <Recentes />
