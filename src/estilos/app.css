@@ -566,23 +566,96 @@
   }
 
   /* ─── Prometeu (componentes/inicio/Prometeu.jsx) ──────────────────────────
-     Um palco escuro próprio (também no tema claro: é uma obra, não a página).
+     Sem fundo próprio: a cena fica direto na página, clara ou escura. No tema
+     claro a luz vira sombra e cor firme; no escuro, brilho (mix-blend screen).
      Medidas em % do palco quadrado e em cqw (1cqw = 1% da largura dele). */
   .palco-prometeu {
     container-type: inline-size;
     isolation: isolate;
-    border-radius: 2rem;
-    background: radial-gradient(75% 75% at 50% 42%, #10121a, #0a0b0f 78%);
+    --azul-1: #60a5fa;
+    --azul-2: #2563eb;
+    --ouro-1: #f59e0b;
+    --ouro-2: #fbbf24;
+    --ponto: #3b82f6;
+    --faixa: rgb(96 140 250 / 0.16);
+    --grao-ouro: #e0a21a;
+    --grao-azul: #4f86f7;
   }
-  /* no tema escuro o palco é a própria página: só a luz aparece, sem quadro */
   :root[data-theme='dark'] .palco-prometeu {
-    background: none;
+    --azul-1: #bfe0ff;
+    --azul-2: #4c8dff;
+    --ouro-1: #ffcf7a;
+    --ouro-2: #fff2d6;
+    --ponto: #fff;
+    --faixa: rgb(110 140 255 / 0.22);
+    --grao-ouro: #ffd58a;
+    --grao-azul: #cfe0ff;
+  }
+  /* aura: brilho difuso atrás do corpo da estátua */
+  .prometeu-aura {
+    position: absolute;
+    left: 28%;
+    top: 33%;
+    width: 44%;
+    height: 50%;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(closest-side, rgb(80 110 255 / 0.4), rgb(140 110 255 / 0.18) 55%, transparent);
+    filter: blur(2.5cqw);
+    animation: fogo-pulsar 6s ease-in-out infinite;
+  }
+  :root[data-theme='dark'] .prometeu-aura {
+    background: radial-gradient(closest-side, rgb(60 90 190 / 0.5), rgb(40 55 130 / 0.25) 55%, transparent);
+    mix-blend-mode: screen;
+  }
+  /* poeira de estrelas em faixas em volta do torso */
+  .prometeu-poeira,
+  .prometeu-orbita {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    fill: none;
+    stroke-linecap: round;
+  }
+  :root[data-theme='dark'] .prometeu-poeira,
+  :root[data-theme='dark'] .prometeu-orbita {
+    mix-blend-mode: screen;
+  }
+  .poeira-nevoa {
+    stroke-width: 3.2;
+    filter: blur(0.8px);
+  }
+  .poeira-graos {
+    stroke: none;
+    animation: poeira-brilhar 4.5s ease-in-out var(--atraso, 0s) infinite;
+  }
+  .grao-ouro {
+    fill: var(--grao-ouro);
+  }
+  .grao-azul {
+    fill: var(--grao-azul);
+  }
+  .grao-branco {
+    fill: var(--ponto);
+  }
+  .prometeu-orbita path {
+    stroke-width: 0.35;
+    opacity: 0.75;
+    filter: drop-shadow(0 0 0.3px var(--azul-2));
   }
   .prometeu-luz {
     position: absolute;
     inset: 0;
-    border-radius: inherit;
     pointer-events: none;
+    background:
+      radial-gradient(44% 9% at 50% 89%, rgb(30 40 90 / 0.16), transparent 75%),
+      radial-gradient(22% 22% at 63% 36%, rgb(255 160 60 / 0.3), transparent 72%),
+      radial-gradient(46% 44% at 50% 47%, rgb(110 130 255 / 0.14), rgb(170 140 255 / 0.06) 55%, transparent);
+  }
+  :root[data-theme='dark'] .prometeu-luz {
     background:
       radial-gradient(34% 60% at 50% 6%, rgb(150 170 230 / 0.13), transparent 74%),
       radial-gradient(46% 11% at 50% 86%, rgb(130 150 210 / 0.2), transparent 75%),
@@ -597,8 +670,17 @@
     height: 100%;
     overflow: visible;
     pointer-events: none;
+    filter: drop-shadow(0 0 0.3cqw rgb(60 120 255 / 0.3));
+  }
+  :root[data-theme='dark'] .prometeu-trilhas {
     mix-blend-mode: screen;
     filter: drop-shadow(0 0 0.35cqw rgb(110 160 255 / 0.6));
+  }
+  .palco-prometeu .faisca {
+    color: rgb(245 158 11 / 0.75);
+  }
+  :root[data-theme='dark'] .palco-prometeu .faisca {
+    color: rgb(255 255 255 / 0.65);
   }
   .trilha {
     fill: none;
@@ -610,7 +692,7 @@
   }
   .trilha-pontos {
     fill: none;
-    stroke: #fff;
+    stroke: var(--ponto);
     stroke-width: 0.45;
     stroke-linecap: round;
     stroke-dasharray: 0 5;
@@ -630,6 +712,10 @@
     top: calc(var(--y) - var(--h) / 2);
     height: calc(var(--h) + var(--lado));
     border-radius: 50% / calc(var(--h) / 2);
+    background: linear-gradient(90deg, #aeb3c0, #dfe2ea 38%, #f1f2f6 52%, #cdd1da 74%, #a9aebb);
+    box-shadow: 0 2.5cqw 4cqw -1.5cqw rgb(30 40 80 / 0.3);
+  }
+  :root[data-theme='dark'] .cilindro {
     background: linear-gradient(90deg, #07080b, #24262d 38%, #30323a 52%, #16171c 74%, #07080b);
     box-shadow: 0 2.5cqw 4cqw -1cqw rgb(0 0 0 / 0.7);
   }
@@ -639,6 +725,12 @@
     inset: 0 0 auto;
     height: var(--h);
     border-radius: 50%;
+    background: radial-gradient(70% 90% at 50% 30%, #ffffff, #eef0f5 62%, #dde0e8);
+    box-shadow:
+      inset 0 0.25cqw 0 rgb(255 255 255 / 0.9),
+      inset 0 -0.2cqw 0.3cqw rgb(90 110 200 / 0.12);
+  }
+  :root[data-theme='dark'] .cilindro::before {
     background: radial-gradient(70% 90% at 50% 30%, #2a2c34, #16171d 62%, #0f1014);
     box-shadow:
       inset 0 0.25cqw 0 rgb(255 255 255 / 0.1),
@@ -651,19 +743,32 @@
     top: calc(80.8% - 3cqw);
     height: 6cqw;
     border-radius: 50%;
-    border: 1px solid rgb(230 235 255 / 0.4);
+    border: 1px solid rgb(90 120 255 / 0.45);
+    box-shadow:
+      0 0 1.2cqw rgb(90 120 255 / 0.3),
+      inset 0 0 1.2cqw rgb(90 120 255 / 0.2);
+  }
+  :root[data-theme='dark'] .prometeu-pedestal-anel {
+    border-color: rgb(230 235 255 / 0.4);
     box-shadow:
       0 0 1.2cqw rgb(160 180 255 / 0.25),
       inset 0 0 1.2cqw rgb(160 180 255 / 0.18);
   }
   .prometeu-estatua {
     position: absolute;
-    left: 34.2%;
-    top: 39.6%;
-    width: 32.4%;
+    left: 34.6%;
+    top: 40.3%;
+    width: 32.6%;
     height: auto;
     user-select: none;
     pointer-events: none;
+  }
+  .prometeu-estatua {
+    filter: drop-shadow(0 0 0.5cqw rgb(90 125 255 / 0.55)) drop-shadow(0 0 2.2cqw rgb(120 130 255 / 0.4));
+  }
+  /* no escuro, um contorno de luz fria para o bronze não sumir no fundo */
+  :root[data-theme='dark'] .prometeu-estatua {
+    filter: drop-shadow(0 0 0.7cqw rgb(140 165 235 / 0.28));
   }
   /* o fogo: halo que pulsa e chamas que tremulam (azul por fora, dourado dentro) */
   .prometeu-fogo {
@@ -672,15 +777,20 @@
     height: 18.2cqw;
     translate: -50% -58%;
     pointer-events: none;
+  }
+  :root[data-theme='dark'] .prometeu-fogo {
     mix-blend-mode: screen;
   }
   .prometeu-fogo-halo {
     position: absolute;
     inset: -45% -80%;
     border-radius: 50%;
-    background: radial-gradient(closest-side, rgb(255 214 150 / 0.75), rgb(255 160 70 / 0.3) 38%, rgb(90 150 255 / 0.22) 60%, transparent 80%);
+    background: radial-gradient(closest-side, rgb(255 190 100 / 0.9), rgb(255 140 40 / 0.42) 38%, rgb(70 130 255 / 0.28) 60%, transparent 80%);
     filter: blur(1.5cqw);
     animation: fogo-pulsar 2.6s ease-in-out infinite;
+  }
+  :root[data-theme='dark'] .prometeu-fogo-halo {
+    background: radial-gradient(closest-side, rgb(255 214 150 / 0.75), rgb(255 160 70 / 0.3) 38%, rgb(90 150 255 / 0.22) 60%, transparent 80%);
   }
   .prometeu-fogo-chamas {
     position: absolute;
@@ -780,6 +890,15 @@
   50% {
     opacity: 1;
     scale: 1.08;
+  }
+}
+@keyframes poeira-brilhar {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
   }
 }
 @keyframes trilha-correr {

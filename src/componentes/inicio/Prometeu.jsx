@@ -15,7 +15,7 @@ import estatua from './prometeu.webp'
  */
 
 /** Onde fica o fogo (o meio dele), em % do palco: nas mãos da estátua. */
-const FOGO = { x: 63, y: 36 }
+const FOGO = { x: 63.5, y: 37 }
 
 /** Os ícones, em % do palco (o meio de cada um); t = largura em % do palco. */
 const ICONES = [
@@ -100,14 +100,14 @@ function Trilhas() {
     <svg aria-hidden="true" viewBox="0 0 100 100" className="prometeu-trilhas">
       <defs>
         <linearGradient id={`${id}azul`} x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#bfe0ff" />
-          <stop offset="0.6" stopColor="#4c8dff" />
-          <stop offset="1" stopColor="#4c8dff" stopOpacity="0" />
+          <stop offset="0" style={{ stopColor: 'var(--azul-1)' }} />
+          <stop offset="0.6" style={{ stopColor: 'var(--azul-2)' }} />
+          <stop offset="1" stopOpacity="0" style={{ stopColor: 'var(--azul-2)' }} />
         </linearGradient>
         <linearGradient id={`${id}ouro`} x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor="#ffcf7a" stopOpacity="0" />
-          <stop offset="0.4" stopColor="#ffcf7a" />
-          <stop offset="1" stopColor="#fff2d6" stopOpacity="0.2" />
+          <stop offset="0" stopOpacity="0" style={{ stopColor: 'var(--ouro-1)' }} />
+          <stop offset="0.4" style={{ stopColor: 'var(--ouro-1)' }} />
+          <stop offset="1" stopOpacity="0.2" style={{ stopColor: 'var(--ouro-2)' }} />
         </linearGradient>
       </defs>
       {/* a volta grande, por trás da estátua */}
@@ -119,6 +119,102 @@ function Trilhas() {
       {/* pontos de luz correndo pelas trilhas */}
       <path className="trilha-pontos" d="M62 38C48 31 30 33 27 43s14 18 33 20 22 6 14 11" />
       <path className="trilha-pontos" d="M64 33c-3-9 3-17 11-21s9-6 8-9" />
+    </svg>
+  )
+}
+
+/**
+ * Faixas de poeira de estrelas que circulam o torso (atrás dele): cada uma
+ * são duas curvas de Bézier cúbicas emendadas, em % do palco.
+ */
+const FAIXAS = [
+  [[18, 49], [30, 43], [44, 46], [55, 51], [66, 56], [74, 61], [82, 60]],
+  [[24, 63], [35, 57], [49, 59], [61, 63], [67, 65], [76, 69], [83, 66]],
+]
+const caminho = (f) => `M${f[0]}C${f[1]} ${f[2]} ${f[3]}C${f[4]} ${f[5]} ${f[6]}`
+
+/** Grãos espalhados ao longo das faixas (sorteio com semente: igual no servidor e no navegador). */
+const GRAOS = (() => {
+  let s = 20261216
+  const rnd = () => {
+    s = (s + 0x6d2b79f5) | 0
+    let t = Math.imul(s ^ (s >>> 15), 1 | s)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  const bez = (a, b, c, d, t) => {
+    const u = 1 - t
+    return [0, 1].map((k) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k])
+  }
+  const graos = []
+  for (const f of FAIXAS) {
+    for (let i = 0; i < 70; i++) {
+      const t = rnd() * 2
+      const [x, y] = t < 1 ? bez(f[0], f[1], f[2], f[3], t) : bez(f[3], f[4], f[5], f[6], t - 1)
+      // mais denso no meio da faixa, ralo nas pontas
+      const borda = Math.min(t, 2 - t)
+      if (rnd() > borda * 1.6 + 0.15) continue
+      const espalha = (rnd() + rnd() + rnd() - 1.5) * 2.2
+      const r = 0.1 + rnd() ** 3 * 0.3
+      const cor = rnd()
+      graos.push({
+        x: +(x + (rnd() - 0.5) * 1.2).toFixed(2),
+        y: +(y + espalha).toFixed(2),
+        r: +r.toFixed(2),
+        tipo: cor < 0.45 ? 'ouro' : cor < 0.85 ? 'azul' : 'branco',
+        grupo: i % 3,
+      })
+    }
+  }
+  return graos
+})()
+
+/**
+ * A aura da estátua: brilho difuso atrás do corpo e faixas de poeira de
+ * estrelas em volta do torso, como uma galáxia girando em volta dele.
+ */
+function Aura() {
+  const id = useId().replace(/:/g, '')
+  return (
+    <>
+      <span aria-hidden="true" className="prometeu-aura" />
+      <svg aria-hidden="true" viewBox="0 0 100 100" className="prometeu-poeira">
+        <defs>
+          <linearGradient id={`${id}f`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopOpacity="0" style={{ stopColor: 'var(--faixa)' }} />
+            <stop offset="0.3" style={{ stopColor: 'var(--faixa)' }} />
+            <stop offset="0.75" style={{ stopColor: 'var(--faixa)' }} />
+            <stop offset="1" stopOpacity="0" style={{ stopColor: 'var(--faixa)' }} />
+          </linearGradient>
+        </defs>
+        {FAIXAS.map((f, i) => (
+          <path key={i} d={caminho(f)} className="poeira-nevoa" stroke={`url(#${id}f)`} />
+        ))}
+        {[0, 1, 2].map((g) => (
+          <g key={g} className="poeira-graos" style={{ '--atraso': `${-g * 1.5}s` }}>
+            {GRAOS.filter((p) => p.grupo === g).map((p, i) => (
+              <circle key={i} cx={p.x} cy={p.y} r={p.r} className={`grao-${p.tipo}`} />
+            ))}
+          </g>
+        ))}
+      </svg>
+    </>
+  )
+}
+
+/** Um fio de luz que passa na frente da cintura: a órbita em volta do corpo. */
+function Orbita() {
+  const id = useId().replace(/:/g, '')
+  return (
+    <svg aria-hidden="true" viewBox="0 0 100 100" className="prometeu-orbita">
+      <defs>
+        <linearGradient id={`${id}o`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopOpacity="0" style={{ stopColor: 'var(--azul-1)' }} />
+          <stop offset="0.45" style={{ stopColor: 'var(--azul-1)' }} />
+          <stop offset="1" stopOpacity="0" style={{ stopColor: 'var(--azul-2)' }} />
+        </linearGradient>
+      </defs>
+      <path d="M33 57c5 6 19 9 33 5" stroke={`url(#${id}o)`} />
     </svg>
   )
 }
@@ -149,7 +245,9 @@ export function CenaPrometeu() {
       <span aria-hidden="true" className="prometeu-luz" />
       <Trilhas />
       <Pedestal />
+      <Aura />
       <img src={estatua} alt="" aria-hidden="true" draggable={false} className="prometeu-estatua" />
+      <Orbita />
       <Fogo />
       {LASCAS.map((l, i) => (
         <span
@@ -174,9 +272,9 @@ export function CenaPrometeu() {
           <Bloco3D cor={c.cor} glifo={c.glifo ?? c.cor} tamanho={`${c.t}cqw`} rot={c.rot} atraso={c.atraso} amp={c.amp ?? 6} duracao={c.duracao ?? 6} sombra={false} />
         </span>
       ))}
-      <Faisca className="top-[9%] left-[63%] !text-white/70" atraso={0.6} tamanho={10} />
-      <Faisca className="top-[56%] left-[60%] !text-white/60" atraso={1.9} tamanho={8} />
-      <Faisca className="top-[44%] left-[24%] !text-white/50" atraso={2.7} tamanho={7} />
+      <Faisca className="top-[9%] left-[63%]" atraso={0.6} tamanho={10} />
+      <Faisca className="top-[56%] left-[60%]" atraso={1.9} tamanho={8} />
+      <Faisca className="top-[44%] left-[24%]" atraso={2.7} tamanho={7} />
     </div>
   )
 }
