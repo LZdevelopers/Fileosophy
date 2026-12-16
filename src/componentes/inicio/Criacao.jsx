@@ -2,15 +2,26 @@ import { useState } from 'react'
 import { CAMINHO_CONVERSOR } from '../../ferramentas/catalogo'
 import { entregar } from '../../nucleo/entrega'
 import { useRota } from '../../nucleo/roteador'
+import arquivoClaro from './claro-arquivo.webp'
+import maoDirClaro from './claro-mao-dir.webp'
+import maoEsqClaro from './claro-mao-esq.webp'
+import { CAMADAS, PROPORCAO } from './criacaoClaroDados'
 import { ESTRELAS, LIGACOES } from './constelacaoDados'
 import { Glifo } from './Glifo'
 import { useInclinacao } from './Objetos3D'
 
 /*
- * Palco da abertura: "A criação do arquivo". Duas mãos de estrelas (a malha
- * de dev/arte/maos.mjs, gerada por dev/gerar-constelacao.mjs) quase se tocam;
- * entre os dedos flutua um arquivo de vidro, e a centelha da criação acende
- * nas pontas dos dedos. Só preto, branco e prata.
+ * Palco da abertura: "A criação do arquivo". Duas mãos quase se tocam e entre
+ * os dedos flutua um arquivo. Só preto, branco e prata.
+ *
+ * DOIS DESENHOS, um por tema (o CSS mostra um e esconde o outro):
+ *   · ESCURO: mãos de estrelas (a malha de dev/arte/maos.mjs, gerada por
+ *     dev/gerar-constelacao.mjs), arquivo de vidro e a centelha da criação nas
+ *     pontas dos dedos — tudo em SVG/CSS, descrito abaixo;
+ *   · CLARO: a arte que o usuário escolheu (dev/arte/maos-claro.png), limpa do
+ *     "fantasma" dos dedos e separada em mão esquerda, arquivo e mão direita
+ *     por dev/gerar-maos-claro.mjs. As imagens são lazy: no tema escuro, ocultas,
+ *     nem são baixadas.
  *
  * CAMADAS, de trás para a frente, todas no mesmo sistema de coordenadas (o da
  * cena: mil unidades = metade da largura das mãos) e em % do palco: no celular
@@ -331,6 +342,30 @@ function Arquivo({ tipo, giro }) {
   )
 }
 
+/** Tema claro: a arte escolhida, em três camadas que se mexem como as do escuro. */
+function CenaClara({ giro }) {
+  const pos = (c) => ({ left: `${c.x}%`, top: `${c.y}%`, width: `${c.w}%`, height: `${c.h}%` })
+  return (
+    <div aria-hidden="true" className="criacao-claro" style={{ aspectRatio: PROPORCAO }}>
+      <div className="criacao-mao criacao-mao-esq">
+        <div className="criacao-respira" style={{ transformOrigin: '0% 60%' }}>
+          <img src={maoEsqClaro} alt="" loading="lazy" draggable={false} className="criacao-claro-img" style={pos(CAMADAS.maoEsq)} />
+        </div>
+      </div>
+      <div className="criacao-mao criacao-mao-dir">
+        <div className="criacao-respira" style={{ transformOrigin: '100% 30%' }}>
+          <img src={maoDirClaro} alt="" loading="lazy" draggable={false} className="criacao-claro-img" style={pos(CAMADAS.maoDir)} />
+        </div>
+      </div>
+      <div className="criacao-claro-arquivo" style={pos(CAMADAS.arquivo)}>
+        <div className="criacao-arquivo-flutua">
+          <img key={giro} src={arquivoClaro} alt="" loading="lazy" draggable={false} className={`criacao-claro-img inset-0 size-full ${giro ? 'criacao-girar' : ''}`} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** O palco inteiro (lado direito da abertura). */
 export function PalcoCriacao({ className = '' }) {
   const inclinar = useInclinacao()
@@ -365,6 +400,7 @@ export function PalcoCriacao({ className = '' }) {
         <Mao lado="dir" />
         <Arquivo tipo={TIPOS[tipo]} giro={giro} />
       </div>
+      <CenaClara giro={giro} />
     </div>
   )
 }

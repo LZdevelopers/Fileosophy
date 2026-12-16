@@ -1,11 +1,9 @@
 /* ─── A criação do arquivo (componentes/inicio/Criacao.jsx) ──────────────────
-   Palco da abertura: só preto, branco e prata. É uma obra, não a página: no
-   tema claro ganha um quadro escuro próprio (como o de Prometeu); no escuro o
-   palco é a própria página e só a luz aparece. Medidas em % do palco e em cqw
-   (1cqw = 1% da largura dele): no celular a cena inteira só encolhe. */
+   Palco da abertura: só preto, branco e prata, sem quadro. No escuro, mãos de
+   estrelas em SVG; no claro, a arte escolhida (três imagens). Medidas em % do
+   palco e em cqw (1cqw = 1% da largura dele): no celular tudo só encolhe. */
 
 .palco-criacao {
-  --cor-palco: #08090c;
   position: relative;
   container-type: inline-size;
   isolation: isolate;
@@ -16,34 +14,66 @@
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  background: radial-gradient(70% 80% at 50% 50%, #15171c, var(--cor-palco) 72%);
-  overflow: hidden;
 }
 @media (min-width: 640px) {
   .palco-criacao {
     width: 100%;
     max-width: 46rem;
     margin-inline: auto;
-    border-radius: 2rem;
   }
 }
 @media (min-width: 1024px) {
+  /* as mãos vão até a borda direita da tela, com destaque */
   .palco-criacao {
     max-width: none;
     margin-right: 0;
     margin-left: -1.5rem;
-    /* no claro o quadro termina na borda da coluna */
-    width: calc(100% + 1.5rem);
-  }
-  /* no escuro as mãos vão até a borda direita da tela, com destaque */
-  :root[data-theme='dark'] .palco-criacao {
     width: calc(100% + 3.5rem + max(0px, (100vw - 84rem) / 2));
   }
 }
-:root[data-theme='dark'] .palco-criacao {
-  background: none;
-  border-radius: 0;
-  overflow: visible;
+
+/* cada tema mostra a sua cena */
+.criacao-claro {
+  display: none;
+}
+:root:not([data-theme='dark']) .criacao-claro {
+  display: block;
+}
+:root:not([data-theme='dark']) .criacao-cena,
+:root:not([data-theme='dark']) .criacao-luz {
+  display: none;
+}
+
+/* tema claro: as três camadas da arte, no meio do palco, com os pulsos
+   esmaecendo nas laterais (a arte termina cortada na borda) */
+.criacao-claro {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  translate: 0 -50%;
+  transform: perspective(140cqw) rotateY(calc(var(--mx, 0) * 5deg)) rotateX(calc(var(--my, 0) * -3.5deg));
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.criacao-claro-img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+.criacao-claro-arquivo {
+  position: absolute;
+  transform: translateY(calc(var(--my, 0) * 0.9cqw));
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: criacao-aparecer 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both;
+}
+.criacao-claro-arquivo .criacao-claro-img {
+  filter: drop-shadow(0 0.8cqw 1.2cqw rgb(0 0 0 / 0.12));
+}
+.criacao-sobre .criacao-claro-arquivo .criacao-claro-img {
+  filter: drop-shadow(0 0 1.6cqw rgb(0 0 0 / 0.3));
 }
 
 /* luz radial atrás do arquivo, que respira devagar */
