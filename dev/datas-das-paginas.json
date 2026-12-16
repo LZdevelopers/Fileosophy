@@ -1,7 +1,7 @@
 {
  "/": {
-  "resumo": "bee45662534029cd",
-  "data": "2026-12-14"
+  "resumo": "c37415866c68e1b5",
+  "data": "2026-12-16"
  },
  "/tools": {
   "resumo": "02cc8516e1af0e0f",
@@ -260,12 +260,12 @@
   "data": "2026-12-14"
  },
  "/archives/create": {
-  "resumo": "d26d75dfd9a0ebf8",
-  "data": "2026-12-14"
+  "resumo": "20a51abd693c6cb2",
+  "data": "2026-12-16"
  },
  "/archives/extract": {
-  "resumo": "42d40c295c1347de",
-  "data": "2026-12-14"
+  "resumo": "520a2d91f97a1dd6",
+  "data": "2026-12-16"
  },
  "/utilities/qr-code": {
   "resumo": "c757f0f452d702cb",
@@ -344,7 +344,7 @@
   "data": "2026-12-14"
  },
  "/en": {
-  "resumo": "75037c838ff6aa4b",
+  "resumo": "10487680c2078f93",
   "data": "2026-12-16"
  },
  "/en/tools": {
@@ -604,11 +604,11 @@
   "data": "2026-12-16"
  },
  "/en/archives/create": {
-  "resumo": "94b1643e6cb9939c",
+  "resumo": "31a7e3240f95b40a",
   "data": "2026-12-16"
  },
  "/en/archives/extract": {
-  "resumo": "574c4d7ee785d74e",
+  "resumo": "0dafae906d58502c",
   "data": "2026-12-16"
  },
  "/en/utilities/qr-code": {
@@ -688,7 +688,7 @@
   "data": "2026-12-16"
  },
  "/es": {
-  "resumo": "6ab637124f8451cc",
+  "resumo": "e233e3b8f237ffc9",
   "data": "2026-12-16"
  },
  "/es/tools": {
@@ -948,11 +948,11 @@
   "data": "2026-12-16"
  },
  "/es/archives/create": {
-  "resumo": "04bc7095fe991565",
+  "resumo": "7b6bd1d8cc966c44",
   "data": "2026-12-16"
  },
  "/es/archives/extract": {
-  "resumo": "425fda8b3fc99981",
+  "resumo": "362445aa731c0c7b",
   "data": "2026-12-16"
  },
  "/es/utilities/qr-code": {
