@@ -1,18 +1,14 @@
 // Abertura no tema claro: as mãos e o arquivo de dev/arte/maos-claro.png (a
-// arte que o usuário escolheu), limpos e separados em três camadas para a
-// cena animar cada uma (componentes/inicio/Criacao.jsx).
+// arte que o usuário escolheu), separados em três camadas para a cena animar
+// cada uma (componentes/inicio/Criacao.jsx).
 //
 //   node dev/gerar-maos-claro.mjs
 //
-// 1. LIMPEZA: os dedos da arte têm um "fantasma" (linhas fracas, quase
-//    transparentes, correndo ao lado dos contornos, e um leque na ponta do
-//    indicador direito). Apagar pixel a pixel quebra as linhas boas (viram
-//    tracejado); por isso o que é fraco CLAREIA aos poucos (curva), e o que é
-//    forte fica igual. O arquivo, que é cinza por ser semitransparente, fica
-//    de fora.
-// 2. CAMADAS: mão esquerda, arquivo e mão direita, recortadas nas colunas do
-//    vão entre os dedos e o arquivo, em WebP com transparência.
-// 3. DADOS: onde cada camada fica, em % do recorte total (criacaoClaroDados.js).
+// A arte vai EXATAMENTE como veio (o usuário pediu para mantê-la; nada de
+// "limpar" os dedos). Só é recortada:
+// 1. CAMADAS: mão esquerda, arquivo e mão direita, cortadas nas colunas do vão
+//    entre os dedos e o arquivo, em WebP com transparência.
+// 2. DADOS: onde cada camada fica, em % do recorte total (criacaoClaroDados.js).
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -27,31 +23,16 @@ const { PNG } = require('pngjs')
 const ENTRADA = join(RAIZ, 'dev/arte/maos-claro.png')
 const PASTA = join(RAIZ, 'src/componentes/inicio')
 
-/** Caixa do arquivo na arte (px): fica fora da limpeza. */
+/** Caixa do arquivo na arte (px), medida. */
 const ARQ = { x0: 627, y0: 300, x1: 755, y1: 495 }
 /** Colunas do vão: até CORTE_ESQ é a mão esquerda, a partir de CORTE_DIR a direita. */
 const CORTE_ESQ = 618
 const CORTE_DIR = 756
-/** Limpeza: abaixo de BAIXO some, acima de ALTO fica igual, no meio clareia (CURVA). */
-const BAIXO = 55
-const ALTO = 165
-const CURVA = 1.8
 
 const png = PNG.sync.read(readFileSync(ENTRADA))
 const { width: w, height: h, data } = png
 
-// 1. limpeza
-for (let y = 0; y < h; y++)
-  for (let x = 0; x < w; x++) {
-    if (x >= ARQ.x0 && x <= ARQ.x1 && y >= ARQ.y0 && y <= ARQ.y1) continue
-    const i = (y * w + x) * 4
-    const a = data[i + 3]
-    if (!a || a >= ALTO) continue
-    const k = Math.max(0, (a - BAIXO) / (ALTO - BAIXO))
-    data[i + 3] = Math.round(a * k ** CURVA)
-  }
-
-// 2. caixas de cada camada (só o que aparece)
+// 1. caixas de cada camada (só o que aparece)
 function caixa(x0, x1, y0 = 0, y1 = h - 1) {
   let minX = Infinity
   let minY = Infinity
@@ -88,7 +69,7 @@ const tudo = (() => {
   return { x: x0, y: y0, w: Math.max(...c.map((k) => k.x + k.w)) - x0, h: Math.max(...c.map((k) => k.y + k.h)) - y0 }
 })()
 
-// 3. WebP com transparência
+// 2. WebP com transparência
 const { default: encode, init } = await import('@jsquash/webp/encode.js')
 const wasm = await WebAssembly.compile(readFileSync(require.resolve('@jsquash/webp/codec/enc/webp_enc_simd.wasm')))
 await init(wasm)

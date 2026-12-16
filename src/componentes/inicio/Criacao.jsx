@@ -16,8 +16,8 @@ import { useInclinacao } from './Objetos3D'
  *
  * DOIS DESENHOS, um por tema (o CSS mostra um e esconde o outro):
  *   · ESCURO: mãos de estrelas (a malha de dev/arte/maos.mjs, gerada por
- *     dev/gerar-constelacao.mjs), arquivo de vidro e a centelha da criação nas
- *     pontas dos dedos — tudo em SVG/CSS, descrito abaixo;
+ *     dev/gerar-constelacao.mjs) e arquivo de vidro, em SVG/CSS, descrito
+ *     abaixo (sem efeito nas pontas dos dedos: o usuário pediu para tirar);
  *   · CLARO: a arte que o usuário escolheu (dev/arte/maos-claro.png), limpa do
  *     "fantasma" dos dedos e separada em mão esquerda, arquivo e mão direita
  *     por dev/gerar-maos-claro.mjs. As imagens são lazy: no tema escuro, ocultas,
@@ -29,16 +29,16 @@ import { useInclinacao } from './Objetos3D'
  *   1. luz: brilho radial atrás do arquivo (CSS);
  *   2. fundo: poeira de estrelas e os anéis em volta do arquivo (SVG);
  *   3. cada mão: a malha parada num SVG e, num SVG à parte, só o que pisca e a
- *      centelha (assim o navegador redesenha só a parte pequena que anima);
+ *      (assim o navegador redesenha só a parte pequena que anima);
  *   4. o arquivo de vidro (HTML + SVG).
  *
  * LEVE: nada de canvas nem de laço em JavaScript. As animações são CSS
- * (pisca, centelha, ondas, mãos respirando, arquivo flutuando) e o mouse só
+ * (pisca, ondas, mãos respirando, arquivo flutuando) e o mouse só
  * escreve --mx/--my (useInclinacao): a cena inclina seguindo o ponteiro.
  *
  * OS DEDOS NUNCA ENCOSTAM NO ARQUIVO (é o conceito: o quase toque). Sobram
  * ~50 unidades de cada lado; as mãos, ao respirar, só se AFASTAM, e o arquivo
- * só sobe e desce. A centelha preenche o vão.
+ * só sobe e desce.
  *
  * CLIQUE: o arquivo dá uma volta e troca de tipo (vídeo, áudio, imagem, PDF,
  * documento, compactado e de volta ao genérico), sempre em branco.
@@ -136,43 +136,6 @@ function montarMao(lado) {
 }
 const MAOS = { esq: montarMao(-1), dir: montarMao(1) }
 
-/** Filamentos de energia: raios tortos saindo da ponta do dedo. */
-function filamentos(ponta, lado, semente) {
-  const sorte = sorteador(semente)
-  const [px, py] = ponta
-  const lista = []
-  // o que atravessa o vão até a borda do arquivo (sem os dedos encostarem)
-  const borda = ARQ.x + (lado < 0 ? -ARQ.w / 2 : ARQ.w / 2) + lado * 6
-  for (let k = 0; k < 2; k++) {
-    let d = `M${px} ${py}`
-    const passos = 3
-    for (let p = 1; p <= passos; p++) {
-      const t = p / passos
-      const x = px + (borda - px) * t
-      const y = py + (ARQ.y + (k ? 40 : -30) - py) * t + (p < passos ? (sorte() - 0.5) * 34 : 0)
-      d += `L${r1(x)} ${r1(y)}`
-    }
-    lista.push(d)
-  }
-  // os que se abrem em volta, como faíscas
-  for (let k = 0; k < 5; k++) {
-    const ang = (lado < 0 ? Math.PI : 0) + (sorte() - 0.5) * 2.6 + (k % 2 ? Math.PI * 0.5 : -Math.PI * 0.5) * 0.6
-    const comp = 50 + sorte() * 70
-    let d = `M${px} ${py}`
-    let x = px
-    let y = py
-    for (let p = 0; p < 3; p++) {
-      const a = ang + (sorte() - 0.5) * 1.1
-      x += Math.cos(a) * comp * 0.34
-      y += Math.sin(a) * comp * 0.34
-      d += `L${r1(x)} ${r1(y)}`
-    }
-    lista.push(d)
-  }
-  return lista
-}
-const RAIOS = { esq: filamentos(PONTA.esq, -1, 11), dir: filamentos(PONTA.dir, 1, 23) }
-
 /** Poeira de estrelas no fundo. */
 const POEIRA = (() => {
   const sorte = sorteador(7)
@@ -198,12 +161,6 @@ function Gradientes() {
     <defs>
       <radialGradient id="criacao-halo">
         <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
-        <stop offset="1" stopColor="#fff" stopOpacity="0" />
-      </radialGradient>
-      <radialGradient id="criacao-nucleo">
-        <stop offset="0" stopColor="#fff" />
-        <stop offset="0.25" stopColor="#fff" stopOpacity="0.85" />
-        <stop offset="0.6" stopColor="#e8ecf4" stopOpacity="0.25" />
         <stop offset="1" stopColor="#fff" stopOpacity="0" />
       </radialGradient>
     </defs>
@@ -250,10 +207,9 @@ function FundoVivo() {
   )
 }
 
-/** Uma mão: a malha parada e, por cima, o que pisca e a centelha da ponta. */
+/** Uma mão: a malha parada e, por cima, só o que pisca. */
 function Mao({ lado }) {
   const m = MAOS[lado]
-  const ponta = PONTA[lado]
   return (
     <div className={`criacao-mao criacao-mao-${lado}`} style={{ transformOrigin: `${pctX(m.pulso[0])} ${pctY(m.pulso[1])}` }}>
       <div className="criacao-respira" style={{ transformOrigin: `${pctX(m.pulso[0])} ${pctY(m.pulso[1])}` }}>
@@ -274,18 +230,6 @@ function Mao({ lado }) {
           {m.piscam.map((n, i) => (
             <circle key={i} cx={n.x} cy={n.y} r={n.r * 3} fill="url(#criacao-halo)" className="criacao-pisca" style={{ '--d': `${n.d}s`, '--atraso': `${-n.atraso}s` }} />
           ))}
-          {/* a centelha na ponta do dedo */}
-          <g className="criacao-raios" fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round">
-            {RAIOS[lado].map((d, i) => (
-              <path key={i} d={d} strokeWidth={i < 2 ? 2.2 : 1.3} className={i < 2 ? 'criacao-ponte' : 'criacao-raio'} style={{ '--atraso': `${-((i * 0.37) % 1.6)}s`, '--d': `${1.3 + (i % 3) * 0.45}s` }} />
-            ))}
-          </g>
-          <g className="criacao-centelha">
-            <circle cx={ponta[0]} cy={ponta[1]} r="62" fill="url(#criacao-nucleo)" />
-            <ellipse cx={ponta[0]} cy={ponta[1]} rx="95" ry="3" fill="url(#criacao-halo)" />
-            <ellipse cx={ponta[0]} cy={ponta[1]} rx="3" ry="38" fill="url(#criacao-halo)" />
-            <circle cx={ponta[0]} cy={ponta[1]} r="7" fill="#fff" />
-          </g>
         </svg>
       </div>
     </div>
