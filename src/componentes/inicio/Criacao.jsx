@@ -18,10 +18,11 @@ import { useInclinacao } from './Objetos3D'
  *   · ESCURO: mãos de estrelas (a malha de dev/arte/maos.mjs, gerada por
  *     dev/gerar-constelacao.mjs) e arquivo de vidro, em SVG/CSS, descrito
  *     abaixo (sem efeito nas pontas dos dedos: o usuário pediu para tirar);
- *   · CLARO: a arte que o usuário escolheu (dev/arte/maos-claro.png), limpa do
- *     "fantasma" dos dedos e separada em mão esquerda, arquivo e mão direita
- *     por dev/gerar-maos-claro.mjs. As imagens são lazy: no tema escuro, ocultas,
- *     nem são baixadas.
+ *   · CLARO: a arte que o usuário escolheu (dev/arte/maos-claro.png, como veio),
+ *     separada em mão esquerda, arquivo e mão direita por dev/gerar-maos-claro.mjs.
+ *     As imagens são lazy: no tema escuro, ocultas, nem são baixadas.
+ * O resto é igual nos dois temas, só muda a cor: o brilho atrás do arquivo, a
+ * poeira de estrelas, os anéis e as ondas que saem dele.
  *
  * CAMADAS, de trás para a frente, todas no mesmo sistema de coordenadas (o da
  * cena: mil unidades = metade da largura das mãos) e em % do palco: no celular
@@ -160,8 +161,8 @@ function Gradientes() {
   return (
     <defs>
       <radialGradient id="criacao-halo">
-        <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
-        <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        <stop offset="0" stopColor="currentColor" stopOpacity="0.55" />
+        <stop offset="1" stopColor="currentColor" stopOpacity="0" />
       </radialGradient>
     </defs>
   )
@@ -173,10 +174,10 @@ function Fundo() {
     <svg aria-hidden="true" viewBox={VIEWBOX} className="criacao-camada">
       <Gradientes />
       {POEIRA.filter((p) => !p.pisca).map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={p.r} fill="#fff" opacity={p.al} />
+        <circle key={i} cx={p.x} cy={p.y} r={p.r} fill="currentColor" opacity={p.al} />
       ))}
       {/* anéis parados (concêntricos, cada vez mais apagados) */}
-      <g fill="none" stroke="#fff" className="criacao-aneis">
+      <g fill="none" stroke="currentColor" className="criacao-aneis">
         <circle cx={ARQ.x} cy={ARQ.y} r="190" strokeWidth="1.6" opacity="0.13" />
         <circle cx={ARQ.x} cy={ARQ.y} r="285" strokeWidth="1.3" opacity="0.08" />
         <circle cx={ARQ.x} cy={ARQ.y} r="400" strokeWidth="1.1" opacity="0.05" />
@@ -191,18 +192,18 @@ function FundoVivo() {
     <svg aria-hidden="true" viewBox={VIEWBOX} className="criacao-camada">
       <Gradientes />
       {POEIRA.filter((p) => p.pisca).map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={p.r} fill="#fff" opacity={p.al} className="criacao-pisca" style={{ '--d': `${p.d}s`, '--atraso': `${-p.atraso}s` }} />
+        <circle key={i} cx={p.x} cy={p.y} r={p.r} fill="currentColor" opacity={p.al} className="criacao-pisca" style={{ '--d': `${p.d}s`, '--atraso': `${-p.atraso}s` }} />
       ))}
       {CRUZES.map(([x, y, t], i) => (
         <g key={i} className="criacao-pisca" style={{ '--d': `${3.4 + i * 0.7}s`, '--atraso': `${-i * 1.3}s` }}>
           <ellipse cx={x} cy={y} rx={t * 1.6} ry={t * 0.14} fill="url(#criacao-halo)" />
           <ellipse cx={x} cy={y} rx={t * 0.14} ry={t * 1.6} fill="url(#criacao-halo)" />
-          <circle cx={x} cy={y} r={t * 0.22} fill="#fff" />
+          <circle cx={x} cy={y} r={t * 0.22} fill="currentColor" />
         </g>
       ))}
       {/* ondas que saem do arquivo, devagar */}
-      <circle cx={ARQ.x} cy={ARQ.y} r="170" fill="none" stroke="#fff" strokeWidth="1.6" className="criacao-onda" />
-      <circle cx={ARQ.x} cy={ARQ.y} r="170" fill="none" stroke="#fff" strokeWidth="1.6" className="criacao-onda" style={{ animationDelay: '-3s' }} />
+      <circle cx={ARQ.x} cy={ARQ.y} r="170" fill="none" stroke="currentColor" strokeWidth="1.6" className="criacao-onda" />
+      <circle cx={ARQ.x} cy={ARQ.y} r="170" fill="none" stroke="currentColor" strokeWidth="1.6" className="criacao-onda" style={{ animationDelay: '-3s' }} />
     </svg>
   )
 }
@@ -289,8 +290,16 @@ function Arquivo({ tipo, giro }) {
 /** Tema claro: a arte escolhida, em três camadas que se mexem como as do escuro. */
 function CenaClara({ giro }) {
   const pos = (c) => ({ left: `${c.x}%`, top: `${c.y}%`, width: `${c.w}%`, height: `${c.h}%` })
+  // o meio do arquivo da arte cai no mesmo ponto do arquivo do escuro (o centro
+  // dos anéis, das ondas e do brilho, que são os mesmos nos dois temas)
+  const a = CAMADAS.arquivo
+  const lugar = {
+    aspectRatio: PROPORCAO,
+    left: `calc(${pctX(ARQ.x)} - ${(a.x + a.w / 2).toFixed(3)}%)`,
+    top: `calc(${pctY(ARQ.y)} - ${((a.y + a.h / 2) / PROPORCAO).toFixed(3)}cqw)`,
+  }
   return (
-    <div aria-hidden="true" className="criacao-claro" style={{ aspectRatio: PROPORCAO }}>
+    <div aria-hidden="true" className="criacao-claro" style={lugar}>
       <div className="criacao-mao criacao-mao-esq">
         <div className="criacao-respira" style={{ transformOrigin: '0% 60%' }}>
           <img src={maoEsqClaro} alt="" loading="lazy" draggable={false} className="criacao-claro-img" style={pos(CAMADAS.maoEsq)} />
@@ -337,9 +346,12 @@ export function PalcoCriacao({ className = '' }) {
       }}
     >
       <span aria-hidden="true" className="criacao-luz" style={{ left: pctX(ARQ.x), top: pctY(ARQ.y) }} />
-      <div className="criacao-cena">
+      {/* poeira, anéis e ondas: nos dois temas, na cor do tema */}
+      <div className="criacao-cena criacao-fundo">
         <Fundo />
         <FundoVivo />
+      </div>
+      <div className="criacao-cena criacao-escuro">
         <Mao lado="esq" />
         <Mao lado="dir" />
         <Arquivo tipo={TIPOS[tipo]} giro={giro} />

@@ -32,26 +32,29 @@
   }
 }
 
-/* cada tema mostra a sua cena */
+/* cada tema mostra as suas mãos e o seu arquivo; o fundo (brilho, poeira,
+   anéis, ondas) é o mesmo, na cor do tema */
 .criacao-claro {
   display: none;
 }
 :root:not([data-theme='dark']) .criacao-claro {
   display: block;
 }
-:root:not([data-theme='dark']) .criacao-cena,
-:root:not([data-theme='dark']) .criacao-luz {
+:root:not([data-theme='dark']) .criacao-escuro {
   display: none;
+}
+.criacao-fundo {
+  color: #fff;
+}
+:root:not([data-theme='dark']) .criacao-fundo {
+  color: #2b2f36;
 }
 
 /* tema claro: as três camadas da arte, no meio do palco, com os pulsos
    esmaecendo nas laterais (a arte termina cortada na borda) */
 .criacao-claro {
   position: absolute;
-  left: 0;
-  top: 50%;
   width: 100%;
-  translate: 0 -50%;
   transform: perspective(140cqw) rotateY(calc(var(--mx, 0) * 5deg)) rotateX(calc(var(--my, 0) * -3.5deg));
   transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
   mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
@@ -70,7 +73,8 @@
   animation: criacao-aparecer 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both;
 }
 .criacao-claro-arquivo .criacao-claro-img {
-  filter: drop-shadow(0 0.8cqw 1.2cqw rgb(0 0 0 / 0.12));
+  /* o brilho do arquivo, em grafite no fundo branco */
+  filter: drop-shadow(0 0 0.5cqw rgb(43 47 54 / 0.25)) drop-shadow(0 0 2cqw rgb(43 47 54 / 0.22));
 }
 .criacao-sobre .criacao-claro-arquivo .criacao-claro-img {
   filter: drop-shadow(0 0 1.6cqw rgb(0 0 0 / 0.3));
@@ -86,6 +90,9 @@
   pointer-events: none;
   background: radial-gradient(closest-side, rgb(255 255 255 / 0.16), rgb(220 226 236 / 0.06) 45%, transparent);
   animation: criacao-respirar-luz 6s ease-in-out infinite;
+}
+:root:not([data-theme='dark']) .criacao-luz {
+  background: radial-gradient(closest-side, rgb(43 47 54 / 0.13), rgb(43 47 54 / 0.05) 45%, transparent);
 }
 
 /* a cena: inclina seguindo o mouse (--mx/--my de useInclinacao) */
