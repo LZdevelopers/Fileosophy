@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CAMINHO_CONVERSOR } from '../../ferramentas/catalogo'
 import { entregar } from '../../nucleo/entrega'
 import { useRota } from '../../nucleo/roteador'
+import { porIdioma } from '../../i18n/index.js'
 import { inicio } from '../../textos'
 import { SeloCategoria } from '../ui'
 import { Glifo } from './Glifo'
@@ -17,15 +18,33 @@ import { Anel, Bloco3D, Faisca, useInclinacao } from './Objetos3D'
  * Com "reduzir movimento", tudo fica parado.
  */
 
-/** Exemplos da demonstração (só conversões que o site faz no navegador). */
-const EXEMPLOS = [
-  { acao: 'Extrair o áudio', de: ['video', 'viagem.mp4', '48 MB'], para: ['audio', 'viagem.mp3', '4,1 MB'] },
-  { acao: 'Comprimir imagem', de: ['imagem', 'foto.png', '6,2 MB'], para: ['imagem', 'foto.webp', '870 KB'] },
-  { acao: 'Comprimir PDF', de: ['pdf', 'relatorio.pdf', '12 MB'], para: ['pdf', 'relatorio.pdf', '2,3 MB'] },
-  { acao: 'Converter vídeo', de: ['video', 'clipe.mov', '210 MB'], para: ['video', 'clipe.mp4', '64 MB'] },
-  { acao: 'Converter áudio', de: ['audio', 'gravacao.wav', '31 MB'], para: ['audio', 'gravacao.mp3', '2,8 MB'] },
-  { acao: 'Compactar', de: ['compactados', 'fotos.zip', '85 MB'], para: ['compactados', 'fotos.7z', '71 MB'] },
-]
+/** Exemplos da demonstração (só conversões que o site faz no navegador), na língua da página. */
+const EXEMPLOS = porIdioma({
+  pt: [
+    { acao: 'Extrair o áudio', de: ['video', 'viagem.mp4', '48 MB'], para: ['audio', 'viagem.mp3', '4,1 MB'] },
+    { acao: 'Comprimir imagem', de: ['imagem', 'foto.png', '6,2 MB'], para: ['imagem', 'foto.webp', '870 KB'] },
+    { acao: 'Comprimir PDF', de: ['pdf', 'relatorio.pdf', '12 MB'], para: ['pdf', 'relatorio.pdf', '2,3 MB'] },
+    { acao: 'Converter vídeo', de: ['video', 'clipe.mov', '210 MB'], para: ['video', 'clipe.mp4', '64 MB'] },
+    { acao: 'Converter áudio', de: ['audio', 'gravacao.wav', '31 MB'], para: ['audio', 'gravacao.mp3', '2,8 MB'] },
+    { acao: 'Compactar', de: ['compactados', 'fotos.zip', '85 MB'], para: ['compactados', 'fotos.7z', '71 MB'] },
+  ],
+  en: [
+    { acao: 'Extract audio', de: ['video', 'trip.mp4', '48 MB'], para: ['audio', 'trip.mp3', '4.1 MB'] },
+    { acao: 'Compress image', de: ['imagem', 'photo.png', '6.2 MB'], para: ['imagem', 'photo.webp', '870 KB'] },
+    { acao: 'Compress PDF', de: ['pdf', 'report.pdf', '12 MB'], para: ['pdf', 'report.pdf', '2.3 MB'] },
+    { acao: 'Convert video', de: ['video', 'clip.mov', '210 MB'], para: ['video', 'clip.mp4', '64 MB'] },
+    { acao: 'Convert audio', de: ['audio', 'recording.wav', '31 MB'], para: ['audio', 'recording.mp3', '2.8 MB'] },
+    { acao: 'Compress files', de: ['compactados', 'photos.zip', '85 MB'], para: ['compactados', 'photos.7z', '71 MB'] },
+  ],
+  es: [
+    { acao: 'Extraer el audio', de: ['video', 'viaje.mp4', '48 MB'], para: ['audio', 'viaje.mp3', '4,1 MB'] },
+    { acao: 'Comprimir imagen', de: ['imagem', 'foto.png', '6,2 MB'], para: ['imagem', 'foto.webp', '870 KB'] },
+    { acao: 'Comprimir PDF', de: ['pdf', 'informe.pdf', '12 MB'], para: ['pdf', 'informe.pdf', '2,3 MB'] },
+    { acao: 'Convertir video', de: ['video', 'clip.mov', '210 MB'], para: ['video', 'clip.mp4', '64 MB'] },
+    { acao: 'Convertir audio', de: ['audio', 'grabacion.wav', '31 MB'], para: ['audio', 'grabacion.mp3', '2,8 MB'] },
+    { acao: 'Comprimir archivos', de: ['compactados', 'fotos.zip', '85 MB'], para: ['compactados', 'fotos.7z', '71 MB'] },
+  ],
+})
 const CONVERTE_MS = 1900
 const CICLO_MS = 4400
 
