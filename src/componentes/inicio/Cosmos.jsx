@@ -1,13 +1,16 @@
 /*
  * O cosmos atrás das categorias (página inicial): as esferas celestes de um
  * astrolábio. Órbitas inclinadas, os círculos do astrolábio, meridianos e nós
- * de luz, em traço fino dourado sobre uma névoa azul. Tudo em SVG, sem imagem:
- * as cores vêm de variáveis em estilos/cosmos.css (uma para o tema claro, outra
- * para o escuro). Fica atrás dos cards, sem receber clique.
+ * de luz, em traço fino dourado sobre uma névoa azul. No tema escuro é SVG
+ * (cores em variáveis de estilos/cosmos.css); no claro, uma ilustração
+ * (cosmos-claro.webp), porque o traço fino some sobre o branco. Fica atrás dos
+ * cards, sem receber clique.
  *
  * O desenho é feito numa tela de 1600 × 640 com o centro em (800, 320), que o
  * CSS alinha com o meio da fileira de cards.
  */
+
+import cosmosClaro from './cosmos-claro.webp'
 
 const CX = 800
 const CY = 320
@@ -186,5 +189,22 @@ export function CenarioCosmos() {
         </g>
       </svg>
     </div>
+  )
+}
+
+/**
+ * Os dois cenários: no escuro, o desenho em SVG (com movimento); no claro, a
+ * ilustração cosmos-claro.webp, que aparece bem sobre o branco. O CSS mostra um
+ * ou outro pelo tema; a imagem é "lazy" e escondida no escuro, então só baixa
+ * no tema claro.
+ */
+export function CenariosCosmos() {
+  return (
+    <>
+      <CenarioCosmos />
+      <div aria-hidden="true" className="cosmos-cenario cosmos-cenario-claro">
+        <img src={cosmosClaro} alt="" width="1344" height="756" loading="lazy" decoding="async" className="block size-full" />
+      </div>
+    </>
   )
 }

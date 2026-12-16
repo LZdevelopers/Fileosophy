@@ -1,7 +1,7 @@
 import { Icone } from '../componentes/Icone'
 import { Pilulas } from '../componentes/ListaFerramentas'
 import { Anel, Bloco3D, Faisca, useInclinacao } from '../componentes/inicio/Objetos3D'
-import { CenarioCosmos } from '../componentes/inicio/Cosmos'
+import { CenariosCosmos } from '../componentes/inicio/Cosmos'
 import { PalcoCriacao } from '../componentes/inicio/Criacao'
 import { CORES_3D } from '../componentes/inicio/Glifo'
 import { CenaPrometeu } from '../componentes/inicio/Prometeu'
@@ -17,6 +17,8 @@ import { inicio, textos } from '../textos'
  *   - abertura → "A criação de Adão": o toque que dá vida aos arquivos, só em
  *     preto, branco e prata (componentes/inicio/Criacao.jsx);
  *   - ferramentas → Prometeu: o poder antes só dos profissionais, nas suas mãos.
+ *   - categorias  → o cosmos, as esferas celestes: cada tipo de arquivo na sua
+ *     órbita, no lugar certo e sem caos (componentes/inicio/Cosmos.jsx).
  * Cada ação aparece uma vez só:
  *   - converter  → a janela do conversor no palco da abertura;
  *   - ver tudo   → o botão da abertura (as categorias levam a cada aba).
@@ -167,8 +169,8 @@ function Categorias() {
 
         {/* As esferas celestes (componentes/inicio/Cosmos.jsx, estilos/cosmos.css): no computador os cards
             fazem um arco sobre a órbita principal (pontas mais altas); em telas menores, linhas centradas. */}
-        <div className="cosmos relative isolate mt-20 w-full" style={{ '--cartao': CARTAO_CATEGORIA }}>
-          <CenarioCosmos />
+        <div className="cosmos relative isolate mt-20 w-full lg:mt-28" style={{ '--cartao': CARTAO_CATEGORIA }}>
+          <CenariosCosmos />
           <ul className="relative mx-auto flex max-w-[38rem] flex-wrap justify-center gap-x-5 gap-y-12 sm:gap-x-8 lg:max-w-none lg:flex-nowrap">
             {lista.map((c, i) => {
               const quantas = inicio.categorias.quantas(ferramentasDaCategoria(c.id).length)
@@ -178,7 +180,7 @@ function Categorias() {
                   <Link para={caminhoDaCategoria(c)} aria-label={`${c.nome}: ${quantas}`} className="bloco3d-link cosmos-card group relative flex flex-col items-center gap-7 rounded-3xl">
                     <span aria-hidden="true" className="cosmos-luz" style={{ '--cor': (CORES_3D[c.id] ?? CORES_3D.documentos)[1] }} />
                     <Bloco3D cor={c.id} rotulo={c.nome} tamanho={CARTAO_CATEGORIA} rot={[12, (meio - i) * 7, 0]} atraso={i * 0.8} />
-                    <span className="text-sm font-medium text-suave transition-colors group-hover:text-tinta">{quantas}</span>
+                    <span className="cosmos-conta text-sm font-medium text-suave transition-colors group-hover:text-tinta">{quantas}</span>
                   </Link>
                 </li>
               )

@@ -67,8 +67,8 @@ export const inicio = {
     ],
   },
   categorias: {
-    titulo: 'Herramientas potentes, organizadas por categoría',
-    texto: 'Cada tipo de archivo tiene su lugar. Elige una categoría y mira todo lo que puedes hacer con ella.',
+    titulo: 'Un universo de herramientas, cada una en su órbita',
+    texto: 'Como los astros en el cielo, cada tipo de archivo sigue su camino: video, audio, imágenes, PDF y documentos, cada uno en su lugar, sin caos. Elige una categoría y mira todo lo que puedes hacer con ella.',
     quantas: (n) => `${n} ${n === 1 ? 'herramienta' : 'herramientas'}`,
   },
   privacidade: {

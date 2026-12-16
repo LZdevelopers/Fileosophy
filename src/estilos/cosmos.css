@@ -1,21 +1,11 @@
 /*
  * Categorias da página inicial: o cosmos (componentes/inicio/Cosmos.jsx) e os
- * cards em arco sobre a órbita. Cores do desenho em variáveis: dourado e azul
- * mais fortes no tema claro (sobre branco), mais luminosos no escuro.
+ * cards em arco sobre a órbita. No tema escuro, o desenho em SVG com as cores
+ * abaixo; no claro, a ilustração cosmos-claro.webp (o traço fino do SVG some
+ * sobre o branco).
  */
 
 .cosmos {
-  --cosmos-ouro: #b8892a;
-  --cosmos-ouro-vivo: #d99a16;
-  --cosmos-azul: #60a5fa;
-  --cosmos-azul-traco: #6b8fc9;
-  --cosmos-miolo: #93c5fd;
-  --cosmos-nevoa: 0.16;
-  --cosmos-brilho: 0.22;
-  --cosmos-estrela: #8a8f99;
-  --cosmos-linhas: 0.75;
-}
-:root[data-theme='dark'] .cosmos {
   --cosmos-ouro: #d4af37;
   --cosmos-ouro-vivo: #f5b94a;
   --cosmos-azul: #3b6fd8;
@@ -48,6 +38,29 @@
     width: min(122%, 100vw);
     aspect-ratio: 1600 / 640;
     translate: -50% -50%;
+    opacity: 1;
+  }
+}
+/* Um cenário por tema. A ilustração do claro tem outra proporção e já vem com
+   o centro no meio; some no alto, como o SVG, para não brigar com o texto. */
+.cosmos-cenario-claro {
+  display: none;
+  opacity: 0.85;
+}
+.cosmos-cenario-claro img {
+  object-fit: cover;
+  mask-image: linear-gradient(to bottom, transparent 22%, #000 36%, #000 72%, transparent);
+}
+:root[data-theme='light'] .cosmos-cenario:not(.cosmos-cenario-claro) {
+  display: none;
+}
+:root[data-theme='light'] .cosmos-cenario-claro {
+  display: block;
+}
+@media (min-width: 64rem) {
+  .cosmos-cenario-claro {
+    width: min(116%, 100vw);
+    aspect-ratio: 1344 / 756;
     opacity: 1;
   }
 }
@@ -150,4 +163,12 @@
 .cosmos-card:is(:hover, :focus-visible) .cosmos-luz {
   opacity: 1;
   scale: 1;
+}
+
+/* A contagem embaixo do card ganha um halo da cor do fundo, para as linhas
+   do cosmos não passarem "por dentro" das letras. */
+.cosmos-conta {
+  text-shadow:
+    0 0 4px var(--color-fundo),
+    0 0 10px var(--color-fundo);
 }

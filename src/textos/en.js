@@ -67,8 +67,8 @@ export const inicio = {
     ],
   },
   categorias: {
-    titulo: 'Powerful tools, organized by category',
-    texto: 'Each file type has its own place. Pick a category and see everything you can do with it.',
+    titulo: 'A universe of tools, each in its own orbit',
+    texto: 'Like the stars in the sky, every kind of file follows its own path: video, audio, images, PDF and documents, each in its right place, no chaos. Pick a category and see everything you can do with it.',
     quantas: (n) => `${n} ${n === 1 ? 'tool' : 'tools'}`,
   },
   privacidade: {
