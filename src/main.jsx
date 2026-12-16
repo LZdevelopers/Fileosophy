@@ -6,6 +6,7 @@ import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource-variable/inter'
 import './estilos/app.css'
 import './estilos/criacao.css'
+import './estilos/cosmos.css'
 
 import App from './App'
 import { precarregar } from './ferramentas/carregador'
