@@ -1,7 +1,7 @@
 import arquivoClaro from './claro-arquivo.webp'
 import { FolhaVidro } from './Criacao'
 import estatua from './harpocrates.webp'
-import { Faisca, useInclinacao } from './Objetos3D'
+import { useInclinacao } from './Objetos3D'
 
 /*
  * Seção da privacidade: Harpócrates, o deus do silêncio, com o dedo nos lábios
@@ -11,8 +11,8 @@ import { Faisca, useInclinacao } from './Objetos3D'
  *
  * Camadas, de trás para a frente (como a cena de Prometeu): luz radial,
  * pedestal redondo de dois andares com um anel de luz, a estátua (imagem
- * recortada, feita por dev/gerar-harpocrates.mjs), a redoma (brilho, o
- * arquivo e o vidro) e uma faísca. Em volta da redoma, nada (o usuário pediu
+ * recortada, feita por dev/gerar-harpocrates.mjs) e a redoma (brilho, o
+ * arquivo e o vidro). Sem faísca, e em volta da redoma nada (o usuário pediu
  * só o círculo). A redoma fica na frente do manto, como na arte, com a mão
  * da estátua pousada no topo dela. Tudo em % e cqw de um palco quadrado: no
  * celular a cena só encolhe. Sem painel de fundo: no tema claro a cena fica
@@ -62,7 +62,6 @@ export function CenaHarpocrates() {
       <Pedestal />
       <img src={estatua} alt="" aria-hidden="true" draggable={false} width="301" height="599" className="harpo-estatua" />
       <Redoma />
-      <Faisca className="top-[14%] left-[22%]" atraso={2.8} tamanho={9} />
     </div>
   )
 }
