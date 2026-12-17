@@ -1,41 +1,31 @@
 /*
  * Planetário das categorias (componentes/inicio/Planetario.jsx). O JS escreve
- * em cada planeta --x/--y (px a partir do centro do palco), --s (escala pela
- * profundidade), --prof (0 atrás, 1 na frente) e --rz (giro do caos); no palco,
- * --k (escala do palco de 1200 unidades). Órbitas neutras no claro, douradas
- * no escuro; a órbita do planeta em foco acende na cor dele.
+ * em cada planeta só `transform`, `opacity` e (quando muda) `z-index`; no
+ * palco, --k (escala do palco de 1200 unidades). Anéis neutros no claro,
+ * dourados no escuro; a órbita acende na cor da categoria em foco.
  */
 
 .planetario {
-  --orbita: color-mix(in oklab, var(--color-tinta) 24%, transparent);
+  --orbita: color-mix(in oklab, var(--color-tinta) 34%, transparent);
+  --anel: color-mix(in oklab, var(--color-tinta) 14%, transparent);
   --estrela: color-mix(in oklab, var(--color-tinta) 40%, transparent);
 }
 :root[data-theme='dark'] .planetario {
-  --orbita: rgb(212 175 55 / 0.36);
+  --orbita: rgb(212 175 55 / 0.55);
+  --anel: rgb(212 175 55 / 0.2);
   --estrela: #f4f5f6;
 }
 
-/* Trecho alto de rolagem; dentro dele a cena fica presa na tela. */
-.planetario-rolagem {
-  height: 240svh;
-}
-.planetario-preso {
-  position: sticky;
-  top: 3.75rem;
-  height: calc(100svh - 3.75rem);
-  padding-top: clamp(1.5rem, 5svh, 3.5rem);
-}
 .planetario-palco {
   --k: 1;
-  --planeta: calc(var(--k) * 100px);
+  --planeta: calc(var(--k) * 104px);
   position: relative;
-  flex: none;
-  width: min(100%, calc((100svh - 3.75rem - 17rem) * 1200 / 540));
+  width: min(100%, 75rem);
   aspect-ratio: 1200 / 540;
-  margin: auto;
+  margin-top: 3rem;
 }
 
-/* Céu: estrelas e órbitas, no mesmo sistema de unidades do palco. */
+/* Céu: estrelas, anéis e a órbita, no mesmo sistema de unidades do palco. */
 .planetario-ceu {
   position: absolute;
   inset: 0;
@@ -47,60 +37,55 @@
 .planetario-estrela {
   fill: var(--estrela);
 }
+.planetario-anel {
+  fill: none;
+  stroke: var(--anel);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.planetario-anel-tracejado {
+  stroke-dasharray: 2 7;
+}
 .planetario-orbita {
   fill: none;
   stroke: var(--orbita);
-  stroke-width: 1;
-  stroke-dasharray: 1;
+  stroke-width: 1.25;
   vector-effect: non-scaling-stroke;
   transition:
     stroke 0.35s,
     stroke-width 0.35s;
 }
-.planetario-orbita.acesa {
+.planetario-palco[data-foco='1'] .planetario-orbita {
   stroke: var(--cor);
   stroke-width: 2;
-  filter: drop-shadow(0 0 6px var(--cor));
 }
 
-/* O sol: o Atlas numa esfera dourada, no meio do sistema (entre os planetas de trás e os da frente). */
+/* O centro: o Atlas numa esfera dourada, entre as categorias de trás (z < 10) e as da frente (z ≥ 20). */
 .planetario-sol {
   position: absolute;
-  z-index: 105;
+  z-index: 15;
   left: 50%;
   top: 50%;
   translate: -50% -50%;
-  scale: calc(0.35 + 0.65 * var(--aceso, 1));
-  opacity: var(--aceso, 1);
 }
 .planetario-sol-link {
   position: relative;
   display: grid;
   place-items: center;
-  width: calc(var(--k, 1) * 112px);
+  width: calc(var(--k) * 124px);
   aspect-ratio: 1;
   border-radius: 50%;
 }
 .planetario-sol-coroa {
   position: absolute;
-  inset: -70%;
+  inset: -65%;
   border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgb(251 191 36 / 0.38),
-    rgb(251 191 36 / 0.12) 55%,
-    transparent
-  );
+  background: radial-gradient(closest-side, rgb(251 191 36 / 0.36), rgb(251 191 36 / 0.1) 55%, transparent);
   animation: planetario-sol 6s ease-in-out infinite;
   pointer-events: none;
 }
 :root[data-theme='light'] .planetario-sol-coroa {
-  background: radial-gradient(
-    closest-side,
-    rgb(245 158 11 / 0.3),
-    rgb(245 158 11 / 0.08) 55%,
-    transparent
-  );
+  background: radial-gradient(closest-side, rgb(245 158 11 / 0.3), rgb(245 158 11 / 0.08) 55%, transparent);
 }
 .planetario-sol-corpo {
   position: absolute;
@@ -108,36 +93,42 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 34% 28%,
-    #fff7da,
-    #ffd56e 28%,
-    #f59e0b 62%,
-    #b45309
-  );
+  background: radial-gradient(circle at 34% 28%, #fff7da, #ffd56e 28%, #f59e0b 62%, #b45309);
   box-shadow:
-    0 0 36px 6px rgb(245 158 11 / 0.45),
-    0 0 110px 24px rgb(245 158 11 / 0.18),
+    0 0 36px 6px rgb(245 158 11 / 0.42),
     inset -8px -12px 22px rgb(120 53 15 / 0.45);
   transition: scale 0.5s var(--ease-suave);
 }
 .planetario-sol-link:is(:hover, :focus-visible) .planetario-sol-corpo {
   scale: 1.06;
 }
+.planetario-sol-nome,
 .planetario-sol-rotulo {
   position: absolute;
-  top: calc(100% + 0.7rem);
+  top: calc(100% + 0.6rem);
   white-space: nowrap;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-tinta);
   text-shadow:
     0 0 4px var(--color-fundo),
     0 0 10px var(--color-fundo);
-  opacity: 0;
   transition: opacity 0.25s;
 }
-/* O total aparece só com o mouse (ou foco) no sol: senão brigaria com os planetas que passam na frente. */
+.planetario-sol-nome {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-tinta);
+}
+/* Com o mouse no centro, o nome dá lugar ao total de ferramentas. */
+.planetario-sol-rotulo {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-tinta);
+  opacity: 0;
+}
+.planetario-sol-link:is(:hover, :focus-visible) .planetario-sol-nome {
+  opacity: 0;
+}
 .planetario-sol-link:is(:hover, :focus-visible) .planetario-sol-rotulo {
   opacity: 1;
 }
@@ -153,7 +144,7 @@
   }
 }
 
-/* Planetas. */
+/* Categorias (planetas): posição e escala vêm do JS, direto em transform. */
 .planetario-sistema {
   position: absolute;
   inset: 0;
@@ -167,19 +158,25 @@
   top: 50%;
   width: var(--planeta);
   height: var(--planeta);
-  transform: translate(
-      calc(var(--x, 0) * 1px - 50%),
-      calc(var(--y, 0) * 1px - 50%)
-    )
-    rotate(calc(var(--rz, 0) * 1deg)) scale(var(--s, 1));
-  opacity: calc(0.6 + 0.4 * var(--prof, 1));
-  transition: opacity 0.35s;
-}
-.planetario-palco[data-foco='1'] .planeta:not(:hover, :focus-within) {
-  opacity: calc((0.6 + 0.4 * var(--prof, 1)) * 0.35);
+  will-change: transform;
 }
 .planeta:is(:hover, :focus-within) {
-  z-index: 1000 !important;
+  z-index: 100 !important;
+}
+/* Leveza (o Firefox sofria): nos planetas o brilho colorido é um degradê, não
+   um filter: blur, e eles não flutuam (já se movem na órbita). */
+.planeta .bloco3d-brilho {
+  inset: -22%;
+  border-radius: 50%;
+  filter: none;
+  background: radial-gradient(closest-side, var(--b), transparent);
+  opacity: 0.32;
+}
+:root[data-theme='dark'] .planeta .bloco3d-brilho {
+  opacity: 0.6;
+}
+.planeta .bloco3d-flutua {
+  animation: none;
 }
 .planeta-link {
   position: relative;
@@ -187,11 +184,16 @@
   width: 100%;
   height: 100%;
   border-radius: 1.5rem;
+  transition: opacity 0.3s;
+}
+/* Uma em foco: as outras se apagam. */
+.planetario-palco[data-foco='1'] .planeta:not(:hover, :focus-within) .planeta-link {
+  opacity: 0.3;
 }
 .planeta-conta {
   position: absolute;
   left: 50%;
-  top: calc(100% + 0.7rem);
+  top: calc(100% + 0.65rem);
   translate: -50% 0;
   white-space: nowrap;
   font-size: 0.8125rem;
@@ -206,81 +208,31 @@
   color: var(--color-tinta);
 }
 
-/* Luazinhas (enfeite) girando em volta do planeta em foco. */
-.planeta-luasinhas {
-  position: absolute;
-  inset: -24%;
-  border-radius: 50%;
-  border: 1px dashed color-mix(in oklab, var(--cor) 50%, transparent);
-  opacity: 0;
-  transition: opacity 0.3s;
-  animation: planetario-girar 7s linear infinite;
-  pointer-events: none;
-}
-.planeta-luasinhas > span {
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--cor);
-  box-shadow: 0 0 8px var(--cor);
-}
-.planeta-luasinhas > span:nth-child(1) {
-  top: -3.5px;
-  left: calc(50% - 3.5px);
-}
-.planeta-luasinhas > span:nth-child(2) {
-  right: 4%;
-  bottom: 18%;
-}
-.planeta-luasinhas > span:nth-child(3) {
-  left: 6%;
-  bottom: 14%;
-  width: 5px;
-  height: 5px;
-}
-.planeta:is(:hover, :focus-within) .planeta-luasinhas {
-  opacity: 1;
-}
-@keyframes planetario-girar {
-  to {
-    rotate: 360deg;
-  }
-}
-
-/* Painel das luas: as ferramentas principais da categoria. Encostado no planeta
-   (o espaço transparente faz a ponte para o mouse não 'cair' no caminho). */
+/* Painel com as ferramentas principais: ao lado da categoria, virado para o
+   centro. Encostado nela (o espaço transparente faz a ponte para o mouse não
+   "cair" no caminho) e sem encolher junto (--desfaz = 1 / escala). */
 .planeta-painel {
   position: absolute;
   z-index: 5;
-  left: 50%;
+  top: 50%;
   width: 16.5rem;
-  translate: -50% 0;
-  scale: calc(1 / var(--s, 1));
+  translate: 0 -50%;
+  scale: var(--desfaz, 1);
   visibility: hidden;
   opacity: 0;
   transition:
     opacity 0.25s,
     visibility 0.25s;
 }
-.planeta[data-v='baixo'] > .planeta-painel {
-  top: 100%;
-  padding-top: 2.4rem;
-  transform-origin: top center;
+.planeta[data-lado='dir'] > .planeta-painel {
+  left: 100%;
+  padding-left: 1rem;
+  transform-origin: left center;
 }
-.planeta[data-v='cima'] > .planeta-painel {
-  bottom: 100%;
-  padding-bottom: 0.9rem;
-  transform-origin: bottom center;
-}
-.planeta[data-h='esq'] > .planeta-painel {
-  left: 0;
-  translate: 0 0;
-}
-.planeta[data-h='dir'] > .planeta-painel {
-  left: auto;
-  right: 0;
-  translate: 0 0;
+.planeta[data-lado='esq'] > .planeta-painel {
+  right: 100%;
+  padding-right: 1rem;
+  transform-origin: right center;
 }
 .planeta:is(:hover, :focus-within) > .planeta-painel {
   visibility: visible;
@@ -290,17 +242,16 @@
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
+  margin: 0;
   padding: 0.45rem;
+  list-style: none;
   border: 1px solid var(--color-borda);
   border-radius: 1.1rem;
-  background: color-mix(in oklab, var(--color-superficie) 90%, transparent);
-  backdrop-filter: blur(12px);
+  background: var(--color-superficie);
   box-shadow:
     var(--shadow-flutuante),
     0 0 0 1px color-mix(in oklab, var(--cor) 22%, transparent);
   text-align: left;
-  list-style: none;
-  margin: 0;
 }
 .planeta-lua {
   display: flex;
@@ -320,23 +271,8 @@
   color: var(--color-tinta);
 }
 
-/* Reduzir movimento: sem o trecho preso, já formado (o JS) e sem animações. */
 @media (prefers-reduced-motion: reduce) {
-  .planetario-rolagem {
-    height: auto;
-  }
-  .planetario-preso {
-    position: relative;
-    top: 0;
-    height: auto;
-    padding-block: 5rem;
-  }
-  .planetario-palco {
-    width: min(100%, 75rem);
-    margin-top: 3rem;
-  }
-  .planetario-sol-coroa,
-  .planeta-luasinhas {
+  .planetario-sol-coroa {
     animation: none;
   }
 }
