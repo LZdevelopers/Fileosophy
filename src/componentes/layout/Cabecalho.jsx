@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { CAMINHO_CONVERSOR, CONVERSOR, PAGINAS, categoriasComFerramentas, caminhoDa, ferramentasDaCategoria, gruposDaCategoria } from '../../ferramentas/catalogo'
 import { definirTema, useTema } from '../../nucleo/preferencias'
 import { Link, useRota } from '../../nucleo/roteador'
-import { textos } from '../../textos'
+import { rodape, textos } from '../../textos'
 import { t } from '../../i18n/index.js'
 import { Icone } from '../Icone'
 import { Glifo } from '../inicio/Glifo'
@@ -28,8 +28,15 @@ function BotaoTema() {
   )
 }
 
-/** Menu do celular: categorias e suas ferramentas, em uma gaveta. */
-function MenuCelular({ aberto, aoFechar }) {
+/**
+ * Menu do celular e do tablet (abaixo de xl): no celular ocupa a tela toda; a
+ * partir de 640px é um painel à direita. No alto, a marca e o fechar (no lugar
+ * do cabeçalho); depois a busca, os dois atalhos (conversor e todas as
+ * ferramentas) e as categorias numa sanfona, uma aberta por vez (a da página
+ * atual já vem aberta), com o editor primeiro. Embaixo, guias, documentação,
+ * sobre e contato.
+ */
+function MenuCelular({ aberto, aoFechar, aoBuscar, categoriaAtual }) {
   const dialogo = useRef(null)
   const { caminho } = useRota()
 
@@ -42,47 +49,87 @@ function MenuCelular({ aberto, aoFechar }) {
   // Navegou: fecha.
   useEffect(() => aoFechar(), [caminho, aoFechar])
 
+  const atalho = 'flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-3.5 transition-colors hover:border-borda-forte active:bg-superficie-2'
   return (
     <dialog
       ref={dialogo}
       onClose={aoFechar}
       onClick={(e) => e.target === dialogo.current && aoFechar()}
       aria-label={textos.menu}
-      className="m-0 ml-auto h-dvh max-h-dvh w-[min(22rem,100%)] max-w-none border-l border-borda bg-fundo p-0 text-texto backdrop:bg-sobreposicao"
+      className="m-0 ml-auto h-dvh max-h-dvh w-full max-w-none bg-fundo p-0 text-texto opacity-100 transition-[opacity,translate] duration-200 ease-out backdrop:bg-sobreposicao sm:w-[26rem] sm:border-l sm:border-borda starting:open:translate-y-2 starting:open:opacity-0 sm:starting:open:translate-x-4 sm:starting:open:translate-y-0"
     >
-      <div className="flex h-15 items-center justify-between border-b border-borda px-4">
-        <span className="text-sm font-semibold text-tinta">{textos.todasAsFerramentas}</span>
-        <button type="button" onClick={aoFechar} aria-label={textos.fechar} className="grid size-9 place-items-center rounded-lg text-suave hover:bg-superficie-2">
-          <Icone nome="fechar" tamanho={18} />
-        </button>
-      </div>
-      <nav className="flex flex-col gap-5 overflow-y-auto p-4">
-        <Link para={CAMINHO_CONVERSOR} className="flex items-center gap-2.5 rounded-lg py-1 text-sm font-semibold text-tinta">
-          <SeloCategoria categoria="conversor" icone="conversor" tamanho="p" />
-          {CONVERSOR.nome}
-        </Link>
-        <Link para={PAGINAS.ferramentas} className="flex items-center gap-2.5 rounded-lg py-1 text-sm font-semibold text-tinta">
-          <SeloCategoria categoria="utilitarios" icone="lista" tamanho="p" />
-          {t('Todas as ferramentas')}
-        </Link>
-        {categoriasComFerramentas().map((c) => (
-          <div key={c.id}>
-            <p className="flex items-center gap-2.5 py-1 text-sm font-semibold text-tinta">
-              <SeloCategoria categoria={c.id} icone={c.id} tamanho="p" />
-              {c.nome}
-            </p>
-            <ul className="mt-1.5 ml-[2.6rem] flex flex-col">
-              {[...ferramentasDaCategoria(c.id)].sort((x, y) => Number(ehEditor(y)) - Number(ehEditor(x))).map((f) => (
-                <li key={f.slug}>
-                  <Link para={caminhoDa(f)} className="block rounded-md py-1.5 text-sm text-suave hover:text-tinta">
-                    {f.nome}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+      <div className="flex h-full flex-col">
+        <div className="flex h-15 shrink-0 items-center justify-between gap-3 border-b border-borda px-4 sm:px-6">
+          <Marca />
+          <button type="button" onClick={aoFechar} aria-label={textos.fechar} className="grid size-10 place-items-center rounded-lg text-suave hover:bg-superficie-2 hover:text-tinta">
+            <Icone nome="fechar" tamanho={20} />
+          </button>
+        </div>
+        <nav aria-label={textos.menu} className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-10 sm:px-6">
+          <button
+            type="button"
+            onClick={aoBuscar}
+            className="flex h-12 w-full items-center gap-3 rounded-[var(--radius-controle)] border border-borda bg-superficie px-4 text-left text-[0.9375rem] text-fraca transition-colors hover:border-borda-forte"
+          >
+            <Icone nome="buscar" tamanho={18} className="shrink-0" />
+            {textos.buscarFerramenta}
+          </button>
+
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
+            <Link para={CAMINHO_CONVERSOR} className={atalho}>
+              <SeloCategoria categoria="conversor" icone="conversor" tamanho="m" />
+              <span className="text-sm leading-snug font-semibold text-tinta">{CONVERSOR.nome}</span>
+            </Link>
+            <Link para={PAGINAS.ferramentas} className={atalho}>
+              <SeloCategoria categoria="utilitarios" icone="lista" tamanho="m" />
+              <span className="text-sm leading-snug font-semibold text-tinta">{t('Todas as ferramentas')}</span>
+            </Link>
           </div>
-        ))}
-      </nav>
+
+          <p className="mt-7 mb-2.5 px-1 text-[0.6875rem] font-semibold tracking-[0.08em] text-fraca uppercase">{t('Categorias')}</p>
+          <ul className="flex flex-col gap-2">
+            {categoriasComFerramentas().map((c) => {
+              const lista = [...ferramentasDaCategoria(c.id)].sort((x, y) => Number(ehEditor(y)) - Number(ehEditor(x)))
+              return (
+                <li key={c.id}>
+                  <details name="menu-categorias" open={categoriaAtual === c.rota || categoriaAtual === c.id} className="group rounded-2xl border border-borda bg-superficie transition-colors open:border-borda-forte">
+                    <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl p-2.5 pr-4 select-none [&::-webkit-details-marker]:hidden">
+                      <SeloCategoria categoria={c.id} icone={c.id} tamanho="m" />
+                      <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold text-tinta">{c.nome}</span>
+                      <span className="text-xs font-medium text-fraca tabular-nums">{lista.length}</span>
+                      <Icone nome="setaBaixo" tamanho={17} className="shrink-0 text-fraca transition-transform duration-200 group-open:rotate-180" />
+                    </summary>
+                    <ul className="flex flex-col border-t border-borda p-1.5">
+                      {lista.map((f) => (
+                        <li key={f.slug}>
+                          <Link
+                            para={caminhoDa(f)}
+                            aria-current={caminho === caminhoDa(f) ? 'page' : undefined}
+                            className="flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium text-texto transition-colors hover:bg-superficie-2 hover:text-tinta aria-[current=page]:bg-superficie-2 aria-[current=page]:text-tinta"
+                          >
+                            <SeloCategoria categoria={c.id} icone={f.icone} tamanho="pp" />
+                            <span className="min-w-0">{f.nome}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </li>
+              )
+            })}
+          </ul>
+
+          <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-borda px-1 pt-5 text-sm font-medium">
+            {[...rodape.links, ...rodape.institucionais.slice(0, 2)].map((l) =>
+              PAGINAS[l.pagina] ? (
+                <Link key={l.pagina} para={PAGINAS[l.pagina]} className="text-suave transition-colors hover:text-tinta">
+                  {l.rotulo}
+                </Link>
+              ) : null,
+            )}
+          </div>
+        </nav>
+      </div>
     </dialog>
   )
 }
@@ -242,6 +289,10 @@ export function Cabecalho() {
   const abrirBusca = useCallback(() => setBuscaAberta(true), [])
   const fecharBusca = useCallback(() => setBuscaAberta(false), [])
   const fecharMenu = useCallback(() => setMenuAberto(false), [])
+  const buscarDoMenu = useCallback(() => {
+    setMenuAberto(false)
+    setBuscaAberta(true)
+  }, [])
   useAtalhoBusca(abrirBusca)
 
   const categoriaAtual = caminho.split('/')[1]
@@ -301,7 +352,7 @@ export function Cabecalho() {
         </div>
       </div>
       <PaletaBusca aberta={buscaAberta} aoFechar={fecharBusca} />
-      <MenuCelular aberto={menuAberto} aoFechar={fecharMenu} />
+      <MenuCelular aberto={menuAberto} aoFechar={fecharMenu} aoBuscar={buscarDoMenu} categoriaAtual={categoriaAtual} />
     </header>
   )
 }
