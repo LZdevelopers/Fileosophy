@@ -1,13 +1,11 @@
 import { Icone } from '../componentes/Icone'
 import { Pilulas } from '../componentes/ListaFerramentas'
-import { Bloco3D, useInclinacao } from '../componentes/inicio/Objetos3D'
-import { CenariosCosmos } from '../componentes/inicio/Cosmos'
+import { Bloco3D } from '../componentes/inicio/Objetos3D'
 import { PalcoCriacao } from '../componentes/inicio/Criacao'
-import { Planetario, usePreviaPlanetario } from '../componentes/inicio/Planetario'
-import { CORES_3D } from '../componentes/inicio/Glifo'
+import { Planetario } from '../componentes/inicio/Planetario'
 import { CenaHarpocrates } from '../componentes/inicio/Harpocrates'
 import { CenaPrometeu } from '../componentes/inicio/Prometeu'
-import { PAGINAS, caminhoDa, caminhoDaCategoria, categoriasComFerramentas, ferramentaPorSlug, ferramentas, ferramentasDaCategoria } from '../ferramentas/catalogo'
+import { PAGINAS, caminhoDa, ferramentaPorSlug, ferramentas } from '../ferramentas/catalogo'
 import { useRecentes } from '../nucleo/preferencias'
 import { Link } from '../nucleo/roteador'
 import { inicio, textos } from '../textos'
@@ -19,10 +17,12 @@ import { inicio, textos } from '../textos'
  *   - abertura → "A criação de Adão": o toque que dá vida aos arquivos, só em
  *     preto, branco e prata (componentes/inicio/Criacao.jsx);
  *   - ferramentas → Prometeu: o poder antes só dos profissionais, nas suas mãos.
- *   - categorias  → o cosmos, as esferas celestes: cada tipo de arquivo na sua
- *     órbita, no lugar certo e sem caos (componentes/inicio/Cosmos.jsx).
+ *   - categorias  → o cosmos: um planetário, cada tipo de arquivo na sua
+ *     órbita em volta do Fileosophy, sem caos (componentes/inicio/Planetario.jsx).
  *   - privacidade → Harpócrates, o deus do silêncio: o dedo nos lábios e a
  *     mão sobre o escudo guardado na redoma (componentes/inicio/Harpocrates.jsx).
+ * No celular as seções com arte ficam título → arte → lista, para duas artes
+ * nunca aparecerem uma logo depois da outra.
  * Cada ação aparece uma vez só:
  *   - converter  → a janela do conversor no palco da abertura;
  *   - ver tudo   → o botão da abertura (as categorias levam a cada aba).
@@ -30,6 +30,12 @@ import { inicio, textos } from '../textos'
 
 const LARGURA = 'mx-auto w-full max-w-[84rem] px-4 sm:px-6 lg:px-8'
 const TITULO_SECAO = 'text-[clamp(1.9rem,3.6vw,2.9rem)] leading-[1.08] font-extrabold tracking-[-0.03em]'
+/**
+ * Seção com arte de um lado e texto do outro. No computador: a arte numa
+ * coluna e, na outra, o título e a lista centrados na altura dela. No celular,
+ * uma coluna: título e texto, a arte, a lista.
+ */
+const SECAO_COM_ARTE = `${LARGURA} grid gap-y-10 py-20 sm:py-28 lg:min-h-[88svh] lg:gap-x-14 lg:gap-y-0 lg:py-36 [grid-template-areas:'cab'_'arte'_'lista'] lg:grid-rows-[1fr_auto_auto_1fr] lg:[grid-template-areas:'arte_.'_'arte_cab'_'arte_lista'_'arte_.']`
 
 /** Linha fina entre as seções. */
 function Divisor() {
@@ -54,7 +60,7 @@ const FORMATOS = Array.from({ length: Math.max(...FORMATOS_POR_TIPO.map((t) => t
 /** Faixa discreta com os formatos, passando devagar (duas cópias seguidas: ao chegar na metade, recomeça sem emenda). */
 function FaixaFormatos() {
   return (
-    <div aria-hidden="true" className="mt-12 max-w-xl overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
+    <div aria-hidden="true" className="mt-10 max-w-xl overflow-hidden sm:mt-12 [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
       <div className="flex w-max animate-[rolar_110s_linear_infinite] font-mono text-xs tracking-[0.12em] text-fraca">
         {[...FORMATOS, ...FORMATOS].map((f, i) => (
           <span key={i} className="flex items-center gap-7 pr-7">
@@ -104,44 +110,45 @@ function Abertura() {
 function TudoNumLugar() {
   return (
     <section aria-labelledby="titulo-tudo" className="relative isolate">
-      <div className={`${LARGURA} grid min-h-[88svh] items-center gap-x-14 gap-y-16 py-28 sm:py-36 lg:grid-cols-[1fr_1.1fr]`}>
-        <CenaPrometeu />
-        <div>
+      <div className={`${SECAO_COM_ARTE} lg:grid-cols-[1fr_1.1fr]`}>
+        <div className="self-center [grid-area:arte]">
+          <CenaPrometeu />
+        </div>
+        <div className="[grid-area:cab]">
           <h2 id="titulo-tudo" className={TITULO_SECAO}>
             {inicio.tudo.titulo(ferramentas.length)}
           </h2>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-suave sm:text-lg">{inicio.tudo.texto}</p>
-          <ul className="mt-10 grid gap-3 sm:grid-cols-2">
-            {inicio.tudo.destaques.map((d, i) => {
-              const f = ferramentaPorSlug(d.slug)
-              if (!f) return null
-              return (
-                <li key={d.slug}>
-                  <Link
-                    para={caminhoDa(f)}
-                    className="bloco3d-link group flex h-full items-start gap-4 rounded-2xl border border-borda bg-superficie p-4 transition-colors hover:border-borda-forte hover:bg-superficie-2"
-                  >
-                    <Bloco3D cor={d.cor} glifo={d.glifo} tamanho="3.25rem" rot={[10, -16, 0]} atraso={i * 1.3} amp={4} sombra={false} />
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-1.5 font-display text-base font-bold text-tinta">
-                        {d.titulo}
-                        <Icone nome="seta" tamanho={14} className="text-fraca opacity-0 transition-[opacity,translate] group-hover:translate-x-0.5 group-hover:opacity-100" />
-                      </span>
-                      <span className="mt-1 block text-sm leading-snug text-suave">{d.texto}</span>
-                    </span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
         </div>
+        <ul className="grid gap-3 [grid-area:lista] sm:grid-cols-2 lg:mt-10">
+          {inicio.tudo.destaques.map((d, i) => {
+            const f = ferramentaPorSlug(d.slug)
+            if (!f) return null
+            return (
+              <li key={d.slug}>
+                <Link
+                  para={caminhoDa(f)}
+                  className="bloco3d-link group flex h-full items-start gap-4 rounded-2xl border border-borda bg-superficie p-4 transition-colors hover:border-borda-forte hover:bg-superficie-2"
+                >
+                  <Bloco3D cor={d.cor} glifo={d.glifo} tamanho="3.25rem" rot={[10, -16, 0]} atraso={i * 1.3} amp={4} sombra={false} />
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-1.5 font-display text-base font-bold text-tinta">
+                      {d.titulo}
+                      <Icone nome="seta" tamanho={14} className="text-fraca opacity-0 transition-[opacity,translate] group-hover:translate-x-0.5 group-hover:opacity-100" />
+                    </span>
+                    <span className="mt-1 block text-sm leading-snug text-suave">{d.texto}</span>
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
       </div>
     </section>
   )
 }
 
-// ─── 3. Categorias ────────────────────────────────────────────────────────────
-
+/** Recentes: o que a pessoa usou por último (embaixo da abertura). */
 function Recentes() {
   const [slugs, limpar] = useRecentes()
   const lista = slugs.map(ferramentaPorSlug).filter(Boolean)
@@ -161,75 +168,34 @@ function Recentes() {
   )
 }
 
-/** Tamanho dos cards das categorias (o cosmos atrás deles se alinha por ele). */
-const CARTAO_CATEGORIA = 'clamp(5.75rem, 10.5vw, 8.5rem)'
-
-function Categorias() {
-  const ref = useInclinacao()
-  const lista = categoriasComFerramentas()
-  const meio = (lista.length - 1) / 2
-  // Prévia do planetário (?cosmos na URL): no computador ele substitui esta seção.
-  const planetario = usePreviaPlanetario()
-  return (
-    <>
-      {planetario ? <Planetario /> : null}
-      <section aria-labelledby="titulo-categorias" className={`relative isolate ${planetario ? 'lg:hidden' : ''}`}>
-        <div ref={ref} className={`${LARGURA} flex min-h-[88svh] flex-col items-center justify-center py-28 text-center sm:py-36`}>
-          <h2 id="titulo-categorias" className={`max-w-3xl ${TITULO_SECAO}`}>
-            {inicio.categorias.titulo}
-          </h2>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-suave sm:text-lg">{inicio.categorias.texto}</p>
-
-          {/* As esferas celestes (componentes/inicio/Cosmos.jsx, estilos/cosmos.css): no computador os cards
-              fazem um arco sobre a órbita principal (pontas mais altas); em telas menores, linhas centradas. */}
-          <div className="cosmos relative isolate mt-20 w-full lg:mt-28" style={{ '--cartao': CARTAO_CATEGORIA }}>
-            <CenariosCosmos />
-            <ul className="relative mx-auto flex max-w-[38rem] flex-wrap justify-center gap-x-5 gap-y-12 sm:gap-x-8 lg:max-w-none lg:flex-nowrap">
-              {lista.map((c, i) => {
-                const quantas = inicio.categorias.quantas(ferramentasDaCategoria(c.id).length)
-                const d = meio ? (i - meio) / meio : 0
-                return (
-                  <li key={c.id} className="lg:translate-y-(--arco)" style={{ '--arco': `${Math.round(24 * (1 - d * d))}px` }}>
-                    <Link para={caminhoDaCategoria(c)} aria-label={`${c.nome}: ${quantas}`} className="bloco3d-link cosmos-card group relative flex flex-col items-center gap-7 rounded-3xl">
-                      <span aria-hidden="true" className="cosmos-luz" style={{ '--cor': (CORES_3D[c.id] ?? CORES_3D.documentos)[1] }} />
-                      <Bloco3D cor={c.id} rotulo={c.nome} tamanho={CARTAO_CATEGORIA} rot={[12, (meio - i) * 7, 0]} atraso={i * 0.8} />
-                      <span className="cosmos-conta text-sm font-medium text-suave transition-colors group-hover:text-tinta">{quantas}</span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        </div>
-      </section>
-    </>
-  )
-}
+// ─── 3. Categorias: o planetário (componentes/inicio/Planetario.jsx) ─────────
 
 // ─── 4. Privacidade ───────────────────────────────────────────────────────────
 
 function Privacidade() {
   return (
     <section aria-labelledby="titulo-privacidade" className="relative isolate">
-      <div className={`${LARGURA} grid min-h-[88svh] items-center gap-x-14 gap-y-12 py-28 sm:py-36 lg:grid-cols-[0.9fr_1.1fr]`}>
-        <CenaHarpocrates />
-        <div>
+      <div className={`${SECAO_COM_ARTE} lg:grid-cols-[0.9fr_1.1fr]`}>
+        <div className="self-center [grid-area:arte]">
+          <CenaHarpocrates />
+        </div>
+        <div className="[grid-area:cab]">
           <h2 id="titulo-privacidade" className={TITULO_SECAO}>
             {inicio.privacidade.titulo}
           </h2>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-suave sm:text-lg">{inicio.privacidade.texto}</p>
-          <ul className="mt-10 flex flex-col gap-6">
-            {inicio.principios.map((p, i) => (
-              <li key={p.titulo} className="flex items-start gap-5">
-                <Bloco3D cor={p.glifo} glifo={p.glifo} tamanho="3.5rem" rot={[10, -16, 0]} atraso={i * 1.5} amp={4} sombra={false} />
-                <div>
-                  <h3 className="text-lg">{p.titulo}</h3>
-                  <p className="mt-1 max-w-lg text-[0.9375rem] leading-relaxed text-suave">{p.texto}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
         </div>
+        <ul className="flex flex-col gap-6 [grid-area:lista] lg:mt-10">
+          {inicio.principios.map((p, i) => (
+            <li key={p.titulo} className="flex items-start gap-5">
+              <Bloco3D cor={p.glifo} glifo={p.glifo} tamanho="3.5rem" rot={[10, -16, 0]} atraso={i * 1.5} amp={4} sombra={false} />
+              <div>
+                <h3 className="text-lg">{p.titulo}</h3>
+                <p className="mt-1 max-w-lg text-[0.9375rem] leading-relaxed text-suave">{p.texto}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )
@@ -242,7 +208,7 @@ export function Inicio() {
       <Divisor />
       <TudoNumLugar />
       <Divisor />
-      <Categorias />
+      <Planetario />
       <Divisor />
       <Privacidade />
     </div>

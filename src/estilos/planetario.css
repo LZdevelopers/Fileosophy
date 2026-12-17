@@ -1,8 +1,11 @@
 /*
  * Planetário das categorias (componentes/inicio/Planetario.jsx). O JS escreve
- * em cada planeta só `transform`, `opacity` e (quando muda) `z-index`; no
- * palco, --k (escala do palco de 1200 unidades). Anéis neutros no claro,
- * dourados no escuro; a órbita acende na cor da categoria em foco.
+ * em cada planeta só `transform`, `opacity` e (quando muda) `z-index`; antes
+ * dele, o CSS já põe cada um no ângulo inicial (--a). Medidas em cqw (1% da
+ * largura do palco). Anéis neutros no claro, dourados no escuro; a órbita
+ * acende na cor da categoria em foco.
+ *   - a partir de 640px: órbita em perspectiva, palco de 1200 × 540 unidades;
+ *   - celular: órbita vista de cima (um círculo), palco quadrado, sem painel.
  */
 
 .planetario {
@@ -17,12 +20,27 @@
 }
 
 .planetario-palco {
-  --k: 1;
-  --planeta: calc(var(--k) * 104px);
+  /* raios da órbita (os mesmos de ORBITA no JS), tamanho das categorias e do sol */
+  --rx: 41.667cqw;
+  --ry: 13.167cqw;
+  --planeta: clamp(4.25rem, 8.667cqw, 6.5rem);
+  --sol: clamp(5.25rem, 10.333cqw, 7.75rem);
   position: relative;
+  container-type: inline-size;
   width: min(100%, 75rem);
   aspect-ratio: 1200 / 540;
   margin-top: 3rem;
+}
+@media (max-width: 639px) {
+  .planetario-palco {
+    --rx: 36cqw;
+    --ry: 36cqw;
+    --planeta: 16.5cqw;
+    --sol: 24cqw;
+    aspect-ratio: 1;
+    margin-top: 2.5rem;
+    margin-bottom: 1.5rem;
+  }
 }
 
 /* Céu: estrelas, anéis e a órbita, no mesmo sistema de unidades do palco. */
@@ -33,6 +51,17 @@
   height: 100%;
   overflow: visible;
   pointer-events: none;
+}
+.planetario-ceu-celular {
+  display: none;
+}
+@media (max-width: 639px) {
+  .planetario-ceu-largo {
+    display: none;
+  }
+  .planetario-ceu-celular {
+    display: block;
+  }
 }
 .planetario-estrela {
   fill: var(--estrela);
@@ -72,7 +101,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: calc(var(--k) * 124px);
+  width: var(--sol);
   aspect-ratio: 1;
   border-radius: 50%;
 }
@@ -132,6 +161,13 @@
 .planetario-sol-link:is(:hover, :focus-visible) .planetario-sol-rotulo {
   opacity: 1;
 }
+@media (max-width: 639px) {
+  .planetario-sol-nome,
+  .planetario-sol-rotulo {
+    top: calc(100% + 0.35rem);
+    font-size: 0.8125rem;
+  }
+}
 @keyframes planetario-sol {
   0%,
   100% {
@@ -144,7 +180,8 @@
   }
 }
 
-/* Categorias (planetas): posição e escala vêm do JS, direto em transform. */
+/* Categorias (planetas): posição e escala vêm do JS, direto em transform; até
+   ele rodar, as do CSS (o mesmo cálculo, no ângulo inicial). */
 .planetario-sistema {
   position: absolute;
   inset: 0;
@@ -153,12 +190,24 @@
   list-style: none;
 }
 .planeta {
+  --ang: var(--a, 90deg);
   position: absolute;
   left: 50%;
   top: 50%;
   width: var(--planeta);
   height: var(--planeta);
+  transform: translate(calc(cos(var(--ang)) * var(--rx)), calc(sin(var(--ang)) * var(--ry))) translate(-50%, -50%)
+    scale(calc(0.9 + 0.16 * sin(var(--ang))));
+  opacity: calc(0.775 + 0.225 * sin(var(--ang)));
   will-change: transform;
+}
+@media (max-width: 639px) {
+  /* vista de cima: a primeira categoria em cima, todas do mesmo tamanho */
+  .planeta {
+    --ang: calc(var(--a, 90deg) + 180deg);
+    transform: translate(calc(cos(var(--ang)) * var(--rx)), calc(sin(var(--ang)) * var(--ry))) translate(-50%, -50%);
+    opacity: 1;
+  }
 }
 .planeta:is(:hover, :focus-within) {
   z-index: 100 !important;
@@ -186,6 +235,26 @@
   border-radius: 1.5rem;
   transition: opacity 0.3s;
 }
+/* No hover (ou no foco do teclado) a categoria sobe e a luz da cor dela cresce. */
+.planeta-link .bloco3d-corpo {
+  transition:
+    transform 0.7s var(--ease-suave),
+    translate 0.5s var(--ease-suave);
+}
+.planeta-link .bloco3d-brilho {
+  transition:
+    opacity 0.5s var(--ease-suave),
+    translate 0.5s var(--ease-suave);
+}
+.planeta-link:is(:hover, :focus-visible) :is(.bloco3d-corpo, .bloco3d-brilho) {
+  translate: 0 calc(var(--planeta) * -0.09);
+}
+.planeta-link:is(:hover, :focus-visible) .bloco3d-brilho {
+  opacity: 0.5;
+}
+:root[data-theme='dark'] .planeta-link:is(:hover, :focus-visible) .bloco3d-brilho {
+  opacity: 0.85;
+}
 /* Uma em foco: as outras se apagam. */
 .planetario-palco[data-foco='1'] .planeta:not(:hover, :focus-within) .planeta-link {
   opacity: 0.3;
@@ -206,6 +275,32 @@
 }
 .planeta:is(:hover, :focus-within) .planeta-conta {
   color: var(--color-tinta);
+}
+/* No celular o bloco fica pequeno para ter o nome dentro: o nome vai embaixo, no lugar da contagem. */
+.planeta-nome {
+  display: none;
+}
+@media (max-width: 639px) {
+  .planeta .bloco3d-rotulo {
+    display: none;
+  }
+  .planeta .com-rotulo .bloco3d-glifo {
+    width: 48%;
+    height: 48%;
+  }
+  .planeta-conta {
+    top: calc(100% + 0.35rem);
+  }
+  .planeta-qtd {
+    display: none;
+  }
+  .planeta-nome {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--color-tinta);
+  }
 }
 
 /* Painel com as ferramentas principais: ao lado da categoria, virado para o
@@ -269,6 +364,13 @@
 .planeta-lua:is(:hover, :focus-visible) {
   background: color-mix(in oklab, var(--cor) 14%, transparent);
   color: var(--color-tinta);
+}
+
+/* Sem mouse (toque) ou sem espaço: tocar leva direto para a categoria. */
+@media (hover: none), (max-width: 639px) {
+  .planeta-painel {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
