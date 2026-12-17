@@ -276,7 +276,7 @@
 .planeta:is(:hover, :focus-within) .planeta-conta {
   color: var(--color-tinta);
 }
-/* No celular o bloco fica pequeno para ter o nome dentro: o nome vai embaixo, no lugar da contagem. */
+/* No celular o bloco fica pequeno para ter o nome dentro: o nome vai embaixo, com a contagem menor logo abaixo dele. */
 .planeta-nome {
   display: none;
 }
@@ -289,10 +289,9 @@
     height: 48%;
   }
   .planeta-conta {
-    top: calc(100% + 0.35rem);
-  }
-  .planeta-qtd {
-    display: none;
+    top: calc(100% + 0.3rem);
+    font-size: 0.6875rem;
+    line-height: 1.3;
   }
   .planeta-nome {
     display: block;

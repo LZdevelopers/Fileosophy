@@ -16,7 +16,7 @@ import { Bloco3D, useInclinacao } from './Objetos3D'
  *     trás passam atrás do sol). Mouse ou foco numa categoria: tudo para, a
  *     órbita acende na cor dela e aparecem as ferramentas principais.
  *   - Celular (< 640px): a órbita vista de cima, um círculo, com o nome e a
- *     nome embaixo de cada categoria; tocar abre a categoria.
+ *     nome e a contagem embaixo de cada categoria; tocar abre a categoria.
  *
  * Antes do JS (HTML pré-renderizado) o CSS já põe cada planeta no lugar, com
  * cos()/sin() do ângulo inicial (--a). Depois, a cada quadro, só se escreve
