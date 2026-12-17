@@ -1,0 +1,281 @@
+/* ─── Harpócrates (componentes/inicio/Harpocrates.jsx) ───────────────────────
+   Seção da privacidade. Sem painel de fundo: a cena fica direto na página,
+   clara ou escura. No claro, a luz vira sombra suave e o vidro ganha contorno
+   azul-acinzentado; no escuro, brilho frio (mix-blend screen). Medidas em %
+   do palco quadrado e em cqw (1cqw = 1% da largura dele). */
+
+.palco-harpo {
+  container-type: inline-size;
+  isolation: isolate;
+  --anel: rgb(58 92 196 / 0.75);
+  --ponto: #3b6fe0;
+  --vidro-borda: rgb(70 100 180 / 0.42);
+  --luz-anel: rgb(80 120 255 / 0.6);
+}
+:root[data-theme='dark'] .palco-harpo {
+  --anel: rgb(200 220 255 / 0.85);
+  --ponto: #e8f0ff;
+  --vidro-borda: rgb(200 220 255 / 0.5);
+  --luz-anel: rgb(170 200 255 / 0.75);
+}
+
+/* luz radial: halo atrás da estátua, poça de luz no chão e brilho da redoma */
+.harpo-luz {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(46% 10% at 43% 91%, rgb(30 45 100 / 0.16), transparent 75%),
+    radial-gradient(18% 18% at 61% 49.4%, rgb(90 130 255 / 0.18), transparent 75%),
+    radial-gradient(40% 50% at 45% 42%, rgb(110 135 220 / 0.13), rgb(150 165 230 / 0.05) 60%, transparent);
+}
+:root[data-theme='dark'] .harpo-luz {
+  background:
+    radial-gradient(32% 58% at 44% 6%, rgb(150 175 240 / 0.14), transparent 74%),
+    radial-gradient(46% 11% at 43% 90%, rgb(130 155 230 / 0.2), transparent 75%),
+    radial-gradient(22% 22% at 61% 49.4%, rgb(110 150 255 / 0.22), transparent 72%),
+    radial-gradient(42% 50% at 45% 44%, rgb(70 95 190 / 0.16), transparent 70%);
+  /* o feixe de cima nasce apagado: sem isso a borda de cima do palco vira uma linha */
+  mask-image: linear-gradient(to bottom, transparent, #000 30%);
+}
+
+/* pedestal: os andares são os .cilindro de app.css (os mesmos do Prometeu) */
+.harpo-pedestal {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* anel de luz na base do andar de cima: a metade de trás some atrás dele */
+.harpo-anel {
+  position: absolute;
+  left: 20%;
+  width: 46%;
+  top: calc(81.5% + 3cqw - 3.9cqw);
+  height: 7.8cqw;
+  border-radius: 50%;
+  border: 1px solid var(--luz-anel);
+  box-shadow:
+    0 0 1.4cqw var(--luz-anel),
+    inset 0 0 1cqw rgb(120 160 255 / 0.25);
+  animation: harpo-pulsar 5s ease-in-out infinite;
+}
+
+.harpo-estatua {
+  position: absolute;
+  left: 27.64%;
+  top: 4.5%;
+  width: 38.53%;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 1.5cqw 2cqw rgb(20 30 70 / 0.22));
+}
+/* no escuro, um contorno de luz fria para o mármore não sumir no fundo */
+:root[data-theme='dark'] .harpo-estatua {
+  filter: drop-shadow(0 0 0.7cqw rgb(140 165 235 / 0.3));
+}
+
+/* ─── a redoma ─── */
+.harpo-redoma {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  perspective: 40cqw;
+  /* o mouse só desloca e inclina um pouco (a mão continua pousada nela) */
+  transform: translate(calc(var(--mx, 0) * 0.35cqw), calc(var(--my, 0) * 0.25cqw));
+  transition: transform 0.7s var(--ease-suave, ease-out);
+}
+.redoma-brilho {
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(90 130 255 / 0.32), rgb(120 140 255 / 0.1) 55%, transparent);
+  filter: blur(1.5cqw);
+  animation: harpo-pulsar 4.5s ease-in-out infinite;
+}
+:root[data-theme='dark'] .redoma-brilho {
+  background: radial-gradient(closest-side, rgb(110 150 255 / 0.4), rgb(70 100 220 / 0.14) 55%, transparent);
+  mix-blend-mode: screen;
+}
+.redoma-aneis {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  transform: rotateX(calc(var(--my, 0) * -16deg)) rotateY(calc(var(--mx, 0) * 20deg));
+  transition: transform 0.7s var(--ease-suave, ease-out);
+}
+:root[data-theme='dark'] .redoma-aneis {
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 0.3cqw rgb(140 180 255 / 0.7));
+}
+.anel-fino,
+.anel-frente {
+  stroke-width: 1.8;
+}
+.anel-tracejado {
+  stroke: var(--anel);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 5;
+  opacity: 0.7;
+}
+.anel-geo {
+  stroke: var(--anel);
+  stroke-width: 0.6;
+  opacity: 0.45;
+}
+.anel-gira {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: harpo-girar 40s linear infinite;
+}
+.anel-ponto {
+  fill: var(--ponto);
+  filter: drop-shadow(0 0 1.5px var(--ponto));
+}
+.redoma-miolo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+/* o vidro: reflexo que segue o mouse ao contrário, borda acesa e fundo quase transparente */
+.redoma-vidro {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--vidro-borda);
+  background:
+    radial-gradient(
+      26% 18% at calc(34% - var(--mx, 0) * 8%) calc(24% - var(--my, 0) * 6%),
+      rgb(255 255 255 / 0.85),
+      rgb(255 255 255 / 0) 100%
+    ),
+    radial-gradient(closest-side, rgb(120 150 230 / 0.03) 60%, rgb(90 125 220 / 0.14) 88%, rgb(150 180 255 / 0.32));
+  box-shadow:
+    inset 0 -1.2cqw 1.6cqw rgb(80 115 220 / 0.18),
+    inset 0 0.6cqw 1cqw rgb(255 255 255 / 0.55),
+    0 1cqw 2.4cqw -0.6cqw rgb(30 50 120 / 0.2);
+  animation: harpo-respirar 5s ease-in-out infinite;
+}
+:root[data-theme='dark'] .redoma-vidro {
+  background:
+    radial-gradient(
+      26% 18% at calc(34% - var(--mx, 0) * 8%) calc(24% - var(--my, 0) * 6%),
+      rgb(255 255 255 / 0.5),
+      rgb(255 255 255 / 0) 100%
+    ),
+    radial-gradient(closest-side, rgb(120 160 255 / 0.04) 55%, rgb(110 150 255 / 0.16) 85%, rgb(190 215 255 / 0.4));
+  box-shadow:
+    inset 0 -1.2cqw 1.8cqw rgb(110 150 255 / 0.25),
+    inset 0 0.6cqw 1cqw rgb(255 255 255 / 0.18),
+    0 0 2.4cqw rgb(100 140 255 / 0.35);
+}
+.harpo-emblema {
+  position: absolute;
+  left: calc(50% + var(--ex) * 50% - var(--t) / 2);
+  top: calc(50% + var(--ey) * 50% - var(--t) / 2);
+  width: var(--t);
+  height: var(--t);
+  overflow: visible;
+  fill: none;
+  stroke: var(--anel);
+  stroke-width: 0.9;
+  opacity: 0.85;
+  animation:
+    harpo-girar 18s linear var(--atraso, 0s) infinite,
+    flutuar 6s ease-in-out var(--atraso, 0s) infinite;
+  --amp: 0.6cqw;
+}
+/* disco de vidro fosco: o emblema não fica transparente sobre o manto */
+.harpo-emblema .disco {
+  fill: rgb(236 241 252 / 0.92);
+}
+:root[data-theme='dark'] .harpo-emblema .disco {
+  fill: rgb(22 30 56 / 0.9);
+}
+.harpo-emblema .fino {
+  stroke-width: 0.5;
+  opacity: 0.7;
+}
+.harpo-emblema .cheio {
+  fill: var(--anel);
+  stroke: none;
+}
+:root[data-theme='dark'] .harpo-emblema {
+  filter: drop-shadow(0 0 0.25cqw rgb(150 190 255 / 0.8));
+}
+
+/* pontos de luz que sobem da redoma e somem */
+.harpo-pontos {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.harpo-pontos circle {
+  fill: var(--ponto);
+  opacity: 0;
+  animation: harpo-subir 5s ease-in-out var(--atraso, 0s) infinite;
+}
+:root[data-theme='dark'] .harpo-pontos {
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 0.3px #fff);
+}
+.palco-harpo .faisca {
+  color: rgb(59 100 220 / 0.6);
+}
+:root[data-theme='dark'] .palco-harpo .faisca {
+  color: rgb(255 255 255 / 0.65);
+}
+
+@keyframes harpo-pulsar {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes harpo-respirar {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.015;
+  }
+}
+@keyframes harpo-girar {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes harpo-subir {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .palco-harpo *,
+  .harpo-luz {
+    animation: none !important;
+    transition: none !important;
+  }
+}

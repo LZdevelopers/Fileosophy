@@ -1,10 +1,11 @@
 import { Icone } from '../componentes/Icone'
 import { Pilulas } from '../componentes/ListaFerramentas'
-import { Anel, Bloco3D, Faisca, useInclinacao } from '../componentes/inicio/Objetos3D'
+import { Bloco3D, useInclinacao } from '../componentes/inicio/Objetos3D'
 import { CenariosCosmos } from '../componentes/inicio/Cosmos'
 import { PalcoCriacao } from '../componentes/inicio/Criacao'
 import { Planetario, usePreviaPlanetario } from '../componentes/inicio/Planetario'
 import { CORES_3D } from '../componentes/inicio/Glifo'
+import { CenaHarpocrates } from '../componentes/inicio/Harpocrates'
 import { CenaPrometeu } from '../componentes/inicio/Prometeu'
 import { PAGINAS, caminhoDa, caminhoDaCategoria, categoriasComFerramentas, ferramentaPorSlug, ferramentas, ferramentasDaCategoria } from '../ferramentas/catalogo'
 import { useRecentes } from '../nucleo/preferencias'
@@ -20,6 +21,8 @@ import { inicio, textos } from '../textos'
  *   - ferramentas → Prometeu: o poder antes só dos profissionais, nas suas mãos.
  *   - categorias  → o cosmos, as esferas celestes: cada tipo de arquivo na sua
  *     órbita, no lugar certo e sem caos (componentes/inicio/Cosmos.jsx).
+ *   - privacidade → Harpócrates, o deus do silêncio: o dedo nos lábios e a
+ *     mão sobre o escudo guardado na redoma (componentes/inicio/Harpocrates.jsx).
  * Cada ação aparece uma vez só:
  *   - converter  → a janela do conversor no palco da abertura;
  *   - ver tudo   → o botão da abertura (as categorias levam a cada aba).
@@ -31,11 +34,6 @@ const TITULO_SECAO = 'text-[clamp(1.9rem,3.6vw,2.9rem)] leading-[1.08] font-extr
 /** Linha fina entre as seções. */
 function Divisor() {
   return <div aria-hidden="true" className="mx-auto h-px max-w-[84rem] bg-[linear-gradient(90deg,transparent,var(--color-borda-forte),transparent)]" />
-}
-
-/** Mancha de luz neutra (sem cor) atrás de uma cena 3D. */
-function Halo({ className = '' }) {
-  return <span aria-hidden="true" className={`pointer-events-none absolute rounded-[50%] bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-tinta)_9%,transparent),transparent)] ${className}`} />
 }
 
 // ─── 1. Abertura ──────────────────────────────────────────────────────────────
@@ -200,27 +198,11 @@ function Categorias() {
 
 // ─── 4. Privacidade ───────────────────────────────────────────────────────────
 
-function CenaEscudo() {
-  const ref = useInclinacao()
-  return (
-    <div ref={ref} className="relative mx-auto grid aspect-square w-full max-w-[30rem] place-items-center">
-      <Halo className="inset-x-[4%] bottom-[8%] h-[32%]" />
-      <Anel className="inset-x-[2%] bottom-[12%] h-[26%]" />
-      <Anel className="inset-x-[14%] bottom-[16%] h-[17%] opacity-70" />
-      <Anel className="inset-x-[26%] bottom-[19%] h-[10%] opacity-50" />
-      <Faisca className="top-[10%] left-[14%]" atraso={0.2} />
-      <Faisca className="top-[22%] right-[10%]" atraso={1.5} tamanho={12} />
-      <Faisca className="bottom-[40%] left-[6%]" atraso={2.5} tamanho={10} />
-      <Bloco3D cor="escudo" glifo="escudo" tamanho="clamp(8.5rem, 22vw, 13rem)" rot={[12, -14, 0]} amp={12} duracao={7} className="-mt-[12%]" />
-    </div>
-  )
-}
-
 function Privacidade() {
   return (
     <section aria-labelledby="titulo-privacidade" className="relative isolate">
       <div className={`${LARGURA} grid min-h-[88svh] items-center gap-x-14 gap-y-12 py-28 sm:py-36 lg:grid-cols-[0.9fr_1.1fr]`}>
-        <CenaEscudo />
+        <CenaHarpocrates />
         <div>
           <h2 id="titulo-privacidade" className={TITULO_SECAO}>
             {inicio.privacidade.titulo}

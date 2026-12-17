@@ -6,6 +6,7 @@ import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource-variable/inter'
 import './estilos/app.css'
 import './estilos/criacao.css'
+import './estilos/harpocrates.css'
 import './estilos/cosmos.css'
 import './estilos/planetario.css'
 
