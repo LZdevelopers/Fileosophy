@@ -89,7 +89,11 @@ export function metadadosDa(rota) {
       descricao: produto.descricao,
       jsonld: {
         '@context': 'https://schema.org',
-        '@graph': [ORGANIZACAO, { '@type': 'WebSite', '@id': `${produto.url}/#site`, name: produto.nome, url: urlDe('/'), description: produto.descricao, inLanguage: tagIdioma(), publisher: { '@id': ORGANIZACAO['@id'] } }],
+        // Nome do site no Google (ao lado do favicon): se ele não aceitar o
+        // nome, usa o alternativo em vez do domínio pai (lzdev.com.br). O url
+        // é sempre a página inicial principal, também em /en e /es, porque o
+        // Google lê um só nome por subdomínio.
+        '@graph': [ORGANIZACAO, { '@type': 'WebSite', '@id': `${produto.url}/#site`, name: produto.nome, alternateName: [new URL(produto.url).host], url: `${produto.url}/`, description: produto.descricao, inLanguage: tagIdioma(), publisher: { '@id': ORGANIZACAO['@id'] } }],
       },
     }
   }
