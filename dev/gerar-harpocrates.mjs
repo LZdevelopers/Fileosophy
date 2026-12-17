@@ -23,6 +23,8 @@ const src = PNG.sync.read(readFileSync(join(RAIZ, 'dev/arte/harpocrates.png')))
 const W = src.width, H = src.height, D = src.data
 const ROI = { x0: 232, x1: 532, y0: 44, y1: 642 }
 const BOLHA = { x: 500, y: 420, r: 110 }
+/** O emblema que a arte tinha no manto (centro e raio, px) e de quantos px à esquerda vem o remendo. */
+const EMBLEMA = { x: 412, y: 333, r: 15, dx: 30 }
 const px = (x, y) => { const i = (y * W + x) * 4; return [D[i], D[i + 1], D[i + 2]] }
 // modelo do fundo: por linha, a média de uma faixa logo fora da ROI de cada lado, interpolada em x
 const media = (x0, x1, y) => { let s = [0, 0, 0], n = 0; for (let x = x0; x <= x1; x++) for (let yy = Math.max(0, y - 2); yy <= Math.min(H - 1, y + 2); yy++) { const c = px(x, yy); s[0] += c[0]; s[1] += c[1]; s[2] += c[2]; n++ } return s.map((v) => v / n) }
@@ -121,6 +123,15 @@ for (let y = ROI.y0; y <= ROI.y1; y++) for (let x = ROI.x0; x <= ROI.x1; x++) {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += A[(y + dy) * W + x + dx]
   const a = s / 9
   let [r, g, b] = px(x, y)
+  // o emblema que a arte tinha no manto, fora da redoma: coberto pela textura
+  // do manto logo à esquerda dele, em cinza, com a borda misturada
+  const dEmb = Math.hypot(x - EMBLEMA.x, y - EMBLEMA.y)
+  if (dEmb < EMBLEMA.r + 4) {
+    const [cr, cg, cb] = px(x - EMBLEMA.dx, y)
+    const t = Math.min(1, Math.max(0, (EMBLEMA.r + 4 - dEmb) / 4))
+    const l = 0.3 * cr + 0.59 * cg + 0.11 * cb
+    r = Math.round(r * (1 - t) + l * t); g = Math.round(g * (1 - t) + l * t); b = Math.round(b * (1 - t) + l * t)
+  }
   // franja azul-escura da borda, e o manto sob a bolha (tingido pela luz dela), viram cinza neutro
   const naBolha = Math.hypot(x - BOLHA.x, y - BOLHA.y) < BOLHA.r + 8, sobBolha = (naBolha && y >= 312) || (x > 392 && y >= 270 && y <= 380 && b - r > 10)
   if ((a < 1 && (r + g + b) / 3 < 60 && b - r > 5) || sobBolha) { const l = Math.round(0.3 * r + 0.59 * g + 0.11 * b); r = g = b = sobBolha ? Math.round(l * 0.8) : l }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { CAMINHO_CONVERSOR } from '../../ferramentas/catalogo'
 import { entregar } from '../../nucleo/entrega'
 import { useRota } from '../../nucleo/roteador'
@@ -238,48 +238,59 @@ function Mao({ lado }) {
 }
 
 /** O arquivo de vidro fosco, com espessura e o canto dobrado. */
+/**
+ * A folha de vidro do arquivo (com a espessura, o reflexo e o canto dobrado),
+ * com ou sem as linhas de texto. Também vai na redoma de Harpócrates.
+ */
+export function FolhaVidro({ linhas = true, className }) {
+  const id = useId().replace(/:/g, '')
+  return (
+    <svg viewBox="-8 -6 124 146" aria-hidden="true" className={className}>
+      <defs>
+        <linearGradient id={`${id}vidro`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.5" />
+          <stop offset="0.5" stopColor="#eef1f6" stopOpacity="0.2" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0.32" />
+        </linearGradient>
+        <linearGradient id={`${id}lado`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#c3c9d3" stopOpacity="0.22" />
+        </linearGradient>
+        <linearGradient id={`${id}reflexo`} x1="0" y1="0" x2="0.6" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.85" />
+          <stop offset="0.3" stopColor="#fff" stopOpacity="0.12" />
+          <stop offset="0.55" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.75" stopColor="#fff" stopOpacity="0.14" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {/* espessura: a mesma folha, um pouco para trás e mais escura */}
+      <path d="M9 4h63l29 29v96a8 8 0 0 1-8 8H9a8 8 0 0 1-8-8V12a8 8 0 0 1 8-8z" fill={`url(#${id}lado)`} />
+      {/* a face da frente */}
+      <path d="M4 0h66l30 30v95a8 8 0 0 1-8 8H4a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill={`url(#${id}vidro)`} stroke="#fff" strokeOpacity="0.95" strokeWidth="2.2" />
+      <path d="M4 0h66l30 30v95a8 8 0 0 1-8 8H4a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill={`url(#${id}reflexo)`} />
+      {/* borda de dentro, mais fraca: dá a espessura do vidro */}
+      <path d="M6 4.5h61.5l28 28v91.5a5 5 0 0 1-5 5H6a5 5 0 0 1-5-5V9.5a5 5 0 0 1 5-5z" fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="1.2" />
+      {/* o canto dobrado */}
+      <path d="M70 0v22a8 8 0 0 0 8 8h22z" fill="#fff" fillOpacity="0.85" />
+      {linhas ? (
+        <g fill="#fff" fillOpacity="0.95">
+          <rect x="14" y="52" width="58" height="6" rx="3" />
+          <rect x="14" y="67" width="70" height="6" rx="3" />
+          <rect x="14" y="82" width="70" height="6" rx="3" />
+          <rect x="14" y="97" width="46" height="6" rx="3" />
+        </g>
+      ) : null}
+    </svg>
+  )
+}
+
 function Arquivo({ tipo, giro }) {
   return (
     <div className="criacao-arquivo" style={{ left: pctX(ARQ.x), top: pctY(ARQ.y), '--w': `${(ARQ.w / VB.w) * 100}cqw` }}>
       <div className="criacao-arquivo-flutua">
         <div key={giro} className={`criacao-arquivo-corpo ${giro ? 'criacao-girar' : ''}`}>
-          <svg viewBox="-8 -6 124 146" aria-hidden="true" className="criacao-arquivo-svg">
-            <defs>
-              <linearGradient id="criacao-vidro" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#fff" stopOpacity="0.5" />
-                <stop offset="0.5" stopColor="#eef1f6" stopOpacity="0.2" />
-                <stop offset="1" stopColor="#fff" stopOpacity="0.32" />
-              </linearGradient>
-              <linearGradient id="criacao-lado" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stopColor="#fff" stopOpacity="0.45" />
-                <stop offset="1" stopColor="#c3c9d3" stopOpacity="0.22" />
-              </linearGradient>
-              <linearGradient id="criacao-reflexo" x1="0" y1="0" x2="0.6" y2="1">
-                <stop offset="0" stopColor="#fff" stopOpacity="0.85" />
-                <stop offset="0.3" stopColor="#fff" stopOpacity="0.12" />
-                <stop offset="0.55" stopColor="#fff" stopOpacity="0" />
-                <stop offset="0.75" stopColor="#fff" stopOpacity="0.14" />
-                <stop offset="1" stopColor="#fff" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            {/* espessura: a mesma folha, um pouco para trás e mais escura */}
-            <path d="M9 4h63l29 29v96a8 8 0 0 1-8 8H9a8 8 0 0 1-8-8V12a8 8 0 0 1 8-8z" fill="url(#criacao-lado)" />
-            {/* a face da frente */}
-            <path d="M4 0h66l30 30v95a8 8 0 0 1-8 8H4a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="url(#criacao-vidro)" stroke="#fff" strokeOpacity="0.95" strokeWidth="2.2" />
-            <path d="M4 0h66l30 30v95a8 8 0 0 1-8 8H4a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="url(#criacao-reflexo)" />
-            {/* o canto dobrado */}
-            {/* borda de dentro, mais fraca: dá a espessura do vidro */}
-            <path d="M6 4.5h61.5l28 28v91.5a5 5 0 0 1-5 5H6a5 5 0 0 1-5-5V9.5a5 5 0 0 1 5-5z" fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="1.2" />
-            <path d="M70 0v22a8 8 0 0 0 8 8h22z" fill="#fff" fillOpacity="0.85" />
-            {tipo ? null : (
-              <g fill="#fff" fillOpacity="0.95">
-                <rect x="14" y="52" width="58" height="6" rx="3" />
-                <rect x="14" y="67" width="70" height="6" rx="3" />
-                <rect x="14" y="82" width="70" height="6" rx="3" />
-                <rect x="14" y="97" width="46" height="6" rx="3" />
-              </g>
-            )}
-          </svg>
+          <FolhaVidro linhas={!tipo} className="criacao-arquivo-svg" />
           {tipo ? <Glifo nome={tipo} className="criacao-arquivo-glifo" style={{ '--b': 'rgb(40 44 52 / 0.65)' }} /> : null}
         </div>
       </div>

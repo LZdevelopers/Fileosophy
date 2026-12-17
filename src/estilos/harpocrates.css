@@ -7,14 +7,10 @@
 .palco-harpo {
   container-type: inline-size;
   isolation: isolate;
-  --anel: rgb(58 92 196 / 0.75);
-  --ponto: #3b6fe0;
   --vidro-borda: rgb(70 100 180 / 0.42);
   --luz-anel: rgb(80 120 255 / 0.6);
 }
 :root[data-theme='dark'] .palco-harpo {
-  --anel: rgb(200 220 255 / 0.85);
-  --ponto: #e8f0ff;
   --vidro-borda: rgb(200 220 255 / 0.5);
   --luz-anel: rgb(170 200 255 / 0.75);
 }
@@ -98,50 +94,48 @@
   background: radial-gradient(closest-side, rgb(110 150 255 / 0.4), rgb(70 100 220 / 0.14) 55%, transparent);
   mix-blend-mode: screen;
 }
-.redoma-aneis {
+/* o arquivo dentro da redoma: o mesmo da abertura (de vidro no escuro, o da
+   arte no claro), flutuando e girando um pouco com o mouse */
+.redoma-arquivo {
+  position: absolute;
+  /* centrado sem translate (a animação flutuar usa o translate) */
+  left: 28%;
+  top: 23%;
+  width: 44%;
+  aspect-ratio: 124 / 146;
+  animation: flutuar 5.5s ease-in-out infinite;
+  --amp: 0.9cqw;
+}
+.redoma-arquivo-corpo {
+  position: absolute;
+  inset: 0;
+  transform: perspective(40cqw) rotateY(calc(-14deg + var(--mx, 0) * 18deg)) rotateX(calc(6deg - var(--my, 0) * 14deg));
+  transition: transform 0.7s var(--ease-suave, ease-out);
+}
+.redoma-arquivo-vidro {
+  display: none;
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
-  fill: none;
-  stroke-linecap: round;
-  transform: rotateX(calc(var(--my, 0) * -16deg)) rotateY(calc(var(--mx, 0) * 20deg));
-  transition: transform 0.7s var(--ease-suave, ease-out);
+  filter: drop-shadow(0 0 0.35cqw rgb(255 255 255 / 0.75)) drop-shadow(0 0 1.8cqw rgb(255 255 255 / 0.4));
 }
-:root[data-theme='dark'] .redoma-aneis {
-  mix-blend-mode: screen;
-  filter: drop-shadow(0 0 0.3cqw rgb(140 180 255 / 0.7));
-}
-.anel-fino,
-.anel-frente {
-  stroke-width: 1.8;
-}
-.anel-tracejado {
-  stroke: var(--anel);
-  stroke-width: 0.8;
-  stroke-dasharray: 2 5;
-  opacity: 0.7;
-}
-.anel-geo {
-  stroke: var(--anel);
-  stroke-width: 0.6;
-  opacity: 0.45;
-}
-.anel-gira {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: harpo-girar 40s linear infinite;
-}
-.anel-ponto {
-  fill: var(--ponto);
-  filter: drop-shadow(0 0 1.5px var(--ponto));
-}
-.redoma-miolo {
+.redoma-arquivo-claro {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
+  left: 50%;
+  top: 50%;
+  width: 96%;
+  height: auto;
+  translate: -50% -50%;
+  user-select: none;
+  filter: drop-shadow(0 0.4cqw 0.8cqw rgb(30 45 100 / 0.22));
+}
+:root[data-theme='dark'] .redoma-arquivo-vidro {
+  display: block;
+}
+:root[data-theme='dark'] .redoma-arquivo-claro {
+  display: none;
 }
 /* o vidro: reflexo que segue o mouse ao contrário, borda acesa e fundo quase transparente */
 .redoma-vidro {
@@ -175,59 +169,6 @@
     inset 0 0.6cqw 1cqw rgb(255 255 255 / 0.18),
     0 0 2.4cqw rgb(100 140 255 / 0.35);
 }
-.harpo-emblema {
-  position: absolute;
-  left: calc(50% + var(--ex) * 50% - var(--t) / 2);
-  top: calc(50% + var(--ey) * 50% - var(--t) / 2);
-  width: var(--t);
-  height: var(--t);
-  overflow: visible;
-  fill: none;
-  stroke: var(--anel);
-  stroke-width: 0.9;
-  opacity: 0.85;
-  animation:
-    harpo-girar 18s linear var(--atraso, 0s) infinite,
-    flutuar 6s ease-in-out var(--atraso, 0s) infinite;
-  --amp: 0.6cqw;
-}
-/* disco de vidro fosco: o emblema não fica transparente sobre o manto */
-.harpo-emblema .disco {
-  fill: rgb(236 241 252 / 0.92);
-}
-:root[data-theme='dark'] .harpo-emblema .disco {
-  fill: rgb(22 30 56 / 0.9);
-}
-.harpo-emblema .fino {
-  stroke-width: 0.5;
-  opacity: 0.7;
-}
-.harpo-emblema .cheio {
-  fill: var(--anel);
-  stroke: none;
-}
-:root[data-theme='dark'] .harpo-emblema {
-  filter: drop-shadow(0 0 0.25cqw rgb(150 190 255 / 0.8));
-}
-
-/* pontos de luz que sobem da redoma e somem */
-.harpo-pontos {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-.harpo-pontos circle {
-  fill: var(--ponto);
-  opacity: 0;
-  animation: harpo-subir 5s ease-in-out var(--atraso, 0s) infinite;
-}
-:root[data-theme='dark'] .harpo-pontos {
-  mix-blend-mode: screen;
-  filter: drop-shadow(0 0 0.3px #fff);
-}
 .palco-harpo .faisca {
   color: rgb(59 100 220 / 0.6);
 }
@@ -253,25 +194,6 @@
     scale: 1.015;
   }
 }
-@keyframes harpo-girar {
-  to {
-    rotate: 360deg;
-  }
-}
-@keyframes harpo-subir {
-  0% {
-    opacity: 0;
-    translate: 0 0;
-  }
-  30% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-    translate: 0 -4px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .palco-harpo *,
   .harpo-luz {
