@@ -46,7 +46,6 @@ export const inicio = {
   subtitulo:
     'Convierte, comprime, corta, une y organiza videos, audios, imágenes, PDF y documentos. Casi todo funciona en tu navegador: rápido, gratis y sin enviar tus archivos a nadie.',
   explorar: (n) => `Explorar las ${n} herramientas`,
-  seloPrivacidade: '100% en el navegador • Sin subidas',
   soltar: {
     janela: 'Convertidor',
     titulo: 'Suelta un archivo aquí o',

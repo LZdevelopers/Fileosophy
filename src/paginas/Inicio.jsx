@@ -38,18 +38,32 @@ function Divisor() {
 
 // ─── 1. Abertura ──────────────────────────────────────────────────────────────
 
-/** Formatos de exemplo, em pílulas abaixo do botão. */
-const FORMATOS = ['jpg', 'png', 'webp', 'gif', 'pdf', 'docx', 'mp4', 'mp3']
+/**
+ * Formatos que as ferramentas abrem, por tipo. Na faixa eles se alternam
+ * (um vídeo, um áudio, uma imagem...), para a variedade aparecer logo.
+ */
+const FORMATOS_POR_TIPO = [
+  ['mp4', 'mov', 'mkv', 'webm', 'avi'],
+  ['mp3', 'wav', 'flac', 'ogg', 'opus', 'm4a', 'aac'],
+  ['jpg', 'png', 'webp', 'avif', 'gif', 'svg', 'ico', 'bmp'],
+  ['pdf', 'docx', 'doc', 'xlsx', 'pptx', 'odt', 'rtf', 'txt', 'csv', 'html', 'md'],
+  ['zip', 'rar', '7z', 'tar', 'gz'],
+]
+const FORMATOS = Array.from({ length: Math.max(...FORMATOS_POR_TIPO.map((t) => t.length)) }, (_, i) => FORMATOS_POR_TIPO.map((t) => t[i])).flat().filter(Boolean)
 
-function PilulasFormatos() {
+/** Faixa discreta com os formatos, passando devagar (duas cópias seguidas: ao chegar na metade, recomeça sem emenda). */
+function FaixaFormatos() {
   return (
-    <ul aria-hidden="true" className="mt-8 flex max-w-xl flex-wrap gap-2">
-      {FORMATOS.map((f) => (
-        <li key={f} className="rounded-full border border-borda-forte bg-superficie px-3 py-1 font-mono text-xs text-suave">
-          .{f}
-        </li>
-      ))}
-    </ul>
+    <div aria-hidden="true" className="mt-12 max-w-xl overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
+      <div className="flex w-max animate-[rolar_110s_linear_infinite] font-mono text-xs tracking-[0.12em] text-fraca">
+        {[...FORMATOS, ...FORMATOS].map((f, i) => (
+          <span key={i} className="flex items-center gap-7 pr-7">
+            .{f}
+            <span className="size-1 rounded-full bg-borda-forte" />
+          </span>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -72,12 +86,8 @@ function Abertura() {
               {inicio.explorar(ferramentas.length)}
               <Icone nome="seta" tamanho={17} className="transition-transform group-hover:translate-x-0.5" />
             </Link>
-            <span className="inline-flex h-9 items-center gap-2 rounded-full border border-borda bg-superficie px-3.5 text-xs font-medium text-suave">
-              <Icone nome="bloquear" tamanho={14} className="shrink-0" />
-              {inicio.seloPrivacidade}
-            </span>
           </div>
-          <PilulasFormatos />
+          <FaixaFormatos />
         </div>
         {/* A criação do arquivo: no celular, de borda a borda; no computador, no escuro até a borda direita da tela e no claro num quadro na coluna (tamanhos em criacao.css). */}
         <PalcoCriacao />
